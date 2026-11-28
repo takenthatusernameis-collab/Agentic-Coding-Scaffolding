@@ -1,5 +1,18 @@
 ## This session (2026-11-28, HEAD fc8135db)
 
+Read-only bug hunt across `webbrowser_utils`, `wsgiref_utils`, `xdrlib_utils`,
+`xml_utils`, and `xmlrpc_utils`.
+
+- All five modules: no demonstrable bug found; existing tests pass (170 tests).
+- Ruff and mypy clean on all five source files; `xml_utils` doctests pass (18);
+  `test_public_api` and `test_doctests` green (6).
+- `python tools/verify_state_delta.py --probe` returned rc=1 (state unchanged,
+  already verified at fc8135db); no redundant battery run.
+- No source changes made, so `make refresh-scaffold` not required; no commit
+  manufactured for a clean batch.
+
+## This session (2026-11-28, HEAD fc8135db)
+
 Read-only bug hunt across `venv_utils`, `version_utils`, `warnings_utils`,
 `wave_utils`, and `weakref_utils`.
 
