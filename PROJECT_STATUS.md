@@ -1,3 +1,13 @@
+## This session (2026-11-28, HEAD fc8135db)
+
+Read-only bug hunt across `venv_utils`, `version_utils`, `warnings_utils`,
+`wave_utils`, and `weakref_utils`.
+
+- All five modules: no demonstrable bug found; existing tests pass (403 tests).
+- Ran targeted test suite; all passing.
+- Ran `python tools/verify_state_delta.py`; battery passed; checkpoint advanced to fc8135db.
+- No source changes made, so `refresh-scaffold` not required.
+
 ## This session (2026-11-28, HEAD 0f70e890)
 
 Read-only bug hunt across `validation_utils`, `template_utils`, `hostname_utils`, `id_utils`, and `greeting_utils`.
@@ -35,8 +45,8 @@ Read-only bug hunt across `traceback_utils`, `tracemalloc_utils`, `tree_utils`,
 ## Next task (real, bounded, non-spinning)
 
 Continue the read-only bug hunt on the NEXT batch of unreviewed hand-written
-modules: `venv_utils`, `version_utils`, `warnings_utils`, `wave_utils`, and
-`weakref_utils`.
+modules: `webbrowser_utils`, `wsgiref_utils`, `xdrlib_utils`, `xml_utils`, and
+`xmlrpc_utils`.
 
 1. Review each module for a real, demonstrable bug. Fix any bug found with a
    focused regression test; otherwise record the clean result.
