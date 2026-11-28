@@ -2,7 +2,8 @@
 
 The :mod:`zlib` module provides DEFLATE compression and the CRC-32 and Adler-32
 checksums. This module wraps those primitives in a small, validated layer: every
-helper checks its arguments and raises ``TypeError`` on invalid input.
+helper checks its arguments and raises ``TypeError`` or ``ValueError`` on invalid
+input.
 """
 
 from __future__ import annotations
@@ -33,9 +34,12 @@ def zlib_compress(data: bytes, level: int = -1) -> bytes:
 
     Raises:
         TypeError: If data is not bytes.
+        ValueError: If level is not in the valid range [-1, 9].
     """
     if not isinstance(data, (bytes, bytearray)):
         raise TypeError(f"data must be bytes, got {type(data).__name__}")
+    if not isinstance(level, int) or level < -1 or level > 9:
+        raise ValueError(f"level must be an integer in [-1, 9], got {level!r}")
     return _zlib.compress(bytes(data), level=level)
 
 
@@ -66,7 +70,12 @@ def zlib_compressobj(level: int = -1) -> Any:
 
     Returns:
         A ``zlib.compressobj`` instance.
+
+    Raises:
+        ValueError: If level is not in the valid range [-1, 9].
     """
+    if not isinstance(level, int) or level < -1 or level > 9:
+        raise ValueError(f"level must be an integer in [-1, 9], got {level!r}")
     return _zlib.compressobj(level=level)
 
 

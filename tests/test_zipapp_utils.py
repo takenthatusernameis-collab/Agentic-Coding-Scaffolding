@@ -2,6 +2,7 @@
 
 import os
 import tempfile
+import unittest
 import zipfile
 from unittest import TestCase
 
@@ -83,3 +84,66 @@ class TestZipappUtils(TestCase):
             with open(target, "rb") as f:
                 self.assertEqual(f.read(2), b"#!")
             self.assertTrue(zipapp_utils.is_zipapp_archive(target))
+
+    def test_create_archive_validates_source_type(self):
+        with self.assertRaises(TypeError):
+            zipapp_utils.create_archive(123)  # type: ignore[arg-type]
+
+    def test_create_archive_validates_target_type(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = os.path.join(tmpdir, "src")
+            os.makedirs(src)
+            with open(os.path.join(src, "__main__.py"), "w") as f:
+                f.write("print('hi')\n")
+            with self.assertRaises(TypeError):
+                zipapp_utils.create_archive(src, target=123)  # type: ignore[arg-type]
+
+    def test_create_archive_validates_interpreter_type(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = os.path.join(tmpdir, "src")
+            os.makedirs(src)
+            with open(os.path.join(src, "__main__.py"), "w") as f:
+                f.write("print('hi')\n")
+            with self.assertRaises(TypeError):
+                zipapp_utils.create_archive(src, interpreter=123)  # type: ignore[arg-type]
+
+    def test_create_archive_validates_main_type(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = os.path.join(tmpdir, "src")
+            os.makedirs(src)
+            with open(os.path.join(src, "__main__.py"), "w") as f:
+                f.write("print('hi')\n")
+            with self.assertRaises(TypeError):
+                zipapp_utils.create_archive(src, main=123)  # type: ignore[arg-type]
+
+    def test_create_archive_validates_filter_type(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = os.path.join(tmpdir, "src")
+            os.makedirs(src)
+            with open(os.path.join(src, "__main__.py"), "w") as f:
+                f.write("print('hi')\n")
+            with self.assertRaises(TypeError):
+                zipapp_utils.create_archive(src, filter="not callable")  # type: ignore[arg-type]
+
+    def test_create_archive_validates_compressed_type(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = os.path.join(tmpdir, "src")
+            os.makedirs(src)
+            with open(os.path.join(src, "__main__.py"), "w") as f:
+                f.write("print('hi')\n")
+            with self.assertRaises(TypeError):
+                zipapp_utils.create_archive(src, compressed="true")  # type: ignore[arg-type]
+
+    def test_create_archive_accepts_pathlib_paths(self):
+        import pathlib
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = pathlib.Path(tmpdir) / "src"
+            src.mkdir()
+            (src / "__main__.py").write_text("print('hi')\n")
+            target = pathlib.Path(tmpdir) / "app.pyz"
+            zipapp_utils.create_archive(src, target)
+            self.assertTrue(target.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

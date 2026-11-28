@@ -148351,7 +148351,11 @@ TEST_XMLRPC_UTILS
 
 # --- zipapp_utils.py ---
 cat > "$OUTPUT_DIR/zipapp_utils.py" <<'ZIPAPP_UTILS'
-"""Zipapp utility functions."""
+"""Zipapp utility functions.
+
+This module wraps :mod:`zipapp` with argument validation so callers receive
+clear ``TypeError`` or ``ValueError`` exceptions instead of opaque failures.
+"""
 
 from __future__ import annotations
 
@@ -148376,6 +148380,34 @@ ZipAppError = zipapp.ZipAppError
 PathLikeOrStr = Union[str, Path]
 
 
+def _validate_path_like(value, param_name: str) -> None:
+    if not isinstance(value, (str, Path)):
+        raise TypeError(
+            f"{param_name} must be a path-like object, got {type(value).__name__}"
+        )
+
+
+def _validate_optional_str(value, param_name: str) -> None:
+    if value is not None and not isinstance(value, str):
+        raise TypeError(
+            f"{param_name} must be a string or None, got {type(value).__name__}"
+        )
+
+
+def _validate_optional_callable(value, param_name: str) -> None:
+    if value is not None and not callable(value):
+        raise TypeError(
+            f"{param_name} must be callable or None, got {type(value).__name__}"
+        )
+
+
+def _validate_bool(value, param_name: str) -> None:
+    if not isinstance(value, bool):
+        raise TypeError(
+            f"{param_name} must be a bool, got {type(value).__name__}"
+        )
+
+
 def create_archive(
     source: Union[str, Path],
     target: Optional[Union[str, Path]] = None,
@@ -148384,7 +148416,27 @@ def create_archive(
     filter: Optional[Callable[[Path], bool]] = None,
     compressed: bool = False,
 ) -> None:
-    """Create an application archive from source."""
+    """Create an application archive from source.
+
+    Args:
+        source: Path to the source directory or file.
+        target: Optional path for the output archive.
+        interpreter: Optional interpreter shebang line.
+        main: Optional entry point in ``module:function`` format.
+        filter: Optional callable to filter which files to include.
+        compressed: Whether to compress the archive.
+
+    Raises:
+        TypeError: If an argument has an invalid type.
+        ZipAppError: If the archive cannot be created.
+    """
+    _validate_path_like(source, "source")
+    if target is not None:
+        _validate_path_like(target, "target")
+    _validate_optional_str(interpreter, "interpreter")
+    _validate_optional_str(main, "main")
+    _validate_optional_callable(filter, "filter")
+    _validate_bool(compressed, "compressed")
     return zipapp.create_archive(
         source=source,
         target=target,
@@ -148428,6 +148480,7 @@ cat > "$OUTPUT_DIR/tests/test_zipapp_utils.py" <<'TEST_ZIPAPP_UTILS'
 
 import os
 import tempfile
+import unittest
 import zipfile
 from unittest import TestCase
 
@@ -148509,6 +148562,69 @@ class TestZipappUtils(TestCase):
             with open(target, "rb") as f:
                 self.assertEqual(f.read(2), b"#!")
             self.assertTrue(zipapp_utils.is_zipapp_archive(target))
+
+    def test_create_archive_validates_source_type(self):
+        with self.assertRaises(TypeError):
+            zipapp_utils.create_archive(123)  # type: ignore[arg-type]
+
+    def test_create_archive_validates_target_type(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = os.path.join(tmpdir, "src")
+            os.makedirs(src)
+            with open(os.path.join(src, "__main__.py"), "w") as f:
+                f.write("print('hi')\n")
+            with self.assertRaises(TypeError):
+                zipapp_utils.create_archive(src, target=123)  # type: ignore[arg-type]
+
+    def test_create_archive_validates_interpreter_type(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = os.path.join(tmpdir, "src")
+            os.makedirs(src)
+            with open(os.path.join(src, "__main__.py"), "w") as f:
+                f.write("print('hi')\n")
+            with self.assertRaises(TypeError):
+                zipapp_utils.create_archive(src, interpreter=123)  # type: ignore[arg-type]
+
+    def test_create_archive_validates_main_type(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = os.path.join(tmpdir, "src")
+            os.makedirs(src)
+            with open(os.path.join(src, "__main__.py"), "w") as f:
+                f.write("print('hi')\n")
+            with self.assertRaises(TypeError):
+                zipapp_utils.create_archive(src, main=123)  # type: ignore[arg-type]
+
+    def test_create_archive_validates_filter_type(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = os.path.join(tmpdir, "src")
+            os.makedirs(src)
+            with open(os.path.join(src, "__main__.py"), "w") as f:
+                f.write("print('hi')\n")
+            with self.assertRaises(TypeError):
+                zipapp_utils.create_archive(src, filter="not callable")  # type: ignore[arg-type]
+
+    def test_create_archive_validates_compressed_type(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = os.path.join(tmpdir, "src")
+            os.makedirs(src)
+            with open(os.path.join(src, "__main__.py"), "w") as f:
+                f.write("print('hi')\n")
+            with self.assertRaises(TypeError):
+                zipapp_utils.create_archive(src, compressed="true")  # type: ignore[arg-type]
+
+    def test_create_archive_accepts_pathlib_paths(self):
+        import pathlib
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = pathlib.Path(tmpdir) / "src"
+            src.mkdir()
+            (src / "__main__.py").write_text("print('hi')\n")
+            target = pathlib.Path(tmpdir) / "app.pyz"
+            zipapp_utils.create_archive(src, target)
+            self.assertTrue(target.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
 TEST_ZIPAPP_UTILS
 
 # --- zipimport_utils.py ---
@@ -149053,7 +149169,8 @@ cat > "$OUTPUT_DIR/zlib_utils.py" <<'ZLIB_UTILS'
 
 The :mod:`zlib` module provides DEFLATE compression and the CRC-32 and Adler-32
 checksums. This module wraps those primitives in a small, validated layer: every
-helper checks its arguments and raises ``TypeError`` on invalid input.
+helper checks its arguments and raises ``TypeError`` or ``ValueError`` on invalid
+input.
 """
 
 from __future__ import annotations
@@ -149084,9 +149201,12 @@ def zlib_compress(data: bytes, level: int = -1) -> bytes:
 
     Raises:
         TypeError: If data is not bytes.
+        ValueError: If level is not in the valid range [-1, 9].
     """
     if not isinstance(data, (bytes, bytearray)):
         raise TypeError(f"data must be bytes, got {type(data).__name__}")
+    if not isinstance(level, int) or level < -1 or level > 9:
+        raise ValueError(f"level must be an integer in [-1, 9], got {level!r}")
     return _zlib.compress(bytes(data), level=level)
 
 
@@ -149117,7 +149237,12 @@ def zlib_compressobj(level: int = -1) -> Any:
 
     Returns:
         A ``zlib.compressobj`` instance.
+
+    Raises:
+        ValueError: If level is not in the valid range [-1, 9].
     """
+    if not isinstance(level, int) or level < -1 or level > 9:
+        raise ValueError(f"level must be an integer in [-1, 9], got {level!r}")
     return _zlib.compressobj(level=level)
 
 
@@ -149223,6 +149348,34 @@ class TestZlibUtils(unittest.TestCase):
     def test_adler32_rejects_non_bytes(self):
         with self.assertRaises(TypeError):
             zlib_adler32("not bytes")  # type: ignore[arg-type]
+
+    def test_compress_rejects_invalid_level(self):
+        with self.assertRaises(ValueError):
+            zlib_compress(b"data", level=10)
+        with self.assertRaises(ValueError):
+            zlib_compress(b"data", level=-2)
+        with self.assertRaises(ValueError):
+            zlib_compress(b"data", level="high")  # type: ignore[arg-type]
+
+    def test_compressobj_rejects_invalid_level(self):
+        with self.assertRaises(ValueError):
+            zlib_compressobj(level=10)
+        with self.assertRaises(ValueError):
+            zlib_compressobj(level=-2)
+        with self.assertRaises(ValueError):
+            zlib_compressobj(level="high")  # type: ignore[arg-type]
+
+    def test_compress_accepts_valid_levels(self):
+        for level in range(-1, 10):
+            compressed = zlib_compress(b"hello", level=level)
+            self.assertEqual(zlib_decompress(compressed), b"hello")
+
+    def test_compressobj_accepts_valid_levels(self):
+        for level in range(-1, 10):
+            co = zlib_compressobj(level=level)
+            compressed = co.compress(b"hello") + co.flush()
+            do = zlib_decompressobj()
+            self.assertEqual(do.decompress(compressed), b"hello")
 
 
 if __name__ == "__main__":

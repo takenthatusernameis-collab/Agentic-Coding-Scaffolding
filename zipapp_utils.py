@@ -1,4 +1,8 @@
-"""Zipapp utility functions."""
+"""Zipapp utility functions.
+
+This module wraps :mod:`zipapp` with argument validation so callers receive
+clear ``TypeError`` or ``ValueError`` exceptions instead of opaque failures.
+"""
 
 from __future__ import annotations
 
@@ -23,6 +27,34 @@ ZipAppError = zipapp.ZipAppError
 PathLikeOrStr = Union[str, Path]
 
 
+def _validate_path_like(value, param_name: str) -> None:
+    if not isinstance(value, (str, Path)):
+        raise TypeError(
+            f"{param_name} must be a path-like object, got {type(value).__name__}"
+        )
+
+
+def _validate_optional_str(value, param_name: str) -> None:
+    if value is not None and not isinstance(value, str):
+        raise TypeError(
+            f"{param_name} must be a string or None, got {type(value).__name__}"
+        )
+
+
+def _validate_optional_callable(value, param_name: str) -> None:
+    if value is not None and not callable(value):
+        raise TypeError(
+            f"{param_name} must be callable or None, got {type(value).__name__}"
+        )
+
+
+def _validate_bool(value, param_name: str) -> None:
+    if not isinstance(value, bool):
+        raise TypeError(
+            f"{param_name} must be a bool, got {type(value).__name__}"
+        )
+
+
 def create_archive(
     source: Union[str, Path],
     target: Optional[Union[str, Path]] = None,
@@ -31,7 +63,27 @@ def create_archive(
     filter: Optional[Callable[[Path], bool]] = None,
     compressed: bool = False,
 ) -> None:
-    """Create an application archive from source."""
+    """Create an application archive from source.
+
+    Args:
+        source: Path to the source directory or file.
+        target: Optional path for the output archive.
+        interpreter: Optional interpreter shebang line.
+        main: Optional entry point in ``module:function`` format.
+        filter: Optional callable to filter which files to include.
+        compressed: Whether to compress the archive.
+
+    Raises:
+        TypeError: If an argument has an invalid type.
+        ZipAppError: If the archive cannot be created.
+    """
+    _validate_path_like(source, "source")
+    if target is not None:
+        _validate_path_like(target, "target")
+    _validate_optional_str(interpreter, "interpreter")
+    _validate_optional_str(main, "main")
+    _validate_optional_callable(filter, "filter")
+    _validate_bool(compressed, "compressed")
     return zipapp.create_archive(
         source=source,
         target=target,

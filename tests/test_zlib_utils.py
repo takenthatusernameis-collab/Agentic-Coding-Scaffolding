@@ -53,6 +53,34 @@ class TestZlibUtils(unittest.TestCase):
         with self.assertRaises(TypeError):
             zlib_adler32("not bytes")  # type: ignore[arg-type]
 
+    def test_compress_rejects_invalid_level(self):
+        with self.assertRaises(ValueError):
+            zlib_compress(b"data", level=10)
+        with self.assertRaises(ValueError):
+            zlib_compress(b"data", level=-2)
+        with self.assertRaises(ValueError):
+            zlib_compress(b"data", level="high")  # type: ignore[arg-type]
+
+    def test_compressobj_rejects_invalid_level(self):
+        with self.assertRaises(ValueError):
+            zlib_compressobj(level=10)
+        with self.assertRaises(ValueError):
+            zlib_compressobj(level=-2)
+        with self.assertRaises(ValueError):
+            zlib_compressobj(level="high")  # type: ignore[arg-type]
+
+    def test_compress_accepts_valid_levels(self):
+        for level in range(-1, 10):
+            compressed = zlib_compress(b"hello", level=level)
+            self.assertEqual(zlib_decompress(compressed), b"hello")
+
+    def test_compressobj_accepts_valid_levels(self):
+        for level in range(-1, 10):
+            co = zlib_compressobj(level=level)
+            compressed = co.compress(b"hello") + co.flush()
+            do = zlib_decompressobj()
+            self.assertEqual(do.decompress(compressed), b"hello")
+
 
 if __name__ == "__main__":
     unittest.main()
