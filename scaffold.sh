@@ -39978,6 +39978,8 @@ def is_valid_hostname(hostname: Any) -> bool:
     """
     Check if a string is a valid hostname (basic validation).
 
+    Accepts an optional trailing dot (fully qualified domain name form).
+
     Args:
         hostname: The hostname string to validate.
 
@@ -39989,7 +39991,12 @@ def is_valid_hostname(hostname: Any) -> bool:
     hostname = hostname.strip()
     if not hostname:
         return False
-    if hostname.endswith(".") or hostname.endswith(".."):
+    # Accept optional trailing dot (FQDN form)
+    if hostname.endswith("."):
+        hostname = hostname[:-1]
+    if not hostname:
+        return False
+    if hostname.endswith(".."):
         return False
     if len(hostname) > 253:
         return False
@@ -40254,6 +40261,9 @@ class TestIsValidHostname(unittest.TestCase):
         self.assertTrue(is_valid_hostname("192.168.1.1"))
         self.assertTrue(is_valid_hostname("test-domain.com"))
         self.assertTrue(is_valid_hostname("a.b.c.d"))
+        # FQDN form with trailing dot is valid
+        self.assertTrue(is_valid_hostname("example.com."))
+        self.assertTrue(is_valid_hostname("localhost."))
 
     def test_invalid_hostnames(self):
         self.assertFalse(is_valid_hostname(None))
@@ -40264,7 +40274,6 @@ class TestIsValidHostname(unittest.TestCase):
         self.assertFalse(is_valid_hostname("ex..ample.com"))
         self.assertFalse(is_valid_hostname("." * 254))  # too long
         self.assertFalse(is_valid_hostname("a" * 64 + ".com"))  # label too long
-        self.assertFalse(is_valid_hostname("example.com."))
         self.assertFalse(is_valid_hostname("example.com.."))
 
     def test_hostname_too_long_without_trailing_dot(self):
@@ -53063,11 +53072,20 @@ def is_literal(tp: Any) -> bool:
 def is_generic(tp: Any) -> bool:
     """Return True if the type is a generic alias (e.g., List[int])."""
     origin = get_origin(tp)
-    if origin is not None:
-        return True
-    if hasattr(tp, "__origin__") and getattr(tp, "__origin__") is not None:
-        return True
-    return False
+    if origin is None:
+        if hasattr(tp, "__origin__") and getattr(tp, "__origin__") is not None:
+            origin = getattr(tp, "__origin__")
+        else:
+            return False
+    # Exclude Union, Optional, Literal - these are not generic aliases
+    if origin is Union or origin is Literal:
+        return False
+    if sys.version_info >= (3, 10):
+        from types import UnionType
+
+        if origin is UnionType:
+            return False
+    return True
 
 
 def get_type_args(tp: Any) -> tuple[Any, ...]:
@@ -53081,11 +53099,48 @@ def type_name(tp: Any) -> str:
         return "None"
     origin = get_origin(tp)
     if origin is not None:
-        args_list: List[str] = []
-        for a in get_args(tp):
-            args_list.append(type_name(a))
-        args_str = ", ".join(args_list)
-        origin_name = getattr(origin, "__name__", str(origin))
+        # Handle special origins for better readability
+        if sys.version_info >= (3, 10):
+            from types import UnionType
+
+            if origin is UnionType:
+                origin_name = "Union"
+            elif origin is Callable:
+                origin_name = "Callable"
+            elif origin is Union:
+                origin_name = "Union"
+            elif origin is Literal:
+                origin_name = "Literal"
+            else:
+                origin_name = getattr(origin, "__name__", str(origin))
+        else:
+            if origin is Union:
+                origin_name = "Union"
+            elif origin is Literal:
+                origin_name = "Literal"
+            elif origin is Callable:
+                origin_name = "Callable"
+            else:
+                origin_name = getattr(origin, "__name__", str(origin))
+
+        args = get_args(tp)
+        # Special handling for Callable: args is ([arg_types], return_type)
+        if origin_name == "Callable" and len(args) == 2:
+            arg_types, return_type = args
+            arg_strs = [type_name(a) for a in arg_types]
+            args_str = f"[{', '.join(arg_strs)}], {type_name(return_type)}"
+        else:
+            args_list: List[str] = []
+            for a in args:
+                args_list.append(type_name(a))
+            args_str = ", ".join(args_list)
+
+        # Special case: Optional[T] -> Union[T, None] should show as Optional[T]
+        if origin_name == "Union" and args_str.endswith(", NoneType"):
+            # Check if it's a simple Optional (only two args, one being NoneType)
+            non_none = [a for a in args if a is not type(None)]
+            if len(non_none) == 1:
+                return f"Optional[{type_name(non_none[0])}]"
         if args_str:
             return f"{origin_name}[{args_str}]"
         return str(origin_name)
@@ -53173,6 +53228,8 @@ def is_callable(tp: Any) -> bool:
 
         if origin is _abc.Callable:
             return True
+        if tp is _abc.Callable:
+            return True
     except Exception:
         pass
     return False
@@ -53215,6 +53272,18 @@ def get_origin_name(tp: Any) -> str:
         if hasattr(tp, "__name__"):
             return str(getattr(tp, "__name__"))
         return str(tp)
+    # Handle special origins for better readability
+    if sys.version_info >= (3, 10):
+        from types import UnionType
+
+        if origin is UnionType:
+            return "Union"
+    if origin is Union:
+        return "Union"
+    if origin is Literal:
+        return "Literal"
+    if origin is Callable:
+        return "Callable"
     if hasattr(origin, "__name__"):
         return str(getattr(origin, "__name__"))
     return str(origin)

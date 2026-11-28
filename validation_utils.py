@@ -216,6 +216,8 @@ def is_valid_hostname(hostname: Any) -> bool:
     """
     Check if a string is a valid hostname (basic validation).
 
+    Accepts an optional trailing dot (fully qualified domain name form).
+
     Args:
         hostname: The hostname string to validate.
 
@@ -227,7 +229,12 @@ def is_valid_hostname(hostname: Any) -> bool:
     hostname = hostname.strip()
     if not hostname:
         return False
-    if hostname.endswith(".") or hostname.endswith(".."):
+    # Accept optional trailing dot (FQDN form)
+    if hostname.endswith("."):
+        hostname = hostname[:-1]
+    if not hostname:
+        return False
+    if hostname.endswith(".."):
         return False
     if len(hostname) > 253:
         return False

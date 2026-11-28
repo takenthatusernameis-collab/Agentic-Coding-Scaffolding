@@ -245,6 +245,9 @@ class TestIsValidHostname(unittest.TestCase):
         self.assertTrue(is_valid_hostname("192.168.1.1"))
         self.assertTrue(is_valid_hostname("test-domain.com"))
         self.assertTrue(is_valid_hostname("a.b.c.d"))
+        # FQDN form with trailing dot is valid
+        self.assertTrue(is_valid_hostname("example.com."))
+        self.assertTrue(is_valid_hostname("localhost."))
 
     def test_invalid_hostnames(self):
         self.assertFalse(is_valid_hostname(None))
@@ -255,7 +258,6 @@ class TestIsValidHostname(unittest.TestCase):
         self.assertFalse(is_valid_hostname("ex..ample.com"))
         self.assertFalse(is_valid_hostname("." * 254))  # too long
         self.assertFalse(is_valid_hostname("a" * 64 + ".com"))  # label too long
-        self.assertFalse(is_valid_hostname("example.com."))
         self.assertFalse(is_valid_hostname("example.com.."))
 
     def test_hostname_too_long_without_trailing_dot(self):

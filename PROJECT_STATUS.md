@@ -1,3 +1,12 @@
+## This session (2026-11-28, HEAD 0f70e890)
+
+Read-only bug hunt across `validation_utils`, `template_utils`, `hostname_utils`, `id_utils`, and `greeting_utils`.
+
+- `validation_utils`: **fixed FQDN hostname validation inconsistency.** `is_valid_hostname` rejected valid FQDN hostnames with a trailing dot (e.g., `example.com.`) while `hostname_utils.is_valid_hostname` accepted them. Updated `validation_utils.is_valid_hostname` to strip an optional trailing dot before validation, aligning both implementations. Added tests for FQDN form (`example.com.`, `localhost.`).
+- `template_utils`, `hostname_utils`, `id_utils`, `greeting_utils`: No demonstrable bug found; existing tests pass (130 tests).
+- Ran `make refresh-scaffold` to sync the embedded copies of `validation_utils.py` and its test (also refreshed `type_utils.py` from a prior session).
+- Full battery: 12092 passed, 4 skipped; `ruff` + `mypy` clean; `verify_state_delta` passed; checkpoint advanced to 0f70e890.
+
 ## This session (2026-11-28)
 
 Read-only bug hunt across `type_utils`, `typing_utils`, `unicodedata_utils`,
@@ -26,8 +35,8 @@ Read-only bug hunt across `traceback_utils`, `tracemalloc_utils`, `tree_utils`,
 ## Next task (real, bounded, non-spinning)
 
 Continue the read-only bug hunt on the NEXT batch of unreviewed hand-written
-modules: `type_utils`, `typing_utils`, `unicodedata_utils`, `unittest_utils`,
-and `url_utils`.
+modules: `venv_utils`, `version_utils`, `warnings_utils`, `wave_utils`, and
+`weakref_utils`.
 
 1. Review each module for a real, demonstrable bug. Fix any bug found with a
    focused regression test; otherwise record the clean result.
