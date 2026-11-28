@@ -60823,18 +60823,24 @@ def run_command(
         subprocess.CalledProcessError: If check=True and return code is non-zero.
         subprocess.TimeoutExpired: If the command times out.
         TypeError: If cmd is not a string or list, or timeout is not a number or None.
+        ValueError: If timeout is finite but too large for the platform to
+            represent (a finite value such as ``1e300`` would otherwise leak an
+            opaque ``OverflowError`` from the C layer).
     """
     if not isinstance(cmd, (str, list)):
         raise TypeError("cmd must be a string or list of strings")
     validated_timeout = _require_timeout(timeout)
-    return subprocess.run(
-        cmd,
-        capture_output=capture_output,
-        text=text,
-        check=check,
-        timeout=validated_timeout,
-        **kwargs,
-    )
+    try:
+        return subprocess.run(
+            cmd,
+            capture_output=capture_output,
+            text=text,
+            check=check,
+            timeout=validated_timeout,
+            **kwargs,
+        )
+    except OverflowError as exc:
+        raise ValueError("timeout is too large to represent as a timeout") from exc
 
 
 def check_output(
@@ -60859,11 +60865,17 @@ def check_output(
         subprocess.CalledProcessError: If return code is non-zero.
         subprocess.TimeoutExpired: If the command times out.
         TypeError: If cmd is not a string or list, or timeout is not a number or None.
+        ValueError: If timeout is finite but too large for the platform to
+            represent (a finite value such as ``1e300`` would otherwise leak an
+            opaque ``OverflowError`` from the C layer).
     """
     if not isinstance(cmd, (str, list)):
         raise TypeError("cmd must be a string or list of strings")
     validated_timeout = _require_timeout(timeout)
-    return subprocess.check_output(cmd, text=text, timeout=validated_timeout, **kwargs)
+    try:
+        return subprocess.check_output(cmd, text=text, timeout=validated_timeout, **kwargs)
+    except OverflowError as exc:
+        raise ValueError("timeout is too large to represent as a timeout") from exc
 
 
 def check_call(
@@ -60886,11 +60898,17 @@ def check_call(
         subprocess.CalledProcessError: If return code is non-zero.
         subprocess.TimeoutExpired: If the command times out.
         TypeError: If cmd is not a string or list, or timeout is not a number or None.
+        ValueError: If timeout is finite but too large for the platform to
+            represent (a finite value such as ``1e300`` would otherwise leak an
+            opaque ``OverflowError`` from the C layer).
     """
     if not isinstance(cmd, (str, list)):
         raise TypeError("cmd must be a string or list of strings")
     validated_timeout = _require_timeout(timeout)
-    return subprocess.check_call(cmd, timeout=validated_timeout, **kwargs)
+    try:
+        return subprocess.check_call(cmd, timeout=validated_timeout, **kwargs)
+    except OverflowError as exc:
+        raise ValueError("timeout is too large to represent as a timeout") from exc
 SUBPROCESSUTILS
 
 # --- greeting_utils.py ---
@@ -73838,6 +73856,30 @@ class TestCheckCall(unittest.TestCase):
             check_call(["true"], timeout=float("nan"))  # type: ignore[arg-type]
         with self.assertRaises(ValueError):
             check_call(["true"], timeout=float("-inf"))  # type: ignore[arg-type]
+
+
+class TestTimeoutRange(unittest.TestCase):
+    """A finite but too-large timeout must raise a clear ValueError.
+
+    A value such as ``1e300`` is finite and positive, so it passes the
+    finiteness check, but it is too large for the platform C time type.  When
+    the call captures output (the pipe path) the value reaches the C layer and
+    raises an opaque ``OverflowError``; the wrappers convert it to ValueError.
+    """
+
+    def test_run_command_rejects_too_large_finite_timeout(self) -> None:
+        with self.assertRaises(ValueError):
+            run_command(["true"], capture_output=True, timeout=1e300)  # type: ignore[arg-type]
+
+    def test_check_output_rejects_too_large_finite_timeout(self) -> None:
+        with self.assertRaises(ValueError):
+            check_output(["true"], timeout=1e300)  # type: ignore[arg-type]
+
+    def test_check_call_too_large_finite_timeout_does_not_overflow(self) -> None:
+        # check_call uses the no-pipe wait() path, which does not overflow; a
+        # huge finite timeout simply behaves as no timeout and the command runs.
+        returncode = check_call(["true"], timeout=1e300)  # type: ignore[arg-type]
+        self.assertEqual(returncode, 0)
 
 
 if __name__ == "__main__":

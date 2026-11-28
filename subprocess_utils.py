@@ -54,18 +54,24 @@ def run_command(
         subprocess.CalledProcessError: If check=True and return code is non-zero.
         subprocess.TimeoutExpired: If the command times out.
         TypeError: If cmd is not a string or list, or timeout is not a number or None.
+        ValueError: If timeout is finite but too large for the platform to
+            represent (a finite value such as ``1e300`` would otherwise leak an
+            opaque ``OverflowError`` from the C layer).
     """
     if not isinstance(cmd, (str, list)):
         raise TypeError("cmd must be a string or list of strings")
     validated_timeout = _require_timeout(timeout)
-    return subprocess.run(
-        cmd,
-        capture_output=capture_output,
-        text=text,
-        check=check,
-        timeout=validated_timeout,
-        **kwargs,
-    )
+    try:
+        return subprocess.run(
+            cmd,
+            capture_output=capture_output,
+            text=text,
+            check=check,
+            timeout=validated_timeout,
+            **kwargs,
+        )
+    except OverflowError as exc:
+        raise ValueError("timeout is too large to represent as a timeout") from exc
 
 
 def check_output(
@@ -90,11 +96,17 @@ def check_output(
         subprocess.CalledProcessError: If return code is non-zero.
         subprocess.TimeoutExpired: If the command times out.
         TypeError: If cmd is not a string or list, or timeout is not a number or None.
+        ValueError: If timeout is finite but too large for the platform to
+            represent (a finite value such as ``1e300`` would otherwise leak an
+            opaque ``OverflowError`` from the C layer).
     """
     if not isinstance(cmd, (str, list)):
         raise TypeError("cmd must be a string or list of strings")
     validated_timeout = _require_timeout(timeout)
-    return subprocess.check_output(cmd, text=text, timeout=validated_timeout, **kwargs)
+    try:
+        return subprocess.check_output(cmd, text=text, timeout=validated_timeout, **kwargs)
+    except OverflowError as exc:
+        raise ValueError("timeout is too large to represent as a timeout") from exc
 
 
 def check_call(
@@ -117,8 +129,14 @@ def check_call(
         subprocess.CalledProcessError: If return code is non-zero.
         subprocess.TimeoutExpired: If the command times out.
         TypeError: If cmd is not a string or list, or timeout is not a number or None.
+        ValueError: If timeout is finite but too large for the platform to
+            represent (a finite value such as ``1e300`` would otherwise leak an
+            opaque ``OverflowError`` from the C layer).
     """
     if not isinstance(cmd, (str, list)):
         raise TypeError("cmd must be a string or list of strings")
     validated_timeout = _require_timeout(timeout)
-    return subprocess.check_call(cmd, timeout=validated_timeout, **kwargs)
+    try:
+        return subprocess.check_call(cmd, timeout=validated_timeout, **kwargs)
+    except OverflowError as exc:
+        raise ValueError("timeout is too large to represent as a timeout") from exc

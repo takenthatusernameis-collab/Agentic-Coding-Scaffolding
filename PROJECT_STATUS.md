@@ -3,8 +3,8 @@
 ## Next task (real, bounded, non-spinning)
 
 Continue the read-only bug hunt on the NEXT batch of unreviewed hand-written
-modules: `sre_compile_utils`, `sre_constants_utils`, `sre_parse_utils`,
-`ssl_utils`, and `stat_utils`.
+modules: `syslog_utils`, `tabnanny_utils`, `tarfile_utils`, `telnetlib_utils`,
+and `temp_utils`.
 
 1. Review each module for a real, demonstrable bug. Fix any bug found with a
    focused regression test; otherwise record the clean result.
@@ -15,6 +15,27 @@ modules: `sre_compile_utils`, `sre_constants_utils`, `sre_parse_utils`,
    copies embedded in `scaffold.sh` stay byte-identical.
 4. Do not manufacture commits or timestamp-only handoffs. A clean batch records
    the result and hands off the next batch; that is sufficient progress.
+
+## This session (2026-11-28, HEAD 91086736)
+
+Read-only bug hunt across `statistics_utils`, `string_utils`, `stringprep_utils`,
+`struct_utils`, and `subprocess_utils`.
+
+- `subprocess_utils`: **fixed a finite-but-huge timeout leak.**
+  `run_command` (with `capture_output=True`) and `check_output` accepted a
+  finite `timeout` too large for the platform C time type (e.g. `1e300`);
+  `_require_timeout` only checked finiteness/sign, so the value reached the
+  subprocess pipe path and raised an opaque ``OverflowError: timestamp too large
+  to convert to C _PyTime_t``. Wrapped all three call sites to convert that
+  `OverflowError` into a clear ``ValueError("timeout is too large to represent
+  as a timeout")``, mirroring `select_utils`; updated the three `Raises:`
+  docstrings. (`check_call` uses the no-pipe `wait()` path and does not
+  overflow.) Added `TestTimeoutRange` with three focused regression tests.
+- `statistics_utils`, `string_utils`, `stringprep_utils`, `struct_utils`: No
+  demonstrable bug found; existing tests pass.
+- Ran `make refresh-scaffold` to sync the embedded copies of `subprocess_utils.py`
+  and its test. Full battery: 12353 passed, 4 skipped; audit 0 issues; lint and
+  typecheck clean.
 
 ## This session (2026-11-28)
 
@@ -100,6 +121,8 @@ Read-only bug hunt across `readline_utils`, `regex_utils`, `reprlib_utils`,
 These are the real code fixes made in earlier sessions; the per-session clean
 bug-hunt logs were removed to keep this handover readable.
 
+- `subprocess_utils`: `run_command` (capture) and `check_output` convert a
+  too-large-but-finite timeout's `OverflowError` into a clear `ValueError`.
 - `select_utils`: removed blocking overflow probe in `_require_optional_number`; OverflowError converted at call sites.
 - `retry_utils`: `_sleep` helper turns a too-large-but-finite delay's
   `time.sleep` `OverflowError` into a clear `ValueError` (all 3 decorators).
