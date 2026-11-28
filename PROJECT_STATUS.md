@@ -3,8 +3,8 @@
 ## Next task (real, bounded, non-spinning)
 
 Continue the read-only bug hunt on the NEXT batch of unreviewed hand-written
-modules: `syslog_utils`, `tabnanny_utils`, `tarfile_utils`, `telnetlib_utils`,
-and `temp_utils`.
+modules: `textwrap_utils`, `this_utils`, `threading_utils`, `time_utils`, and
+`timeit_utils`.
 
 1. Review each module for a real, demonstrable bug. Fix any bug found with a
    focused regression test; otherwise record the clean result.
@@ -17,6 +17,21 @@ and `temp_utils`.
    the result and hands off the next batch; that is sufficient progress.
 
 ## This session (2026-11-28, HEAD 91086736)
+
+Read-only bug hunt across `syslog_utils`, `tabnanny_utils`, `tarfile_utils`,
+`telnetlib_utils`, and `temp_utils`.
+
+- `telnetlib_utils`: **fixed a finite-but-huge timeout leak.** `create_telnet`
+  and `connect_telnet` accepted a finite `timeout` too large for the platform C
+  `time_t` (e.g. `1e300`); validation only checked finiteness, so the value
+  reached `socket.create_connection`/`settimeout` and raised an opaque
+  `OverflowError: timestamp out of range for platform time_t`. Added
+  `_require_timeout` mirroring `socket_utils`, which probes a throwaway socket's
+  `settimeout` and raises a clear `ValueError`. Updated call sites.
+- `syslog_utils`, `tabnanny_utils`, `tarfile_utils`, `temp_utils`: No
+  demonstrable bug found; existing tests pass.
+- Ran `make refresh-scaffold` to sync the embedded copy of `telnetlib_utils.py`.
+  Lint and typecheck clean.
 
 Read-only bug hunt across `statistics_utils`, `string_utils`, `stringprep_utils`,
 `struct_utils`, and `subprocess_utils`.

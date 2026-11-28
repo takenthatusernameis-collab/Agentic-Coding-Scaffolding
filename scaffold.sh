@@ -175724,6 +175724,7 @@ cat > "$OUTPUT_DIR/telnetlib_utils.py" <<'TELNETLIB_UTILS'
 from __future__ import annotations
 
 import math
+import socket
 from typing import Any
 
 try:
@@ -175811,6 +175812,26 @@ else:
     ) = _cmd
 
 
+def _require_timeout(timeout: float | None) -> float | None:
+    if timeout is None:
+        return None
+    if not isinstance(timeout, (int, float)) or isinstance(timeout, bool):
+        raise TypeError("timeout must be a number or None")
+    if not math.isfinite(timeout):
+        raise TypeError("timeout must be finite")
+    if timeout < 0:
+        raise ValueError("timeout must be non-negative")
+    result = float(timeout)
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        probe.settimeout(result)
+    except OverflowError as exc:
+        probe.close()
+        raise ValueError(f"timeout {timeout!r} is too large for the platform") from exc
+    probe.close()
+    return result
+
+
 def create_telnet(host: str | None = None, port: int = 23, timeout: float | None = None) -> Telnet:
     if not _TELNETLIB_AVAILABLE:
         raise RuntimeError("telnetlib module is not available")
@@ -175818,23 +175839,21 @@ def create_telnet(host: str | None = None, port: int = 23, timeout: float | None
         raise TypeError("host must be a str or None")
     if not isinstance(port, int) or isinstance(port, bool):
         raise TypeError("port must be an int")
-    if timeout is not None and (not isinstance(timeout, (int, float)) or isinstance(timeout, bool)):
-        raise TypeError("timeout must be a number or None")
-    if timeout is not None and not math.isfinite(timeout):
-        raise TypeError("timeout must be finite")
+    timeout = _require_timeout(timeout)
     if host is None:
         return Telnet()
     if timeout is None:
         return Telnet(host, port)
-    return Telnet(host, port, float(timeout))
+    return Telnet(host, port, timeout)
 
 
 def connect_telnet(host: str, port: int = 23, timeout: float | None = None) -> Telnet:
+    timeout = _require_timeout(timeout)
     tn = create_telnet(None, port, timeout)
     if timeout is None:
         tn.open(host, port)
     else:
-        tn.open(host, port, float(timeout))
+        tn.open(host, port, timeout)
     return tn
 
 
