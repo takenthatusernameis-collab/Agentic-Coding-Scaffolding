@@ -132483,14 +132483,14 @@ def match_hostname(cert: Any, hostname: Any) -> None:
 
 
 def get_server_certificate(sock: Any, **kwargs: Any) -> bytes:
-    """Get the DER-encoded certificate from the remote peer of ``sock``.
+    """Get the PEM-encoded certificate from the remote peer of ``sock``.
 
     Args:
         sock: A socket-like object connected to a server.
         **kwargs: Additional arguments passed to :func:`ssl.get_server_certificate`.
 
     Returns:
-        The DER-encoded certificate as bytes.
+        The PEM-encoded certificate as bytes.
 
     Raises:
         TypeError: If ``sock`` is not the expected socket type.  # audit-ignore: TypeError
