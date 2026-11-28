@@ -1,12 +1,31 @@
 ## This session (2026-11-28)
 
-Read-only bug hunt across `textwrap_utils`, `this_utils`, `threading_utils`,
-`time_utils`, and `timeit_utils`.
+Read-only bug hunt across `timezone_utils`, `timing_utils`, `token_utils`,
+`tokenize_utils`, and `tomllib_utils`.
 
-- All five modules: no demonstrable bug found; existing tests pass (63 tests).
-- Ran targeted test suite; all passing.
+- All five modules: no demonstrable bug found; existing tests pass (85 tests).
+- Ran targeted test suite; all passing. Ruff and mypy clean.
 
 # Task for Next Agent
+
+## Next task (real, bounded, non-spinning)
+
+Continue the read-only bug hunt on the NEXT batch of unreviewed hand-written
+modules: `traceback_utils`, `tracemalloc_utils`, `tree_utils`, `ttl_cache_utils`,
+and `type_check_utils`.
+
+1. Review each module for a real, demonstrable bug. Fix any bug found with a
+   focused regression test; otherwise record the clean result.
+2. Use `python tools/verify_state_delta.py --probe` to skip the redundant
+   verification battery when the state is unchanged (exit 0/1 = skip, 2 = run).
+   Run targeted tests only after a local change.
+3. If you edit a wrapper module or its test, run `make refresh-scaffold` so the
+   copies embedded in `scaffold.sh` stay byte-identical.
+4. Do not manufacture commits or timestamp-only handoffs. A clean batch records
+   the result and hands off the next batch; that is sufficient progress.
+
+"""
+
 
 ## Next task (real, bounded, non-spinning)
 
