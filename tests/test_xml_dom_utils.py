@@ -5,8 +5,8 @@ import unittest
 from xml.dom.minidom import Document, Element, Node, NodeList
 
 from xml_dom_utils import (
-    create_comment,
     create_cdata_section,
+    create_comment,
     create_document,
     create_element,
     create_text_node,
@@ -314,7 +314,6 @@ class TestNormalizeDocument(unittest.TestCase):
         self.assertIsInstance(doc, Document)
 
     def test_type_errors(self):
-        doc = create_document()
         with self.assertRaises(TypeError):
             normalize_document("not a document")  # type: ignore[arg-type]
 

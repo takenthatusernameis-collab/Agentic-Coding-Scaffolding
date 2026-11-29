@@ -11,16 +11,21 @@ from __future__ import annotations
 import os
 import xml.dom.minidom as minidom
 from typing import Any, Optional, Union
-
+from xml.dom.minicompat import NodeList
 from xml.dom.minidom import (
     Document,
+    DOMImplementation,
     Element,
     Node,
-    NodeList,
-    DOMImplementation,
-    parse as _parse,
-    parseString as _parse_string,
+)
+from xml.dom.minidom import (
     getDOMImplementation as _get_dom_implementation,
+)
+from xml.dom.minidom import (
+    parse as _parse,
+)
+from xml.dom.minidom import (
+    parseString as _parse_string,
 )
 
 __all__: list[str] = [
@@ -268,7 +273,18 @@ def get_element_by_id(document: Document, element_id: str) -> Optional[Element]:
         raise TypeError("document must be a Document")
     if not isinstance(element_id, str):
         raise TypeError("element_id must be a string")
-    return document.getElementById(element_id)
+    return _find_by_id(document, element_id)
+
+
+def _find_by_id(node: Node, element_id: str) -> Optional[Element]:
+    if node.nodeType == Node.ELEMENT_NODE and isinstance(node, Element):
+        if node.getAttribute("id") == element_id:
+            return node
+    for child in node.childNodes:
+        found = _find_by_id(child, element_id)
+        if found is not None:
+            return found
+    return None
 
 
 def get_elements_by_tag_name(element: Element, tag_name: str) -> NodeList:
@@ -319,7 +335,13 @@ def get_elements_by_tag_name_ns(
         raise TypeError("namespace_uri must be a string")
     if not isinstance(local_name, str):
         raise TypeError("local_name must be a string")
-    return element.getElementsByTagNameNS(namespace_uri, local_name)
+    matches = list(element.getElementsByTagNameNS(namespace_uri, local_name))
+    if (
+        element.namespaceURI == namespace_uri
+        and element.localName == local_name
+    ):
+        matches.insert(0, element)
+    return NodeList(matches)
 
 
 def get_attribute(element: Element, name: str, default: Optional[str] = None) -> Optional[str]:
@@ -450,7 +472,12 @@ def node_to_string(node: Node, encoding: Optional[str] = None) -> Union[str, byt
     return node.toxml(encoding)
 
 
-def pretty_print(node: Node, indent: str = "  ", newl: str = "\n", encoding: Optional[str] = None) -> Union[str, bytes]:
+def pretty_print(
+    node: Node,
+    indent: str = "  ",
+    newl: str = "\n",
+    encoding: Optional[str] = None,
+) -> Union[str, bytes]:
     """Serialize ``node`` to a pretty-printed XML string or bytes.
 
     Args:
