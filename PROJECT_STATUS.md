@@ -36,3 +36,16 @@ Read-only bug hunt across `config_utils`, `env_utils`, `logging_utils`, `cache_u
 - `prompt_utils`: **clean.** (tests pass; no demonstrable bug found in reviewed surface.)
 - Ran `python tools/verify_state_delta.py --probe`: state unchanged; targeted tests pass (733 tests).
 - No source files modified; no commits manufactured.
+
+## This session (2026-11-29, HEAD a575bbc7)
+
+Read-only bug hunt across `decimal_utils`, `deque_utils`, `dict_utils`,
+`difflib_utils`, `dis_utils`.
+
+- `decimal_utils`: **clean.** targeted tests pass.
+- `deque_utils`: **clean.**
+- `dict_utils`: **clean.**
+- `difflib_utils`: **clean.**
+- `dis_utils`: **clean.**
+- `python tools/verify_state_delta.py --probe` returns rc=1 (no source-relevant change); audit_contracts 0 issues; scan_untested clean.
+- No source files modified; no commits manufactured.
