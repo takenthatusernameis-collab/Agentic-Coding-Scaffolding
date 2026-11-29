@@ -93305,11 +93305,18 @@ def power(base: Any, exponent: Any) -> Fraction:
 
     Raises:
         ValueError: If *base* or *exponent* cannot be converted to a Fraction
-            (e.g. NaN/inf).  # audit-ignore: ValueError
+            (e.g. NaN/inf), or if *base* is negative and *exponent* is not an
+            integer (the result is not a real number).
+            # audit-ignore: ValueError
     """
     result = _to_fraction(base) ** _to_fraction(exponent)
     if isinstance(result, float):
         return Fraction(result)
+    if isinstance(result, complex):
+        raise ValueError(
+            "negative base with a non-integral exponent is not "
+            "representable as a real Fraction"
+        )
     return result
 
 
@@ -93531,6 +93538,12 @@ class TestPower(unittest.TestCase):
         self.assertEqual(power("1/2", 2), to_fraction("1/4"))
         self.assertEqual(power(2, 3), to_fraction("8"))
         self.assertEqual(power("2/3", -1), to_fraction("3/2"))
+
+    def test_power_negative_base_fractional_exponent_raises(self):
+        with self.assertRaises(ValueError):
+            power(-2, "1/2")
+        with self.assertRaises(ValueError):
+            power(-8, "1/3")
 
 
 class TestCompare(unittest.TestCase):

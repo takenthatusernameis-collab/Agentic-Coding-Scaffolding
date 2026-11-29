@@ -1,3 +1,29 @@
+## This session (2026-11-29, HEAD b88937a5)
+
+Executed the previous agent's assigned bug hunt on `fnmatch_utils`,
+`fractions_utils`, `ftplib_utils`, `functools_utils`, and `gc_utils`.
+
+- `fnmatch_utils`: **clean.** match/match_case/filter_names/translate validate
+  inputs; type errors and filtering verified.
+- `fractions_utils`: **real bug fixed.** `power()` returned a complex number
+  for a negative base with a non-integral exponent (e.g. `power(-2, "1/2")`)
+  instead of a `Fraction`, violating the documented return contract. It now
+  raises `ValueError` with a clear message; a regression test was added.
+- `ftplib_utils`: **clean.** create_ftp/create_ftp_tls/connect_ftp validation
+  (types, finite/non-negative timeout, port range) and 257/150/227/229
+  response parsers correct; verified against mocked ftplib.
+- `functools_utils`: **clean.** compose/pipe/curry/apply and the exported
+  TypeVars correct; currying edge cases (defaults, keyword-only, varargs)
+  verified.
+- `gc_utils`: **clean.** enable/disable/isenabled/collect/get_*/set_threshold/
+  is_tracked/is_finalized mirror stdlib `gc` semantics; set_threshold argument
+  handling (single/two/three thresholds, explicit zeros) verified.
+- 80 targeted tests pass across the five modules plus the public API and
+  doctests; `audit_contracts` 0 issues on `fractions_utils`; ruff and mypy
+  clean on changed files.
+- `python tools/verify_state_delta.py --probe`: rc=1 (no source-relevant
+  change beyond this session's fix).
+
 ## This session (2026-11-29, HEAD 40f43d8e)
 
 Read-only bug hunt across `faulthandler_utils`, `fcntl_utils`, `file_utils`,

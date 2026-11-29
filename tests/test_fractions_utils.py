@@ -126,6 +126,12 @@ class TestPower(unittest.TestCase):
         self.assertEqual(power(2, 3), to_fraction("8"))
         self.assertEqual(power("2/3", -1), to_fraction("3/2"))
 
+    def test_power_negative_base_fractional_exponent_raises(self):
+        with self.assertRaises(ValueError):
+            power(-2, "1/2")
+        with self.assertRaises(ValueError):
+            power(-8, "1/3")
+
 
 class TestCompare(unittest.TestCase):
     def test_compare(self):

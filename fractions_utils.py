@@ -152,11 +152,18 @@ def power(base: Any, exponent: Any) -> Fraction:
 
     Raises:
         ValueError: If *base* or *exponent* cannot be converted to a Fraction
-            (e.g. NaN/inf).  # audit-ignore: ValueError
+            (e.g. NaN/inf), or if *base* is negative and *exponent* is not an
+            integer (the result is not a real number).
+            # audit-ignore: ValueError
     """
     result = _to_fraction(base) ** _to_fraction(exponent)
     if isinstance(result, float):
         return Fraction(result)
+    if isinstance(result, complex):
+        raise ValueError(
+            "negative base with a non-integral exponent is not "
+            "representable as a real Fraction"
+        )
     return result
 
 
