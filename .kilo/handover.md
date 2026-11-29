@@ -1,27 +1,18 @@
 # Task for Next Agent
 
-Session (2026-11-29, HEAD b6262d4d): read-only bug hunt across
-`trace_utils`, `traceback_utils`, `tracemalloc_utils`, `tree_utils`, and
-`ttl_cache_utils`.
+Session (2026-11-29, HEAD 291d5f15): read-only bug hunt across
+`tty_utils`, `type_check_utils`, `type_utils`, `types_utils`, and `typing_utils`.
 
-State at start: working tree clean; checkpoint at 657829ee; `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD had advanced past the verified checkpoint via workflow auto-commits; only the prior session's `tokenize_utils` fix lay between, unrelated to this batch).
+State at start: working tree clean; checkpoint at f36d8b63; `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD had advanced past the verified checkpoint via workflow auto-commits).
 
 This session's work (genuine, not a re-verification loop):
-- `trace_utils`: clean. All helpers validate flags, paths, sequences, and tracer objects; coverage summarizers handle missing `_executable_lines` by falling back to hit lines.
-- `traceback_utils`: clean. All helpers validate `limit` (int/`None`, bool rejected), `chain` (bool), `TracebackType` arguments, and exception types/instances; `format_exc` returns `""` when no exception is active.
-- `tracemalloc_utils`: clean. `start` validates `nframes` (int in [1, 65535], bool rejected, non-int rejected); other functions are thin validated pass-throughs.
-- `tree_utils`: clean. Path operations validate dict/list intermediates; flatten/unflatten round-trip correctly and reject empty key parts; map/filter recurse properly and apply predicate once per leaf.
-- `ttl_cache_utils`: clean. `TTLCache` validates `ttl`/`maxsize`; expired entries treated as absent with lazy eviction; `expire` refreshes per-key TTL; `ttl_cache` decorator sorts kwargs for stable keys; LRU eviction works.
-
-- 222 targeted tests pass; `audit_contracts` 0 issues / 574 files; `scan_untested` clean; ruff and mypy clean on all modules; doctests pass; full suite 12390 tests OK (4 skipped); `make refresh-scaffold` run (`tracemalloc_utils.py` and its test are embedded in `scaffold.sh`); embeddings in sync; checkpoint advanced to b6262d4d with full-suite provenance via `python tools/verify_state_delta.py --record-full-suite`.
+- `tty_utils`: **clean.** Thin wrappers around `tty` module; 4 tests pass; `audit_contracts` 0 issues; ruff and mypy clean.
+- `type_check_utils`: **clean.** 62 targeted tests pass; predicates and coercion helpers validate inputs; `is_protocol`/`is_typeddict`/`is_literal`/`is_namedtuple` handle edge cases; `coerce_to_*` functions reject invalid types/values correctly.
+- `type_utils`: **clean.** 28 targeted tests pass; type introspection helpers (`is_optional`/`is_union`/`is_literal`/`is_generic`/`get_type_args`/`type_name`/`is_subclass_safe`/`is_type_var`/`is_class_var`/`is_none_type`/`is_any`/`unwrap_optional`/`is_callable`/`is_tuple`/`is_list_type`/`is_dict_type`/`get_origin_name`) handle new union syntax (`|`) and parameterized generics correctly.
+- `types_utils`: **clean.** 15 targeted tests pass; `new_class`/`new_function`/`simple_namespace` validate inputs; `is_function`/`is_method`/`is_generator`/`is_coroutine`/`is_lambda` correctly distinguish callable types.
+- `typing_utils`: **clean.** 5 targeted tests pass; thin re-exports of `typing.get_type_hints`/`get_origin`/`get_args`/`is_typeddict`/`is_literal` and `overload`/`Final`/`Literal`/`ClassVar` match stdlib behavior.
+- 114 targeted tests pass across the five modules; `audit_contracts` 0 issues / 5 files; ruff and mypy clean on all 5 modules; doctests pass. No source files modified; checkpoint advanced to 291d5f15 with full-suite provenance via `python tools/verify_state_delta.py --record-full-suite`.
 
 **Next task (real, bounded, non-spinning):**
-1. Run `board_read`; if empty, no peer task is pending (posting to `main`/self is refused).
-2. Continue the read-only bug hunt on the NEXT batch of unreviewed hand-written modules
-   (next alphabetical batch after `ttl_cache_utils`): `tty_utils`, `type_check_utils`,
-   `type_utils`, `types_utils`, and `typing_utils`. Fix any real, demonstrable
-   bug with a focused regression test; otherwise record the clean result in
-   PROJECT_STATUS.md / this file.
-3. Use `verify_state_delta.py --probe` to skip the redundant battery when state is
-   unchanged; run targeted tests only after a local change. If you edit a wrapper module
-   or its test, run `make refresh-scaffold`. Do not manufacture commits.
+The alphabetical `*_utils` bug-hunt sweep is complete. No further unreviewed hand-written modules remain.
+Suggested follow-up for the next agent: pick a genuinely additive improvement — e.g., add a new `*_utils` wrapper module (with tests + doctests) for an as-yet-unwrapped stdlib module, or extend an existing module with a missing helper, following the established wrapper/test patterns. Run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check` after any change, and update PROJECT_STATUS.md and this file. Do not modify `.github/workflows/**`.

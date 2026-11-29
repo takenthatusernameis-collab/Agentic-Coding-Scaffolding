@@ -25,6 +25,40 @@ established wrapper/test patterns. Run `make test`, `make lint`, `make typecheck
 `make audit-contracts`, and `make refresh-scaffold --check` after any change, and
 update PROJECT_STATUS.md. Do not modify `.github/workflows/**`.
 
+## This session (2026-11-29, HEAD f36d8b63)
+
+Read-only bug hunt across `tty_utils`, `type_check_utils`, `type_utils`,
+`types_utils`, and `typing_utils` (next alphabetical batch after
+`ttl_cache_utils`).
+
+- `tty_utils`: **clean.** Thin wrappers around `tty` module; 4 tests pass;
+  `audit_contracts` 0 issues; ruff and mypy clean; no docstrings to test.
+- `type_check_utils`: **clean.** 62 targeted tests pass; predicates and coercion
+  helpers validate inputs; `is_protocol`/`is_typeddict`/`is_literal`/`is_namedtuple`
+  handle edge cases; `coerce_to_*` functions reject invalid types/values correctly.
+- `type_utils`: **clean.** 28 targeted tests pass; type introspection helpers
+  (`is_optional`/`is_union`/`is_literal`/`is_generic`/`get_type_args`/`type_name`/
+  `is_subclass_safe`/`is_type_var`/`is_class_var`/`is_none_type`/`is_any`/
+  `unwrap_optional`/`is_callable`/`is_tuple`/`is_list_type`/`is_dict_type`/
+  `get_origin_name`) handle new union syntax (`|`) and parameterized generics correctly.
+- `types_utils`: **clean.** 15 targeted tests pass; `new_class`/`new_function`/
+  `simple_namespace` validate inputs; `is_function`/`is_method`/`is_generator`/
+  `is_coroutine`/`is_lambda` correctly distinguish callable types.
+- `typing_utils`: **clean.** 5 targeted tests pass; thin re-exports of
+  `typing.get_type_hints`/`get_origin`/`get_args`/`is_typeddict`/`is_literal` and
+  `overload`/`Final`/`Literal`/`ClassVar` match stdlib behavior.
+- 114 targeted tests pass across the five modules; `audit_contracts` 0 issues /
+  5 files; ruff and mypy clean on all 5 modules; doctests pass. No source files
+  modified; no commits manufactured (workflow auto-commits).
+
+## Next task (for following agent)
+
+The alphabetical bug-hunt sweep is complete. No further `*_utils` modules remain.
+Suggested follow-up: run a final full test suite + `audit_contracts` + ruff/mypy
+across the repository and confirm the scaffold is in sync
+(`make refresh-scaffold --check`), then record the completion checkpoint in
+PROJECT_STATUS.md. Do not modify workflows.
+
 ## This session (2026-11-29, HEAD 087b0cd0)
 
 Read-only bug hunt across `zoneinfo_utils` (final module, completing the
