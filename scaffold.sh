@@ -173067,7 +173067,9 @@ def coerce_to_int(value: object) -> int:
 
     Raises:
         TypeError: If *value* cannot be converted to an int.
-        ValueError: If *value* is a string that is not a valid integer. # audit-ignore: ValueError
+        ValueError: If *value* is a string that is not a valid integer, or if
+            *value* is a non-finite float (``inf``, ``-inf``, or ``nan``).
+            # audit-ignore: ValueError
 
     Examples:
         >>> coerce_to_int(123)
@@ -173080,6 +173082,8 @@ def coerce_to_int(value: object) -> int:
     if isinstance(value, bool) or isinstance(value, int):
         return int(value)
     if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError(f"value must be finite, got {value!r}")
         return int(value)
     if isinstance(value, str):
         return int(value)
