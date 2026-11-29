@@ -164,3 +164,23 @@ class TestTarfileUtilsBoundary(unittest.TestCase):
         tarfile_extractall(archive_p, path=outdir)
         with tarfile_open(archive_p) as tf:
             self.assertGreaterEqual(len(tf.getnames()), 2)
+
+    def test_path_empty_pathlib_current_dir(self) -> None:
+        """Path('') represents the current directory and must be accepted."""
+        from pathlib import Path
+
+        archive_p = Path(self.tmpdir) / "p.tar"
+        # Path('') as base_dir should work (it means current directory)
+        tarfile_create(archive_p, [self.src], arcnames=["a.txt"], base_dir=Path(""))
+        names = tarfile_list(archive_p)
+        self.assertIn("a.txt", names)
+
+        # Path('') as archive path should also work
+        import os
+        old_cwd = os.getcwd()
+        try:
+            os.chdir(self.tmpdir)
+            tarfile_create(Path("") / "q.tar", [self.src], arcnames=["a.txt"])
+            self.assertTrue((Path(self.tmpdir) / "q.tar").exists())
+        finally:
+            os.chdir(old_cwd)

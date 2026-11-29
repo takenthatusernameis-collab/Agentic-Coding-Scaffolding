@@ -30,22 +30,10 @@ def _require_path(value: object, name: str = "path") -> Union[str, Path]:
 def _as_path_str(value: object, name: str = "path") -> str:
     """Coerce a path-like value to a string for stdlib APIs."""
     path = _require_path(value, name)
-    if isinstance(path, Path):
-        try:
-            if path == Path("") or str(path) == "":
-                raise ValueError(f"{name} must not be empty")
-        except ValueError:
-            raise
-        except Exception:
-            pass
     if isinstance(value, str) and value == "":
         raise ValueError(f"{name} must not be empty")
     path_str = str(path)
     if path_str == "":
-        raise ValueError(f"{name} must not be empty")
-    if isinstance(value, Path) and value == Path(""):
-        raise ValueError(f"{name} must not be empty")
-    if isinstance(path, Path) and path == Path(""):
         raise ValueError(f"{name} must not be empty")
     return path_str
 
