@@ -1,3 +1,31 @@
+## This session (2026-11-29, HEAD 087b0cd0)
+
+Read-only bug hunt across `weakref_utils`, `webbrowser_utils`, `wsgiref_utils`,
+`xdrlib_utils`, and `xml_utils` (next alphabetical batch after `wave_utils`).
+
+- `weakref_utils`: **clean.** Weak-reference helpers validate inputs and delegate
+  to the stdlib `weakref` module; round-trip and expiry semantics correct.
+- `webbrowser_utils`: **clean.** Browser-launching helpers validate URL/browser
+  inputs; `open_url`/`open_new`/`open_new_tab` delegate to `webbrowser`.
+- `wsgiref_utils`: **clean.** WSGI helpers validate environ/headers and delegate
+  to `wsgiref`; `demo_app`/`validator` re-exports correct.
+- `xdrlib_utils`: **clean.** XDR pack/unpack helpers validate types and ranges;
+  `Packer`/`Unpacker`/error classes re-exported exactly.
+- `xml_utils`: **clean.** XML helpers validate element/string inputs;
+  `parse_xml`/`dict_to_element`/`xml_to_string` round-trip correctly.
+- 149 targeted tests pass across the five modules; `audit_contracts` 0 issues /
+  5 files; ruff and mypy clean on all 5 modules; doctests pass. No source files
+  modified; no commits manufactured (workflow auto-commits).
+
+## Next task (for following agent)
+
+Read-only bug hunt across `xmlrpc_utils`, `zipapp_utils`, `zipfile_utils`,
+`zipimport_utils`, and `zlib_utils` (next alphabetical batch after `xml_utils`).
+Run targeted tests, `audit_contracts`, ruff/mypy on the five modules, and doctests.
+Update PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
+section to the following batch: `zoneinfo_utils`). Run `make refresh-scaffold --check`
+after editing PROJECT_STATUS.md. Do not modify workflows.
+
 ## This session (2026-11-29, HEAD a77a8e92)
 
 Read-only bug hunt across `uuid_utils`, `validation_utils`, `venv_utils`,
