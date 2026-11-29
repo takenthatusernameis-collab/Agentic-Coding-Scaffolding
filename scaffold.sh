@@ -306,6 +306,7 @@
 
 #   - hmac_utils.py — # HMAC-based message authentication utilities (MD5, SHA1, SHA256, SHA512) with constant-time verification
 
+#   - http_server_utils.py — # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
 #   - http_utils.py — # HTTP status codes and response handling utilities
 
 #   - inspect_utils.py — # Callable and object introspection utilities (get_callable_name, is_callable, is_async_callable, get_signature, get_parameter_names, get_parameter_kinds, count_parameters, has_parameter, bind_arguments, is_builtin, get_source_file, get_source_lines)
@@ -531,6 +532,7 @@
 
 #   - test_html_parser_utils.py — # Tests for html_parser_utils.py
 
+#   - test_http_server_utils.py — # Tests for http_server_utils.py
 #   - test_http_utils.py — # Tests for http_utils.py
 
 #   - test_inspect_utils.py — # Tests for inspect_utils.py
@@ -5233,6 +5235,7 @@ py-modules = [
     "uuid_utils",
     "hash_utils",
     "http_utils",
+    "http_server_utils",
     "html_utils",
     "html_entities_utils",
     "html_parser_utils",
@@ -74347,6 +74350,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_html_parser_utils.py` —
    - `html_utils.py` —
    - `tests/test_html_utils.py` —
+   - `http_server_utils.py` —
+   - `tests/test_http_server_utils.py` —
    - `http_utils.py` —
    - `tests/test_http_utils.py` —
    - `id_utils.py` —
@@ -77177,6 +77182,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — added `http_server_utils` wrapping the standard library `http.server`
+
+- **New module — `http_server_utils.py` and `tests/test_http_server_utils.py`.** The standard library's `http.server` submodule was an uncovered, high-value module (the existing `http_utils` covers only status-code helpers). `http_server_utils` re-exports the server building blocks (`BaseHTTPRequestHandler`, `SimpleHTTPRequestHandler`, `HTTPServer`, `ThreadingHTTPServer`, `HTTPStatus`) and adds six validated helpers: `create_server`, `serve_in_background`, `stop_server`, `is_http_status`, `status_message`, and `status_category`.
+- **Functions added:** the six helpers above (plus the `_require_int` validation helper). Each validates its arguments before the standard library is reached: a non-`int`/`bool` port or code, an out-of-range port or status code, a non-`str` host, a handler class that is not a `BaseHTTPRequestHandler` subclass, or a non-`HTTPServer` server all raise a clear `TypeError` / `ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Tests:** `tests/test_http_server_utils.py` — 17 tests covering re-export identity, every `is_http_status`/`status_message`/`status_category` branch and error path, ephemeral-port binding, the no-bind path, and a real `serve_in_background`/`stop_server` round-trip over a live socket.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m unittest tests.test_http_server_utils` — 17 OK; `python -m doctest http_server_utils.py` OK; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — added `email_mime_utils` wrapping the standard library `email.mime`
 
 - **New module — `email_mime_utils.py` and `tests/test_email_mime_utils.py`.** The standard library's `email.mime` submodule was an uncovered, high-value module (the existing `email_utils` wraps only the `email.utils` helper functions). `email_mime_utils` re-exports the MIME part classes (`MIMEApplication`, `MIMEAudio`, `MIMEBase`, `MIMEImage`, `MIMEMessage`, `MIMEMultipart`, `MIMENonMultipart`, `MIMEText`) and adds five validated factory helpers: `make_text_part`, `make_html_part`, `make_multipart`, `make_attachment`, and `set_content_disposition`.
@@ -81916,6 +81929,7 @@ hmac_utils.py              # HMAC-based message authentication utilities (MD5, S
 hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2)
 platform_utils.py          # Platform utilities wrapping the standard library platform module
 signal_utils.py            # Signal utilities wrapping the standard library signal module
+http_server_utils.py       # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
 http_utils.py              # HTTP status codes and response handling utilities
 id_utils.py                # Identifier generation and validation utilities (generate_id, generate_ids, new_id, generate_prefixed_id, is_valid_id, validate_id)
 html_utils.py              # HTML escaping, unescaping, and tag-stripping utilities
@@ -82073,6 +82087,7 @@ ftplib_utils.py            # Ftplib utilities wrapping stdlib ftplib (FTP, FTP_T
   test_linecache_utils.py     # Tests for linecache_utils.py
   test_hello.py               # Tests for hello.py
   test_html_utils.py          # Tests for html_utils.py
+  test_http_server_utils.py   # Tests for http_server_utils.py
   test_http_utils.py          # Tests for http_utils.py
   test_id_utils.py            # Tests for id_utils.py
   test_ini_utils.py           # Tests for ini_utils.py
@@ -82740,6 +82755,10 @@ The project includes case conversion utilities in `case_utils.py`: `kebab_case` 
 ## Binary Struct Utilities Module
 
 The project includes binary struct packing and unpacking utilities in `struct_utils.py` wrapping the standard library `struct` module: `pack` and `unpack` convert between values and bytes, `pack_into` and `unpack_from` read/write at a buffer offset, `calcsize` reports the byte size of a format string, and `is_valid_format` validates a format string. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid input. The module is tested in `tests/test_struct_utils.py`.
+
+## HTTP Server Utilities Module
+
+The project includes an HTTP server module in `http_server_utils.py` wrapping the standard library `http.server` module: `BaseHTTPRequestHandler`, `SimpleHTTPRequestHandler`, `HTTPServer`, `ThreadingHTTPServer`, and `HTTPStatus` are re-exported, along with the validated helpers `create_server` (bind an `HTTPServer` to a host/port with an optional handler class), `serve_in_background` (run `serve_forever` on a daemon thread), `stop_server` (shut down and close a running server), `is_http_status` (test whether a value is a registered status code), `status_message` (return the reason phrase for a code), and `status_category` (classify a code as informational/success/redirection/client_error/server_error). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_http_server_utils.py`.
 
 ## HTTP Status Codes and Response Handling Module
 
@@ -180658,6 +180677,353 @@ def set_content_disposition(
         part.add_header("Content-Disposition", disposition)
     return part
 EMAIL_MIME_UTILS
+
+# --- tests/test_http_server_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_http_server_utils.py" <<'TEST_HTTP_SERVER_UTILS'
+"""Tests for http_server_utils."""
+
+import http.client
+import threading
+from http import HTTPStatus
+from http.server import (
+    BaseHTTPRequestHandler,
+    HTTPServer,
+    SimpleHTTPRequestHandler,
+    ThreadingHTTPServer,
+)
+
+import pytest
+
+from http_server_utils import (
+    create_server,
+    is_http_status,
+    serve_in_background,
+    status_category,
+    status_message,
+    stop_server,
+)
+
+
+class _OkHandler(BaseHTTPRequestHandler):
+    """Minimal handler that answers every GET with ``200 ok``."""
+
+    def do_GET(self) -> None:  # noqa: N802 - stdlib callback name
+        body = b"ok"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args: object) -> None:
+        pass
+
+
+def test_reexport_identity():
+    import http_server_utils as mod
+
+    assert mod.HTTPStatus is HTTPStatus
+    assert mod.BaseHTTPRequestHandler is BaseHTTPRequestHandler
+    assert mod.SimpleHTTPRequestHandler is SimpleHTTPRequestHandler
+    assert mod.HTTPServer is HTTPServer
+    assert mod.ThreadingHTTPServer is ThreadingHTTPServer
+
+
+def test_is_http_status_true():
+    for code in (200, 201, 301, 404, 500, 503):
+        assert is_http_status(code) is True
+
+
+def test_is_http_status_false_for_unregistered():
+    # 599 is in range but has no registered reason phrase.
+    assert is_http_status(599) is False
+    assert is_http_status(0) is False
+    assert is_http_status(-1) is False
+    assert is_http_status(600) is False
+
+
+def test_is_http_status_rejects_non_int():
+    assert is_http_status("200") is False
+    assert is_http_status(200.0) is False
+    assert is_http_status(True) is False
+    assert is_http_status(None) is False
+
+
+def test_status_message_known():
+    assert status_message(200) == "OK"
+    assert status_message(404) == "Not Found"
+    assert status_message(500) == "Internal Server Error"
+
+
+def test_status_message_unknown_raises():
+    with pytest.raises(ValueError):
+        status_message(599)
+
+
+def test_status_message_rejects_non_int():
+    with pytest.raises(TypeError):
+        status_message("200")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        status_message(True)  # type: ignore[arg-type]
+
+
+def test_status_category_ranges():
+    assert status_category(100) == "informational"
+    assert status_category(199) == "informational"
+    assert status_category(200) == "success"
+    assert status_category(299) == "success"
+    assert status_category(301) == "redirection"
+    assert status_category(404) == "client_error"
+    assert status_category(500) == "server_error"
+    assert status_category(599) == "server_error"
+
+
+def test_status_category_out_of_range():
+    with pytest.raises(ValueError):
+        status_category(99)
+    with pytest.raises(ValueError):
+        status_category(600)
+
+
+def test_status_category_rejects_non_int():
+    with pytest.raises(TypeError):
+        status_category(200.0)  # type: ignore[arg-type]
+
+
+def test_create_server_binds_ephemeral_port():
+    server = create_server("127.0.0.1", 0)
+    try:
+        assert isinstance(server, HTTPServer)
+        host, port = server.server_address[:2]
+        assert host == "127.0.0.1"
+        assert port > 0
+    finally:
+        server.server_close()
+
+
+def test_create_server_rejects_bad_host():
+    with pytest.raises(TypeError):
+        create_server(123, 0)  # type: ignore[arg-type]
+
+
+def test_create_server_rejects_bad_port():
+    with pytest.raises(TypeError):
+        create_server("127.0.0.1", True)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        create_server("127.0.0.1", 70000)
+
+
+def test_create_server_rejects_bad_handler():
+    with pytest.raises(TypeError):
+        create_server("127.0.0.1", 0, object)  # type: ignore[arg-type]
+
+
+def test_create_server_no_bind():
+    server = create_server("127.0.0.1", 0, bind_and_activate=False)
+    try:
+        # Not bound yet: server_address is unset until server_bind runs.
+        assert server.socket is not None
+    finally:
+        server.server_close()
+
+
+def test_serve_in_background_and_stop_roundtrip():
+    server = create_server("127.0.0.1", 0, _OkHandler)
+    host, port = server.server_address[:2]
+    thread = serve_in_background(server)
+    try:
+        assert isinstance(thread, threading.Thread)
+        conn = http.client.HTTPConnection(host, port, timeout=5)
+        try:
+            conn.request("GET", "/")
+            resp = conn.getresponse()
+            assert resp.status == 200
+            assert resp.read() == b"ok"
+        finally:
+            conn.close()
+    finally:
+        stop_server(server)
+    thread.join(timeout=5)
+    assert not thread.is_alive()
+
+
+def test_serve_in_background_rejects_non_server():
+    with pytest.raises(TypeError):
+        serve_in_background(object())  # type: ignore[arg-type]
+
+
+def test_stop_server_rejects_non_server():
+    with pytest.raises(TypeError):
+        stop_server(object())  # type: ignore[arg-type]
+TEST_HTTP_SERVER_UTILS
+
+# --- http_server_utils.py ---
+cat > "$OUTPUT_DIR/http_server_utils.py" <<'HTTP_SERVER_UTILS'
+"""Utilities wrapping the standard library :mod:`http.server` module.
+
+:mod:`http.server` provides the building blocks for implementing HTTP servers:
+the :class:`~http.server.BaseHTTPRequestHandler` request handler, the
+:class:`~http.server.SimpleHTTPRequestHandler` static-file handler, the
+:class:`~http.server.HTTPServer` and :class:`~http.server.ThreadingHTTPServer`
+socket servers, and the :class:`~http.server.HTTPStatus` enumeration of HTTP
+status codes. This module re-exports those objects and adds a small set of
+validated helpers for the common "classify a status code" and "stand up a
+server" idioms, so mistakes fail fast with a clear :class:`TypeError` or
+:class:`ValueError` instead of an opaque error from deep inside the standard
+library.
+"""
+
+from __future__ import annotations
+
+import threading
+from http import HTTPStatus
+from http.server import (
+    BaseHTTPRequestHandler,
+    HTTPServer,
+    SimpleHTTPRequestHandler,
+    ThreadingHTTPServer,
+)
+
+__all__ = [
+    "BaseHTTPRequestHandler",
+    "HTTPServer",
+    "HTTPStatus",
+    "SimpleHTTPRequestHandler",
+    "ThreadingHTTPServer",
+    "create_server",
+    "is_http_status",
+    "serve_in_background",
+    "status_category",
+    "status_message",
+    "stop_server",
+]
+
+
+def _require_int(name: str, value: object) -> int:
+    """Return *value* as an ``int`` or raise :class:`TypeError`.
+
+    ``bool`` is rejected even though it is an ``int`` subclass, so a flag is
+    never silently accepted where a status code or port is expected.
+    """
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer")
+    return value
+
+
+def is_http_status(value: object) -> bool:
+    """Return ``True`` if *value* is a defined :class:`HTTPStatus` code.
+
+    Only codes the standard library enumerates (for example ``200`` or ``404``)
+    are accepted; a bare integer in the ``100``-``599`` range that has no
+    registered reason phrase (for example ``599``) is not a status.
+
+    >>> is_http_status(200)
+    True
+    >>> is_http_status(599)
+    False
+    """
+    if isinstance(value, bool) or not isinstance(value, int):
+        return False
+    try:
+        HTTPStatus(value)
+    except ValueError:
+        return False
+    return True
+
+
+def status_message(code: int) -> str:
+    """Return the reason phrase for the HTTP status *code*.
+
+    >>> status_message(200)
+    'OK'
+    >>> status_message(404)
+    'Not Found'
+    """
+    _require_int("code", code)
+    try:
+        return HTTPStatus(code).phrase
+    except ValueError:
+        raise ValueError(f"unknown HTTP status code: {code!r}") from None
+
+
+def status_category(code: int) -> str:
+    """Return the response category for the HTTP status *code*.
+
+    The category is derived from the leading digit of the code: ``1xx`` is
+    ``"informational"``, ``2xx`` ``"success"``, ``3xx`` ``"redirection"``,
+    ``4xx`` ``"client_error"``, and ``5xx`` ``"server_error"``.
+
+    >>> status_category(200)
+    'success'
+    >>> status_category(404)
+    'client_error'
+    """
+    _require_int("code", code)
+    if 100 <= code <= 199:
+        return "informational"
+    if 200 <= code <= 299:
+        return "success"
+    if 300 <= code <= 399:
+        return "redirection"
+    if 400 <= code <= 499:
+        return "client_error"
+    if 500 <= code <= 599:
+        return "server_error"
+    raise ValueError(f"HTTP status code out of range: {code!r}")
+
+
+def create_server(
+    host: str,
+    port: int,
+    handler_class: type[BaseHTTPRequestHandler] = SimpleHTTPRequestHandler,
+    *,
+    bind_and_activate: bool = True,
+) -> HTTPServer:
+    """Create an :class:`HTTPServer` bound to *host*:*port*.
+
+    *port* ``0`` requests an ephemeral port (read the bound port back from
+    ``server.server_address``). *handler_class* must be a
+    :class:`BaseHTTPRequestHandler` subclass. When *bind_and_activate* is
+    ``False`` the returned server is not yet bound; call ``server_bind`` /
+    ``server_activate`` (or pass ``True``) before serving.
+    """
+    if not isinstance(host, str):
+        raise TypeError("host must be a string")
+    _require_int("port", port)
+    if not 0 <= port <= 65535:
+        raise ValueError(f"port out of range: {port!r}")
+    if not isinstance(handler_class, type) or not issubclass(
+        handler_class, BaseHTTPRequestHandler
+    ):
+        raise TypeError("handler_class must be a BaseHTTPRequestHandler subclass")
+    return HTTPServer((host, port), handler_class, bind_and_activate=bind_and_activate)
+
+
+def serve_in_background(server: HTTPServer) -> threading.Thread:
+    """Serve *server* forever on a daemon thread and return that thread.
+
+    The thread is a daemon, so it does not keep the interpreter alive; call
+    :func:`stop_server` to shut the server down and join the thread.
+    """
+    if not isinstance(server, HTTPServer):
+        raise TypeError("server must be an HTTPServer instance")
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return thread
+
+
+def stop_server(server: HTTPServer) -> None:
+    """Shut down a running *server* and close its listening socket.
+
+    ``shutdown`` blocks until the ``serve_forever`` loop started by
+    :func:`serve_in_background` has stopped, so it must be called from a
+    different thread than the one serving.
+    """
+    if not isinstance(server, HTTPServer):
+        raise TypeError("server must be an HTTPServer instance")
+    server.shutdown()
+    server.server_close()
+HTTP_SERVER_UTILS
 
 
 

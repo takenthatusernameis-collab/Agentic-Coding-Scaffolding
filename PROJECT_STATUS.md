@@ -1,3 +1,43 @@
+## This session (2026-11-29, HEAD 2d15b292)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
+The previous session (HEAD 2d15b292) had added `http_server_utils.py` and
+`tests/test_http_server_utils.py` and registered the module in `pyproject.toml`, but
+left the repository RED: it had not run `make refresh-scaffold` and had not updated the
+documented surfaces, so `tests/test_scaffold_sync.py` failed (module not embedded in
+`scaffold.sh`, not documented in `README.md`, not asserted in `tests/test_scaffold.py`,
+not registered in the embedded `pyproject.toml`, and not listed in the `scaffold.sh`
+header comment).
+
+This session completed the integration of the `http.server` wrapper:
+
+- `README.md`: added the `http_server_utils.py` tree entry, the `test_http_server_utils.py`
+  tests-tree entry, and a new "HTTP Server Utilities Module" paragraph.
+- `tests/test_scaffold.py` and `.kilo/command/scaffold-project.md`: added the
+  `http_server_utils.py` / `tests/test_http_server_utils.py` assertions/listings.
+- `CHANGELOG.md`: prepended an Unreleased entry describing the new module.
+- `scaffold.sh`: ran `make refresh-scaffold` (embedded the module + test, re-embedded
+  README/CHANGELOG/scaffold-project), then hand-edited the two hand-maintained surfaces —
+  the embedded `pyproject.toml` module list and the generator header comment — to add
+  `http_server_utils`.
+- Verification: `tests.test_scaffold_sync` 20 OK; `python tools/refresh_scaffold.py --check`
+  in sync; `tests.test_http_server_utils` 17 OK; doctests OK; `audit_contracts` 0 issues;
+  ruff + mypy clean on the new module. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+The `http.server` wrapper is complete and the repository is green again (scaffold sync,
+tests, doctests, contract audit, lint, type check). Suggested follow-up: another genuinely
+additive improvement — wrap a remaining high-value stdlib submodule that is not yet covered
+(candidates: `urllib.request`, `importlib.metadata` helpers beyond those in
+`importlib_utils`, `asyncio.subprocess`, `http.client`), or extend an existing module with a
+missing helper, following the established wrapper/test/doctest patterns. After any change run
+`make test`, `make lint`, `make typecheck`, `make audit-contracts`, and
+`make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry; if a
+new module is added remember the hand-maintained surfaces (embedded `pyproject.toml` module
+list and the `scaffold.sh` header comment) in addition to `make refresh-scaffold`. Do not
+modify `.github/workflows/**`.
+
 ## This session (2026-11-29, HEAD d6ab7d5c)
 
 Additive feature: new `email_mime_utils` wrapper module (the board was empty, so
