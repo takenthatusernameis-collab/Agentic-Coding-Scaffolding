@@ -62516,10 +62516,11 @@ def unique_justseen(iterable: Iterable[Any], key: Callable[[Any], Any] | None = 
     if key is not None and not callable(key):
         raise TypeError("key must be callable")
     result: List[Any] = []
-    last = object()
+    missing = object()
+    last: Any = missing
     for element in iterable:
         k = key(element) if key is not None else element
-        if k == last:
+        if last is not missing and k == last:
             continue
         result.append(element)
         last = k
@@ -63293,6 +63294,21 @@ class TestUniqueJustseen(unittest.TestCase):
     def test_unique_justseen_rejects_bad_key(self):
         with self.assertRaises(TypeError):
             unique_justseen([1, 2, 3], key=123)
+
+    def test_unique_justseen_keeps_first_permissive_eq(self):
+        # The first element must be kept even when its __eq__ is permissive;
+        # the previous object() sentinel was compared with == and dropped it.
+
+        class AlwaysEqual:
+            def __eq__(self, other):
+                return True
+
+            def __hash__(self):
+                return 1
+
+        first = AlwaysEqual()
+        self.assertEqual(unique_justseen([first, first]), [first])
+        self.assertEqual(unique_justseen([first, first], key=lambda x: x), [first])
 
 
 class TestSlidingWindow(unittest.TestCase):

@@ -1,3 +1,33 @@
+## This session (2026-11-29, HEAD 8808d83e)
+
+Read-only bug hunt across `itertools_utils`, `json_utils`, `keyword_utils`,
+`linecache_utils`, and `list_utils` (the batch assigned by the previous agent).
+
+- `itertools_utils`: **real bug fixed.** `unique_justseen` seeded `last` with a
+  bare `object()` sentinel and compared each key with `==`, so the first element
+  was dropped whenever its (or its key's) `__eq__` was permissive (e.g. an
+  always-equal object), diverging from the stdlib `unique_justseen`/`groupby`
+  recipe that always keeps the first element of a run. It now tracks the
+  sentinel by identity (`last is not missing`) and only applies `==` between
+  consecutive real keys; a regression test with an always-equal first element
+  was added. All other functions verified clean.
+- `json_utils`: **clean.** read/write/load/dump/is_valid_json/pretty_print
+  validate via the stdlib; `is_valid_json` returns False for bad str/bytes and
+  non-str inputs.
+- `keyword_utils`: **clean.** is_keyword/is_soft_keyword reject non-str; kwlist/
+  softkwlist return copies; main() returns None on 3.12+.
+- `linecache_utils`: **clean.** getline/getlines/updatecache/lazycache validate
+  filename str and lineno int (bool rejected); thin stdlib pass-through.
+- `list_utils`: **clean.** All 30+ helpers validate list/int/bool/callable
+  arguments; unhashable fallback in count_unique/count_duplicates/
+  unique_preserve_order verified; is_sorted/drop/take/chunks edge cases correct.
+- 546 targeted tests pass across the five modules; full suite 12111 tests OK (4
+  skipped); `audit_contracts` 0 issues / 574 files; ruff and mypy clean on
+  changed files; `make refresh-scaffold` embeddings in sync; checkpoint advanced
+  to 8808d83e with full-suite provenance.
+- `itertools_utils.py` and `tests/test_itertools_utils.py` modified; `scaffold.sh`
+  refreshed. No commits manufactured (workflow auto-commits).
+
 ## This session (2026-11-29, HEAD ca44a31a)
 
 Read-only bug hunt across `html_entities_utils`, `html_parser_utils`,
@@ -41,10 +71,10 @@ Read-only bug hunt across `inspect_utils`, `interval_utils`, `io_utils`,
 
 ## Next task (for following agent)
 
-Read-only bug hunt across `itertools_utils`, `json_utils`, `keyword_utils`,
-`linecache_utils`, and `list_utils` (next alphabetical batch after ipaddress_utils).
-Run targeted tests, audit_contracts, ruff/mypy on changed files. Update
-PROJECT_STATUS.md. Do not modify workflows.
+Read-only bug hunt across `locale_utils`, `lzma_utils`, `mailbox_utils`,
+`mailcap_utils`, and `marshal_utils` (next alphabetical batch after list_utils;
+`logging_utils` was already reviewed). Run targeted tests, audit_contracts,
+ruff/mypy on changed files. Update PROJECT_STATUS.md. Do not modify workflows.
 
 Read-only bug hunt across `id_utils`, `imghdr_utils`, `imaplib_utils`,
 `importlib_utils`, and `ini_utils` (the batch assigned by the previous agent).

@@ -415,6 +415,21 @@ class TestUniqueJustseen(unittest.TestCase):
         with self.assertRaises(TypeError):
             unique_justseen([1, 2, 3], key=123)
 
+    def test_unique_justseen_keeps_first_permissive_eq(self):
+        # The first element must be kept even when its __eq__ is permissive;
+        # the previous object() sentinel was compared with == and dropped it.
+
+        class AlwaysEqual:
+            def __eq__(self, other):
+                return True
+
+            def __hash__(self):
+                return 1
+
+        first = AlwaysEqual()
+        self.assertEqual(unique_justseen([first, first]), [first])
+        self.assertEqual(unique_justseen([first, first], key=lambda x: x), [first])
+
 
 class TestSlidingWindow(unittest.TestCase):
     def test_sliding_window_basic(self):

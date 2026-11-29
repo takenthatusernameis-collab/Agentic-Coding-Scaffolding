@@ -622,10 +622,11 @@ def unique_justseen(iterable: Iterable[Any], key: Callable[[Any], Any] | None = 
     if key is not None and not callable(key):
         raise TypeError("key must be callable")
     result: List[Any] = []
-    last = object()
+    missing = object()
+    last: Any = missing
     for element in iterable:
         k = key(element) if key is not None else element
-        if k == last:
+        if last is not missing and k == last:
             continue
         result.append(element)
         last = k
