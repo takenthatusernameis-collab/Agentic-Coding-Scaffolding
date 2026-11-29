@@ -1,5 +1,18 @@
 ## This session (2026-11-29, HEAD 720a0295)
 
+Read-only bug hunt across `pydoc_utils`, `pyexpat_utils`, `queue_utils`,
+`quopri_utils`, and `random_utils` (next alphabetical batch after `pydoc_data_utils`).
+
+- `pydoc_utils`: **clean.** 97 targeted tests pass; `doc`/`render_doc`/`getdoc`/`locate`/`resolve`/`safeimport`/`importfile`/`classify_class_attrs`/`ispackage`/`ispath`/`parentname`/`visiblename`/`allmethods`/`cram`/`plain`/`replace`/`splitdoc`/`stripid`/`synopsis`/`source_synopsis`/`format_exception_only`/`apropos`/`getpager`/`writedoc`/`writedocs`/`browse`/`cli`/`help`/`plainpager` all validate inputs before stdlib delegation; missing-module `RuntimeError` path verified.
+- `pyexpat_utils`: **clean.** 28 targeted tests pass; `create_parser`/`parse`/`parse_file`/`parse_string` validate handlers/buffer-size/file-paths/text (reject bool/non-int/empty); constants re-exported exactly; missing-module `RuntimeError` path verified.
+- `queue_utils`: **clean.** 25 targeted tests pass; `Queue`/`LifoQueue`/`PriorityQueue`/`SimpleQueue` thin validated wrappers; `join`/`task_done`/`get`/`put`/`get_nowait`/`put_nowait`/`qsize`/`empty`/`full` correct; bool/non-int/negative rejections verified.
+- `quopri_utils`: **clean.** 19 targeted tests pass; `encode`/`decode`/`encodestring`/`decodestring` validate bytes/str/linemax/quotetabs/header; round-trips verified against `quopri` stdlib.
+- `random_utils`: **clean.** 34 targeted tests pass; `seed`/`random`/`uniform`/`randint`/`randrange`/`choice`/`choices`/`sample`/`shuffle`/`random_bool`/`coin_flip`/`random_gaussian`/`weighted_choice`/`random_bytes` validate types/ranges (bool rejected, non-finite rejected, inverted bounds rejected); reproducibility via seeding verified.
+- 203 targeted tests pass across the five modules; `audit_contracts` 0 issues / 5 files; ruff and mypy clean on all 5 modules; `scan_untested` clean.
+- No source files modified; no commits manufactured.
+
+## This session (2026-11-29, HEAD 720a0295)
+
 Read-only bug hunt across `platform_utils`, `plistlib_utils`, `poplib_utils`,
 `posix_utils`, and `posixpath_utils` (next alphabetical batch after `pkgutil_utils`).
 
