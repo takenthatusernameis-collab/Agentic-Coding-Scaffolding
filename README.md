@@ -283,6 +283,7 @@ cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module
 copy_utils.py              # Copy utilities (shallow/deep copy, dict copy, merge) wrapping stdlib copy module
 exceptions_utils.py        # Custom exception classes and error handling utilities
+email_mime_utils.py         # Utilities wrapping the standard library email.mime module (MIMEText, MIMEMultipart, MIMEBase, MIMEImage, MIMEAudio, MIMEApplication, make_text_part, make_html_part, make_multipart, make_attachment, set_content_disposition)
 email_utils.py             # Email utilities wrapping the standard library email.utils module
 enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, names/values, as_dict/as_list)
 io_utils.py                # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines)
@@ -564,6 +565,7 @@ test_lzma_utils.py          # Tests for lzma_utils.py
     test_deprecation_utils.py   # Tests for deprecation_utils.py
     test_difflib_utils.py       # Tests for difflib_utils.py
     test_dis_utils.py           # Tests for dis_utils.py
+    test_email_mime_utils.py    # Tests for email_mime_utils.py
     test_email_utils.py         # Tests for email_utils.py
     test_enum_utils.py          # Tests for enum_utils.py
     test_errno_utils.py         # Tests for errno_utils.py
@@ -914,6 +916,10 @@ The project includes custom exception types and utilities in `exceptions_utils.p
 ## Email Utilities Module
 
 The project includes email utilities in `email_utils.py` wrapping the standard library `email.utils` module: `email_formatdate` returns an RFC 2822 formatted date string, `email_parsedate` parses an RFC 2822 date string into a time tuple, `email_parsedate_to_datetime` parses into a datetime, `email_mktime_tz` converts a time tuple to a UTC timestamp, `email_parseaddr` and `email_formataddr` parse and format address headers, `email_getaddresses` parses multiple address values, `email_make_msgid` generates a Message-ID, `email_quote` and `email_unquote` quote and unquote header strings, and `email_format_datetime` formats a datetime as an RFC 2822 date string. The module is tested in `tests/test_email_utils.py`.
+
+## Email MIME Utilities Module
+
+The project includes a MIME message module in `email_mime_utils.py` wrapping the standard library `email.mime` module: `MIMEText`, `MIMEMultipart`, `MIMEBase`, `MIMEImage`, `MIMEAudio`, `MIMEApplication`, `MIMEMessage`, and `MIMENonMultipart` are re-exported, along with the validated factory helpers `make_text_part`, `make_html_part`, `make_multipart`, `make_attachment`, and `set_content_disposition`, each of which validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_email_mime_utils.py`.
 
 ## Enum Utilities Module
 

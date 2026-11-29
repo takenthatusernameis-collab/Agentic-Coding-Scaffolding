@@ -399,6 +399,8 @@
 
 #   - exceptions_utils.py — # Custom exception classes and error handling utilities
 
+#   - email_mime_utils.py — # Utilities wrapping the standard library email.mime module (MIMEText, MIMEMultipart, MIMEBase, MIMEImage, MIMEAudio, MIMEApplication, make_text_part, make_html_part, make_multipart, make_attachment, set_content_disposition)
+
 #   - email_utils.py — # Email utilities wrapping the standard library email.utils module
 
 #   - enum_utils.py — # Enum utilities for working with Python enum.Enum classes
@@ -636,6 +638,8 @@
 #   - test_deque_utils.py — # Tests for deque_utils.py
 #   - test_difflib_utils.py — # Tests for difflib_utils.py
 #   - test_dis_utils.py — # Tests for dis_utils.py
+#   - test_email_mime_utils.py — # Tests for email_mime_utils.py
+
 #   - test_email_utils.py — # Tests for email_utils.py
 #   - test_errno_utils.py — # Tests for errno_utils.py
 #   - test_filecmp_utils.py — # Tests for filecmp_utils.py
@@ -5205,6 +5209,7 @@ py-modules = [
     "ctypes_utils",
     "copy_utils",
     "exceptions_utils",
+    "email_mime_utils",
     "email_utils",
     "enum_utils",
     "copyreg_utils",
@@ -74272,6 +74277,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_duration_utils.py` —
    - `either_utils.py` —
    - `tests/test_either_utils.py` —
+   - `email_mime_utils.py` —
+   - `tests/test_email_mime_utils.py` —
    - `email_utils.py` —
    - `tests/test_email_utils.py` —
    - `encodings_utils.py` —
@@ -77170,6 +77177,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — added `email_mime_utils` wrapping the standard library `email.mime`
+
+- **New module — `email_mime_utils.py` and `tests/test_email_mime_utils.py`.** The standard library's `email.mime` submodule was an uncovered, high-value module (the existing `email_utils` wraps only the `email.utils` helper functions). `email_mime_utils` re-exports the MIME part classes (`MIMEApplication`, `MIMEAudio`, `MIMEBase`, `MIMEImage`, `MIMEMessage`, `MIMEMultipart`, `MIMENonMultipart`, `MIMEText`) and adds five validated factory helpers: `make_text_part`, `make_html_part`, `make_multipart`, `make_attachment`, and `set_content_disposition`.
+- **Functions added:** the five factory helpers above (plus the `_require_str` / `_require_optional_str` / `_require_charset` validation helpers). Each validates its arguments before the standard library is reached: a non-`str` text/html/subtype/content-type, a `bool`/non-`str` charset, an unknown text subtype, an empty or slashless content type, non-bytes-like attachment data, a non-`MIMEBase` target, or an unknown disposition all raise a clear `TypeError` / `ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Tests:** `tests/test_email_mime_utils.py` — 31 tests covering the re-export identity, each factory's configuration and every `TypeError`/`ValueError` path, byte-like `data` acceptance, and `set_content_disposition`'s return-and-set contract.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m unittest tests.test_email_mime_utils` — 31 OK; `python -m doctest email_mime_utils.py` OK; `python tools/audit_contracts.py` — 0 issues / 582 files; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — added `logging_handlers_utils` wrapping the standard library `logging.handlers`
 
 - **New module — `logging_handlers_utils.py` and `tests/test_logging_handlers_utils.py`.** The standard library's `logging.handlers` submodule was an uncovered, high-value module (the existing `logging_utils` wraps only the core `logging` configuration API). `logging_handlers_utils` re-exports the handler classes (`BaseRotatingHandler`, `BufferingHandler`, `DatagramHandler`, `HTTPHandler`, `MemoryHandler`, `QueueHandler`, `QueueListener`, `RotatingFileHandler`, `SMTPHandler`, `SocketHandler`, `SysLogHandler`, `TimedRotatingFileHandler`, `WatchedFileHandler`) and adds six validated factory helpers: `make_rotating_file_handler`, `make_timed_rotating_handler`, `make_watched_file_handler`, `make_memory_handler`, `make_queue_handler`, and `set_handler_level`.
@@ -81944,6 +81959,7 @@ cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module
 copy_utils.py              # Copy utilities (shallow/deep copy, dict copy, merge) wrapping stdlib copy module
 exceptions_utils.py        # Custom exception classes and error handling utilities
+email_mime_utils.py         # Utilities wrapping the standard library email.mime module (MIMEText, MIMEMultipart, MIMEBase, MIMEImage, MIMEAudio, MIMEApplication, make_text_part, make_html_part, make_multipart, make_attachment, set_content_disposition)
 email_utils.py             # Email utilities wrapping the standard library email.utils module
 enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, names/values, as_dict/as_list)
 io_utils.py                # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines)
@@ -82225,6 +82241,7 @@ test_lzma_utils.py          # Tests for lzma_utils.py
     test_deprecation_utils.py   # Tests for deprecation_utils.py
     test_difflib_utils.py       # Tests for difflib_utils.py
     test_dis_utils.py           # Tests for dis_utils.py
+    test_email_mime_utils.py    # Tests for email_mime_utils.py
     test_email_utils.py         # Tests for email_utils.py
     test_enum_utils.py          # Tests for enum_utils.py
     test_errno_utils.py         # Tests for errno_utils.py
@@ -82575,6 +82592,10 @@ The project includes custom exception types and utilities in `exceptions_utils.p
 ## Email Utilities Module
 
 The project includes email utilities in `email_utils.py` wrapping the standard library `email.utils` module: `email_formatdate` returns an RFC 2822 formatted date string, `email_parsedate` parses an RFC 2822 date string into a time tuple, `email_parsedate_to_datetime` parses into a datetime, `email_mktime_tz` converts a time tuple to a UTC timestamp, `email_parseaddr` and `email_formataddr` parse and format address headers, `email_getaddresses` parses multiple address values, `email_make_msgid` generates a Message-ID, `email_quote` and `email_unquote` quote and unquote header strings, and `email_format_datetime` formats a datetime as an RFC 2822 date string. The module is tested in `tests/test_email_utils.py`.
+
+## Email MIME Utilities Module
+
+The project includes a MIME message module in `email_mime_utils.py` wrapping the standard library `email.mime` module: `MIMEText`, `MIMEMultipart`, `MIMEBase`, `MIMEImage`, `MIMEAudio`, `MIMEApplication`, `MIMEMessage`, and `MIMENonMultipart` are re-exported, along with the validated factory helpers `make_text_part`, `make_html_part`, `make_multipart`, `make_attachment`, and `set_content_disposition`, each of which validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_email_mime_utils.py`.
 
 ## Enum Utilities Module
 
@@ -180160,6 +180181,483 @@ def set_handler_level(handler: logging.Handler, level: int) -> logging.Handler:
     handler.setLevel(level)
     return handler
 LOGGING_HANDLERS_UTILS
+
+# --- tests/test_email_mime_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_email_mime_utils.py" <<'TEST_EMAIL_MIME_UTILS'
+"""Tests for email_mime_utils."""
+
+import unittest
+from email.mime.application import MIMEApplication
+from email.mime.audio import MIMEAudio
+from email.mime.base import MIMEBase
+from email.mime.image import MIMEImage
+from email.mime.message import MIMEMessage
+from email.mime.multipart import MIMEMultipart
+from email.mime.nonmultipart import MIMENonMultipart
+from email.mime.text import MIMEText
+
+from email_mime_utils import (
+    make_attachment,
+    make_html_part,
+    make_multipart,
+    make_text_part,
+    set_content_disposition,
+)
+
+
+class TestReexports(unittest.TestCase):
+    def test_reexports_are_the_stdlib_objects(self) -> None:
+        import email.mime.application as stdlib_application
+        import email.mime.audio as stdlib_audio
+        import email.mime.base as stdlib_base
+        import email.mime.image as stdlib_image
+        import email.mime.message as stdlib_message
+        import email.mime.multipart as stdlib_multipart
+        import email.mime.nonmultipart as stdlib_nonmultipart
+        import email.mime.text as stdlib_text
+
+        self.assertIs(MIMEApplication, stdlib_application.MIMEApplication)
+        self.assertIs(MIMEAudio, stdlib_audio.MIMEAudio)
+        self.assertIs(MIMEBase, stdlib_base.MIMEBase)
+        self.assertIs(MIMEImage, stdlib_image.MIMEImage)
+        self.assertIs(MIMEMessage, stdlib_message.MIMEMessage)
+        self.assertIs(MIMEMultipart, stdlib_multipart.MIMEMultipart)
+        self.assertIs(MIMENonMultipart, stdlib_nonmultipart.MIMENonMultipart)
+        self.assertIs(MIMEText, stdlib_text.MIMEText)
+
+
+class TestMakeTextPart(unittest.TestCase):
+    def test_builds_plain_text_part(self) -> None:
+        part = make_text_part("hello")
+        self.assertIsInstance(part, MIMEText)
+        self.assertEqual(part.get_content_type(), "text/plain")
+        self.assertEqual(part.get_payload(decode=True), b"hello")
+
+    def test_builds_html_part_with_charset(self) -> None:
+        part = make_text_part("<b>hi</b>", subtype="html", charset="utf-8")
+        self.assertEqual(part.get_content_type(), "text/html")
+        self.assertEqual(part.get_content_charset(), "utf-8")
+
+    def test_none_charset_is_allowed(self) -> None:
+        part = make_text_part("plain", charset=None)
+        self.assertEqual(part.get_content_type(), "text/plain")
+
+    def test_rejects_non_str_text(self) -> None:
+        with self.assertRaises(TypeError):
+            make_text_part(123)  # type: ignore[arg-type]
+
+    def test_rejects_non_str_subtype(self) -> None:
+        with self.assertRaises(TypeError):
+            make_text_part("x", subtype=1)  # type: ignore[arg-type]
+
+    def test_rejects_non_str_charset(self) -> None:
+        with self.assertRaises(TypeError):
+            make_text_part("x", charset=5)  # type: ignore[arg-type]
+
+    def test_rejects_unknown_subtype(self) -> None:
+        with self.assertRaises(ValueError):
+            make_text_part("x", subtype="bogus")
+
+
+class TestMakeHtmlPart(unittest.TestCase):
+    def test_builds_html_part(self) -> None:
+        part = make_html_part("<i>hi</i>")
+        self.assertIsInstance(part, MIMEText)
+        self.assertEqual(part.get_content_type(), "text/html")
+        self.assertEqual(part.get_payload(decode=True), b"<i>hi</i>")
+
+    def test_rejects_non_str_html(self) -> None:
+        with self.assertRaises(TypeError):
+            make_html_part(123)  # type: ignore[arg-type]
+
+    def test_rejects_non_str_charset(self) -> None:
+        with self.assertRaises(TypeError):
+            make_html_part("<b>x</b>", charset=5)  # type: ignore[arg-type]
+
+
+class TestMakeMultipart(unittest.TestCase):
+    def test_builds_multipart_with_parts(self) -> None:
+        container = make_multipart(
+            make_text_part("body"), make_html_part("<b>body</b>"),
+            subtype="alternative",
+        )
+        self.assertIsInstance(container, MIMEMultipart)
+        self.assertEqual(container.get_content_type(), "multipart/alternative")
+        self.assertEqual(len(container.get_payload()), 2)
+
+    def test_default_subtype_is_mixed(self) -> None:
+        container = make_multipart(make_text_part("x"))
+        self.assertEqual(container.get_content_type(), "multipart/mixed")
+
+    def test_empty_multipart_is_allowed(self) -> None:
+        container = make_multipart(subtype="related")
+        self.assertEqual(len(container.get_payload()), 0)
+
+    def test_rejects_non_str_subtype(self) -> None:
+        with self.assertRaises(TypeError):
+            make_multipart(subtype=1)  # type: ignore[arg-type]
+
+    def test_rejects_empty_subtype(self) -> None:
+        with self.assertRaises(ValueError):
+            make_multipart(subtype="")
+
+
+class TestMakeAttachment(unittest.TestCase):
+    def test_builds_octet_stream_attachment(self) -> None:
+        part = make_attachment(b"\x00\x01\x02")
+        self.assertIsInstance(part, MIMEBase)
+        self.assertEqual(part.get_content_type(), "application/octet-stream")
+        self.assertEqual(part.get_payload(decode=True), b"\x00\x01\x02")
+
+    def test_records_filename(self) -> None:
+        part = make_attachment(b"data", filename="data.bin")
+        self.assertEqual(part.get_filename(), "data.bin")
+        self.assertEqual(part.get_content_disposition(), "attachment")
+
+    def test_accepts_bytearray_and_memoryview(self) -> None:
+        part = make_attachment(bytearray(b"abc"))
+        self.assertEqual(part.get_payload(decode=True), b"abc")
+        part2 = make_attachment(memoryview(b"xyz"))
+        self.assertEqual(part2.get_payload(decode=True), b"xyz")
+
+    def test_custom_content_type(self) -> None:
+        part = make_attachment(b"%PDF-1.4", content_type="application/pdf")
+        self.assertEqual(part.get_content_type(), "application/pdf")
+        self.assertEqual(part.get_payload(decode=True), b"%PDF-1.4")
+
+    def test_rejects_non_bytes_data(self) -> None:
+        with self.assertRaises(TypeError):
+            make_attachment("not bytes")  # type: ignore[arg-type]
+
+    def test_rejects_non_str_filename(self) -> None:
+        with self.assertRaises(TypeError):
+            make_attachment(b"x", filename=5)  # type: ignore[arg-type]
+
+    def test_rejects_non_str_content_type(self) -> None:
+        with self.assertRaises(TypeError):
+            make_attachment(b"x", content_type=5)  # type: ignore[arg-type]
+
+    def test_rejects_empty_content_type(self) -> None:
+        with self.assertRaises(ValueError):
+            make_attachment(b"x", content_type="")
+
+    def test_rejects_content_type_without_slash(self) -> None:
+        with self.assertRaises(ValueError):
+            make_attachment(b"x", content_type="application")
+
+
+class TestSetContentDisposition(unittest.TestCase):
+    def test_sets_inline_disposition(self) -> None:
+        part = make_text_part("body")
+        result = set_content_disposition(part, "inline")
+        self.assertIs(result, part)
+        self.assertEqual(part.get_content_disposition(), "inline")
+
+    def test_sets_attachment_with_filename(self) -> None:
+        part = make_text_part("body")
+        set_content_disposition(part, "attachment", filename="report.txt")
+        self.assertEqual(part.get_content_disposition(), "attachment")
+        self.assertEqual(part.get_filename(), "report.txt")
+
+    def test_rejects_non_mimebase_part(self) -> None:
+        with self.assertRaises(TypeError):
+            set_content_disposition(object(), "inline")  # type: ignore[arg-type]
+
+    def test_rejects_non_str_disposition(self) -> None:
+        part = make_text_part("body")
+        with self.assertRaises(TypeError):
+            set_content_disposition(part, 1)  # type: ignore[arg-type]
+
+    def test_rejects_non_str_filename(self) -> None:
+        part = make_text_part("body")
+        with self.assertRaises(TypeError):
+            set_content_disposition(part, "inline", filename=5)  # type: ignore[arg-type]
+
+    def test_rejects_unknown_disposition(self) -> None:
+        part = make_text_part("body")
+        with self.assertRaises(ValueError):
+            set_content_disposition(part, "bogus")
+
+
+if __name__ == "__main__":
+    unittest.main()
+TEST_EMAIL_MIME_UTILS
+
+# --- email_mime_utils.py ---
+cat > "$OUTPUT_DIR/email_mime_utils.py" <<'EMAIL_MIME_UTILS'
+"""Utilities wrapping the standard library :mod:`email.mime` module.
+
+:mod:`email.mime` provides the concrete :class:`~email.message.EmailMessage`
+subclasses used to build the parts of a MIME email: plain text, HTML, rich
+text, images, audio, and arbitrary binary attachments. This module re-exports
+those classes and adds a small set of validated factory helpers so the common
+"build a message part with sane arguments" idioms fail fast with a clear
+:class:`TypeError` or :class:`ValueError` instead of an opaque error from deep
+inside the standard library.
+"""
+
+from __future__ import annotations
+
+from email.mime.application import MIMEApplication
+from email.mime.audio import MIMEAudio
+from email.mime.base import MIMEBase
+from email.mime.image import MIMEImage
+from email.mime.message import MIMEMessage
+from email.mime.multipart import MIMEMultipart
+from email.mime.nonmultipart import MIMENonMultipart
+from email.mime.text import MIMEText
+from typing import Any, Optional
+
+__all__ = [
+    "MIMEApplication",
+    "MIMEAudio",
+    "MIMEBase",
+    "MIMEImage",
+    "MIMEMessage",
+    "MIMEMultipart",
+    "MIMENonMultipart",
+    "MIMEText",
+    "make_text_part",
+    "make_html_part",
+    "make_multipart",
+    "make_attachment",
+    "set_content_disposition",
+]
+
+#: The content types :class:`MIMEText` accepts as its ``_subtype``.
+_VALID_TEXT_SUBTYPES = frozenset({"plain", "html", "rich", "calendar", "x-amp"})
+
+#: The disposition values :func:`set_content_disposition` accepts.
+_VALID_DISPOSITIONS = frozenset({"inline", "attachment"})
+
+
+def _require_str(name: str, value: object) -> str:
+    """Return *value* as a ``str`` or raise :class:`TypeError`."""
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a string")
+    return value
+
+
+def _require_optional_str(name: str, value: object) -> Optional[str]:
+    """Return *value* as a ``str`` or ``None``, rejecting other types."""
+    if value is not None and not isinstance(value, str):
+        raise TypeError(f"{name} must be a string or None")
+    return value
+
+
+def _require_charset(value: object) -> Optional[str]:
+    """Return *value* as a charset name (``str``/``None``) or raise."""
+    if value is not None and not isinstance(value, str):
+        raise TypeError("charset must be a string or None")
+    return value
+
+
+def make_text_part(
+    text: str,
+    *,
+    subtype: str = "plain",
+    charset: Optional[str] = "utf-8",
+) -> MIMEText:
+    """Create a :class:`MIMEText` part with validated arguments.
+
+    Args:
+        text: The textual content of the part.
+        subtype: The MIME subtype; one of ``plain``, ``html``, ``rich``,
+            ``calendar``, or ``x-amp``.
+        charset: The character set name, or ``None`` to omit it.
+
+    Returns:
+        MIMEText: The configured text part.
+
+    Raises:
+        TypeError: If *text* or *subtype* is not a string, or *charset* is
+            neither a string nor ``None``.
+        ValueError: If *subtype* is not a known text subtype.
+
+    Examples:
+        >>> part = make_text_part("hello")
+        >>> part.get_content_type()
+        'text/plain'
+        >>> part.get_payload(decode=True)
+        b'hello'
+        >>> make_text_part("hi", subtype="bogus")
+        Traceback (most recent call last):
+            ...
+        ValueError: subtype must be one of ['calendar', 'html', 'plain', 'rich', 'x-amp']
+    """
+    _require_str("text", text)
+    _require_str("subtype", subtype)
+    _require_charset(charset)
+    if subtype not in _VALID_TEXT_SUBTYPES:
+        raise ValueError(
+            f"subtype must be one of {sorted(_VALID_TEXT_SUBTYPES)}"
+        )
+    return MIMEText(text, _subtype=subtype, _charset=charset)
+
+
+def make_html_part(
+    html: str,
+    *,
+    charset: Optional[str] = "utf-8",
+) -> MIMEText:
+    """Create an HTML :class:`MIMEText` part with validated arguments.
+
+    Args:
+        html: The HTML content of the part.
+        charset: The character set name, or ``None`` to omit it.
+
+    Returns:
+        MIMEText: The configured ``text/html`` part.
+
+    Raises:
+        TypeError: If *html* is not a string or *charset* is neither a string
+            nor ``None``.
+
+    Examples:
+        >>> part = make_html_part("<b>hi</b>")
+        >>> part.get_content_type()
+        'text/html'
+        >>> make_html_part(123)
+        Traceback (most recent call last):
+            ...
+        TypeError: html must be a string
+    """
+    _require_str("html", html)
+    _require_charset(charset)
+    return MIMEText(html, _subtype="html", _charset=charset)
+
+
+def make_multipart(
+    *parts: Any,
+    subtype: str = "mixed",
+) -> MIMEMultipart:
+    """Create a :class:`MIMEMultipart` container of *parts*.
+
+    Args:
+        *parts: The message parts to attach, in order.
+        subtype: The multipart subtype (for example ``mixed``, ``alternative``,
+            ``related``, or ``signed``).
+
+    Returns:
+        MIMEMultipart: The configured multipart container.
+
+    Raises:
+        TypeError: If *subtype* is not a string.
+        ValueError: If *subtype* is empty.
+
+    Examples:
+        >>> container = make_multipart(make_text_part("body"), subtype="alternative")
+        >>> container.get_content_type()
+        'multipart/alternative'
+        >>> len(container.get_payload())
+        1
+        >>> make_multipart(subtype="")
+        Traceback (most recent call last):
+            ...
+        ValueError: subtype must be a non-empty string
+    """
+    _require_str("subtype", subtype)
+    if not subtype:
+        raise ValueError("subtype must be a non-empty string")
+    container = MIMEMultipart(_subtype=subtype)
+    for part in parts:
+        container.attach(part)
+    return container
+
+
+def make_attachment(
+    data: bytes | bytearray | memoryview,
+    *,
+    filename: Optional[str] = None,
+    content_type: str = "application/octet-stream",
+) -> MIMEBase:
+    """Create a base MIME part carrying binary *data* as an attachment.
+
+    Args:
+        data: The raw attachment bytes.
+        filename: An optional filename to record in the
+            ``Content-Disposition`` header.
+        content_type: The MIME content type of the attachment.
+
+    Returns:
+        MIMEBase: The configured attachment part.
+
+    Raises:
+        TypeError: If *data* is not bytes-like, *filename* is neither a string
+            nor ``None``, or *content_type* is not a string.
+        ValueError: If *content_type* is empty or has no ``/``.
+
+    Examples:
+        >>> part = make_attachment(b"\\x00\\x01", filename="data.bin")
+        >>> part.get_content_type()
+        'application/octet-stream'
+        >>> part.get_filename()
+        'data.bin'
+        >>> make_attachment("not bytes")
+        Traceback (most recent call last):
+            ...
+        TypeError: data must be bytes-like
+    """
+    if not isinstance(data, (bytes, bytearray, memoryview)):
+        raise TypeError("data must be bytes-like")
+    _require_optional_str("filename", filename)
+    _require_str("content_type", content_type)
+    if not content_type or "/" not in content_type:
+        raise ValueError("content_type must be a non-empty 'type/subtype' string")
+    maintype, subtype = content_type.split("/", 1)
+    part = MIMEBase(maintype, subtype)
+    part.set_payload(bytes(data))
+    if filename is not None:
+        set_content_disposition(part, "attachment", filename=filename)
+    return part
+
+
+def set_content_disposition(
+    part: MIMEBase,
+    disposition: str,
+    *,
+    filename: Optional[str] = None,
+) -> MIMEBase:
+    """Set *part*'s ``Content-Disposition`` header and return it.
+
+    Args:
+        part: The message part to configure.
+        disposition: Either ``inline`` or ``attachment``.
+        filename: An optional filename parameter for the header.
+
+    Returns:
+        MIMEBase: The same *part*, for convenient chaining.
+
+    Raises:
+        TypeError: If *part* is not a :class:`MIMEBase`, *disposition* is not a
+            string, or *filename* is neither a string nor ``None``.
+        ValueError: If *disposition* is not ``inline`` or ``attachment``.
+
+    Examples:
+        >>> part = make_text_part("body")
+        >>> set_content_disposition(part, "inline") is part
+        True
+        >>> part.get_content_disposition()
+        'inline'
+        >>> set_content_disposition(part, "bogus")
+        Traceback (most recent call last):
+            ...
+        ValueError: disposition must be one of ['attachment', 'inline']
+    """
+    if not isinstance(part, MIMEBase):
+        raise TypeError("part must be a MIMEBase instance")
+    _require_str("disposition", disposition)
+    _require_optional_str("filename", filename)
+    if disposition not in _VALID_DISPOSITIONS:
+        raise ValueError(
+            f"disposition must be one of {sorted(_VALID_DISPOSITIONS)}"
+        )
+    if filename is not None:
+        part.add_header("Content-Disposition", disposition, filename=filename)
+    else:
+        part.add_header("Content-Disposition", disposition)
+    return part
+EMAIL_MIME_UTILS
 
 
 

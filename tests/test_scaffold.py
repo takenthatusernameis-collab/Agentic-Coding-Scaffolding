@@ -247,6 +247,8 @@ class TestScaffoldKiloJson(unittest.TestCase):
             "tests/test_duration_utils.py",
             "either_utils.py",
             "tests/test_either_utils.py",
+            "email_mime_utils.py",
+            "tests/test_email_mime_utils.py",
             "email_utils.py",
             "tests/test_email_utils.py",
             "encodings_utils.py",

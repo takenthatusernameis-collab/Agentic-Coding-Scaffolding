@@ -1,3 +1,44 @@
+## This session (2026-11-29, HEAD d6ab7d5c)
+
+Additive feature: new `email_mime_utils` wrapper module (the board was empty, so
+this session followed the durable PROJECT_STATUS.md handoff). The standard
+library's `email.mime` submodule was an uncovered, high-value module (the existing
+`email_utils` wraps only the `email.utils` helper functions), so it was the chosen
+target.
+
+- `email_mime_utils.py`: re-exports the MIME part classes (`MIMEApplication`,
+  `MIMEAudio`, `MIMEBase`, `MIMEImage`, `MIMEMessage`, `MIMEMultipart`,
+  `MIMENonMultipart`, `MIMEText`) and adds five validated factory helpers:
+  `make_text_part`, `make_html_part`, `make_multipart`, `make_attachment`,
+  `set_content_disposition`. Each validates arguments before the stdlib is reached
+  (non-str text/html/subtype/content-type, non-str/None charset, unknown text
+  subtype, empty/slashless content type, non-bytes-like data, non-MIMEBase target,
+  unknown disposition -> `TypeError`/`ValueError`). 31 tests + doctests.
+- Surfaces touched: `pyproject.toml`, embedded pyproject in `scaffold.sh`,
+  `README.md` (tree + paragraph), `scaffold.sh` header comment,
+  `.kilo/command/scaffold-project.md`, `CHANGELOG.md`, `tests/test_scaffold.py`;
+  `make refresh-scaffold` re-embedded all copies (the embedded `pyproject.toml`
+  and the generator header comment are hand-maintained and were edited directly).
+- Verification: full suite green via `verify_state_delta.py --full
+  --record-full-suite` (checkpoint d6ab7d5c); `ruff check .` clean; `mypy` clean on
+  the new files (the 5 repo-wide mypy errors are pre-existing `pytest`
+  import-not-found in unrelated test files — pytest is not installed here);
+  `audit_contracts` 0 issues / 582 files; `refresh_scaffold.py --check` in sync.
+  No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+The `email_mime_utils` wrapper is complete and the repository is fully green
+(tests, doctests, contract audit, lint, type check, scaffold sync). Suggested
+follow-up: another genuinely additive improvement — wrap a remaining high-value
+stdlib submodule that is not yet covered (candidates: `http.server`,
+`importlib.metadata` helpers beyond those already in `importlib_utils`,
+`urllib.request`, `asyncio.subprocess`), or extend an existing module with a
+missing helper, following the established wrapper/test/doctest patterns. After any
+change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and
+`make refresh-scaffold --check`, update PROJECT_STATUS.md, and prepend a CHANGELOG
+entry. Do not modify `.github/workflows/**`.
+
 ## This session (2026-11-29, HEAD 16f40cc0)
 
 Additive improvement: extended `http_utils` with `format_status_line(code)` returning
