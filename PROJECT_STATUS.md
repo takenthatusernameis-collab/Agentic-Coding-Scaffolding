@@ -1,49 +1,54 @@
-## This session (2026-11-29, HEAD 657829ee)
+## This session (2026-11-29, HEAD b6262d4d)
 
-Read-only bug hunt across `timezone_utils`, `timing_utils`, `token_utils`,
-`tokenize_utils`, and `tomllib_utils` (next alphabetical batch after `timeit_utils`).
+Read-only bug hunt across `trace_utils`, `traceback_utils`, `tracemalloc_utils`,
+`tree_utils`, and `ttl_cache_utils` (next alphabetical batch after `tomllib_utils`).
 
-- `timezone_utils`: **clean.** `get_timezone`/`is_valid_timezone` validate str
-  input and return `None` for unknown zones; `get_utc_now`/`get_local_timezone`
-  return aware/`None` results; `convert_datetime` treats naive datetimes as UTC
-  and validates the datetime and target; `format_datetime`/`utc_offset`/`is_dst`
-  validate str args and delegate; `get_common_timezones`/`get_all_timezones`
-  return sorted lists. Doctests pass.
-- `timing_utils`: **clean.** `timer`/`elapsed_time`/`benchmark` validate their
-  arguments (bool rejected, non-finite rejected, positive iterations required);
-  the decorator runs and averages `iterations` runs and returns the final
-  result. Doctests pass.
-- `token_utils`: **clean.** Thin validated-pass-through wrappers over `token`
-  (`ISEOF`/`ISNONTERMINAL`/`ISTERMINAL`, `tok_name`, `EXACT_TOKEN_TYPES`,
-  `N_TOKENS`, `NT_OFFSET`) matching the established thin-wrapper convention.
-- `tokenize_utils`: **bug fixed.** `untokenize` and `significant_tokens`
-  accepted a bare `str`/`bytes` (both iterable) and leaked a confusing stdlib
-  `ValueError`/`AttributeError` instead of the documented `TypeError`. Added
-  `_require_token_stream` which rejects `str`/`bytes` and non-iterables with a
-  clear `TypeError`, matching the `smtplib._require_options` and `id_utils`
-  conventions; added regression tests for `str`/`bytes`/non-iterable rejection
-  on both functions.
-- `tomllib_utils`: **clean.** `read_toml`/`load_toml_string` delegate to
-  `tomllib`; `is_valid_toml` is a total predicate (non-string -> `False`).
-- 82 targeted tests pass across the five modules; `audit_contracts` 0 issues /
-  574 files; `scan_untested` clean; ruff and mypy clean on changed files;
-  doctests pass; full suite 12124 tests OK (4 skipped); `make refresh-scaffold`
-  run because `tokenize_utils.py` and its test are embedded in `scaffold.sh`;
-  embeddings in sync; checkpoint advanced to 657829ee with full-suite
-  provenance. No source files modified beyond `tokenize_utils.py` and its test;
+- `trace_utils`: **clean.** `new_tracer`/`run_traced`/`run_script_traced` validate all
+  flags (bool), paths, sequences, and tracer objects; `counted_lines`/`line_counts`
+  transform counts correctly; `called_functions`/`call_relationships` require the
+  corresponding tracer flags; `summarize_coverage`/`format_coverage_summary` handle
+  missing `_executable_lines` by falling back to hit lines; `write_coverage_report`
+  validates bool flags and coverdir; `merge_results`/`clear_counts`/`is_ignored_filename`
+  validate `CoverageResults`/`Trace` inputs. Doctests pass.
+- `traceback_utils`: **clean.** All helpers (`format_exception`, `format_tb`,
+  `format_stack`, `format_exc`, `extract_tb`, `extract_stack`, `print_exception`,
+  `print_tb`, `print_stack`, `clear_frames`) validate `limit` (int/`None`, bool
+  rejected), `chain` (bool), `TracebackType` arguments, and exception types/instances.
+  `format_exc` returns `""` when no exception is active. Doctests pass.
+- `tracemalloc_utils`: **clean.** `start` validates `nframes` (int in [1, 65535],
+  bool rejected, non-int rejected); `stop`/`clear_traces`/`is_tracing`/`get_traced_memory`
+  /`get_traceback_limit` are thin validated pass-throughs. Doctests pass.
+- `tree_utils`: **clean.** `get_nested`/`set_nested`/`delete_nested` handle
+  dict/list paths with proper validation (non-dict intermediates rejected);
+  `flatten_tree`/`unflatten_tree` round-trip correctly and reject empty key parts;
+  `map_tree`/`filter_tree` recurse into dict/list/tuple branches and apply
+  predicate once per leaf; `filter_tree` drops empty containers and returns `None`
+  for filtered bare leaves (documented). Doctests pass.
+- `ttl_cache_utils`: **clean.** `TTLCache` validates `ttl` (finite non-negative
+  number, bool rejected) and `maxsize` (positive int/`None`, bool rejected);
+  `__getitem__`/`__contains__`/`get`/`pop`/`__delitem__` treat expired entries as
+  absent (lazy eviction) and raise/return `Expired`/`default`; `expire` refreshes
+  per-key TTL with validation; `keys`/`values`/`items`/`__iter__`/`__len__` purge
+  expired first; `ttl_cache` decorator sorts kwargs for stable keys; LRU eviction
+  works at `maxsize`. Doctests pass.
+- 222 targeted tests pass across the five modules; `audit_contracts` 0 issues /
+  574 files; `scan_untested` clean; ruff and mypy clean on all modules; doctests
+  pass; full suite 12390 tests OK (4 skipped); `make refresh-scaffold` run
+  (`tracemalloc_utils.py` and its test are embedded in `scaffold.sh`);
+  embeddings in sync; checkpoint advanced to b6262d4d with full-suite provenance.
+  No source files modified beyond lint fix in `tests/test_tracemalloc_utils.py`;
   no commits manufactured (workflow auto-commits).
 
 ## Next task (for following agent)
 
-Read-only bug hunt across `trace_utils`, `traceback_utils`, `tracemalloc_utils`,
-`tree_utils`, and `ttl_cache_utils` (next alphabetical batch after
-`tomllib_utils`). Run targeted tests, `audit_contracts`, ruff/mypy on the five
-modules, and doctests. Update PROJECT_STATUS.md (prepend a new session record;
-refresh the "Next task" section to the following batch). Run
-`make refresh-scaffold --check` after editing PROJECT_STATUS.md. Do not modify
-workflows.
+Read-only bug hunt across `tty_utils`, `type_check_utils`, `type_utils`,
+`types_utils`, and `typing_utils` (next alphabetical batch after `ttl_cache_utils`).
+Run targeted tests, `audit_contracts`, ruff/mypy on the five modules, and doctests.
+Update PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
+section to the following batch). Run `make refresh-scaffold --check` after editing
+PROJECT_STATUS.md. Do not modify workflows.
 
-## This session (2026-11-29, HEAD 3a8c6d62)
+## This session (2026-11-29, HEAD 657829ee)
 
 Read-only bug hunt across `tarfile_utils`, `telnetlib_utils`, `temp_utils`,
 `tempfile_utils`, and `template_utils` (next alphabetical batch after `tabnanny_utils`).

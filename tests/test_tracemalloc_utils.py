@@ -1,6 +1,7 @@
+import tracemalloc
+
 import pytest
 
-import tracemalloc
 import tracemalloc_utils
 
 

@@ -141346,8 +141346,23 @@ def get_traceback_limit():
     return _tracemalloc.get_traceback_limit()
 
 
-def start(nframes=1):
-    """Start tracing allocations with the given frame depth."""
+def start(nframes: int = 1) -> None:
+    """Start tracing allocations with the given frame depth.
+
+    Args:
+        nframes: The number of frames to record in each trace. Must be an
+            integer in the range [1, 65535] (booleans are rejected).
+
+    Raises:
+        TypeError: If *nframes* is not an integer or is a boolean.
+        ValueError: If *nframes* is outside the range [1, 65535].
+    """
+    if isinstance(nframes, bool) or not isinstance(nframes, int):
+        raise TypeError("nframes must be an integer, got "
+                        f"{type(nframes).__name__}")
+    if nframes < 1 or nframes > 65535:
+        raise ValueError("nframes must be in the range [1, 65535], got "
+                         f"{nframes}")
     _tracemalloc.start(nframes)
 
 
@@ -141364,6 +141379,8 @@ TRACEMALLOC_UTILS
 # --- tests/test_tracemalloc_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_tracemalloc_utils.py" <<'TEST_TRACEMALLOC_UTILS'
 import tracemalloc
+
+import pytest
 
 import tracemalloc_utils
 
@@ -141395,6 +141412,45 @@ def test_traceback_limit():
 def test_clear_traces():
     tracemalloc_utils.start(1)
     tracemalloc_utils.clear_traces()
+    tracemalloc_utils.stop()
+
+
+def test_start_rejects_bool_nframes():
+    tracemalloc.stop()
+    with pytest.raises(TypeError):
+        tracemalloc_utils.start(True)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        tracemalloc_utils.start(False)  # type: ignore[arg-type]
+
+
+def test_start_rejects_non_int_nframes():
+    tracemalloc.stop()
+    with pytest.raises(TypeError):
+        tracemalloc_utils.start(1.5)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        tracemalloc_utils.start("3")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        tracemalloc_utils.start(None)  # type: ignore[arg-type]
+
+
+def test_start_rejects_out_of_range_nframes():
+    tracemalloc.stop()
+    with pytest.raises(ValueError):
+        tracemalloc_utils.start(0)
+    with pytest.raises(ValueError):
+        tracemalloc_utils.start(-1)
+    with pytest.raises(ValueError):
+        tracemalloc_utils.start(65536)
+    with pytest.raises(ValueError):
+        tracemalloc_utils.start(100000)
+
+
+def test_start_accepts_valid_bounds():
+    tracemalloc.stop()
+    tracemalloc_utils.start(1)
+    tracemalloc_utils.stop()
+    tracemalloc.stop()
+    tracemalloc_utils.start(65535)
     tracemalloc_utils.stop()
 TEST_TRACEMALLOC_UTILS
 
