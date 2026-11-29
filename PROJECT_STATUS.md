@@ -1,3 +1,43 @@
+## This session (2026-11-29, HEAD b5b63cd9)
+
+Read-only bug hunt across `tarfile_utils`, `telnetlib_utils`, `temp_utils`,
+`tempfile_utils`, and `template_utils` (next alphabetical batch after `tabnanny_utils`).
+
+- `tarfile_utils`: **clean.** `_require_path`/`_as_path_str` validate str/Path inputs
+  and reject empty paths; `tarfile_open`/`tarfile_add`/`tarfile_list`/`tarfile_extract`/
+  `tarfile_extractall`/`tarfile_create` validate mode, member, archive, files, arcnames,
+  and base_dir before delegating to `tarfile`; `Iterable`-of-str rejection works.
+- `telnetlib_utils`: **clean.** Availability guard with `RuntimeError` on missing module;
+  `_require_timeout` validates type/finiteness/non-negativity and surfaces oversized
+  timeouts as `ValueError` (no leaked `OverflowError`); `create_telnet`/`connect_telnet`
+  validate host/port/timeout; `read_*`/`write`/`send_line`/`expect`/`close`/`escape_iac`/
+  `strip_iac`/`command_name`/`option_name` validate inputs; constants re-exported exactly.
+- `temp_utils`: **clean.** `create_temp_file`/`create_temp_dir` validate suffix/prefix/dir
+  (str/Path/None) and text/delete (bool); `temp_file`/`temp_dir` context managers clean up
+  on exit; `write_temp_file`/`read_temp_file` validate content/mode; `cleanup_temp_path`
+  ignores missing paths; `is_temp_path`/`temp_path_exists` validate path type; doctests pass.
+- `tempfile_utils`: **clean.** `get_tempdir`/`gettempprefix` pass through; `mkstemp`/`mkdtemp`
+  validate suffix/prefix/dir; `NamedTemporaryFile`/`TemporaryFile`/`TemporaryDirectory`/
+  `SpooledTemporaryFile` validate all args (bool rejected for ints/buffering/delete);
+  `**kwargs` forwarded to stdlib; doctests pass.
+- `template_utils`: **clean.** `render_template`/`substitute`/`safe_substitute`/`render_from_dict`
+  validate template type and mapping; `extract_placeholders` consumes escaped `{{`/`}}`
+  before matching real `{name}` fields (group(1) is None for literals); `has_placeholders`
+ /`count_placeholders` delegate correctly; no str.format() escaped-brace false positives.
+- 180 targeted tests pass; `audit_contracts` 0 issues / 5 files; `scan_untested` clean;
+  ruff and mypy clean on all 5 modules; doctests pass. No source files modified; no
+  commits manufactured.
+
+## Next task (for following agent)
+
+Read-only bug hunt across `textwrap_utils`, `this_utils`, `threading_utils`,
+`time_utils`, and `timeit_utils` (next alphabetical batch after `template_utils`).
+Run targeted tests, `audit_contracts`, ruff/mypy on the five modules, and doctests.
+Update PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
+section to the following batch: `timeout_utils`, `token_utils`, `tokenize_utils`,
+`tomllib_utils`, `trace_utils`). Run `make refresh-scaffold` after editing
+PROJECT_STATUS.md (it is embedded in scaffold.sh). Do not modify workflows.
+
 ## This session (2026-11-29, HEAD d5972ccf)
 
 Read-only bug hunt across `symtable_utils`, `sys_utils`, `sysconfig_utils`, `syslog_utils`,
