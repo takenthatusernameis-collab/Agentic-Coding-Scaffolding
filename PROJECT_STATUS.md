@@ -1,3 +1,23 @@
+## This session (2026-11-29, HEAD a77a8e92)
+
+Read-only bug hunt across `unicodedata_utils`, `unittest_utils`, `url_utils`,
+`urllib_utils`, and `utils` (next alphabetical batch after `typing_utils`).
+
+- `unicodedata_utils`: **clean.** Thin validated wrappers around `unicodedata`;
+  all helpers delegate correctly; doctests pass.
+- `unittest_utils`: **clean.** Re-exported classes match the standard library;
+  `make_suite`/`run_tests` validated; doctests pass.
+- `url_utils`: **clean.** URL validation, domain extraction, query helpers, and
+  `build_url` correct; `ValueError`/`TypeError` paths tested.
+- `urllib_utils`: **clean.** Parsing/building/quoting/defrag validate types before
+  stdlib delegation; `LookupError` documented with `# audit-ignore:`; doctests pass.
+- `utils`: **clean.** List/dict helpers validate ints (bool rejected) and reject
+  NaN/±inf; huge-int overflow surfaces as `ValueError`; unhashable support in
+  `unique`/`intersection`/`difference`/`omit`.
+- 303 targeted tests pass; `audit_contracts` 0 issues / 574 files; ruff and
+  mypy clean on all 5 modules; doctests pass. No source files modified; no
+  commits manufactured (workflow auto-commits).
+
 ## This session (2026-11-29, HEAD b6262d4d)
 
 Read-only bug hunt across `tty_utils`, `type_check_utils`, `type_utils`,
@@ -59,8 +79,8 @@ Read-only bug hunt across `trace_utils`, `traceback_utils`, `tracemalloc_utils`,
 
 ## Next task (for following agent)
 
-Read-only bug hunt across `unicodedata_utils`, `unittest_utils`, `url_utils`,
-`urllib_utils`, and `utils` (next alphabetical batch after `typing_utils`).
+Read-only bug hunt across `uuid_utils`, `validation_utils`, `venv_utils`,
+`warnings_utils`, and `wave_utils` (next alphabetical batch after `utils`).
 Run targeted tests, `audit_contracts`, ruff/mypy on the five modules, and doctests.
 Update PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
 section to the following batch). Run `make refresh-scaffold --check` after editing
