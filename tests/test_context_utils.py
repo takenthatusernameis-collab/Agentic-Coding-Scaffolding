@@ -116,22 +116,39 @@ class TestTempEnviron(unittest.TestCase):
 class TestRedirectStdout(unittest.TestCase):
     def test_redirect_stdout_captures_output(self):
         buffer = StringIO()
+        previous = sys.stdout
         try:
             with redirect_stdout(buffer):
                 print("captured", end="")
             self.assertEqual(buffer.getvalue(), "captured")
         finally:
-            self.assertIs(sys.stdout, sys.__stdout__)
+            self.assertIs(sys.stdout, previous)
 
     def test_redirect_stdout_restores_on_exception(self):
         buffer = StringIO()
+        previous = sys.stdout
         try:
             with self.assertRaises(RuntimeError):
                 with redirect_stdout(buffer):
                     raise RuntimeError("boom")
-            self.assertIs(sys.stdout, sys.__stdout__)
+            self.assertIs(sys.stdout, previous)
         finally:
-            self.assertIs(sys.stdout, sys.__stdout__)
+            self.assertIs(sys.stdout, previous)
+
+    def test_redirect_stdout_nesting_restores_outer_buffer(self):
+        outer = StringIO()
+        inner = StringIO()
+        previous = sys.stdout
+        try:
+            with redirect_stdout(outer):
+                with redirect_stdout(inner):
+                    print("inner", end="")
+                self.assertIs(sys.stdout, outer)
+                print("outer", end="")
+            self.assertEqual(inner.getvalue(), "inner")
+            self.assertEqual(outer.getvalue(), "outer")
+        finally:
+            self.assertIs(sys.stdout, previous)
 
     def test_redirect_stdout_invalid_target(self):
         with self.assertRaises(TypeError):
@@ -141,22 +158,39 @@ class TestRedirectStdout(unittest.TestCase):
 class TestRedirectStderr(unittest.TestCase):
     def test_redirect_stderr_captures_output(self):
         buffer = StringIO()
+        previous = sys.stderr
         try:
             with redirect_stderr(buffer):
                 print("captured-err", file=sys.stderr, end="")
             self.assertEqual(buffer.getvalue(), "captured-err")
         finally:
-            self.assertIs(sys.stderr, sys.__stderr__)
+            self.assertIs(sys.stderr, previous)
 
     def test_redirect_stderr_restores_on_exception(self):
         buffer = StringIO()
+        previous = sys.stderr
         try:
             with self.assertRaises(RuntimeError):
                 with redirect_stderr(buffer):
                     raise RuntimeError("boom")
-            self.assertIs(sys.stderr, sys.__stderr__)
+            self.assertIs(sys.stderr, previous)
         finally:
-            self.assertIs(sys.stderr, sys.__stderr__)
+            self.assertIs(sys.stderr, previous)
+
+    def test_redirect_stderr_nesting_restores_outer_buffer(self):
+        outer = StringIO()
+        inner = StringIO()
+        previous = sys.stderr
+        try:
+            with redirect_stderr(outer):
+                with redirect_stderr(inner):
+                    print("inner", file=sys.stderr, end="")
+                self.assertIs(sys.stderr, outer)
+                print("outer", file=sys.stderr, end="")
+            self.assertEqual(inner.getvalue(), "inner")
+            self.assertEqual(outer.getvalue(), "outer")
+        finally:
+            self.assertIs(sys.stderr, previous)
 
 
 class TestSuppress(unittest.TestCase):

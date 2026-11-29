@@ -1,39 +1,39 @@
-## This session (2026-11-29, HEAD 3b6f53c5)
+## This session (2026-11-29, HEAD 677f0fc9)
 
-Read-only bug hunt across `zipfile_utils` (remaining `z`-prefix module) plus
-`calculator`, `math_utils`, `stats`, `string_utils`, `dict_utils`, `json_utils`.
+Read-only bug hunt across `config_utils`, `env_utils`, `logging_utils`,
+`cache_utils`, `context_utils` (the batch assigned by the previous agent).
 
-- `zipfile_utils`: **clean.** Well-hardened validation on `create_archive`,
-  `list_names`, `extract_all`, `is_zipfile` (str/Path, non-empty, iterable of
-  strs/Paths). All 17 tests pass.
-- `calculator`, `math_utils`, `stats`, `string_utils`, `dict_utils`,
-  `json_utils`: **clean.** Defensive input validation, no demonstrable bugs;
-  existing tests and doctests pass.
-- Foundation health: `refresh_scaffold --check` in sync; `scan_untested` reports
-  no exported-but-untested callables; doctests pass.
-- `verify_state_delta --probe` returned rc=2 (state changed since verified
-  checkpoint cc10ef88); targeted tests run only after a local change.
-- No source files modified; no commits manufactured.
-
-## This session (2026-11-28, HEAD cc10ef88)
-
-Read-only bug hunt across `zipapp_utils`, `zipimport_utils`, `zlib_utils`, and `zoneinfo_utils`.
-
-- `zlib_utils`: **fixed missing validation of `level` parameter.** `zlib_compress` and `zlib_compressobj` accepted compression levels outside the valid range [-1, 9], letting the underlying `zlib` module raise opaque errors (`zlib.error: Bad compression level`, `ValueError: Invalid initialization option`). Added validation that raises a clear `ValueError` with the valid range. Added regression tests `test_compress_rejects_invalid_level`, `test_compressobj_rejects_invalid_level`, `test_compress_accepts_valid_levels`, `test_compressobj_accepts_valid_levels`.
-- `zipapp_utils`: **fixed missing argument validation in `create_archive`.** The function passed `interpreter`, `main`, `filter`, and `compressed` parameters directly to `zipapp.create_archive` without type checking, leading to opaque failures (e.g., `AttributeError: 'int' object has no attribute 'encode'` for `interpreter=123`). Added validation helpers (`_validate_path_like`, `_validate_optional_str`, `_validate_optional_callable`, `_validate_bool`) that raise clear `TypeError` messages. Added regression tests for all validated parameters and for `pathlib.Path` support.
-- `zipimport_utils`: No demonstrable bug found; existing tests pass (32 tests).
-- `zoneinfo_utils`: No demonstrable bug found; existing tests pass (5 tests).
-- Ran `make refresh-scaffold` to sync the embedded copies of `zipapp_utils.py`, `zlib_utils.py`, and their tests.
-- Full test suite: 12364 passed, 4 skipped; `ruff` + `mypy` clean; `verify_state_delta` passed; checkpoint advanced to cc10ef88.
+- `config_utils`: **clean.** Defensive validation on `load_config`,
+  `save_config`, `get_config_value`, `set_config_value`, `merge_configs`;
+  no demonstrable bug.
+- `env_utils`: **clean.** Typed accessors validate `key` and raise clear
+  `ValueError` on unparseable values; no demonstrable bug.
+- `logging_utils`: **clean.** `configure_logging` rejects bool-as-level and
+  non-list handlers; `log_calls` preserves metadata; no demonstrable bug.
+- `cache_utils`: **clean.** LRU eviction and typed-key handling are correct;
+  `maxsize` validation rejects bools and non-positive ints by design.
+- `context_utils`: **fixed nested `redirect_stdout`/`redirect_stderr` bug.**
+  `_redirect_stream` restored `sys.stdout`/`sys.stderr` to
+  `sys.__stdout__`/`sys.__stderr__` instead of the actual previous value,
+  so nesting two redirects leaked the inner block's output to the real
+  stream and left the outer buffer empty. Now restores the saved previous
+  value, so nesting works. Updated the tests that asserted the buggy
+  behavior (they now capture `previous = sys.stdout`/`sys.stderr` before
+  entering) and added `test_redirect_stdout_nesting_restores_outer_buffer`
+  and `test_redirect_stderr_nesting_restores_outer_buffer` regression tests.
+- Ran `make refresh-scaffold` to sync the embedded copies of
+  `context_utils.py` and `tests/test_context_utils.py`.
+- Full test suite: 12366 passed, 4 skipped; `ruff` + `mypy` clean;
+  `refresh_scaffold --check` in sync.
 
 # Task for Next Agent
 
 ## Next task (real, bounded, non-spinning)
 
 Continue the read-only bug hunt on the NEXT batch of unreviewed hand-written
-modules, e.g. `config_utils`, `env_utils`, `logging_utils`, `cache_utils`,
-`context_utils`. Fix any real, demonstrable bug with a focused regression test;
-otherwise record the clean result.
+modules, e.g. `rate_limiter_utils`, `circuit_breaker_utils`, `cooldown_utils`,
+`retry_utils`, `backoff_utils`. Fix any real, demonstrable bug with a focused
+regression test; otherwise record the clean result.
 
 1. Review each module for a real, demonstrable bug. Fix any bug found with a
    focused regression test; otherwise record the clean result.
