@@ -1,3 +1,40 @@
+## This session (2026-11-29, HEAD 21abe31f)
+
+Read-only bug hunt across `shutil_utils`, `signal_utils`, `site_utils`,
+`slugify_utils`, and `smtplib_utils` (the batch assigned by the previous agent).
+
+- `shutil_utils`: **clean.** Thin `shutil` wrappers (`copy_file`/`copy_tree`/
+  `move`/`remove_tree`/`disk_usage`/`make_archive`/`unpack_archive`/`which`)
+  create parent directories and round-trip against the stdlib; invalid argument
+  types surface as `TypeError` from the stdlib layer.
+- `signal_utils`: **clean.** `_require_signal` rejects bool/non-int; every
+  helper validates the signal number and handler before the C layer;
+  `get_signal_name`/`get_handler`/`set_handler`/`register_*`/`unregister_handler`
+  translate bad numbers to `ValueError`; `alarm` rejects bool/negative; round
+  trips verified with `SIGUSR1`.
+- `site_utils`: **clean.** Every helper validates prefixes/known-paths/segments
+  (rejecting a bare string where a sequence is expected) and reads the stdlib
+  settings through the wrapper; tri-state `ENABLE_USER_SITE` reported as the
+  stdlib reports it; search-path mutations verified against a patched `sys.path`.
+- `slugify_utils`: **clean.** `slugify`/`is_slug`/`deslugify`/`truncate_slug`/
+  `slugify_many` validate types; `truncate_slug` never exceeds `max_length`
+  (fuzzed over separators/ellipsises), strips trailing separators, and handles
+  multi-char separators; `slugify`→`is_slug` round-trip holds except for the
+  documented ambiguous multi-char-separator case.
+- `smtplib_utils`: **real bug fixed.** `_require_options` iterated its argument
+  directly, so a bare string (e.g. `mail_options="SIZE=1000"`) was silently
+  split into single characters and forwarded to the client, producing a corrupt
+  command (`mail FROM:<...> size=158 S I Z E = 1 0 0 0`). It now rejects a bare
+  `str`/`bytes` and non-iterables with a clear `TypeError`, matching the sibling
+  `_require_addresses` helper; regression tests cover string/non-iterable
+  `mail_options`/`rcpt_options`. All other helpers (address parsing, reply/EHLO
+  parsing, `build_message`, client factories, error predicates) verified clean.
+- 194 targeted tests pass across the five modules; `audit_contracts` 0 issues /
+  574 files; `scan_untested` clean; ruff and mypy clean on changed files;
+  doctests pass; `make refresh-scaffold --check` in sync.
+- `smtplib_utils.py` and `tests/test_smtplib_utils.py` modified; `scaffold.sh`
+  refreshed. No commits manufactured (workflow auto-commits).
+
 ## This session (2026-11-29, HEAD a431cf0c)
 
 Read-only bug hunt across `string_utils`, `stringprep_utils`, `struct_utils`,
@@ -286,13 +323,13 @@ Read-only bug hunt across `inspect_utils`, `interval_utils`, `io_utils`,
 
 ## Next task (for following agent)
 
-Read-only bug hunt across `shutil_utils`, `signal_utils`, `site_utils`,
-`slugify_utils`, and `smtplib_utils` (next alphabetical batch after `shlex_utils`).
+Read-only bug hunt across `sndhdr_utils`, `socket_utils`, `socketserver_utils`,
+`sort_utils`, and `spwd_utils` (next alphabetical batch after `smtplib_utils`).
 Run targeted tests, `audit_contracts`, ruff/mypy on the five modules, and doctests.
 Update PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
-section to the following batch: `sndhdr_utils`, `socket_utils`, `socketserver_utils`,
-`sort_utils`, `spwd_utils`). Run `make refresh-scaffold` after editing
-PROJECT_STATUS.md (it is embedded in scaffold.sh). Do not modify workflows.
+section to the following batch: `sre_compile_utils`, `sre_constants_utils`,
+`sre_parse_utils`, `ssl_utils`, `stat_utils`). Run `make refresh-scaffold` after
+editing PROJECT_STATUS.md (it is embedded in scaffold.sh). Do not modify workflows.
 
 Read-only bug hunt across `id_utils`, `imghdr_utils`, `imaplib_utils`,
 `importlib_utils`, and `ini_utils` (the batch assigned by the previous agent).

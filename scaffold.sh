@@ -128753,11 +128753,22 @@ def _require_options(value: Any, name: str) -> List[str]:
         The validated options.
 
     Raises:
-        TypeError: If *value* is not an iterable of strings.
+        TypeError: If *value* is not an iterable of strings.  A single string
+            is rejected as well, because iterating it would yield its
+            characters and silently corrupt the command the options are
+            forwarded to.
         ValueError: If one of the options is empty or holds a line break.
     """
+    if isinstance(value, (str, bytes)):
+        raise TypeError(f"{name} must be an iterable of str, not a single string")
+    try:
+        items = list(value)
+    except TypeError as exc:
+        raise TypeError(
+            f"{name} must be an iterable of str, got {type(value).__name__}"
+        ) from exc
     options: List[str] = []
-    for index, item in enumerate(value):
+    for index, item in enumerate(items):
         if not isinstance(item, str):
             raise TypeError(f"{name}[{index}] must be a str, got {type(item).__name__}")
         if not item:
@@ -130108,6 +130119,32 @@ class TestSend(unittest.TestCase):
             smtplib_utils.send_message(client, message, mail_options=("SIZE=1\n",))
         with self.assertRaises(TypeError):
             smtplib_utils.send_message(client, message, mail_options=(5,))  # type: ignore[arg-type]
+
+    def test_string_mail_options_are_rejected(self):
+        # A bare string is iterable, so without an explicit guard it would be
+        # split into single characters and corrupt the MAIL command.
+        client = mock.Mock(spec=smtplib.SMTP)
+        message = smtplib_utils.build_message(
+            "alice@example.com", ["bob@example.com"], "Report", "The body"
+        )
+        with self.assertRaises(TypeError):
+            smtplib_utils.send_message(client, message, mail_options="SIZE=1000")  # type: ignore[arg-type]
+
+    def test_string_rcpt_options_are_rejected(self):
+        client = mock.Mock(spec=smtplib.SMTP)
+        message = smtplib_utils.build_message(
+            "alice@example.com", ["bob@example.com"], "Report", "The body"
+        )
+        with self.assertRaises(TypeError):
+            smtplib_utils.send_message(client, message, rcpt_options="NOTIFY=SUCCESS")  # type: ignore[arg-type]
+
+    def test_non_iterable_options_are_rejected(self):
+        client = mock.Mock(spec=smtplib.SMTP)
+        message = smtplib_utils.build_message(
+            "alice@example.com", ["bob@example.com"], "Report", "The body"
+        )
+        with self.assertRaises(TypeError):
+            smtplib_utils.send_message(client, message, mail_options=42)  # type: ignore[arg-type]
 
     def test_mail_options_are_forwarded(self):
         replies = (

@@ -671,6 +671,32 @@ class TestSend(unittest.TestCase):
         with self.assertRaises(TypeError):
             smtplib_utils.send_message(client, message, mail_options=(5,))  # type: ignore[arg-type]
 
+    def test_string_mail_options_are_rejected(self):
+        # A bare string is iterable, so without an explicit guard it would be
+        # split into single characters and corrupt the MAIL command.
+        client = mock.Mock(spec=smtplib.SMTP)
+        message = smtplib_utils.build_message(
+            "alice@example.com", ["bob@example.com"], "Report", "The body"
+        )
+        with self.assertRaises(TypeError):
+            smtplib_utils.send_message(client, message, mail_options="SIZE=1000")  # type: ignore[arg-type]
+
+    def test_string_rcpt_options_are_rejected(self):
+        client = mock.Mock(spec=smtplib.SMTP)
+        message = smtplib_utils.build_message(
+            "alice@example.com", ["bob@example.com"], "Report", "The body"
+        )
+        with self.assertRaises(TypeError):
+            smtplib_utils.send_message(client, message, rcpt_options="NOTIFY=SUCCESS")  # type: ignore[arg-type]
+
+    def test_non_iterable_options_are_rejected(self):
+        client = mock.Mock(spec=smtplib.SMTP)
+        message = smtplib_utils.build_message(
+            "alice@example.com", ["bob@example.com"], "Report", "The body"
+        )
+        with self.assertRaises(TypeError):
+            smtplib_utils.send_message(client, message, mail_options=42)  # type: ignore[arg-type]
+
     def test_mail_options_are_forwarded(self):
         replies = (
             [GREETING]
