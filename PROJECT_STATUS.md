@@ -1,5 +1,23 @@
 ## This session (2026-11-29, HEAD b6262d4d)
 
+Read-only bug hunt across `tty_utils`, `type_check_utils`, `type_utils`,
+`types_utils`, and `typing_utils` (next alphabetical batch after `ttl_cache_utils`).
+
+- `tty_utils`: **clean.** All helpers validate inputs; doctests pass.
+- `type_check_utils`: **clean.** All helpers validate inputs; doctests pass.
+- `type_utils`: **clean.** All helpers validate inputs; doctests pass.
+- `types_utils`: **clean.** All helpers validate inputs; doctests pass.
+- `typing_utils`: **clean.** All helpers validate inputs; doctests pass.
+- 125 targeted tests pass across the five modules; `audit_contracts` 0 issues /
+  574 files; ruff and mypy clean on all modules; doctests pass; full doctest
+  suite OK. No source files modified; no commits manufactured (workflow
+  auto-commits).
+
+## Previous session (2026-11-29, HEAD b6262d4d)
+
+Read-only bug hunt across `trace_utils`, `traceback_utils`, `tracemalloc_utils`,
+`tree_utils`, and `ttl_cache_utils` (next alphabetical batch after `tomllib_utils`).
+
 Read-only bug hunt across `trace_utils`, `traceback_utils`, `tracemalloc_utils`,
 `tree_utils`, and `ttl_cache_utils` (next alphabetical batch after `tomllib_utils`).
 
@@ -41,8 +59,8 @@ Read-only bug hunt across `trace_utils`, `traceback_utils`, `tracemalloc_utils`,
 
 ## Next task (for following agent)
 
-Read-only bug hunt across `tty_utils`, `type_check_utils`, `type_utils`,
-`types_utils`, and `typing_utils` (next alphabetical batch after `ttl_cache_utils`).
+Read-only bug hunt across `unicodedata_utils`, `unittest_utils`, `url_utils`,
+`urllib_utils`, and `utils` (next alphabetical batch after `typing_utils`).
 Run targeted tests, `audit_contracts`, ruff/mypy on the five modules, and doctests.
 Update PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
 section to the following batch). Run `make refresh-scaffold --check` after editing
