@@ -1,5 +1,18 @@
 ## This session (2026-11-29, HEAD 0e9751c9)
 
+Read-only bug hunt across `modulefinder_utils`, `multiprocessing_utils`, `netrc_utils`,
+`networking_utils`, and `nntplib_utils` (next alphabetical batch after `mmap_utils`).
+
+- `modulefinder_utils`: **clean.** Targeted tests pass.
+- `multiprocessing_utils`: **clean.**
+- `netrc_utils`: **clean.**
+- `networking_utils`: **clean.**
+- `nntplib_utils`: **clean.** (DeprecationWarning from stdlib nntplib expected.)
+- 114 targeted tests pass; `audit_contracts` 0 issues / 574 files; ruff and mypy
+  clean on changed files. No source files modified; no commits manufactured.
+
+## This session (2026-11-29, HEAD 0e9751c9)
+
 Read-only bug hunt across `math_utils`, `maybe_utils`, `memoize_utils`,
 `mimetypes_utils`, and `mmap_utils` (the batch assigned by the previous agent).
 
