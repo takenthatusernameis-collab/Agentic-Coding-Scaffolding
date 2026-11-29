@@ -1,3 +1,34 @@
+## This session (2026-11-29, HEAD 0e9751c9)
+
+Read-only bug hunt across `math_utils`, `maybe_utils`, `memoize_utils`,
+`mimetypes_utils`, and `mmap_utils` (the batch assigned by the previous agent).
+
+- `math_utils`: **clean.** `_require_int` rejects bool; factorial/fibonacci/gcd/lcm/
+  is_coprime/is_prime/is_composite/is_square/clamp/is_even/is_odd/combination/
+  permutation all validate types and ranges; `clamp` rejects NaN/inf and inverted
+  bounds; edge cases (0, negatives, k>n) verified.
+- `maybe_utils`: **clean.** Some/Nothing/from_optional construction, map/map_or/
+  map_or_else/flat_map/filter/or_else/unwrap* semantics match docstrings and tests;
+  exception-to-default and None-to-Nothing behaviour is documented and intentional.
+- `memoize_utils`: **clean.** `memoize` and `lru_memoize` key on args+sorted kwargs;
+  LRU eviction, maxsize=0 disable, bool/non-int/negative maxsize rejection, and
+  `cache_clear` all verified.
+- `mimetypes_utils`: **clean.** Thin validated `mimetypes` wrappers; normalize_
+  extension, is_valid_mime_type, mime_category, is_text_mime_type, and add_type/
+  init_database round-trips verified against the stdlib.
+- `mmap_utils`: **real bug fixed.** `create_file_mmap` sized the backing file to
+  `length` only, ignoring `offset`, so a mapping at a non-zero offset failed with
+  `ValueError: mmap length is greater than file size` (and `OSError` for aligned
+  offsets) even though the file was freshly created/truncated. It now grows the
+  file to `offset + length`; a regression test using an allocation-granularity-
+  aligned offset was added.
+- 210 targeted tests pass across the five modules; full suite 12375 tests OK (4
+  skipped, 4460 subtests); `audit_contracts` 0 issues / 574 files; `scan_untested`
+  clean; ruff and mypy clean on changed files; `make refresh-scaffold` embeddings
+  in sync; checkpoint advanced to 0e9751c9 with full-suite provenance.
+- `mmap_utils.py` and `tests/test_mmap_utils.py` modified; `scaffold.sh` refreshed.
+  No commits manufactured (workflow auto-commits).
+
 ## This session (2026-11-29, HEAD 991d373d)
 
 Read-only bug hunt across `locale_utils`, `lzma_utils`, `mailbox_utils`,

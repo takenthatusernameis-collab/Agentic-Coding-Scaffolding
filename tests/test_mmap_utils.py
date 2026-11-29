@@ -118,6 +118,23 @@ class TestMmapUtils(unittest.TestCase):
         with self.assertRaises(ValueError):
             create_file_mmap(__file__, 16, offset=-1)
 
+    def test_create_file_mmap_offset_grows_file(self):
+        # A non-zero offset must be accounted for when sizing the backing file:
+        # the mapping covers [offset, offset + length), so the file has to be at
+        # least offset + length bytes long. Previously only ``length`` bytes were
+        # guaranteed and the mapping failed with "mmap length is greater than
+        # file size".
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "mmap_offset.bin")
+            offset = allocation_granularity()
+            region = create_file_mmap(path, 16, offset=offset)
+            try:
+                self.assertGreaterEqual(os.path.getsize(path), offset + 16)
+                write_bytes(region, b"offset-mapped!", 0)
+                self.assertEqual(read_bytes(region, 14, 0), b"offset-mapped!")
+            finally:
+                close_mmap(region)
+
     def test_create_file_mmap_closes_underlying_fd(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "mmap_test.bin")

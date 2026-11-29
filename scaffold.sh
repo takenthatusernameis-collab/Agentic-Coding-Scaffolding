@@ -3891,8 +3891,9 @@ def create_file_mmap(
         raise ValueError("offset must be non-negative")
     fd = _os.open(filename, _os.O_RDWR | _os.O_CREAT, 0o644)
     try:
-        if _os.fstat(fd).st_size < length:
-            _os.ftruncate(fd, length)
+        required = offset + length
+        if _os.fstat(fd).st_size < required:
+            _os.ftruncate(fd, required)
         mapped = _mmap.mmap(fd, length, access=access, offset=offset)
     finally:
         _os.close(fd)
@@ -4093,6 +4094,23 @@ class TestMmapUtils(unittest.TestCase):
             create_file_mmap(__file__, 0)
         with self.assertRaises(ValueError):
             create_file_mmap(__file__, 16, offset=-1)
+
+    def test_create_file_mmap_offset_grows_file(self):
+        # A non-zero offset must be accounted for when sizing the backing file:
+        # the mapping covers [offset, offset + length), so the file has to be at
+        # least offset + length bytes long. Previously only ``length`` bytes were
+        # guaranteed and the mapping failed with "mmap length is greater than
+        # file size".
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "mmap_offset.bin")
+            offset = allocation_granularity()
+            region = create_file_mmap(path, 16, offset=offset)
+            try:
+                self.assertGreaterEqual(os.path.getsize(path), offset + 16)
+                write_bytes(region, b"offset-mapped!", 0)
+                self.assertEqual(read_bytes(region, 14, 0), b"offset-mapped!")
+            finally:
+                close_mmap(region)
 
     def test_create_file_mmap_closes_underlying_fd(self):
         with tempfile.TemporaryDirectory() as directory:

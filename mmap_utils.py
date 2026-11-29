@@ -126,8 +126,9 @@ def create_file_mmap(
         raise ValueError("offset must be non-negative")
     fd = _os.open(filename, _os.O_RDWR | _os.O_CREAT, 0o644)
     try:
-        if _os.fstat(fd).st_size < length:
-            _os.ftruncate(fd, length)
+        required = offset + length
+        if _os.fstat(fd).st_size < required:
+            _os.ftruncate(fd, required)
         mapped = _mmap.mmap(fd, length, access=access, offset=offset)
     finally:
         _os.close(fd)
