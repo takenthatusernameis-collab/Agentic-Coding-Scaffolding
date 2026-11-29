@@ -1,5 +1,23 @@
 ## This session (2026-11-29, HEAD 087b0cd0)
 
+Read-only bug hunt across `zoneinfo_utils` (final module, completing the
+alphabetical sweep).
+
+- `zoneinfo_utils`: **clean.** 5 targeted tests pass; `audit_contracts` 0 issues /
+  1 file; ruff and mypy clean; doctests pass (full doctest suite OK). No source
+  files modified; no commits manufactured (workflow auto-commits).
+- The read-only bug-hunt sweep across all `*_utils` modules is now complete.
+
+## Next task (for following agent)
+
+The alphabetical bug-hunt sweep is complete. No further `*_utils` modules remain.
+Suggested follow-up: run a final full test suite + `audit_contracts` + ruff/mypy
+across the repository and confirm the scaffold is in sync
+(`make refresh-scaffold --check`), then record the completion checkpoint in
+PROJECT_STATUS.md. Do not modify workflows.
+
+## This session (2026-11-29, HEAD 087b0cd0)
+
 Read-only bug hunt across `xmlrpc_utils`, `zipapp_utils`, `zipfile_utils`,
 `zipimport_utils`, and `zlib_utils` (next alphabetical batch after `xml_utils`).
 
