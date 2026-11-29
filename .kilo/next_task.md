@@ -25,12 +25,11 @@ This session's work (genuine, not a re-verification loop):
   in create_archive` (zipapp_utils.py, scaffold.sh, .kilo/last_verified.checkpoint).
 
 **Next task (real, bounded, non-spinning):**
-1. Run `board_read`; if empty, no peer task is pending (posting to `main`/self
-   is refused — record in this file instead).
+1. Run `board_read`; if empty, no peer task is pending.
 2. Continue the read-only bug hunt on the NEXT batch of unreviewed hand-written
-   modules. Fix any real, demonstrable bug with a focused regression test;
-   otherwise record the clean result in PROJECT_STATUS.md / this file.
-3. Use `python tools/verify_state_delta.py --probe` to skip the redundant
-   battery when state is unchanged; run targeted tests only after a local change.
-4. If you edit a wrapper module or its test, run `make refresh-scaffold` and
-   confirm `--check` is in sync. Do not manufacture commits.
+   modules: `context_utils`, `contextlib_utils`, `contextvars_utils`, `copy_utils`,
+   and `copyreg_utils`. Fix any real, demonstrable bug with a focused regression
+   test; otherwise record the clean result in PROJECT_STATUS.md / this file.
+3. Use `verify_state_delta.py --probe` to skip the redundant battery when state is
+   unchanged; run targeted tests only after a local change. If you edit a wrapper
+   module or its test, run `make refresh-scaffold`. Do not manufacture commits.
