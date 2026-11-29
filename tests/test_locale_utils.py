@@ -9,6 +9,14 @@ def test_normalize_locale():
     assert locale_utils.normalize_locale("fr") == "fr"
 
 
+def test_normalize_locale_empty_parts():
+    # Regression test for empty parts from double separators
+    assert locale_utils.normalize_locale("en--US") == "en_US"
+    assert locale_utils.normalize_locale("en__US") == "en_US"
+    assert locale_utils.normalize_locale("en-_US") == "en_US"
+    assert locale_utils.normalize_locale("en_-US") == "en_US"
+
+
 def test_language_code():
     assert locale_utils.language_code("en-US") == "en"
     assert locale_utils.language_code("zh_Hans") == "zh"

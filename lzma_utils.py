@@ -43,11 +43,12 @@ def lzma_open(filename: str, mode: str = "rb", preset: int | None = None) -> IO[
         TypeError: If preset is not an int or None.
         ValueError: If preset is not in range 0-9.
     """
-    if preset is not None and "r" not in mode:
+    if preset is not None:
         if isinstance(preset, bool) or not isinstance(preset, int):
             raise TypeError("preset must be an int")
         if not 0 <= preset <= 9:
             raise ValueError("preset must be between 0 and 9")
+    if preset is not None and "r" not in mode:
         return lzma.open(filename, mode, preset=preset)
     return lzma.open(filename, mode)
 

@@ -9589,11 +9589,12 @@ def lzma_open(filename: str, mode: str = "rb", preset: int | None = None) -> IO[
         TypeError: If preset is not an int or None.
         ValueError: If preset is not in range 0-9.
     """
-    if preset is not None and "r" not in mode:
+    if preset is not None:
         if isinstance(preset, bool) or not isinstance(preset, int):
             raise TypeError("preset must be an int")
         if not 0 <= preset <= 9:
             raise ValueError("preset must be between 0 and 9")
+    if preset is not None and "r" not in mode:
         return lzma.open(filename, mode, preset=preset)
     return lzma.open(filename, mode)
 
@@ -9877,16 +9878,32 @@ class TestLzmaPresetValidation(unittest.TestCase):
                 lzma_open(path, "wb", preset=True)
             with self.assertRaises(TypeError):
                 lzma_open(path, "wb", preset=False)
+            with self.assertRaises(TypeError):
+                lzma_open(path, "rb", preset=True)
+            with self.assertRaises(TypeError):
+                lzma_open(path, "rb", preset=False)
 
-    def test_open_read_ignores_bool_preset(self):
+    def test_open_read_accepts_valid_preset(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "test.xz")
             with lzma_open(path, "wb") as f:
                 f.write(b"hello")
-            with lzma_open(path, "rb", preset=True) as f:
+            with lzma_open(path, "rb", preset=6) as f:
                 self.assertEqual(f.read(), b"hello")
-            with lzma_open(path, "rb", preset=False) as f:
+            with lzma_open(path, "rb", preset=0) as f:
                 self.assertEqual(f.read(), b"hello")
+
+    def test_open_rejects_out_of_range_preset(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "test.xz")
+            with self.assertRaises(ValueError):
+                lzma_open(path, "wb", preset=-1)
+            with self.assertRaises(ValueError):
+                lzma_open(path, "wb", preset=10)
+            with self.assertRaises(ValueError):
+                lzma_open(path, "rb", preset=-1)
+            with self.assertRaises(ValueError):
+                lzma_open(path, "rb", preset=10)
 
 
 if __name__ == "__main__":
@@ -42537,9 +42554,9 @@ def normalize_locale(value: str) -> str:
     """Normalize a locale string to ``language_REGION`` form."""
     if not isinstance(value, str):
         raise TypeError("value must be a str")
-    parts = value.replace("-", "_").split("_")
-    language = parts[0].lower() if parts and parts[0] else ""
-    region = parts[1].upper() if len(parts) > 1 and parts[1] else ""
+    parts = [p for p in value.replace("-", "_").split("_") if p]
+    language = parts[0].lower() if parts else ""
+    region = parts[1].upper() if len(parts) > 1 else ""
     return f"{language}_{region}" if region else language
 
 
@@ -42587,6 +42604,14 @@ def test_normalize_locale():
     assert locale_utils.normalize_locale("en-us") == "en_US"
     assert locale_utils.normalize_locale("EN_us") == "en_US"
     assert locale_utils.normalize_locale("fr") == "fr"
+
+
+def test_normalize_locale_empty_parts():
+    # Regression test for empty parts from double separators
+    assert locale_utils.normalize_locale("en--US") == "en_US"
+    assert locale_utils.normalize_locale("en__US") == "en_US"
+    assert locale_utils.normalize_locale("en-_US") == "en_US"
+    assert locale_utils.normalize_locale("en_-US") == "en_US"
 
 
 def test_language_code():

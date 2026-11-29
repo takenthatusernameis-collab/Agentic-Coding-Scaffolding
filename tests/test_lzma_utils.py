@@ -58,16 +58,32 @@ class TestLzmaPresetValidation(unittest.TestCase):
                 lzma_open(path, "wb", preset=True)
             with self.assertRaises(TypeError):
                 lzma_open(path, "wb", preset=False)
+            with self.assertRaises(TypeError):
+                lzma_open(path, "rb", preset=True)
+            with self.assertRaises(TypeError):
+                lzma_open(path, "rb", preset=False)
 
-    def test_open_read_ignores_bool_preset(self):
+    def test_open_read_accepts_valid_preset(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "test.xz")
             with lzma_open(path, "wb") as f:
                 f.write(b"hello")
-            with lzma_open(path, "rb", preset=True) as f:
+            with lzma_open(path, "rb", preset=6) as f:
                 self.assertEqual(f.read(), b"hello")
-            with lzma_open(path, "rb", preset=False) as f:
+            with lzma_open(path, "rb", preset=0) as f:
                 self.assertEqual(f.read(), b"hello")
+
+    def test_open_rejects_out_of_range_preset(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "test.xz")
+            with self.assertRaises(ValueError):
+                lzma_open(path, "wb", preset=-1)
+            with self.assertRaises(ValueError):
+                lzma_open(path, "wb", preset=10)
+            with self.assertRaises(ValueError):
+                lzma_open(path, "rb", preset=-1)
+            with self.assertRaises(ValueError):
+                lzma_open(path, "rb", preset=10)
 
 
 if __name__ == "__main__":

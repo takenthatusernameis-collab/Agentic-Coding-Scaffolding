@@ -1,3 +1,16 @@
+## This session (2026-11-29, HEAD 991d373d)
+
+Read-only bug hunt across `locale_utils`, `lzma_utils`, `mailbox_utils`,
+`mailcap_utils`, and `marshal_utils` (the batch assigned by the previous agent).
+
+- `locale_utils`: **real bug fixed.** `normalize_locale` did not filter out empty parts from double separators (e.g. `en--US`, `en__US`), so the first element was dropped. It now filters empty parts before extracting language and region; a regression test was added.
+- `lzma_utils`: **real bug fixed.** `lzma_open` silently ignored invalid `preset` values (e.g. `bool`, out-of-range) in read modes instead of validating them. It now validates `preset` type and range regardless of mode; regression tests added.
+- `mailbox_utils`: **clean.** All create/open/iter/get/add/remove/lock/unlock helpers validate types; round-trips verified against `mailbox` stdlib.
+- `mailcap_utils`: **clean.** Thin stdlib `mailcap` wrappers correct; unavailable-module branch exercised.
+- `marshal_utils`: **clean.** dump/dumps/load/loads validate version (reject bool), file-like objects, and bytes-like data; round-trips verified.
+- 51 targeted tests pass across the five modules; full suite 12112 tests OK (4 skipped); `audit_contracts` 0 issues / 574 files; ruff and mypy clean on changed files; `make refresh-scaffold` embeddings in sync; checkpoint advanced to 991d373d with full-suite provenance.
+- `locale_utils.py`, `tests/test_locale_utils.py`, `lzma_utils.py`, `tests/test_lzma_utils.py` modified; `scaffold.sh` refreshed. No commits manufactured (workflow auto-commits).
+
 ## This session (2026-11-29, HEAD 8808d83e)
 
 Read-only bug hunt across `itertools_utils`, `json_utils`, `keyword_utils`,

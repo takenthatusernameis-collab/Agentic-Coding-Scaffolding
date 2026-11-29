@@ -14,9 +14,9 @@ def normalize_locale(value: str) -> str:
     """Normalize a locale string to ``language_REGION`` form."""
     if not isinstance(value, str):
         raise TypeError("value must be a str")
-    parts = value.replace("-", "_").split("_")
-    language = parts[0].lower() if parts and parts[0] else ""
-    region = parts[1].upper() if len(parts) > 1 and parts[1] else ""
+    parts = [p for p in value.replace("-", "_").split("_") if p]
+    language = parts[0].lower() if parts else ""
+    region = parts[1].upper() if len(parts) > 1 else ""
     return f"{language}_{region}" if region else language
 
 
