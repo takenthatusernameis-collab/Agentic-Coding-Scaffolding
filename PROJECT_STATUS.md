@@ -366,3 +366,16 @@ Read-only bug hunt across `decimal_utils`, `deque_utils`, `dict_utils`,
 - `dis_utils`: **clean.**
 - `python tools/verify_state_delta.py --probe` returns rc=1 (no source-relevant change); audit_contracts 0 issues; scan_untested clean.
 - No source files modified; no commits manufactured.
+
+## This session (2026-11-29, HEAD a9a4a8c5)
+
+Read-only bug hunt across `pdb_utils`, `pickle_utils`, `pickletools_utils`,
+`pipes_utils`, and `pkgutil_utils` (next alphabetical batch after `pattern_utils`; the batch assigned by the previous agent).
+
+- `pdb_utils`: **clean.** `create_pdb`/`is_pdb_instance`/`set_trace`/`post_mortem`/`pm`/`run`/`runeval`/`runctx`/`runcall` all validate arguments before the stdlib layer; `Pdb`/`Restart` re-exports correct; `__all__` matches the public API.
+- `pickle_utils`: **clean.** `dump`/`dumps`/`load`/`loads`/`pickler`/`unpickler` thin stdlib pass-throughs; `is_valid_protocol`/`validate_protocol` reject bool and out-of-range protocols; round-trips verified.
+- `pickletools_utils`: **clean.** `dis`/`genops`/`optimize`/`get_opcode_info`/`list_opcodes`/`is_opcode`/`get_pickle_size` validate inputs; `encode_long`/`decode_long` round-trip across boundaries (0, ±1, ±127, ±128, ±129, 2**63-1, -(2**63)) and negatives; `_uses_length_prefix` detection correct on 3.12.
+- `pipes_utils`: **clean.** `quote`/`quote_command`/`create_template`/`is_available`/`make_pipeline`/`step_kinds` correct; `make_pipeline` uses `"--"` step kind which is valid in `pipes.stepkinds` on 3.12; unavailable-module branch raises `RuntimeError` as documented.
+- `pkgutil_utils`: **clean.** `iter_modules`/`walk_packages`/`get_data`/`read_text`/`resolve_name`/`iter_importers`/`extend_path`/`find_spec` all validate types and delegate correctly; `get_data` raises `OSError` on missing resource; `read_text` validates encoding/errors.
+- 91 targeted tests pass across the five modules; `audit_contracts` 0 issues / 5 files; `scan_untested` clean (no exported-but-untested callables); ruff and mypy clean on all 5 modules + tests; doctests pass; `verify_state_delta.py --full` battery passed and checkpoint advanced to a9a4a8c5.
+- No source files modified; no commits manufactured (workflow auto-commits).
