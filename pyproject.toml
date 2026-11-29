@@ -168,6 +168,7 @@ py-modules = [
     "uuid_utils",
     "hash_utils",
     "http_utils",
+    "http_server_utils",
     "html_utils",
     "html_entities_utils",
     "html_parser_utils",
