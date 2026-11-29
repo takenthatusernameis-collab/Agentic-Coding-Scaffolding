@@ -120,6 +120,20 @@ def generate_tokens(readline: Callable[[], str]) -> Iterable[TokenInfo]:
     return _tokenize.generate_tokens(reader)
 
 
+def _require_token_stream(tokens: Any, name: str = "tokens") -> Iterable[Any]:
+    """Return *tokens* when it is a non-string iterable, otherwise raise ``TypeError``.
+
+    A bare :class:`str` or :class:`bytes` is iterable but is not a token stream,
+    so it is rejected explicitly instead of leaking a confusing stdlib
+    exception downstream.
+    """
+    if isinstance(tokens, (str, bytes)):
+        raise TypeError(f"{name} must be a token stream, got {type(tokens).__name__}")
+    if not isinstance(tokens, Iterable):
+        raise TypeError(f"{name} must be iterable, got {type(tokens).__name__}")
+    return tokens
+
+
 def untokenize(tokens: Iterable[Any]) -> str:
     """Rebuild source text from a stream of tokens.
 
@@ -131,11 +145,11 @@ def untokenize(tokens: Iterable[Any]) -> str:
         The reconstructed source text.
 
     Raises:
-        TypeError: If *tokens* is not iterable.
+        TypeError: If *tokens* is not a token stream (a bare ``str``/``bytes``
+            counts as invalid) or is not iterable.
     """
-    if not isinstance(tokens, Iterable):
-        raise TypeError(f"tokens must be iterable, got {type(tokens).__name__}")
-    return _tokenize.untokenize(list(tokens))
+    reader = _require_token_stream(tokens)
+    return _tokenize.untokenize(list(reader))
 
 
 def token_name(token_type: int) -> str:
@@ -208,11 +222,11 @@ def significant_tokens(tokens: Iterable[TokenInfo]) -> List[TokenInfo]:
         The filtered token list.
 
     Raises:
-        TypeError: If *tokens* is not iterable.
+        TypeError: If *tokens* is not a token stream (a bare ``str``/``bytes``
+            counts as invalid) or is not iterable.
     """
-    if not isinstance(tokens, Iterable):
-        raise TypeError(f"tokens must be iterable, got {type(tokens).__name__}")
-    return [tok for tok in tokens if tok.type not in _IGNORED_TOKEN_TYPES]
+    reader = _require_token_stream(tokens)
+    return [tok for tok in reader if tok.type not in _IGNORED_TOKEN_TYPES]
 
 
 def is_comment(token: TokenInfo) -> bool:

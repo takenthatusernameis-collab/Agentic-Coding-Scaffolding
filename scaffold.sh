@@ -140384,6 +140384,20 @@ def generate_tokens(readline: Callable[[], str]) -> Iterable[TokenInfo]:
     return _tokenize.generate_tokens(reader)
 
 
+def _require_token_stream(tokens: Any, name: str = "tokens") -> Iterable[Any]:
+    """Return *tokens* when it is a non-string iterable, otherwise raise ``TypeError``.
+
+    A bare :class:`str` or :class:`bytes` is iterable but is not a token stream,
+    so it is rejected explicitly instead of leaking a confusing stdlib
+    exception downstream.
+    """
+    if isinstance(tokens, (str, bytes)):
+        raise TypeError(f"{name} must be a token stream, got {type(tokens).__name__}")
+    if not isinstance(tokens, Iterable):
+        raise TypeError(f"{name} must be iterable, got {type(tokens).__name__}")
+    return tokens
+
+
 def untokenize(tokens: Iterable[Any]) -> str:
     """Rebuild source text from a stream of tokens.
 
@@ -140395,11 +140409,11 @@ def untokenize(tokens: Iterable[Any]) -> str:
         The reconstructed source text.
 
     Raises:
-        TypeError: If *tokens* is not iterable.
+        TypeError: If *tokens* is not a token stream (a bare ``str``/``bytes``
+            counts as invalid) or is not iterable.
     """
-    if not isinstance(tokens, Iterable):
-        raise TypeError(f"tokens must be iterable, got {type(tokens).__name__}")
-    return _tokenize.untokenize(list(tokens))
+    reader = _require_token_stream(tokens)
+    return _tokenize.untokenize(list(reader))
 
 
 def token_name(token_type: int) -> str:
@@ -140472,11 +140486,11 @@ def significant_tokens(tokens: Iterable[TokenInfo]) -> List[TokenInfo]:
         The filtered token list.
 
     Raises:
-        TypeError: If *tokens* is not iterable.
+        TypeError: If *tokens* is not a token stream (a bare ``str``/``bytes``
+            counts as invalid) or is not iterable.
     """
-    if not isinstance(tokens, Iterable):
-        raise TypeError(f"tokens must be iterable, got {type(tokens).__name__}")
-    return [tok for tok in tokens if tok.type not in _IGNORED_TOKEN_TYPES]
+    reader = _require_token_stream(tokens)
+    return [tok for tok in reader if tok.type not in _IGNORED_TOKEN_TYPES]
 
 
 def is_comment(token: TokenInfo) -> bool:
@@ -140608,6 +140622,14 @@ class TestGenerateAndUntokenize(unittest.TestCase):
         with self.assertRaises(TypeError):
             tokenize_utils.untokenize(5)  # type: ignore[arg-type]
 
+    def test_untokenize_rejects_string(self):
+        with self.assertRaises(TypeError):
+            tokenize_utils.untokenize("x = 1")  # type: ignore[arg-type]
+
+    def test_untokenize_rejects_bytes(self):
+        with self.assertRaises(TypeError):
+            tokenize_utils.untokenize(b"x = 1")  # type: ignore[arg-type]
+
 
 class TestTokenNames(unittest.TestCase):
     """Verify token name lookups."""
@@ -140676,6 +140698,14 @@ class TestSignificantTokens(unittest.TestCase):
     def test_significant_tokens_requires_iterable(self):
         with self.assertRaises(TypeError):
             tokenize_utils.significant_tokens(None)  # type: ignore[arg-type]
+
+    def test_significant_tokens_rejects_string(self):
+        with self.assertRaises(TypeError):
+            tokenize_utils.significant_tokens("x = 1")  # type: ignore[arg-type]
+
+    def test_significant_tokens_rejects_bytes(self):
+        with self.assertRaises(TypeError):
+            tokenize_utils.significant_tokens(b"x = 1")  # type: ignore[arg-type]
 
     def test_token_predicates(self):
         tokens = tokenize_utils.tokenize_source("import os\nvalue = 'text'\ncount = 2\n")

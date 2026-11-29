@@ -100,6 +100,14 @@ class TestGenerateAndUntokenize(unittest.TestCase):
         with self.assertRaises(TypeError):
             tokenize_utils.untokenize(5)  # type: ignore[arg-type]
 
+    def test_untokenize_rejects_string(self):
+        with self.assertRaises(TypeError):
+            tokenize_utils.untokenize("x = 1")  # type: ignore[arg-type]
+
+    def test_untokenize_rejects_bytes(self):
+        with self.assertRaises(TypeError):
+            tokenize_utils.untokenize(b"x = 1")  # type: ignore[arg-type]
+
 
 class TestTokenNames(unittest.TestCase):
     """Verify token name lookups."""
@@ -168,6 +176,14 @@ class TestSignificantTokens(unittest.TestCase):
     def test_significant_tokens_requires_iterable(self):
         with self.assertRaises(TypeError):
             tokenize_utils.significant_tokens(None)  # type: ignore[arg-type]
+
+    def test_significant_tokens_rejects_string(self):
+        with self.assertRaises(TypeError):
+            tokenize_utils.significant_tokens("x = 1")  # type: ignore[arg-type]
+
+    def test_significant_tokens_rejects_bytes(self):
+        with self.assertRaises(TypeError):
+            tokenize_utils.significant_tokens(b"x = 1")  # type: ignore[arg-type]
 
     def test_token_predicates(self):
         tokens = tokenize_utils.tokenize_source("import os\nvalue = 'text'\ncount = 2\n")

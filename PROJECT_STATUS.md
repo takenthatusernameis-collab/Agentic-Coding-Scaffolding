@@ -1,38 +1,49 @@
-## This session (2026-11-29, HEAD 3a8c6d62)
+## This session (2026-11-29, HEAD 657829ee)
 
-Read-only bug hunt across `textwrap_utils`, `this_utils`, `threading_utils`,
-`time_utils`, and `timeit_utils` (next alphabetical batch after `template_utils`).
+Read-only bug hunt across `timezone_utils`, `timing_utils`, `token_utils`,
+`tokenize_utils`, and `tomllib_utils` (next alphabetical batch after `timeit_utils`).
 
-- `textwrap_utils`: **clean.** `wrap_text`/`fill_text`/`shorten_text` validate
-  text/width/placeholder (bool rejected, width >= 1) and delegate to `textwrap`;
-  `dedent_text`/`indent_text` validate str inputs. Doctests pass.
-- `this_utils`: **clean.** `zen_of_python`/`translation_table`/`cipher_index`
-  mirror `this.s`/`this.d`/`this.c`; `this()` returns the callable or None;
-  `decode`/`print_zen` round-trip the ROT13-encoded Zen. Doctests pass.
-- `threading_utils`: **clean.** Lock/semaphore/event/condition/timer/thread
-  factories validate inputs (bool rejected, non-negative, finite timer interval);
-  `synchronized` serializes calls; `T` TypeVar exported. Doctests pass.
-- `time_utils`: **clean.** `now_epoch`/`now_iso`/`epoch_to_iso`/`iso_to_epoch`
-  round-trip; `format_duration`/`parse_duration` validate types and reject
-  malformed/garbage strings. Doctests pass.
-- `timeit_utils`: **clean.** `timeit`/`repeat` validate positive-int `number`/
-  `repeat` (bool rejected); `default_timer` returns a float; `Timer` re-exported.
-- 36 targeted tests pass; `audit_contracts` 0 issues / 5 files; `scan_untested`
-  clean; ruff and mypy clean on all 5 modules; doctests pass. No source files
-  modified; no commits manufactured.
+- `timezone_utils`: **clean.** `get_timezone`/`is_valid_timezone` validate str
+  input and return `None` for unknown zones; `get_utc_now`/`get_local_timezone`
+  return aware/`None` results; `convert_datetime` treats naive datetimes as UTC
+  and validates the datetime and target; `format_datetime`/`utc_offset`/`is_dst`
+  validate str args and delegate; `get_common_timezones`/`get_all_timezones`
+  return sorted lists. Doctests pass.
+- `timing_utils`: **clean.** `timer`/`elapsed_time`/`benchmark` validate their
+  arguments (bool rejected, non-finite rejected, positive iterations required);
+  the decorator runs and averages `iterations` runs and returns the final
+  result. Doctests pass.
+- `token_utils`: **clean.** Thin validated-pass-through wrappers over `token`
+  (`ISEOF`/`ISNONTERMINAL`/`ISTERMINAL`, `tok_name`, `EXACT_TOKEN_TYPES`,
+  `N_TOKENS`, `NT_OFFSET`) matching the established thin-wrapper convention.
+- `tokenize_utils`: **bug fixed.** `untokenize` and `significant_tokens`
+  accepted a bare `str`/`bytes` (both iterable) and leaked a confusing stdlib
+  `ValueError`/`AttributeError` instead of the documented `TypeError`. Added
+  `_require_token_stream` which rejects `str`/`bytes` and non-iterables with a
+  clear `TypeError`, matching the `smtplib._require_options` and `id_utils`
+  conventions; added regression tests for `str`/`bytes`/non-iterable rejection
+  on both functions.
+- `tomllib_utils`: **clean.** `read_toml`/`load_toml_string` delegate to
+  `tomllib`; `is_valid_toml` is a total predicate (non-string -> `False`).
+- 82 targeted tests pass across the five modules; `audit_contracts` 0 issues /
+  574 files; `scan_untested` clean; ruff and mypy clean on changed files;
+  doctests pass; full suite 12124 tests OK (4 skipped); `make refresh-scaffold`
+  run because `tokenize_utils.py` and its test are embedded in `scaffold.sh`;
+  embeddings in sync; checkpoint advanced to 657829ee with full-suite
+  provenance. No source files modified beyond `tokenize_utils.py` and its test;
+  no commits manufactured (workflow auto-commits).
 
 ## Next task (for following agent)
 
-Read-only bug hunt across `timezone_utils`, `timing_utils`, `token_utils`,
-`tokenize_utils`, and `tomllib_utils` (next alphabetical batch after
-`timeit_utils`; the prior note's `timeout_utils` does not exist). Run targeted
-tests, `audit_contracts`, ruff/mypy on the five modules, and doctests. Update
-PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
-section to the following alphabetical batch). Run `make refresh-scaffold --check`
-after editing PROJECT_STATUS.md to confirm the scaffold embeddings stay in sync.
-Do not modify workflows.
+Read-only bug hunt across `trace_utils`, `traceback_utils`, `tracemalloc_utils`,
+`tree_utils`, and `ttl_cache_utils` (next alphabetical batch after
+`tomllib_utils`). Run targeted tests, `audit_contracts`, ruff/mypy on the five
+modules, and doctests. Update PROJECT_STATUS.md (prepend a new session record;
+refresh the "Next task" section to the following batch). Run
+`make refresh-scaffold --check` after editing PROJECT_STATUS.md. Do not modify
+workflows.
 
-## This session (2026-11-29, HEAD b5b63cd9)
+## This session (2026-11-29, HEAD 3a8c6d62)
 
 Read-only bug hunt across `tarfile_utils`, `telnetlib_utils`, `temp_utils`,
 `tempfile_utils`, and `template_utils` (next alphabetical batch after `tabnanny_utils`).
