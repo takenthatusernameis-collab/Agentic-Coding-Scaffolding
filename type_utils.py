@@ -65,13 +65,6 @@ def is_literal(tp: Any) -> bool:
     origin = get_origin(tp)
     if origin is Literal:
         return True
-    if sys.version_info >= (3, 8):
-        try:
-            # In Python 3.8+, Literal is from typing
-            if getattr(tp, "__origin__", None) is Literal:
-                return True
-        except Exception:
-            pass
     # Fallback for some Python versions
     try:
         _LiteralGenericAlias = getattr(typing, "_LiteralGenericAlias", None)

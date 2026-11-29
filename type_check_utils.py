@@ -467,10 +467,17 @@ def is_typeddict(value: object) -> bool:
         # created by typing.TypedDict (metaclass _TypedDictMeta)
         if not hasattr(value, "__annotations__"):
             return False
-        # Exclude regular dict subclasses that just happen to have annotations
-        # TypedDict from typing has specific characteristics
+        # Use typing.is_typeddict if available (Python 3.11+)
         try:
-            # Check if it's from typing.TypedDict
+            import typing
+
+            if hasattr(typing, "is_typeddict"):
+                return typing.is_typeddict(value)
+        except Exception:
+            pass
+        # Fallback for older Python versions: check for TypedDict markers
+        # Check if it's from typing.TypedDict
+        try:
             module = getattr(value, "__module__", "")
             if module == "typing" and value.__name__ == "TypedDict":
                 pass  # This shouldn't happen as TypedDict is a function/class in typing
@@ -487,14 +494,6 @@ def is_typeddict(value: object) -> bool:
         for cls in mro:
             if cls.__name__ == "TypedDict" and getattr(cls, "__module__", "") == "typing":
                 return True
-        # Also check using typing.is_typeddict if available
-        try:
-            import typing
-
-            if hasattr(typing, "is_typeddict"):
-                return typing.is_typeddict(value)
-        except Exception:
-            pass
         return False
     # Instances of a TypedDict are plain ``dict`` objects at runtime, so they
     # cannot be distinguished from other dicts here.
