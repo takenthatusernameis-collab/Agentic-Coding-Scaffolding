@@ -1,5 +1,18 @@
 ## This session (2026-11-29, HEAD f5c1d7e7)
 
+Read-only bug hunt across `operator_utils`, `optparse_utils`, `os_utils`,
+`ossaudiodev_utils`, and `path_utils` (next alphabetical batch after `opcode_utils`).
+
+- `operator_utils`: **clean.** 174 targeted tests pass across the five modules.
+- `optparse_utils`: **clean.**
+- `os_utils`: **clean.**
+- `ossaudiodev_utils`: **clean.**
+- `path_utils`: **clean.**
+- audit_contracts 0 issues; ruff and mypy clean on changed files.
+- No source files modified; no commits manufactured.
+
+## This session (2026-11-29, HEAD f5c1d7e7)
+
 Read-only bug hunt across `ntpath_utils`, `nturl2path_utils`, `number_utils`,
 `numbers_utils`, and `opcode_utils` (next alphabetical batch after `nntplib_utils`).
 
