@@ -1120,3 +1120,32 @@ Read-only bug hunt across `pty_utils`, `pwd_utils`, `py_compile_utils`,
 - 114 targeted tests pass across the five modules; audit_contracts 0 issues;
   ruff and mypy clean on all 5; scan_untested clean.
 - No source files modified; no commits manufactured.
+
+## This session (2026-11-29, HEAD 2fc3051b)
+
+Read-only bug hunt across `pyexpat_utils`, `queue_utils`, `quopri_utils`,
+`random_utils`, and `re_utils` (next alphabetical batch after `pydoc_data_utils`).
+
+- `pyexpat_utils`: clean. `create_parser`/`parse`/`parse_text`/`parse_file`/
+  `set_base`/`get_base`/`set_param_entity_parsing`/`external_entity_parser`/
+  handler setters/`error_position`/`current_position`/`attribute_mapping`/
+  `version_info`/`error_string` all validate arguments before the stdlib layer;
+  `is_available` and missing-module `RuntimeError` paths correct; `__all__`
+  matches the public API.
+- `queue_utils`: clean. `Queue` FIFO semantics (enqueue/dequeue/peek/is_empty/
+  size/clear/to_list/from_list) correct; empty-queue `IndexError` paths;
+  module-level `create`/`enqueue`/`dequeue`/`peek`/`is_empty`/`size` delegate.
+- `quopri_utils`: clean. `encode`/`decode`/`encode_file`/`decode_file` thin
+  validated `quopri` pass-throughs; `isqp` rejects bool/out-of-range and matches
+  `needsquoting` with quotetabs/header False.
+- `random_utils`: clean. Seeded `random.Random` per call for reproducibility;
+  `random_int`/`random_choice`/`random_sample`/`random_shuffle`/
+  `weighted_choice`/`random_uniform`/`random_gaussian`/`random_bool`/
+  `random_choices`/`coin_flip` validate bounds, finiteness, weights, and types.
+- `re_utils`: clean. `find_all`/`find_matches`/`search`/`match`/`full_match`/
+  `split`/`sub`/`subn`/`compile_regex`/`escape` validate pattern/text/repl/
+  count/flags types; str-or-Pattern handling correct.
+- 151 targeted tests pass across the five modules; `audit_contracts` 0 issues /
+  5 files; `scan_untested` clean; ruff and mypy clean on all 5 modules + tests;
+  doctests pass (11 via pytest --doctest-modules).
+- No source files modified; no commits manufactured (workflow auto-commits).
