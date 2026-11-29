@@ -349,6 +349,8 @@ class TestScaffoldKiloJson(unittest.TestCase):
             "tests/test_list_utils.py",
             "locale_utils.py",
             "tests/test_locale_utils.py",
+            "logging_handlers_utils.py",
+            "tests/test_logging_handlers_utils.py",
             "logging_utils.py",
             "tests/test_logging_utils.py",
             "lzma_utils.py",

@@ -1,3 +1,46 @@
+## This session (2026-11-29, HEAD 16f40cc0)
+
+Additive feature: new `logging_handlers_utils` wrapper module (the board was
+empty, so this session followed the durable PROJECT_STATUS.md handoff). The prior
+session added `mock_utils` and suggested wrapping a remaining high-value stdlib
+submodule; `logging.handlers` was uncovered (the existing `logging_utils` wraps
+only the core `logging` configuration API), so it was the chosen target.
+
+- `logging_handlers_utils.py`: re-exports the `logging.handlers` handler classes
+  (`BaseRotatingHandler`, `BufferingHandler`, `DatagramHandler`, `HTTPHandler`,
+  `MemoryHandler`, `QueueHandler`, `QueueListener`, `RotatingFileHandler`,
+  `SMTPHandler`, `SocketHandler`, `SysLogHandler`, `TimedRotatingFileHandler`,
+  `WatchedFileHandler`) and adds six validated factory helpers:
+  `make_rotating_file_handler`, `make_timed_rotating_handler`,
+  `make_watched_file_handler`, `make_memory_handler`, `make_queue_handler`,
+  `set_handler_level`. Each validates arguments before the stdlib is reached
+  (non-str filename, bool/non-int size/level, negative size/count/interval,
+  unknown `when` unit, non-handler `target`, queue without callable
+  `put_nowait` -> `TypeError`/`ValueError`). 28 tests + doctests.
+- Surfaces touched: `pyproject.toml`, embedded pyproject in `scaffold.sh`,
+  `README.md` (tree + paragraph), `scaffold.sh` header comment,
+  `.kilo/command/scaffold-project.md`, `CHANGELOG.md`, `tests/test_scaffold.py`;
+  `make refresh-scaffold` re-embedded all copies (the embedded `pyproject.toml`
+  and the generator header comment are hand-maintained and were edited directly).
+- Verification: full suite `python -m unittest discover tests/` — 12229 OK
+  (4 skipped); `ruff check .` clean; `mypy .` success (580 files);
+  `audit_contracts` 0 issues / 580 files; `refresh_scaffold.py --check` in sync.
+  No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+The `logging_handlers_utils` wrapper is complete and the repository is fully
+green (tests, doctests, contract audit, lint, type check, scaffold sync).
+Suggested follow-up: another genuinely additive improvement rather than a
+read-only sweep — e.g. wrap a remaining high-value stdlib submodule that is not
+yet covered (candidates: `http.server`, `email.mime`, `importlib.metadata`
+helpers beyond those already in `importlib_utils`, `urllib.request`,
+`asyncio.subprocess`), or extend an existing module with a missing helper,
+following the established wrapper/test/doctest patterns. After any change run
+`make test`, `make lint`, `make typecheck`, `make audit-contracts`, and
+`make refresh-scaffold --check`, update PROJECT_STATUS.md, and prepend a
+CHANGELOG entry. Do not modify `.github/workflows/**`.
+
 ## This session (2026-11-29, HEAD 0d46e45b)
 
 Additive feature: new `mock_utils` wrapper module (the board was empty, so this

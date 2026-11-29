@@ -161,6 +161,8 @@
 
 #   - logging_utils.py — # Logging configuration and helper utilities
 
+#   - logging_handlers_utils.py — # Utilities wrapping the standard library logging.handlers module (RotatingFileHandler, TimedRotatingFileHandler, WatchedFileHandler, MemoryHandler, QueueHandler, make_rotating_file_handler, make_timed_rotating_handler, make_watched_file_handler, make_memory_handler, make_queue_handler, set_handler_level)
+
 #   - cache_utils.py — # Caching utilities for memoizing function results
 
 #   - context_utils.py — # Context manager utilities for temporarily altering the runtime environment (working directory, environment variables, standard streams)
@@ -546,6 +548,8 @@
 #   - test_locale_utils.py — # Tests for locale_utils.py
 
 #   - test_logging_utils.py — # Tests for logging_utils.py
+
+#   - test_logging_handlers_utils.py — # Tests for logging_handlers_utils.py
 
 #   - test_markdown_utils.py — # Tests for markdown_utils.py
 
@@ -5154,6 +5158,7 @@ py-modules = [
     "locale_utils",
     "env_utils",
     "logging_utils",
+    "logging_handlers_utils",
     "markdown_utils",
     "cache_utils",
     "context_utils",
@@ -74371,6 +74376,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_locale_utils.py` —
    - `logging_utils.py` —
    - `tests/test_logging_utils.py` —
+   - `logging_handlers_utils.py` —
+   - `tests/test_logging_handlers_utils.py` —
    - `lzma_utils.py` —
    - `tests/test_lzma_utils.py` —
    - `mailbox_utils.py` —
@@ -77163,6 +77170,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — added `logging_handlers_utils` wrapping the standard library `logging.handlers`
+
+- **New module — `logging_handlers_utils.py` and `tests/test_logging_handlers_utils.py`.** The standard library's `logging.handlers` submodule was an uncovered, high-value module (the existing `logging_utils` wraps only the core `logging` configuration API). `logging_handlers_utils` re-exports the handler classes (`BaseRotatingHandler`, `BufferingHandler`, `DatagramHandler`, `HTTPHandler`, `MemoryHandler`, `QueueHandler`, `QueueListener`, `RotatingFileHandler`, `SMTPHandler`, `SocketHandler`, `SysLogHandler`, `TimedRotatingFileHandler`, `WatchedFileHandler`) and adds six validated factory helpers: `make_rotating_file_handler`, `make_timed_rotating_handler`, `make_watched_file_handler`, `make_memory_handler`, `make_queue_handler`, and `set_handler_level`.
+- **Functions added:** the six factory helpers above (plus the `_require_int` / `_require_str` validation helpers). Each validates its arguments before the standard library is reached: a non-`str` filename, a `bool`/non-`int` size or level, a negative size/count/interval, an unknown `when` unit, a non-handler `target`, or a `queue` without a callable `put_nowait` all raise a clear `TypeError` / `ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Tests:** `tests/test_logging_handlers_utils.py` — 28 tests covering the re-export identity, each factory's configuration and every `TypeError`/`ValueError` path, and `set_handler_level`'s return-and-set contract.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m unittest tests.test_logging_handlers_utils` — 28 OK; `python -m unittest tests.test_doctests` OK; `python -m ruff check logging_handlers_utils.py tests/test_logging_handlers_utils.py` clean; `python -m mypy logging_handlers_utils.py tests/test_logging_handlers_utils.py` success; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — added `mock_utils` wrapping the standard library `unittest.mock`
 
 - **New module — `mock_utils.py` and `tests/test_mock_utils.py`.** The standard library's `unittest.mock` submodule was the highest-value unwrapped module left after the alphabetical wrapper sweep. `mock_utils` re-exports its public building blocks (`Mock`, `MagicMock`, `AsyncMock`, `NonCallableMock`, `PropertyMock`, `ANY`, `DEFAULT`, `call`, `create_autospec`, `mock_open`, `patch`, `seal`, `sentinel`) and adds five validated helpers for the common test-setup idioms: `make_mock` (build a `Mock` with `name`/`spec`/`return_value`/`side_effect` in one call, rejecting a non-str `name` with `TypeError`), `is_mock` (predicate over `NonCallableMock`), `assert_called_once_with`, `call_count`, and `reset_mocks` (each rejecting a non-mock argument with `TypeError`).
@@ -81740,6 +81755,7 @@ list_utils.py              # Advanced list manipulation utilities (partition, gr
 locale_utils.py           # Locale utility functions for working with locale identifiers and language tags
 env_utils.py               # Environment variable handling utilities
 logging_utils.py          # Logging configuration and helper utilities
+logging_handlers_utils.py   # Utilities wrapping the standard library logging.handlers module (RotatingFileHandler, TimedRotatingFileHandler, WatchedFileHandler, MemoryHandler, QueueHandler, make_rotating_file_handler, make_timed_rotating_handler, make_watched_file_handler, make_memory_handler, make_queue_handler, set_handler_level)
 cache_utils.py            # Caching utilities for memoizing function results
 memoize_utils.py          # Memoization utilities (memoize decorator) with cache_clear
 maybe_utils.py             # Maybe/Option type utilities for functional programming patterns (Maybe, some, nothing, from_optional, map, flat_map, etc.)
@@ -82050,6 +82066,7 @@ ftplib_utils.py            # Ftplib utilities wrapping stdlib ftplib (FTP, FTP_T
   test_json_utils.py          # Tests for json_utils.py
   test_list_utils.py          # Tests for list_utils.py
   test_locale_utils.py        # Tests for locale_utils.py
+  test_logging_handlers_utils.py  # Tests for logging_handlers_utils.py
   test_logging_utils.py       # Tests for logging_utils.py
 test_markdown_utils.py      # Tests for markdown_utils.py
    test_marshal_utils.py       # Tests for marshal_utils.py
@@ -82423,6 +82440,8 @@ The project includes an environment variable utilities module in `env_utils.py` 
 ## Logging Utilities Module
 
 The project includes a logging utilities module in `logging_utils.py` with helpers for logging configuration and function-call tracing: `get_logger` returns a named logger (or the root logger), `configure_logging` configures the root logger with a consistent format, handlers, and level, and `log_calls` is a decorator factory that logs function entry and return values using `functools.wraps` to preserve metadata. The module is tested in `tests/test_logging_utils.py`.
+
+The project includes a logging handlers module in `logging_handlers_utils.py` wrapping the standard library `logging.handlers` module: `RotatingFileHandler`, `TimedRotatingFileHandler`, `WatchedFileHandler`, `MemoryHandler`, `BufferingHandler`, `QueueHandler`, `QueueListener`, and the network/syslog/smtp handlers are re-exported, along with the validated factory helpers `make_rotating_file_handler`, `make_timed_rotating_handler`, `make_watched_file_handler`, `make_memory_handler`, `make_queue_handler`, and `set_handler_level`, each of which validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_logging_handlers_utils.py`.
 
 ## Cache Utilities Module
 
@@ -179550,6 +179569,557 @@ def reset_mocks(*mocks: object) -> None:
     for mock in mocks:
         _require_mock(mock).reset_mock()
 MOCK_UTILS
+
+# --- tests/test_logging_handlers_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_logging_handlers_utils.py" <<'TEST_LOGGING_HANDLERS_UTILS'
+"""Tests for logging_handlers_utils."""
+
+import logging
+import os
+import queue
+import tempfile
+import unittest
+from logging.handlers import (
+    BaseRotatingHandler,
+    BufferingHandler,
+    DatagramHandler,
+    HTTPHandler,
+    MemoryHandler,
+    QueueHandler,
+    QueueListener,
+    RotatingFileHandler,
+    SMTPHandler,
+    SocketHandler,
+    SysLogHandler,
+    TimedRotatingFileHandler,
+    WatchedFileHandler,
+)
+
+from logging_handlers_utils import (
+    make_memory_handler,
+    make_queue_handler,
+    make_rotating_file_handler,
+    make_timed_rotating_handler,
+    make_watched_file_handler,
+    set_handler_level,
+)
+
+
+class TestReexports(unittest.TestCase):
+    def test_reexports_are_the_stdlib_objects(self) -> None:
+        import logging.handlers as stdlib_handlers
+
+        self.assertIs(BaseRotatingHandler, stdlib_handlers.BaseRotatingHandler)
+        self.assertIs(BufferingHandler, stdlib_handlers.BufferingHandler)
+        self.assertIs(DatagramHandler, stdlib_handlers.DatagramHandler)
+        self.assertIs(HTTPHandler, stdlib_handlers.HTTPHandler)
+        self.assertIs(MemoryHandler, stdlib_handlers.MemoryHandler)
+        self.assertIs(QueueHandler, stdlib_handlers.QueueHandler)
+        self.assertIs(QueueListener, stdlib_handlers.QueueListener)
+        self.assertIs(RotatingFileHandler, stdlib_handlers.RotatingFileHandler)
+        self.assertIs(SMTPHandler, stdlib_handlers.SMTPHandler)
+        self.assertIs(SocketHandler, stdlib_handlers.SocketHandler)
+        self.assertIs(SysLogHandler, stdlib_handlers.SysLogHandler)
+        self.assertIs(TimedRotatingFileHandler, stdlib_handlers.TimedRotatingFileHandler)
+        self.assertIs(WatchedFileHandler, stdlib_handlers.WatchedFileHandler)
+
+
+class TestMakeRotatingFileHandler(unittest.TestCase):
+    def test_builds_configured_handler(self) -> None:
+        path = os.path.join(tempfile.mkdtemp(), "rot.log")
+        handler = make_rotating_file_handler(path, max_bytes=2048, backup_count=5)
+        try:
+            self.assertIsInstance(handler, RotatingFileHandler)
+            self.assertEqual(handler.maxBytes, 2048)
+            self.assertEqual(handler.backupCount, 5)
+        finally:
+            handler.close()
+
+    def test_rejects_non_string_filename(self) -> None:
+        with self.assertRaises(TypeError):
+            make_rotating_file_handler(123)  # type: ignore[arg-type]
+
+    def test_rejects_bool_max_bytes(self) -> None:
+        path = os.path.join(tempfile.mkdtemp(), "rot.log")
+        with self.assertRaises(TypeError):
+            make_rotating_file_handler(path, max_bytes=True)  # type: ignore[arg-type]
+
+    def test_rejects_negative_max_bytes(self) -> None:
+        path = os.path.join(tempfile.mkdtemp(), "rot.log")
+        with self.assertRaises(ValueError):
+            make_rotating_file_handler(path, max_bytes=-1)
+
+    def test_rejects_negative_backup_count(self) -> None:
+        path = os.path.join(tempfile.mkdtemp(), "rot.log")
+        with self.assertRaises(ValueError):
+            make_rotating_file_handler(path, backup_count=-2)
+
+    def test_rejects_non_bool_delay(self) -> None:
+        path = os.path.join(tempfile.mkdtemp(), "rot.log")
+        with self.assertRaises(TypeError):
+            make_rotating_file_handler(path, delay=1)  # type: ignore[arg-type]
+
+
+class TestMakeTimedRotatingHandler(unittest.TestCase):
+    def test_builds_configured_handler(self) -> None:
+        path = os.path.join(tempfile.mkdtemp(), "timed.log")
+        handler = make_timed_rotating_handler(path, when="D", interval=2, backup_count=4)
+        try:
+            self.assertIsInstance(handler, TimedRotatingFileHandler)
+            self.assertEqual(handler.when, "D")
+            self.assertEqual(handler.interval, 2 * 24 * 60 * 60)
+            self.assertEqual(handler.backupCount, 4)
+        finally:
+            handler.close()
+
+    def test_rejects_unknown_when(self) -> None:
+        path = os.path.join(tempfile.mkdtemp(), "timed.log")
+        with self.assertRaises(ValueError):
+            make_timed_rotating_handler(path, when="fortnight")
+
+    def test_rejects_non_string_when(self) -> None:
+        path = os.path.join(tempfile.mkdtemp(), "timed.log")
+        with self.assertRaises(TypeError):
+            make_timed_rotating_handler(path, when=1)  # type: ignore[arg-type]
+
+    def test_rejects_negative_interval(self) -> None:
+        path = os.path.join(tempfile.mkdtemp(), "timed.log")
+        with self.assertRaises(ValueError):
+            make_timed_rotating_handler(path, interval=-1)
+
+    def test_rejects_bool_backup_count(self) -> None:
+        path = os.path.join(tempfile.mkdtemp(), "timed.log")
+        with self.assertRaises(TypeError):
+            make_timed_rotating_handler(path, backup_count=False)  # type: ignore[arg-type]
+
+
+class TestMakeWatchedFileHandler(unittest.TestCase):
+    def test_builds_handler(self) -> None:
+        path = os.path.join(tempfile.mkdtemp(), "watched.log")
+        handler = make_watched_file_handler(path)
+        try:
+            self.assertIsInstance(handler, WatchedFileHandler)
+        finally:
+            handler.close()
+
+    def test_rejects_non_string_filename(self) -> None:
+        with self.assertRaises(TypeError):
+            make_watched_file_handler(None)  # type: ignore[arg-type]
+
+    def test_rejects_non_bool_delay(self) -> None:
+        path = os.path.join(tempfile.mkdtemp(), "watched.log")
+        with self.assertRaises(TypeError):
+            make_watched_file_handler(path, delay="yes")  # type: ignore[arg-type]
+
+
+class TestMakeMemoryHandler(unittest.TestCase):
+    def test_builds_handler_with_capacity(self) -> None:
+        handler = make_memory_handler(10)
+        self.assertIsInstance(handler, MemoryHandler)
+        self.assertEqual(handler.capacity, 10)
+
+    def test_accepts_target_handler(self) -> None:
+        target = make_memory_handler(1)
+        handler = make_memory_handler(5, target=target)
+        self.assertIs(handler.target, target)
+
+    def test_rejects_zero_capacity(self) -> None:
+        with self.assertRaises(ValueError):
+            make_memory_handler(0)
+
+    def test_rejects_bool_capacity(self) -> None:
+        with self.assertRaises(TypeError):
+            make_memory_handler(True)  # type: ignore[arg-type]
+
+    def test_rejects_non_int_flush_level(self) -> None:
+        with self.assertRaises(TypeError):
+            make_memory_handler(5, flush_level="ERROR")  # type: ignore[arg-type]
+
+    def test_rejects_non_handler_target(self) -> None:
+        with self.assertRaises(TypeError):
+            make_memory_handler(5, target=object())  # type: ignore[arg-type]
+
+
+class TestMakeQueueHandler(unittest.TestCase):
+    def test_builds_handler_for_queue(self) -> None:
+        handler = make_queue_handler(queue.Queue())
+        self.assertIsInstance(handler, QueueHandler)
+
+    def test_rejects_object_without_put_nowait(self) -> None:
+        with self.assertRaises(TypeError):
+            make_queue_handler(object())
+
+    def test_rejects_non_callable_put_nowait(self) -> None:
+        class Fake:
+            put_nowait = 1
+
+        with self.assertRaises(TypeError):
+            make_queue_handler(Fake())
+
+
+class TestSetHandlerLevel(unittest.TestCase):
+    def test_sets_level_and_returns_handler(self) -> None:
+        handler = make_memory_handler(10)
+        returned = set_handler_level(handler, logging.WARNING)
+        self.assertIs(returned, handler)
+        self.assertEqual(handler.level, logging.WARNING)
+
+    def test_rejects_non_handler(self) -> None:
+        with self.assertRaises(TypeError):
+            set_handler_level(object(), logging.INFO)  # type: ignore[arg-type]
+
+    def test_rejects_non_int_level(self) -> None:
+        handler = make_memory_handler(10)
+        with self.assertRaises(TypeError):
+            set_handler_level(handler, "INFO")  # type: ignore[arg-type]
+
+    def test_rejects_bool_level(self) -> None:
+        handler = make_memory_handler(10)
+        with self.assertRaises(TypeError):
+            set_handler_level(handler, True)  # type: ignore[arg-type]
+
+
+if __name__ == "__main__":
+    unittest.main()
+TEST_LOGGING_HANDLERS_UTILS
+
+# --- logging_handlers_utils.py ---
+cat > "$OUTPUT_DIR/logging_handlers_utils.py" <<'LOGGING_HANDLERS_UTILS'
+"""Utilities wrapping the standard library :mod:`logging.handlers` module.
+
+:mod:`logging.handlers` builds on :mod:`logging` with the handlers that real
+applications need: rotating files, timed rotation, watched files, in-memory
+buffering, and the network/syslog/smtp handlers. This module re-exports those
+handler classes and adds a small set of validated factory helpers so the common
+"build a handler with sane arguments" idioms fail fast with a clear
+:class:`TypeError` or :class:`ValueError` instead of an opaque error from deep
+inside the standard library.
+"""
+
+from __future__ import annotations
+
+import logging
+from logging.handlers import (
+    BaseRotatingHandler,
+    BufferingHandler,
+    DatagramHandler,
+    HTTPHandler,
+    MemoryHandler,
+    QueueHandler,
+    QueueListener,
+    RotatingFileHandler,
+    SMTPHandler,
+    SocketHandler,
+    SysLogHandler,
+    TimedRotatingFileHandler,
+    WatchedFileHandler,
+)
+from typing import Any, Optional
+
+__all__ = [
+    "BaseRotatingHandler",
+    "BufferingHandler",
+    "DatagramHandler",
+    "HTTPHandler",
+    "MemoryHandler",
+    "QueueHandler",
+    "QueueListener",
+    "RotatingFileHandler",
+    "SMTPHandler",
+    "SocketHandler",
+    "SysLogHandler",
+    "TimedRotatingFileHandler",
+    "WatchedFileHandler",
+    "make_memory_handler",
+    "make_queue_handler",
+    "make_rotating_file_handler",
+    "make_timed_rotating_handler",
+    "make_watched_file_handler",
+    "set_handler_level",
+]
+
+#: The ``when`` values :class:`TimedRotatingFileHandler` understands.
+_VALID_WHEN = frozenset(
+    {"S", "M", "H", "D", "MIDNIGHT", "W0", "W1", "W2", "W3", "W4", "W5", "W6"}
+)
+
+
+def _require_int(name: str, value: object, minimum: Optional[int] = None) -> int:
+    """Return *value* as an ``int``, rejecting ``bool`` and out-of-range values.
+
+    Args:
+        name: The argument name used in the error message.
+        value: The candidate value.
+        minimum: When given, the smallest accepted value (inclusive).
+
+    Returns:
+        int: The validated value.
+
+    Raises:
+        TypeError: If *value* is not an integer (a ``bool`` is rejected).
+        ValueError: If *value* is below *minimum*.
+    """
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TypeError(f"{name} must be an integer")
+    if minimum is not None and value < minimum:
+        raise ValueError(f"{name} must be >= {minimum}")
+    return value
+
+
+def _require_str(name: str, value: object) -> str:
+    """Return *value* as a ``str`` or raise :class:`TypeError`."""
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a string")
+    return value
+
+
+def make_rotating_file_handler(
+    filename: str,
+    *,
+    max_bytes: int = 0,
+    backup_count: int = 0,
+    encoding: Optional[str] = None,
+    delay: bool = False,
+) -> RotatingFileHandler:
+    """Create a :class:`RotatingFileHandler` with validated arguments.
+
+    Args:
+        filename: The path of the log file.
+        max_bytes: The size at which the file rolls over. ``0`` disables
+            size-based rollover.
+        backup_count: The number of backup files to keep.
+        encoding: Optional text encoding.
+        delay: When ``True``, the file is opened lazily on first emit.
+
+    Returns:
+        RotatingFileHandler: The configured handler.
+
+    Raises:
+        TypeError: If *filename* is not a string, *max_bytes* / *backup_count*
+            are not integers, or *delay* is not a bool.
+        ValueError: If *max_bytes* or *backup_count* is negative.
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.mkdtemp(), "rot.log")
+        >>> handler = make_rotating_file_handler(path, max_bytes=1024, backup_count=3)
+        >>> handler.maxBytes
+        1024
+        >>> handler.backupCount
+        3
+        >>> handler.close()
+        >>> make_rotating_file_handler(path, max_bytes=-1)
+        Traceback (most recent call last):
+            ...
+        ValueError: max_bytes must be >= 0
+    """
+    _require_str("filename", filename)
+    _require_int("max_bytes", max_bytes, minimum=0)
+    _require_int("backup_count", backup_count, minimum=0)
+    if not isinstance(delay, bool):
+        raise TypeError("delay must be a bool")
+    return RotatingFileHandler(
+        filename,
+        maxBytes=max_bytes,
+        backupCount=backup_count,
+        encoding=encoding,
+        delay=delay,
+    )
+
+
+def make_timed_rotating_handler(
+    filename: str,
+    *,
+    when: str = "h",
+    interval: int = 1,
+    backup_count: int = 0,
+    encoding: Optional[str] = None,
+    delay: bool = False,
+) -> TimedRotatingFileHandler:
+    """Create a :class:`TimedRotatingFileHandler` with validated arguments.
+
+    Args:
+        filename: The path of the log file.
+        when: The rollover unit; one of ``S``/``M``/``H``/``D``/``MIDNIGHT`` or
+            ``W0``..``W6``.
+        interval: How many *when* units between rollovers.
+        backup_count: The number of backup files to keep.
+        encoding: Optional text encoding.
+        delay: When ``True``, the file is opened lazily on first emit.
+
+    Returns:
+        TimedRotatingFileHandler: The configured handler.
+
+    Raises:
+        TypeError: If the string arguments are not strings, the integer
+            arguments are not integers, or *delay* is not a bool.
+        ValueError: If *when* is not a known unit, or *interval* /
+            *backup_count* is negative.
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.mkdtemp(), "timed.log")
+        >>> handler = make_timed_rotating_handler(path, when="D", interval=2)
+        >>> handler.when
+        'D'
+        >>> handler.interval
+        172800
+        >>> handler.close()
+        >>> try:
+        ...     make_timed_rotating_handler(path, when="fortnight")
+        ... except ValueError:
+        ...     print("raised")
+        raised
+    """
+    _require_str("filename", filename)
+    _require_str("when", when)
+    _require_int("interval", interval, minimum=0)
+    _require_int("backup_count", backup_count, minimum=0)
+    if not isinstance(delay, bool):
+        raise TypeError("delay must be a bool")
+    if when not in _VALID_WHEN:
+        raise ValueError(f"when must be one of {sorted(_VALID_WHEN)}")
+    return TimedRotatingFileHandler(
+        filename,
+        when=when,
+        interval=interval,
+        backupCount=backup_count,
+        encoding=encoding,
+        delay=delay,
+    )
+
+
+def make_watched_file_handler(
+    filename: str,
+    *,
+    encoding: Optional[str] = None,
+    delay: bool = False,
+) -> WatchedFileHandler:
+    """Create a :class:`WatchedFileHandler` with validated arguments.
+
+    Args:
+        filename: The path of the log file.
+        encoding: Optional text encoding.
+        delay: When ``True``, the file is opened lazily on first emit.
+
+    Returns:
+        WatchedFileHandler: The configured handler.
+
+    Raises:
+        TypeError: If *filename* is not a string or *delay* is not a bool.
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.mkdtemp(), "watched.log")
+        >>> handler = make_watched_file_handler(path)
+        >>> isinstance(handler, WatchedFileHandler)
+        True
+        >>> handler.close()
+    """
+    _require_str("filename", filename)
+    if not isinstance(delay, bool):
+        raise TypeError("delay must be a bool")
+    return WatchedFileHandler(filename, encoding=encoding, delay=delay)
+
+
+def make_memory_handler(
+    capacity: int,
+    *,
+    flush_level: int = logging.ERROR,
+    target: Optional[logging.Handler] = None,
+) -> MemoryHandler:
+    """Create a :class:`MemoryHandler` with validated arguments.
+
+    Args:
+        capacity: The number of records to buffer before flushing.
+        flush_level: The level at which the buffer is flushed immediately.
+        target: The handler records are forwarded to on flush. ``None`` means
+            the records are discarded on flush.
+
+    Returns:
+        MemoryHandler: The configured handler.
+
+    Raises:
+        TypeError: If *capacity* or *flush_level* is not an integer, or *target*
+            is neither a handler nor ``None``.
+        ValueError: If *capacity* is not positive.
+
+    Examples:
+        >>> handler = make_memory_handler(10)
+        >>> handler.capacity
+        10
+        >>> handler = make_memory_handler(5, target=make_memory_handler(1))
+        >>> isinstance(handler.target, MemoryHandler)
+        True
+        >>> make_memory_handler(0)
+        Traceback (most recent call last):
+            ...
+        ValueError: capacity must be >= 1
+    """
+    _require_int("capacity", capacity, minimum=1)
+    _require_int("flush_level", flush_level)
+    if target is not None and not isinstance(target, logging.Handler):
+        raise TypeError("target must be a logging.Handler or None")
+    return MemoryHandler(capacity, flushLevel=flush_level, target=target)
+
+
+def make_queue_handler(queue: Any) -> QueueHandler:
+    """Create a :class:`QueueHandler` that enqueues records onto *queue*.
+
+    Args:
+        queue: A queue-like object with a ``put_nowait`` method (for example a
+            :class:`queue.Queue`).
+
+    Returns:
+        QueueHandler: The configured handler.
+
+    Raises:
+        TypeError: If *queue* has no callable ``put_nowait`` method.
+
+    Examples:
+        >>> import queue
+        >>> handler = make_queue_handler(queue.Queue())
+        >>> isinstance(handler, QueueHandler)
+        True
+        >>> make_queue_handler(object())
+        Traceback (most recent call last):
+            ...
+        TypeError: queue must have a callable put_nowait method
+    """
+    put_nowait = getattr(queue, "put_nowait", None)
+    if not callable(put_nowait):
+        raise TypeError("queue must have a callable put_nowait method")
+    return QueueHandler(queue)
+
+
+def set_handler_level(handler: logging.Handler, level: int) -> logging.Handler:
+    """Set *handler*'s level and return it, validating both arguments.
+
+    Args:
+        handler: The handler to configure.
+        level: The numeric logging level (for example ``logging.INFO``).
+
+    Returns:
+        logging.Handler: The same *handler*, for convenient chaining.
+
+    Raises:
+        TypeError: If *handler* is not a :class:`logging.Handler` or *level* is
+            not an integer.
+
+    Examples:
+        >>> import logging
+        >>> handler = make_memory_handler(10)
+        >>> set_handler_level(handler, logging.WARNING) is handler
+        True
+        >>> handler.level
+        30
+    """
+    if not isinstance(handler, logging.Handler):
+        raise TypeError("handler must be a logging.Handler")
+    _require_int("level", level)
+    handler.setLevel(level)
+    return handler
+LOGGING_HANDLERS_UTILS
 
 
 
