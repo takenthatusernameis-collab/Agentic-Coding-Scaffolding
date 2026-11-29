@@ -131,7 +131,21 @@ def exponential_backoff(
         raise ValueError("factor must be >= 1")
     if attempt < 1:
         raise ValueError("attempt must be >= 1")
-    delay = initial * (factor ** attempt)
+    try:
+        delay = initial * (factor ** attempt)
+    except OverflowError:
+        # ``factor ** attempt`` (or the int-to-float conversion of a huge
+        # integer power) overflowed the float range. The uncapped delay is
+        # normally astronomically larger than ``max_delay`` and is therefore
+        # capped, but a tiny ``initial`` can scale the huge power back below
+        # ``max_delay``; resolve that case in log space so the overflow is
+        # never materialised.
+        if initial == 0 or max_delay == 0:
+            return 0.0
+        log_delay = math.log(initial) + attempt * math.log(factor)
+        if log_delay >= math.log(max_delay):
+            return max_delay
+        return math.exp(log_delay)
     return min(delay, max_delay)
 
 

@@ -170110,7 +170110,21 @@ def exponential_backoff(
         raise ValueError("factor must be >= 1")
     if attempt < 1:
         raise ValueError("attempt must be >= 1")
-    delay = initial * (factor ** attempt)
+    try:
+        delay = initial * (factor ** attempt)
+    except OverflowError:
+        # ``factor ** attempt`` (or the int-to-float conversion of a huge
+        # integer power) overflowed the float range. The uncapped delay is
+        # normally astronomically larger than ``max_delay`` and is therefore
+        # capped, but a tiny ``initial`` can scale the huge power back below
+        # ``max_delay``; resolve that case in log space so the overflow is
+        # never materialised.
+        if initial == 0 or max_delay == 0:
+            return 0.0
+        log_delay = math.log(initial) + attempt * math.log(factor)
+        if log_delay >= math.log(max_delay):
+            return max_delay
+        return math.exp(log_delay)
     return min(delay, max_delay)
 
 
@@ -170226,6 +170240,7 @@ BACKOFF_UTILS
 cat > "$OUTPUT_DIR/tests/test_backoff_utils.py" <<'TEST_BACKOFF_UTILS'
 """Tests for the backoff strategy utilities."""
 
+import math
 import unittest
 
 from backoff_utils import backoff_delay, constant_backoff, exponential_backoff, jittered_backoff
@@ -170347,6 +170362,28 @@ class TestBackoffUtils(unittest.TestCase):
                 exponential_backoff(1.0, value, 100.0)
             with self.assertRaises(ValueError):
                 exponential_backoff(1.0, 2.0, value)
+
+    def test_exponential_backoff_overflow_caps_at_max_delay(self):
+        # ``factor ** attempt`` overflows the float range; the delay must be
+        # capped at ``max_delay`` rather than raising OverflowError.
+        self.assertEqual(exponential_backoff(1.0, 1e200, 100.0, attempt=2), 100.0)
+        self.assertEqual(exponential_backoff(1.0, 1e308, 50.0, attempt=2), 50.0)
+        self.assertEqual(exponential_backoff(1.0, 2.0, 100.0, attempt=2000), 100.0)
+        # An integer factor produces an exact huge int that overflows on the
+        # int-to-float conversion; it must also be capped.
+        self.assertEqual(exponential_backoff(1.0, 2, 100.0, attempt=2000), 100.0)
+
+    def test_exponential_backoff_overflow_tiny_initial(self):
+        # A tiny ``initial`` scales the overflowing power back below
+        # ``max_delay``; the result must be finite and correct, not capped.
+        value = exponential_backoff(1e-300, 1e200, 1e308, attempt=2)
+        self.assertTrue(math.isfinite(value))
+        self.assertTrue(math.isclose(value, 1e100, rel_tol=1e-6))
+
+    def test_exponential_backoff_zero_initial_overflow(self):
+        # ``initial == 0`` must yield 0.0 even when the power overflows.
+        self.assertEqual(exponential_backoff(0.0, 1e200, 100.0, attempt=2), 0.0)
+        self.assertEqual(exponential_backoff(0.0, 2, 100.0, attempt=2000), 0.0)
 
     def test_jittered_backoff_rejects_non_finite(self):
         for value in (float("nan"), float("inf")):
