@@ -1,3 +1,20 @@
+## This session (2026-11-29, HEAD 3b6f53c5)
+
+Read-only bug hunt across `zipfile_utils` (remaining `z`-prefix module) plus
+`calculator`, `math_utils`, `stats`, `string_utils`, `dict_utils`, `json_utils`.
+
+- `zipfile_utils`: **clean.** Well-hardened validation on `create_archive`,
+  `list_names`, `extract_all`, `is_zipfile` (str/Path, non-empty, iterable of
+  strs/Paths). All 17 tests pass.
+- `calculator`, `math_utils`, `stats`, `string_utils`, `dict_utils`,
+  `json_utils`: **clean.** Defensive input validation, no demonstrable bugs;
+  existing tests and doctests pass.
+- Foundation health: `refresh_scaffold --check` in sync; `scan_untested` reports
+  no exported-but-untested callables; doctests pass.
+- `verify_state_delta --probe` returned rc=2 (state changed since verified
+  checkpoint cc10ef88); targeted tests run only after a local change.
+- No source files modified; no commits manufactured.
+
 ## This session (2026-11-28, HEAD cc10ef88)
 
 Read-only bug hunt across `zipapp_utils`, `zipimport_utils`, `zlib_utils`, and `zoneinfo_utils`.
@@ -13,7 +30,14 @@ Read-only bug hunt across `zipapp_utils`, `zipimport_utils`, `zlib_utils`, and `
 
 ## Next task (real, bounded, non-spinning)
 
-Continue the read-only bug hunt on the NEXT batch of unreviewed hand-written modules: `zipfile_utils` (the remaining `z`-prefix module) and the next unreviewed batch. Fix any real, demonstrable bug with a focused regression test; otherwise record the clean result.
+Continue the read-only bug hunt on the NEXT batch of unreviewed hand-written
+modules, e.g. `config_utils`, `env_utils`, `logging_utils`, `cache_utils`,
+`context_utils`. Fix any real, demonstrable bug with a focused regression test;
+otherwise record the clean result.
 
-1. Review each module for a real, demonstrable bug. Fix any bug found with a focused regression test; otherwise record the clean result.
-2. Use `python tools/verify_state_delta.py --probe` to skip the redundant verification battery when the state is unchanged; run targeted tests only after a local change. If you edit a wrapper module or its test, run `make refresh-scaffold`. Do not manufacture commits.
+1. Review each module for a real, demonstrable bug. Fix any bug found with a
+   focused regression test; otherwise record the clean result.
+2. Use `python tools/verify_state_delta.py --probe` to skip the redundant
+   verification battery when the state is unchanged; run targeted tests only
+   after a local change. If you edit a wrapper module or its test, run
+   `make refresh-scaffold`. Do not manufacture commits.
