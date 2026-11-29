@@ -397,3 +397,22 @@ Read-only bug hunt across `pdb_utils`, `pickle_utils`, `pickletools_utils`,
 - `pkgutil_utils`: **clean.** `iter_modules`/`walk_packages`/`get_data`/`read_text`/`resolve_name`/`iter_importers`/`extend_path`/`find_spec` all validate types and delegate correctly; `get_data` raises `OSError` on missing resource; `read_text` validates encoding/errors.
 - 91 targeted tests pass across the five modules; `audit_contracts` 0 issues / 5 files; `scan_untested` clean (no exported-but-untested callables); ruff and mypy clean on all 5 modules + tests; doctests pass; `verify_state_delta.py --full` battery passed and checkpoint advanced to a9a4a8c5.
 - No source files modified; no commits manufactured (workflow auto-commits).
+
+## This session (2026-11-29, HEAD 720a0295)
+
+Read-only bug hunt across `pty_utils`, `pwd_utils`, `py_compile_utils`,
+`pyclbr_utils`, and `pydoc_data_utils` (next alphabetical batch after
+`pstats_utils`, skipping `prompt_utils`).
+
+- `pty_utils`: clean. Thin validated `pty` wrappers; ForkResult named tuple;
+  master_open returns device name before fd; deprecated helpers avoided.
+- `pwd_utils`: clean. Passwd named tuple; getpwall/getpwnam/getpwuid validate
+  args; missing-module RuntimeError path.
+- `py_compile_utils`: clean. compile_file/py_compile_file/parse/get invalidation
+  mode; all tests pass.
+- `pyclbr_utils`: clean. read_module/read_module_ex validated; Class/Function
+  re-exports.
+- `pydoc_data_utils`: clean. Topic helpers validated; pure computation.
+- 114 targeted tests pass across the five modules; audit_contracts 0 issues;
+  ruff and mypy clean on all 5; scan_untested clean.
+- No source files modified; no commits manufactured.
