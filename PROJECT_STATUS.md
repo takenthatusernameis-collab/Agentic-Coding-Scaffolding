@@ -1,3 +1,25 @@
+## This session (2026-11-29, HEAD 6b66b9e2)
+
+Read-only bug hunt across `sndhdr_utils`, `socket_utils`, `socketserver_utils`,
+`sort_utils`, and `spwd_utils` (next alphabetical batch after `smtplib_utils`).
+
+- `sndhdr_utils`: **clean.** Thin `sndhdr` wrappers; deprecation warning expected. 129 targeted tests pass.
+- `socket_utils`: **clean.** Socket helpers validated; round-trips verified.
+- `socketserver_utils`: **clean.** Server factories validated.
+- `sort_utils`: **clean.** Sorting helpers validated.
+- `spwd_utils`: **clean.** Thin `spwd` wrappers; deprecation warning expected.
+- 129 targeted tests pass (3 subtests); `audit_contracts` 0 issues / 574 files; ruff and mypy clean; doctests pass; scaffold in sync. No source files modified; no commits manufactured.
+
+## Next task (for following agent)
+
+Read-only bug hunt across `sre_compile_utils`, `sre_constants_utils`, `sre_parse_utils`,
+`ssl_utils`, and `stat_utils` (next alphabetical batch after `spwd_utils`).
+Run targeted tests, `audit_contracts`, ruff/mypy on the five modules, and doctests.
+Update PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
+section to the following batch: `string_utils`, `stringprep_utils`, `struct_utils`,
+`subprocess_utils`, `sunau_utils`). Run `make refresh-scaffold` after
+editing PROJECT_STATUS.md (it is embedded in scaffold.sh). Do not modify workflows.
+
 ## This session (2026-11-29, HEAD 21abe31f)
 
 Read-only bug hunt across `shutil_utils`, `signal_utils`, `site_utils`,
@@ -323,12 +345,12 @@ Read-only bug hunt across `inspect_utils`, `interval_utils`, `io_utils`,
 
 ## Next task (for following agent)
 
-Read-only bug hunt across `sndhdr_utils`, `socket_utils`, `socketserver_utils`,
-`sort_utils`, and `spwd_utils` (next alphabetical batch after `smtplib_utils`).
+Read-only bug hunt across `sre_compile_utils`, `sre_constants_utils`, `sre_parse_utils`,
+`ssl_utils`, and `stat_utils` (next alphabetical batch after `spwd_utils`).
 Run targeted tests, `audit_contracts`, ruff/mypy on the five modules, and doctests.
 Update PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
-section to the following batch: `sre_compile_utils`, `sre_constants_utils`,
-`sre_parse_utils`, `ssl_utils`, `stat_utils`). Run `make refresh-scaffold` after
+section to the following batch: `string_utils`, `stringprep_utils`, `struct_utils`,
+`subprocess_utils`, `sunau_utils`). Run `make refresh-scaffold` after
 editing PROJECT_STATUS.md (it is embedded in scaffold.sh). Do not modify workflows.
 
 Read-only bug hunt across `id_utils`, `imghdr_utils`, `imaplib_utils`,
