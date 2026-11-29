@@ -1,3 +1,33 @@
+## This session (2026-11-29, HEAD a431cf0c)
+
+Read-only bug hunt across `string_utils`, `stringprep_utils`, `struct_utils`,
+`subprocess_utils`, and `sunau_utils` (next alphabetical batch after
+`statistics_utils`; the batch assigned by the previous agent).
+
+- `string_utils`: **clean.** All string/slug/case/pluralize/truncate/wrap/dedent
+  helpers validate inputs; `levenshtein`/`damerau_levenshtein` (OSA) verified against
+  reference values (`ca`/`ac`=1, `kitten`/`sitting`=3); `jaro`/`jaro_winkler` match
+  reference values (`martha`/`marhta`=0.944444/0.961111, `dwayne`/`duane`=0.822222);
+  `cosine`/`jaccard` bigram similarities and distances correct; `scaling` bounds
+  enforced; `dedent_text` mixed space/tab handling documented and correct.
+- `stringprep_utils`: **clean.** `map_text` removes B.1 and applies B.2/B.3;
+  `is_prohibited` covers C.1.2–C.9 (ASCII space C.1.1 correctly allowed);
+  `is_allowed`/`is_preparable`/`find_problems` consistent; table lookups validate
+  name/character.
+- `struct_utils`: **clean.** `pack`/`unpack`/`pack_into`/`unpack_from`/`calcsize`
+  validate format and buffer/offset types; `is_valid_format` rejects non-strings and
+  bad formats; stdlib `struct.error` translated to `ValueError`.
+- `subprocess_utils`: **clean.** `run_command`/`check_output`/`check_call` validate
+  cmd type and finite timeout; oversized finite timeouts (`1e300`) surface as
+  `ValueError` instead of leaking `OverflowError`; round-trip verified.
+- `sunau_utils`: **clean.** Availability guard with `Error`/`open` re-exports; the
+  unavailable-module branch raises `RuntimeError` as documented (3.12 still ships
+  `sunau`, deprecation warning only).
+- 391 targeted tests pass across the five modules (161 subtests); `audit_contracts`
+  0 issues / 574 files; `scan_untested` clean; ruff and mypy clean on all 5 modules;
+  `verify_state_delta.py --probe` rc=1 (no source-relevant change). No source files
+  modified; no commits manufactured.
+
 ## This session (2026-11-29, HEAD 9fb1ddbe)
 
 Read-only bug hunt across `semver_utils`, `seq_utils`, `set_utils`, `shelve_utils`,
