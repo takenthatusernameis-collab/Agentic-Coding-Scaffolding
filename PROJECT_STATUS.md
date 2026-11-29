@@ -1,3 +1,40 @@
+## This session (2026-11-29, HEAD d5972ccf)
+
+Read-only bug hunt across `symtable_utils`, `sys_utils`, `sysconfig_utils`, `syslog_utils`,
+and `tabnanny_utils` (next alphabetical batch after `sunau_utils`).
+
+- `symtable_utils`: **clean.** `build_symbol_table`/`lookup_symbol_table` validate
+  compile type/filename/name inputs; `symbol_info`/`namespace_names`/`scope_identifiers`/
+  `child_scopes`/`iter_scopes`/`find_scope`/`describe_scope` validate table/scope/name
+  arguments; unknown compile type raises `ValueError`; missing file raises `OSError`;
+  unknown module raises `ImportError`.
+- `sys_utils`: **clean.** `get_argv`/`get_executable`/`get_path`/`get_platform`/
+  `get_python_version`/`get_python_version_string`/`get_recursion_limit`/`get_refcount`/
+  `get_stderr_encoding`/`get_stdin_encoding`/`get_stdout_encoding`/`is_interactive`
+  validate types; `set_recursion_limit` validates int (bool rejected, positive required);
+  `get_frame_info` validates depth (non-negative, non-bool).
+- `sysconfig_utils`: **clean.** `get_config_var`/`get_config_vars` validate string names
+  and return copies; `get_path`/`get_paths` validate string names and known schemes;
+  `get_preferred_scheme` validates string type; interpreter metadata helpers correct.
+- `syslog_utils`: **clean.** `open_log`/`close_log`/`set_log_mask`/`log_mask`/`log_message`/
+  `log_upto` validate facility/option/priority/mask arguments; constants match stdlib;
+  missing-module `RuntimeError` path verified.
+- `tabnanny_utils`: **clean.** `check`/`process_tokens` validate path/iterable inputs;
+  `NannyNag` attributes correct; ambiguous indentation raises on ambiguous tokens.
+- 137 targeted tests pass; `audit_contracts` 0 issues / 5 files; `scan_untested` clean;
+  ruff and mypy clean on all 5 modules; doctests pass. No source files modified; no
+  commits manufactured.
+
+## Next task (for following agent)
+
+Read-only bug hunt across `tarfile_utils`, `telnetlib_utils`, `temp_utils`,
+`tempfile_utils`, and `template_utils` (next alphabetical batch after `tabnanny_utils`).
+Run targeted tests, `audit_contracts`, ruff/mypy on the five modules, and doctests.
+Update PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
+section to the following batch: `textwrap_utils`, `this_utils`, `threading_utils`,
+`time_utils`, `timeit_utils`). Run `make refresh-scaffold` after editing
+PROJECT_STATUS.md (it is embedded in scaffold.sh). Do not modify workflows.
+
 ## This session (2026-11-29, HEAD 218878a7)
 
 Read-only bug hunt across `sre_compile_utils`, `sre_constants_utils`, `sre_parse_utils`,
