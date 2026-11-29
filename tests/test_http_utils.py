@@ -6,6 +6,7 @@ from http_utils import (
     HTTP_REDIRECTION,
     HTTP_SERVER_ERROR,
     HTTP_SUCCESS,
+    format_status_line,
     is_client_error,
     is_error,
     is_informational,
@@ -139,6 +140,23 @@ class TestInputValidation(unittest.TestCase):
                 ]:
                     with self.assertRaises((TypeError, ValueError)):
                         func(invalid)
+
+
+class TestFormatStatusLine(unittest.TestCase):
+    def test_known_codes(self):
+        self.assertEqual(format_status_line(200), "200 OK")
+        self.assertEqual(format_status_line(404), "404 Not Found")
+        self.assertEqual(format_status_line(418), "418 I'm a teapot")
+
+    def test_unknown_code_uses_unknown(self):
+        self.assertEqual(format_status_line(103), "103 Unknown")
+        self.assertEqual(format_status_line(208), "208 Unknown")
+
+    def test_validation(self):
+        for invalid in [True, False, 200.0, "200", -1, 600]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises((TypeError, ValueError)):
+                    format_status_line(invalid)
 
 
 if __name__ == "__main__":

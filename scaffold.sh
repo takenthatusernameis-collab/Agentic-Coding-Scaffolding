@@ -97104,6 +97104,7 @@ STATUS_CODES: Dict[int, str] = {
     511: "Network Authentication Required",
 }
 __all__ = [
+    "format_status_line",
     "is_client_error",
     "is_error",
     "is_informational",
@@ -97254,6 +97255,27 @@ def is_error(code: int) -> bool:
     _validate_status_code(code)
     category = status_code_category(code)
     return category in (HTTP_CLIENT_ERROR, HTTP_SERVER_ERROR)
+
+
+def format_status_line(code: int) -> str:
+    """Return a formatted HTTP status line for *code*.
+
+    Args:
+        code: The HTTP status code. Must be an integer between 100 and 599.
+
+    Returns:
+        A string of the form ``"<code> <reason>"`` where *reason* is the
+        standard reason phrase, or ``"<code> Unknown"`` when no phrase is
+        registered for the code.
+
+    Raises:
+        TypeError: If *code* is not an int.
+        ValueError: If *code* is outside the valid range 100-599.
+    """
+    _validate_status_code(code)
+    message = status_message(code)
+    reason = message if message is not None else "Unknown"
+    return f"{code} {reason}"
 HTTP_UTILS
 
 # --- tests/test_http_utils.py ---
@@ -97266,6 +97288,7 @@ from http_utils import (
     HTTP_REDIRECTION,
     HTTP_SERVER_ERROR,
     HTTP_SUCCESS,
+    format_status_line,
     is_client_error,
     is_error,
     is_informational,
@@ -97399,6 +97422,23 @@ class TestInputValidation(unittest.TestCase):
                 ]:
                     with self.assertRaises((TypeError, ValueError)):
                         func(invalid)
+
+
+class TestFormatStatusLine(unittest.TestCase):
+    def test_known_codes(self):
+        self.assertEqual(format_status_line(200), "200 OK")
+        self.assertEqual(format_status_line(404), "404 Not Found")
+        self.assertEqual(format_status_line(418), "418 I'm a teapot")
+
+    def test_unknown_code_uses_unknown(self):
+        self.assertEqual(format_status_line(103), "103 Unknown")
+        self.assertEqual(format_status_line(208), "208 Unknown")
+
+    def test_validation(self):
+        for invalid in [True, False, 200.0, "200", -1, 600]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises((TypeError, ValueError)):
+                    format_status_line(invalid)
 
 
 if __name__ == "__main__":

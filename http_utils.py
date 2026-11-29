@@ -81,6 +81,7 @@ STATUS_CODES: Dict[int, str] = {
     511: "Network Authentication Required",
 }
 __all__ = [
+    "format_status_line",
     "is_client_error",
     "is_error",
     "is_informational",
@@ -231,3 +232,24 @@ def is_error(code: int) -> bool:
     _validate_status_code(code)
     category = status_code_category(code)
     return category in (HTTP_CLIENT_ERROR, HTTP_SERVER_ERROR)
+
+
+def format_status_line(code: int) -> str:
+    """Return a formatted HTTP status line for *code*.
+
+    Args:
+        code: The HTTP status code. Must be an integer between 100 and 599.
+
+    Returns:
+        A string of the form ``"<code> <reason>"`` where *reason* is the
+        standard reason phrase, or ``"<code> Unknown"`` when no phrase is
+        registered for the code.
+
+    Raises:
+        TypeError: If *code* is not an int.
+        ValueError: If *code* is outside the valid range 100-599.
+    """
+    _validate_status_code(code)
+    message = status_message(code)
+    reason = message if message is not None else "Unknown"
+    return f"{code} {reason}"
