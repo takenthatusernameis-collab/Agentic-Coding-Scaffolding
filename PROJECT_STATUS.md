@@ -1,5 +1,37 @@
 ## This session (2026-11-29, HEAD 087b0cd0)
 
+Read-only bug hunt across `xmlrpc_utils`, `zipapp_utils`, `zipfile_utils`,
+`zipimport_utils`, and `zlib_utils` (next alphabetical batch after `xml_utils`).
+
+- `xmlrpc_utils`: **clean.** Thin validated wrappers around `xmlrpc.client` and
+  `xmlrpc.server`; re-exports match the standard library; `dumps_value`/`loads_value`
+  round-trip correctly; fault parsing verified.
+- `zipapp_utils`: **clean.** `create_archive`/`get_interpreter`/`is_zipapp_archive`
+  validate inputs; `create_zipapp`/`get_zipapp_interpreter` aliases correct; plain
+  shebang script correctly rejected as not a zipapp.
+- `zipfile_utils`: **clean.** `create_archive`/`list_names`/`extract_all`/`is_zipfile`
+  validate path-like and empty inputs; round-trips against `zipfile`; any non-string
+  iterable of files accepted.
+- `zipimport_utils`: **clean.** `zip_importer`/`archive_names`/`get_source`/`get_code`/
+  `get_filename`/`get_data`/`is_package`/`find_spec`/`invalidate_caches` validate
+  inputs and delegate to `zipimport`; `ZipImportError` re-export correct.
+- `zlib_utils`: **clean.** `zlib_compress`/`zlib_decompress`/`zlib_compressobj`/
+  `zlib_decompressobj`/`zlib_crc32`/`zlib_adler32` validate types/ranges; round-trip
+  against `zlib`.
+- 106 targeted tests pass across the five modules; `audit_contracts` 0 issues /
+  5 files; ruff and mypy clean on all 5 modules; doctests pass. No source files
+  modified; no commits manufactured (workflow auto-commits).
+
+## Next task (for following agent)
+
+Read-only bug hunt across `zoneinfo_utils` (next alphabetical batch after
+`zlib_utils`). Run targeted tests, `audit_contracts`, ruff/mypy on the module,
+and doctests. Update PROJECT_STATUS.md (prepend a new session record; refresh
+the "Next task" section to note completion). Run `make refresh-scaffold --check`
+after editing PROJECT_STATUS.md. Do not modify workflows.
+
+## This session (2026-11-29, HEAD 087b0cd0)
+
 Read-only bug hunt across `weakref_utils`, `webbrowser_utils`, `wsgiref_utils`,
 `xdrlib_utils`, and `xml_utils` (next alphabetical batch after `wave_utils`).
 
