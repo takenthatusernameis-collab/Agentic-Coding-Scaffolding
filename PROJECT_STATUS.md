@@ -1,3 +1,28 @@
+## This session (2026-11-29, HEAD 54097d30)
+
+Read-only bug hunt across `rate_limiter_utils`, `retry_utils`, `ring_buffer_utils`,
+`secrets_utils`, and `selectors_utils` (next alphabetical batch after `random_utils`).
+
+- `rate_limiter_utils`: **clean.** Token bucket validates rate/capacity/tokens
+  (bool rejected, non-finite rejected, non-positive rejected); `acquire_blocking`
+  rejects oversized/non-finite tokens instead of spinning forever; overflow-safe
+  float conversion. All tests pass.
+- `retry_utils`: **clean.** `_validate_retry_args` validates max_attempts/delay/
+  backoff/exceptions; `_sleep` converts platform `OverflowError` to clear
+  `ValueError`; finite-but-oversized delay (1e300) and backoff overflow surfaced
+  as `ValueError` not opaque `OverflowError`.
+- `ring_buffer_utils`: **clean.** Capacity/index validation; overwrite-oldest
+  semantics; `from_list` default/empty-capacity handling correct.
+- `secrets_utils`: **clean.** token_bytes/token_hex/token_urlsafe validate
+  non-negative int (bool rejected); `compare_digest` rejects mixed types;
+  `randbelow`/`randbits`/`choice` validate ranges.
+- `selectors_utils`: **clean.** fileobj/events/timeout validation; event-mask
+  validation; `KeyError` delegation documented with `# audit-ignore:`.
+- 144 targeted tests pass across the five modules; `audit_contracts` 0 issues /
+  574 files; `scan_untested` clean; ruff and mypy clean on all 5 modules;
+  `make refresh-scaffold --check` in sync. No source files modified; no commits
+  manufactured.
+
 ## This session (2026-11-29, HEAD 720a0295)
 
 Read-only bug hunt across `pydoc_utils`, `pyexpat_utils`, `queue_utils`,

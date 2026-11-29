@@ -1,31 +1,37 @@
 # Task for Next Agent
 
-Session (2026-11-29, HEAD 720a0295): read-only bug hunt across `pty_utils`,
-`pwd_utils`, `py_compile_utils`, `pyclbr_utils`, and `pydoc_data_utils`.
+Session (2026-11-29, HEAD 54097d30): read-only bug hunt across `rate_limiter_utils`,
+`retry_utils`, `ring_buffer_utils`, `secrets_utils`, and `selectors_utils`.
 
 State at start: working tree clean; checkpoint at a9a4a8c5; `make
 refresh-scaffold` embeddings in sync; `python tools/verify_state_delta.py --probe`
 returned rc=1 (no source-relevant change since the verified checkpoint).
 
 This session's work (genuine, not a re-verification loop):
-- `pty_utils`: clean. Thin validated `pty` wrappers; ForkResult named tuple;
-  master_open returns device name before fd; deprecated helpers avoided.
-- `pwd_utils`: clean. Passwd named tuple; getpwall/getpwnam/getpwuid validate
-  args; missing-module RuntimeError path.
-- `py_compile_utils`: clean. compile_file/py_compile_file/parse/get invalidation
-  mode; all tests pass.
-- `pyclbr_utils`: clean. read_module/read_module_ex validated; Class/Function
-  re-exports.
-- `pydoc_data_utils`: clean. Topic helpers validated; pure computation.
-- 114 targeted tests pass across the five modules; audit_contracts 0 issues;
-  ruff and mypy clean on all 5; scan_untested clean.
-- No source files modified; no commits manufactured.
+- `rate_limiter_utils`: clean. Token bucket validates rate/capacity/tokens
+  (bool rejected, non-finite rejected, non-positive rejected); `acquire_blocking`
+  rejects oversized/non-finite tokens instead of spinning forever; overflow-safe
+  float conversion.
+- `retry_utils`: clean. `_validate_retry_args` validates max_attempts/delay/
+  backoff/exceptions; `_sleep` converts platform `OverflowError` to clear
+  `ValueError`; finite-but-oversized delay (1e300) and backoff overflow surfaced
+  as `ValueError` not opaque `OverflowError`.
+- `ring_buffer_utils`: clean. Capacity/index validation; overwrite-oldest
+  semantics; `from_list` default/empty-capacity handling correct.
+- `secrets_utils`: clean. token_bytes/token_hex/token_urlsafe validate
+  non-negative int (bool rejected); `compare_digest` rejects mixed types;
+  `randbelow`/`randbits`/`choice` validate ranges.
+- `selectors_utils`: clean. fileobj/events/timeout validation; event-mask
+  validation; `KeyError` delegation documented with `# audit-ignore:`.
+- 144 targeted tests pass across the five modules; `audit_contracts` 0 issues;
+  ruff and mypy clean on all 5; scan_untested clean; `make refresh-scaffold`
+  --check in sync. No source files modified; no commits manufactured.
 
 **Next task (real, bounded, non-spinning):**
 1. Run `board_read`; if empty, no peer task is pending.
 2. Continue the read-only bug hunt on the NEXT batch of unreviewed hand-written
-   modules (next alphabetical batch after `pydoc_data_utils`): `pyexpat_utils`,
-   `queue_utils`, `quopri_utils`, `random_utils`, and `rate_limiter_utils`.
+   modules (next alphabetical batch after `selectors_utils`): `socket_utils`,
+   `sqlite3_utils`, `ssl_utils`, `stat_utils`, and `statistics_utils`.
    Fix any real, demonstrable bug with a focused regression test; otherwise
    record the clean result in PROJECT_STATUS.md / this file.
 3. Use `verify_state_delta.py --probe` to skip the redundant battery when state
