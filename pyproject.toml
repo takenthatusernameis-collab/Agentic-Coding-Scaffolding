@@ -55,6 +55,7 @@ py-modules = [
     "stats",
     "math_utils",
     "mmap_utils",
+    "mock_utils",
     "memoize_utils",
     "maybe_utils",
     "either_utils",

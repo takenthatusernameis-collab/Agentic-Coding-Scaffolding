@@ -2,7 +2,8 @@
 
 import tempfile
 import unittest
-from xml.dom.minidom import Document, Element, Node, NodeList
+from xml.dom.minicompat import NodeList
+from xml.dom.minidom import Document, Element, Node
 
 from xml_dom_utils import (
     create_cdata_section,

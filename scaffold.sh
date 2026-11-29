@@ -242,6 +242,7 @@
 #   - temp_utils.py — # Temporary file and directory management utilities
 
 #   - xml_utils.py — # XML parsing and generation utilities
+#   - xml_dom_utils.py — # XML DOM utilities wrapping stdlib xml.dom.minidom (parse, parse_string, get_dom_implementation, create_document, create_element, create_text_node, create_comment, create_cdata_section, get_element_by_id, get_elements_by_tag_name, get_elements_by_tag_name_ns, get_attribute, set_attribute, remove_attribute, has_attribute, node_to_string, pretty_print, normalize_document)
 
 #   - seq_utils.py — # Sequence utilities (first, last, nth, head, tail, split_at, take_while, drop_while, interleave, adjacent_pairs, is_sorted)
 
@@ -737,9 +738,12 @@
 #   - tests/test_warnings_utils.py — # Tests for warnings_utils.py
 
 #   - test_xml_utils.py — # Tests for xml_utils.py
+#   - tests/test_xml_dom_utils.py — # Tests for xml_dom_utils.py
 #   - mmap_utils.py — # Utilities wrapping the standard library mmap module (create_anonymous, create_file_mmap, access_read, access_write, access_copy, pagesize, allocation_granularity, constants, is_mmap, write_bytes, read_bytes, find_bytes, close_mmap)
+#   - mock_utils.py — # Utilities wrapping the standard library unittest.mock module (Mock, MagicMock, AsyncMock, patch, sentinel, make_mock, is_mock, assert_called_once_with, call_count, reset_mocks)
 
 #   - tests/test_mmap_utils.py — # Tests for mmap_utils.py
+#   - tests/test_mock_utils.py — # Tests for mock_utils.py
 #   - doctest_utils.py — # Doctest utilities wrapping the standard library doctest module (parse_doctests, find_doctests, run_string_examples, run_docstring_examples, run_module_examples, run_file_examples, summarize_results, format_failure)
 
 #   - tests/test_doctest_utils.py — # Tests for doctest_utils.py
@@ -5108,6 +5112,7 @@ py-modules = [
     "stats",
     "math_utils",
     "mmap_utils",
+    "mock_utils",
     "memoize_utils",
     "maybe_utils",
     "either_utils",
@@ -5254,6 +5259,7 @@ py-modules = [
     "duration_utils",
     "temp_utils",
     "xml_utils",
+    "xml_dom_utils",
     "weakref_utils",
     "warnings_utils",
     "selectors_utils",
@@ -74385,6 +74391,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_mimetypes_utils.py` —
    - `mmap_utils.py` —
    - `tests/test_mmap_utils.py` —
+   - `mock_utils.py` —
+   - `tests/test_mock_utils.py` —
    - `modulefinder_utils.py` —
    - `tests/test_modulefinder_utils.py` —
    - `multiprocessing_utils.py` —
@@ -74651,6 +74659,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_xdrlib_utils.py` —
    - `xml_utils.py` —
    - `tests/test_xml_utils.py` —
+   - `xml_dom_utils.py` —
+   - `tests/test_xml_dom_utils.py` —
    - `xmlrpc_utils.py` —
    - `tests/test_xmlrpc_utils.py` —
    - `zipapp_utils.py` —
@@ -77153,6 +77163,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — added `mock_utils` wrapping the standard library `unittest.mock`
+
+- **New module — `mock_utils.py` and `tests/test_mock_utils.py`.** The standard library's `unittest.mock` submodule was the highest-value unwrapped module left after the alphabetical wrapper sweep. `mock_utils` re-exports its public building blocks (`Mock`, `MagicMock`, `AsyncMock`, `NonCallableMock`, `PropertyMock`, `ANY`, `DEFAULT`, `call`, `create_autospec`, `mock_open`, `patch`, `seal`, `sentinel`) and adds five validated helpers for the common test-setup idioms: `make_mock` (build a `Mock` with `name`/`spec`/`return_value`/`side_effect` in one call, rejecting a non-str `name` with `TypeError`), `is_mock` (predicate over `NonCallableMock`), `assert_called_once_with`, `call_count`, and `reset_mocks` (each rejecting a non-mock argument with `TypeError`).
+- **Functions added:** `is_mock`, `make_mock`, `assert_called_once_with`, `call_count`, `reset_mocks` (plus the `_require_mock` validation helper). All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Tests:** `tests/test_mock_utils.py` — 18 tests covering the re-export identity, `is_mock` over every mock class, `make_mock` options and `TypeError` paths, and the assert/count/reset helpers.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m unittest tests.test_mock_utils` — 18 OK; `python -m doctest mock_utils.py` OK; `python -m ruff check mock_utils.py tests/test_mock_utils.py` clean; `python -m mypy mock_utils.py` success; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — `socket_utils` rejects finite-but-huge timeouts before socket creation
 
 - **Defect — `socket_utils.connect_socket`, `socket_utils.create_connection`, and `socket_utils.set_timeout` leaked an opaque `OverflowError` (and a socket) for a finite timeout too large for the platform.** `_require_timeout` validated only finiteness and sign, so a finite value beyond the C `time_t` range (e.g. `1e300`) passed validation and reached `socket.settimeout` / `socket.create_connection`, raising `OverflowError: timestamp out of range for platform time_t` — the exact low-level C-layer failure the validation layer exists to prevent. `create_connection` was worse: `socket.create_connection` creates the socket before applying the timeout, so the overflow left the just-created socket unclosed (a `ResourceWarning`/fd leak). This is the same finite-but-out-of-range defect class fixed in `retry_utils`/`select_utils`, in a module the prior fixes did not touch.
@@ -81531,6 +81549,7 @@ Completed in this session:
 - Refreshed embedded copies in `scaffold.sh` with `make refresh-scaffold` and verified with `python tools/refresh_scaffold.py --check`; all tests pass.
 
 - Added `xml_utils.py` and `tests/test_xml_utils.py` with XML parsing/generation helpers, added to `pyproject.toml`, `README.md`, and embedded in `scaffold.sh`.
+- Added `xml_dom_utils.py` and `tests/test_xml_dom_utils.py` with XML DOM helpers wrapping `xml.dom.minidom`, added to `pyproject.toml`, `README.md`, and embedded in `scaffold.sh`.
 
 - Added `unique_preserve_order(lst)` to `list_utils.py` with `__all__` export, Google-style docstring with examples, `TypeError` validation for non-list arguments, and tests in `tests/test_list_utils.py`. Updated `list_utils` description in `README.md`. Synchronized embedded copies with `make refresh-scaffold`; `python tools/refresh_scaffold.py --check` reports all embedded copies in sync.
 
@@ -81689,6 +81708,7 @@ utils.py                     # General utility helper functions
 stats.py                     # Statistical utility functions
 math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, is_prime, is_composite, is_square, clamp, is_even, combination, permutation)
 mmap_utils.py               # Utilities wrapping the standard library mmap module
+mock_utils.py               # Utilities wrapping the standard library unittest.mock module (Mock, MagicMock, AsyncMock, patch, sentinel, make_mock, is_mock, assert_called_once_with, call_count, reset_mocks)
 data_utils.py                # Data utility functions
 dataclasses_utils.py         # Dataclass utilities (is_dataclass, asdict/astuple, fields, replace, make_dataclass)
 datetime_utils.py           # Date and time utility functions
@@ -81764,6 +81784,7 @@ colorsys_utils.py          # Colorsys utilities wrapping the standard library co
 duration_utils.py          # Time duration utilities (parse, format, convert between units)
 temp_utils.py              # Temporary file and directory management utilities
 xml_utils.py               # XML parsing and generation utilities
+xml_dom_utils.py           # XML DOM utilities wrapping stdlib xml.dom.minidom (parse, parse_string, create_document, create_element, get_elements_by_tag_name, get_attribute, set_attribute, node_to_string, pretty_print)
 seq_utils.py               # Sequence utilities (first, first_or_default, last, last_or_default, nth, nth_or_default, head, tail, take, take_last, drop, drop_last, split_at, take_while, drop_while, flatten, interleave, adjacent_pairs, chunk, unique/distinct, is_sorted, count_occurrences, count_where, count_unique, has_occurrences, has_where, has_all_unique, all_where, none_where, find, find_index, find_last, find_last_index, find_all, find_all_indices, index_of, last_index_of, partition, reverse)
 number_utils.py            # Number utility functions (clamp, round_to, round_half_up, is_integer, format_number, percentage, lerp, map_range, remap, sign, is_even, is_odd, is_negative, is_positive, is_zero, is_non_negative, is_non_positive, is_between, is_close, in_range, is_finite, is_infinite, is_nan, safe_divide, is_perfect_cube, is_perfect_square, is_power_of, is_power_of_two, is_powerful_number, is_prime, is_mersenne_number, is_mersenne_prime, is_perfect_power, is_palindromic_number, gcd, lcm, ceil_div, is_divisible_by, is_multiple_of, divides,     is_coprime, aliquot_sum, digit_sum, digit_count, digit_product, digital_root, is_triangular_number, is_pentagonal_number, is_hexagonal_number, is_perfect_number, is_automorphic_number, is_happy_number, is_armstrong_number, is_harshad_number, is_kaprekar_number, is_neon_number, is_strong_number, is_fibonacci_number, is_lucas_number, is_pronic_number, is_abundant_number, is_deficient_number, is_disarium_number, is_spy_number, is_ugly_number, is_squarefree_number)
 os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup)
@@ -82034,6 +82055,7 @@ test_markdown_utils.py      # Tests for markdown_utils.py
    test_marshal_utils.py       # Tests for marshal_utils.py
    test_math_utils.py          # Tests for math_utils.py
   test_mmap_utils.py   # Tests for mmap_utils.py
+  test_mock_utils.py   # Tests for mock_utils.py
   test_networking_utils.py    # Tests for networking_utils.py
   test_number_utils.py        # Tests for number_utils.py
   test_operator_utils.py      # Tests for operator_utils.py
@@ -82142,6 +82164,7 @@ test_sort_utils.py          # Tests for sort_utils.py
     test_warnings_utils.py      # Tests for warnings_utils.py
     test_webbrowser_utils.py    # Tests for webbrowser_utils.py
     test_xml_utils.py           # Tests for xml_utils.py
+    test_xml_dom_utils.py       # Tests for xml_dom_utils.py
     test_xmlrpc_utils.py        # Tests for xmlrpc_utils.py
     test_syslog_utils.py        # Tests for syslog_utils.py
     test_faulthandler_utils.py   # Tests for faulthandler_utils.py
@@ -82699,6 +82722,8 @@ The project includes temporary file and directory utilities in `tempfile_utils.p
 
 The project includes XML parsing and generation utilities in `xml_utils.py` for parsing XML documents and strings, building XML elements, converting between elements and dictionaries, querying with XPath, and serializing elements back to strings using the standard library `xml.etree.ElementTree` module: `parse_xml`, `parse_xml_string`, `build_xml`, `add_child`, `set_attribute`, `get_attribute`, `element_to_dict`, `dict_to_element`, `find_elements`, `find_element`, `get_element_text`, `set_element_text`, `xml_to_string`, and `validate_well_formed`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_xml_utils.py`.
 
+The project includes XML DOM utilities in `xml_dom_utils.py` wrapping the standard library `xml.dom.minidom` module: `parse`, `parse_string`, `get_dom_implementation`, `create_document`, `create_element`, `create_text_node`, `create_comment`, `create_cdata_section`, `get_element_by_id`, `get_elements_by_tag_name`, `get_elements_by_tag_name_ns`, `get_attribute`, `set_attribute`, `remove_attribute`, `has_attribute`, `node_to_string`, `pretty_print`, and `normalize_document`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_xml_dom_utils.py`.
+
 ## Sequence Utilities Module
 
 The project includes sequence utilities in `seq_utils.py` for common sequence operations: `first`, `last`, `first_or_default`, `last_or_default`, `nth`, and `nth_or_default` retrieve elements by position (returning `None`/default when absent or out of range); `head` and `tail` return leading or trailing elements; `take` and `drop` return or skip the first `n` elements; `take_last` and `drop_last` return or skip the last `n` elements (companions to `take`/`drop`); `split_at` divides a sequence at an index; `take_while` and `drop_while` consume elements based on a predicate; `interleave` round-robins elements from multiple sequences; `adjacent_pairs` forms consecutive pairs; `flatten` removes one level of nesting; `chunk` splits a sequence into fixed-size chunks; `unique` removes duplicates preserving first-occurrence order (`distinct` is an alias); `is_sorted` checks ascending or descending order with an optional key; `count_occurrences` returns how many elements equal a given value; `has_where` reports whether at least one element satisfies a predicate; `all_where` reports whether every element satisfies a predicate (vacuously `True` for an empty sequence, matching Python `all` semantics); `none_where` reports whether no element satisfies a predicate (the negation companion to `has_where`); `find` returns the first element satisfying a predicate (or `None` when absent); `find_index` returns the 0-based index of the first element satisfying a predicate (or `None` when absent); `find_last` returns the last element satisfying a predicate (or `None` when absent); `find_last_index` returns the 0-based index of the last element satisfying a predicate (or `None` when absent); `index_of` returns the 0-based index of the first matching element (or `None` when absent); and `last_index_of` returns the 0-based index of the last matching element (or `None` when absent); `count_where` returns how many elements satisfy a predicate; `count_unique` returns the number of distinct elements in a sequence; `has_all_unique` reports whether every element is distinct (reusing `count_unique`); `partition` splits a sequence into `(matching, not_matching)` lists by a predicate, preserving order within each list; `reverse` returns a new list with the elements of a sequence in reverse order; `is_empty`/`is_not_empty` report whether a sequence has no/any elements. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_seq_utils.py`.
@@ -83101,6 +83126,8 @@ The project includes timeit utilities in `timeit_utils.py` wrapping the standard
 ## Mmap Utilities Module
 
 The project includes utilities wrapping the standard library `mmap` module in `mmap_utils.py`: `create_anonymous`, `create_file_mmap`, `access_read`, `access_write`, `access_copy`, `pagesize`, `allocation_granularity`, `constants`, `is_mmap`, `write_bytes`, `read_bytes`, `find_bytes`, and `close_mmap`. The module is tested in `tests/test_mmap_utils.py`.
+
+The project includes utilities wrapping the standard library `unittest.mock` module in `mock_utils.py`: `Mock`, `MagicMock`, `AsyncMock`, `NonCallableMock`, `PropertyMock`, `patch`, `sentinel`, `ANY`, `DEFAULT`, `call`, `create_autospec`, `mock_open`, and `seal` are re-exported, along with the validated helpers `make_mock`, `is_mock`, `assert_called_once_with`, `call_count`, and `reset_mocks`. The module is tested in `tests/test_mock_utils.py`.
 
 ## Asyncio Utilities Module
 
@@ -178249,7 +178276,8 @@ cat > "$OUTPUT_DIR/tests/test_xml_dom_utils.py" <<'TEST_XML_DOM_UTILS'
 
 import tempfile
 import unittest
-from xml.dom.minidom import Document, Element, Node, NodeList
+from xml.dom.minicompat import NodeList
+from xml.dom.minidom import Document, Element, Node
 
 from xml_dom_utils import (
     create_cdata_section,
@@ -179165,6 +179193,363 @@ if __name__ == "__main__":
 
     doctest.testmod()
 XML_DOM_UTILS
+
+# --- tests/test_mock_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_mock_utils.py" <<'TEST_MOCK_UTILS'
+"""Tests for mock_utils."""
+
+import unittest
+
+from mock_utils import (
+    ANY,
+    DEFAULT,
+    AsyncMock,
+    MagicMock,
+    Mock,
+    NonCallableMock,
+    PropertyMock,
+    assert_called_once_with,
+    call,
+    call_count,
+    create_autospec,
+    is_mock,
+    make_mock,
+    mock_open,
+    patch,
+    reset_mocks,
+    seal,
+    sentinel,
+)
+
+
+class TestReexports(unittest.TestCase):
+    def test_reexports_are_the_stdlib_objects(self) -> None:
+        import unittest.mock as stdlib_mock
+
+        self.assertIs(Mock, stdlib_mock.Mock)
+        self.assertIs(MagicMock, stdlib_mock.MagicMock)
+        self.assertIs(AsyncMock, stdlib_mock.AsyncMock)
+        self.assertIs(NonCallableMock, stdlib_mock.NonCallableMock)
+        self.assertIs(PropertyMock, stdlib_mock.PropertyMock)
+        self.assertIs(ANY, stdlib_mock.ANY)
+        self.assertIs(DEFAULT, stdlib_mock.DEFAULT)
+        self.assertIs(call, stdlib_mock.call)
+        self.assertIs(create_autospec, stdlib_mock.create_autospec)
+        self.assertIs(mock_open, stdlib_mock.mock_open)
+        self.assertIs(patch, stdlib_mock.patch)
+        self.assertIs(seal, stdlib_mock.seal)
+        self.assertIs(sentinel, stdlib_mock.sentinel)
+
+
+class TestIsMock(unittest.TestCase):
+    def test_true_for_mocks(self) -> None:
+        self.assertTrue(is_mock(Mock()))
+        self.assertTrue(is_mock(MagicMock()))
+        self.assertTrue(is_mock(AsyncMock()))
+        self.assertTrue(is_mock(NonCallableMock()))
+
+    def test_false_for_plain_objects(self) -> None:
+        self.assertFalse(is_mock(object()))
+        self.assertFalse(is_mock(42))
+        self.assertFalse(is_mock(None))
+        self.assertFalse(is_mock(lambda: None))
+
+
+class TestMakeMock(unittest.TestCase):
+    def test_plain_mock(self) -> None:
+        m = make_mock()
+        self.assertIsInstance(m, Mock)
+        self.assertEqual(m(), m.return_value)
+
+    def test_return_value(self) -> None:
+        m = make_mock(return_value=7)
+        self.assertEqual(m(1, 2, k=3), 7)
+        self.assertEqual(m.call_count, 1)
+
+    def test_side_effect_list(self) -> None:
+        m = make_mock(side_effect=[1, 2, 3])
+        self.assertEqual([m(), m(), m()], [1, 2, 3])
+
+    def test_name(self) -> None:
+        m = make_mock("greeter")
+        self.assertEqual(m._mock_name, "greeter")
+
+    def test_spec(self) -> None:
+        class Widget:
+            def spin(self) -> int:
+                return 1
+
+        m = make_mock(spec=Widget)
+        with self.assertRaises(AttributeError):
+            m.no_such_attribute  # type: ignore[attr-defined]
+
+    def test_name_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            make_mock(123)  # type: ignore[arg-type]
+
+    def test_return_value_none_is_respected(self) -> None:
+        m = make_mock(return_value=None)
+        self.assertIsNone(m())
+
+
+class TestAssertCalledOnceWith(unittest.TestCase):
+    def test_matching_call(self) -> None:
+        m = make_mock()
+        m(1, 2)
+        assert_called_once_with(m, 1, 2)
+
+    def test_wrong_args_raise(self) -> None:
+        m = make_mock()
+        m(1, 2)
+        with self.assertRaises(AssertionError):
+            assert_called_once_with(m, 1, 3)
+
+    def test_multiple_calls_raise(self) -> None:
+        m = make_mock()
+        m(1)
+        m(1)
+        with self.assertRaises(AssertionError):
+            assert_called_once_with(m, 1)
+
+    def test_non_mock_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            assert_called_once_with(object(), 1)
+
+
+class TestCallCount(unittest.TestCase):
+    def test_counts(self) -> None:
+        m = make_mock()
+        self.assertEqual(call_count(m), 0)
+        m()
+        m()
+        self.assertEqual(call_count(m), 2)
+
+    def test_non_mock_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            call_count(42)
+
+
+class TestResetMocks(unittest.TestCase):
+    def test_resets_all(self) -> None:
+        m = make_mock()
+        n = make_mock()
+        m()
+        n()
+        reset_mocks(m, n)
+        self.assertEqual(call_count(m), 0)
+        self.assertEqual(call_count(n), 0)
+
+    def test_non_mock_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            reset_mocks(Mock(), object())
+
+
+if __name__ == "__main__":
+    unittest.main()
+TEST_MOCK_UTILS
+
+# --- mock_utils.py ---
+cat > "$OUTPUT_DIR/mock_utils.py" <<'MOCK_UTILS'
+"""Utilities wrapping the standard library ``unittest.mock`` module.
+
+``unittest.mock`` is the standard library's object-mocking library. This module
+re-exports its public building blocks (``Mock``, ``MagicMock``, ``AsyncMock``,
+``patch``, ``sentinel`` and friends) and adds a small set of validated helpers
+that make the common test-setup idioms shorter and safer to call.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+from unittest.mock import (
+    ANY,
+    DEFAULT,
+    AsyncMock,
+    MagicMock,
+    Mock,
+    NonCallableMock,
+    PropertyMock,
+    call,
+    create_autospec,
+    mock_open,
+    patch,
+    seal,
+    sentinel,
+)
+
+__all__ = [
+    "ANY",
+    "DEFAULT",
+    "AsyncMock",
+    "MagicMock",
+    "Mock",
+    "NonCallableMock",
+    "PropertyMock",
+    "assert_called_once_with",
+    "call",
+    "call_count",
+    "create_autospec",
+    "is_mock",
+    "make_mock",
+    "mock_open",
+    "patch",
+    "reset_mocks",
+    "seal",
+    "sentinel",
+]
+
+#: Sentinel distinguishing "argument not supplied" from an explicit ``None``.
+_UNSET: Any = object()
+
+
+def is_mock(obj: object) -> bool:
+    """Return ``True`` when *obj* is a :class:`unittest.mock.Mock` instance.
+
+    Args:
+        obj: Any object.
+
+    Returns:
+        bool: ``True`` for ``Mock``/``MagicMock``/``AsyncMock`` and other
+        non-callable mocks, ``False`` otherwise.
+
+    Examples:
+        >>> is_mock(Mock())
+        True
+        >>> is_mock(MagicMock())
+        True
+        >>> is_mock(object())
+        False
+    """
+    return isinstance(obj, NonCallableMock)
+
+
+def _require_mock(mock: object, name: str = "mock") -> Any:
+    if not isinstance(mock, NonCallableMock):
+        raise TypeError(f"{name} must be a Mock instance")
+    return mock
+
+
+def make_mock(
+    name: str | None = None,
+    *,
+    spec: object | None = None,
+    return_value: Any = _UNSET,
+    side_effect: Any = _UNSET,
+) -> Mock:
+    """Create a :class:`Mock` configured with the supplied options.
+
+    Args:
+        name: Optional name used in the mock's representation.
+        spec: Optional object (or list of attribute names) the mock is specced
+            against.
+        return_value: When supplied, set as the mock's ``return_value``.
+        side_effect: When supplied, set as the mock's ``side_effect``.
+
+    Returns:
+        Mock: A fresh, configured mock.
+
+    Raises:
+        TypeError: If *name* is neither a string nor ``None``.
+
+    Examples:
+        >>> m = make_mock(return_value=7)
+        >>> m(1, 2, k=3)
+        7
+        >>> m.call_count
+        1
+        >>> configured = make_mock("greeter", side_effect=[1, 2])
+        >>> configured()
+        1
+        >>> configured()
+        2
+    """
+    if name is not None and not isinstance(name, str):
+        raise TypeError("name must be a str or None")
+    kwargs: dict[str, Any] = {}
+    if spec is not None:
+        kwargs["spec"] = spec
+    mock = Mock(name=name, **kwargs)
+    if return_value is not _UNSET:
+        mock.return_value = return_value
+    if side_effect is not _UNSET:
+        mock.side_effect = side_effect
+    return mock
+
+
+def assert_called_once_with(mock: object, *args: Any, **kwargs: Any) -> None:
+    """Assert that *mock* was called exactly once with the given arguments.
+
+    Args:
+        mock: The mock to inspect.
+        *args: Positional arguments the mock is expected to have received.
+        **kwargs: Keyword arguments the mock is expected to have received.
+
+    Raises:
+        TypeError: If *mock* is not a :class:`Mock` instance.
+        AssertionError: If the mock was not called exactly once with *args* /
+            *kwargs* (raised by :mod:`unittest.mock`).  # audit-ignore: AssertionError
+
+    Examples:
+        >>> m = make_mock()
+        >>> _ = m(1, 2)
+        >>> assert_called_once_with(m, 1, 2)
+        >>> _ = m(3)
+        >>> try:
+        ...     assert_called_once_with(m, 1, 2)
+        ... except AssertionError:
+        ...     print("raised")
+        raised
+    """
+    _require_mock(mock).assert_called_once_with(*args, **kwargs)
+
+
+def call_count(mock: object) -> int:
+    """Return how many times *mock* has been called.
+
+    Args:
+        mock: The mock to inspect.
+
+    Returns:
+        int: The number of recorded calls.
+
+    Raises:
+        TypeError: If *mock* is not a :class:`Mock` instance.
+
+    Examples:
+        >>> m = make_mock()
+        >>> call_count(m)
+        0
+        >>> _ = m()
+        >>> _ = m()
+        >>> call_count(m)
+        2
+    """
+    return int(_require_mock(mock).call_count)
+
+
+def reset_mocks(*mocks: object) -> None:
+    """Reset every supplied mock, clearing its recorded calls.
+
+    Args:
+        *mocks: The mocks to reset.
+
+    Raises:
+        TypeError: If any argument is not a :class:`Mock` instance.
+
+    Examples:
+        >>> m = make_mock()
+        >>> n = make_mock()
+        >>> _ = m()
+        >>> _ = n()
+        >>> reset_mocks(m, n)
+        >>> call_count(m)
+        0
+        >>> call_count(n)
+        0
+    """
+    for mock in mocks:
+        _require_mock(mock).reset_mock()
+MOCK_UTILS
 
 
 

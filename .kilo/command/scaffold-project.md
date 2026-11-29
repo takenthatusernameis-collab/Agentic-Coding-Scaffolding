@@ -295,6 +295,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_mimetypes_utils.py` —
    - `mmap_utils.py` —
    - `tests/test_mmap_utils.py` —
+   - `mock_utils.py` —
+   - `tests/test_mock_utils.py` —
    - `modulefinder_utils.py` —
    - `tests/test_modulefinder_utils.py` —
    - `multiprocessing_utils.py` —
@@ -561,6 +563,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_xdrlib_utils.py` —
    - `xml_utils.py` —
    - `tests/test_xml_utils.py` —
+   - `xml_dom_utils.py` —
+   - `tests/test_xml_dom_utils.py` —
    - `xmlrpc_utils.py` —
    - `tests/test_xmlrpc_utils.py` —
    - `zipapp_utils.py` —

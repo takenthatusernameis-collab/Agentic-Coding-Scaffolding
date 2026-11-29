@@ -1,3 +1,52 @@
+## This session (2026-11-29, HEAD 0d46e45b)
+
+Additive feature: new `mock_utils` wrapper module (the board was empty, so this
+session followed the durable PROJECT_STATUS.md handoff). The top-level pure-Python
+stdlib well is dry (only `turtle`/`cProfile` remain, and `cProfile` is already
+wrapped as `cprofile_utils`), so the highest-value unwrapped module left is the
+stdlib submodule `unittest.mock`.
+
+- `mock_utils.py`: re-exports the `unittest.mock` building blocks (`Mock`,
+  `MagicMock`, `AsyncMock`, `NonCallableMock`, `PropertyMock`, `ANY`, `DEFAULT`,
+  `call`, `create_autospec`, `mock_open`, `patch`, `seal`, `sentinel`) and adds
+  five validated helpers: `make_mock` (name/spec/return_value/side_effect in one
+  call; non-str `name` -> `TypeError`), `is_mock`, `assert_called_once_with`,
+  `call_count`, `reset_mocks` (non-mock arg -> `TypeError`; `AssertionError`
+  delegation triaged with `# audit-ignore:`). 18 tests + doctests.
+- **Pre-existing defect fixed (unrelated to mock_utils):** `tests.test_scaffold_sync`
+  already failed at HEAD with 8 `xml_dom_utils` failures. `xml_dom_utils.py` and
+  `tests/test_xml_dom_utils.py` existed and were listed in `pyproject.toml`, but
+  the hand-maintained surfaces (embedded pyproject, README tree/paragraph, scaffold
+  header, `.kilo/command/scaffold-project.md`, CHANGELOG, `tests/test_scaffold.py`
+  expected list) were never updated, and `tests/test_xml_dom_utils.py` failed mypy
+  (`NodeList` imported from `xml.dom.minidom`, which stubs do not re-export). Fixed
+  by propagating `xml_dom_utils` to every surface and importing `NodeList` from
+  `xml.dom.minicompat` (its true home). This session therefore also closes a real
+  pre-existing sync/typecheck defect.
+- Surfaces touched for both modules: `pyproject.toml`, embedded pyproject in
+  `scaffold.sh`, `README.md` (tree + paragraph), `scaffold.sh` header comment,
+  `.kilo/command/scaffold-project.md`, `CHANGELOG.md`, `tests/test_scaffold.py`;
+  `make refresh-scaffold` re-embedded all copies.
+- Verification: full suite `python -m unittest discover tests/` — 12201 OK
+  (4 skipped); `ruff check .` clean; `mypy .` success (578 files);
+  `audit_contracts` 0 issues / 578 files; `refresh_scaffold.py --check` in sync;
+  `verify_state_delta.py --full --record-full-suite` passed (checkpoint 0d46e45b).
+  No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+The `mock_utils` wrapper is complete and the pre-existing `xml_dom_utils` sync
+drift is fixed; the repository is fully green (tests, doctests, contract audit,
+lint, type check, scaffold sync). Suggested follow-up: another genuinely additive
+improvement rather than re-running a read-only sweep — e.g. wrap a remaining
+high-value stdlib submodule that is not yet covered (candidates: `http.server`,
+`email.mime`, `logging.handlers`, `importlib.metadata`, `urllib.request`,
+`asyncio.subprocess`), or extend an existing module with a missing helper,
+following the established wrapper/test/doctest patterns. After any change run
+`make test`, `make lint`, `make typecheck`, `make audit-contracts`, and
+`make refresh-scaffold --check`, update PROJECT_STATUS.md, and prepend a
+CHANGELOG entry. Do not modify `.github/workflows/**`.
+
 ## This session (2026-11-29, HEAD f36d8b63)
 
 Final repository-wide verification pass (closing the alphabetical bug-hunt sweep).

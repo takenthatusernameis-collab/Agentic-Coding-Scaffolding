@@ -1,3 +1,11 @@
+## Unreleased — added `mock_utils` wrapping the standard library `unittest.mock`
+
+- **New module — `mock_utils.py` and `tests/test_mock_utils.py`.** The standard library's `unittest.mock` submodule was the highest-value unwrapped module left after the alphabetical wrapper sweep. `mock_utils` re-exports its public building blocks (`Mock`, `MagicMock`, `AsyncMock`, `NonCallableMock`, `PropertyMock`, `ANY`, `DEFAULT`, `call`, `create_autospec`, `mock_open`, `patch`, `seal`, `sentinel`) and adds five validated helpers for the common test-setup idioms: `make_mock` (build a `Mock` with `name`/`spec`/`return_value`/`side_effect` in one call, rejecting a non-str `name` with `TypeError`), `is_mock` (predicate over `NonCallableMock`), `assert_called_once_with`, `call_count`, and `reset_mocks` (each rejecting a non-mock argument with `TypeError`).
+- **Functions added:** `is_mock`, `make_mock`, `assert_called_once_with`, `call_count`, `reset_mocks` (plus the `_require_mock` validation helper). All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Tests:** `tests/test_mock_utils.py` — 18 tests covering the re-export identity, `is_mock` over every mock class, `make_mock` options and `TypeError` paths, and the assert/count/reset helpers.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m unittest tests.test_mock_utils` — 18 OK; `python -m doctest mock_utils.py` OK; `python -m ruff check mock_utils.py tests/test_mock_utils.py` clean; `python -m mypy mock_utils.py` success; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — `socket_utils` rejects finite-but-huge timeouts before socket creation
 
 - **Defect — `socket_utils.connect_socket`, `socket_utils.create_connection`, and `socket_utils.set_timeout` leaked an opaque `OverflowError` (and a socket) for a finite timeout too large for the platform.** `_require_timeout` validated only finiteness and sign, so a finite value beyond the C `time_t` range (e.g. `1e300`) passed validation and reached `socket.settimeout` / `socket.create_connection`, raising `OverflowError: timestamp out of range for platform time_t` — the exact low-level C-layer failure the validation layer exists to prevent. `create_connection` was worse: `socket.create_connection` creates the socket before applying the timeout, so the overflow left the just-created socket unclosed (a `ResourceWarning`/fd leak). This is the same finite-but-out-of-range defect class fixed in `retry_utils`/`select_utils`, in a module the prior fixes did not touch.
@@ -4376,6 +4384,7 @@ Completed in this session:
 - Refreshed embedded copies in `scaffold.sh` with `make refresh-scaffold` and verified with `python tools/refresh_scaffold.py --check`; all tests pass.
 
 - Added `xml_utils.py` and `tests/test_xml_utils.py` with XML parsing/generation helpers, added to `pyproject.toml`, `README.md`, and embedded in `scaffold.sh`.
+- Added `xml_dom_utils.py` and `tests/test_xml_dom_utils.py` with XML DOM helpers wrapping `xml.dom.minidom`, added to `pyproject.toml`, `README.md`, and embedded in `scaffold.sh`.
 
 - Added `unique_preserve_order(lst)` to `list_utils.py` with `__all__` export, Google-style docstring with examples, `TypeError` validation for non-list arguments, and tests in `tests/test_list_utils.py`. Updated `list_utils` description in `README.md`. Synchronized embedded copies with `make refresh-scaffold`; `python tools/refresh_scaffold.py --check` reports all embedded copies in sync.
 
