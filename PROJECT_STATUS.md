@@ -1,3 +1,21 @@
+## This session (2026-11-29, HEAD bffeb152)
+
+Read-only bug hunt across `doctest_utils`, `dumbdbm_utils`, `duration_utils`,
+`either_utils`, `email_utils` (the batch assigned by the previous agent).
+
+- `doctest_utils`: **clean.** parse/find/run (string, docstring, module, file) and
+  summarize/format helpers correct; 196 targeted tests pass; audit_contracts 0 issues.
+- `dumbdbm_utils`: **clean.** open/create/get/set/delete/keys/items/values/clear/update
+  round-trip verified against a real dbm.dumb database.
+- `duration_utils`: **clean.** parse/format/hms/to_seconds/duration_between/add/subtract/
+  timedelta helpers verified across edge cases (units, floats, negatives, overflow).
+- `either_utils`: **clean.** map/map_left/flat_map/filter/or_else/swap/fold/eq semantics
+  match docstrings; exception-capture behaviour is documented and intentional.
+- `email_utils`: **clean.** Thin stdlib `email.utils` wrappers correct.
+- `python tools/verify_state_delta.py --probe` returns rc=1 (no source-relevant change);
+  scaffold in sync; scan_untested clean.
+- No source files modified; no commits manufactured.
+
 ## This session (2026-11-29, HEAD a575bbc7)
 
 Read-only bug hunt across `csv_utils`, `ctypes_utils`, `curses_utils`, `data_utils`,
