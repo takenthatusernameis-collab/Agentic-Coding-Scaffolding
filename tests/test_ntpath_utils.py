@@ -423,6 +423,19 @@ class TestFileSystemHelpers(unittest.TestCase):
         with self.assertRaises(TypeError):
             realpath("C:\\Users", strict="yes")  # type: ignore[arg-type]
 
+    def test_realpath_forwards_strict_to_the_resolver(self):
+        calls = {}
+
+        def fake_resolver(path, *, strict=False):
+            calls["path"] = path
+            calls["strict"] = strict
+            return "resolved"
+
+        with mock.patch.object(ntpath_utils, "_strict_resolver", return_value=fake_resolver):
+            result = realpath("C:\\Users", strict=True)
+        self.assertEqual(result, "resolved")
+        self.assertEqual(calls, {"path": "C:\\Users", "strict": True})
+
     def test_the_file_system_helpers_reject_an_invalid_type(self):
         with self.assertRaises(TypeError):
             exists(123)  # type: ignore[arg-type]

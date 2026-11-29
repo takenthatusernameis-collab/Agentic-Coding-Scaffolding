@@ -137,7 +137,7 @@ def _check_two_paths(path1: object, path2: object) -> Tuple[Union[str, bytes], U
     return _check_path_like(path1, "path1"), _check_path_like(path2, "path2")
 
 
-def _strict_resolver() -> Optional[Callable[[Any], str]]:
+def _strict_resolver() -> Optional[Callable[..., str]]:
     """Return the resolver of the standard library that accepts ``strict``.
 
     The ``strict`` argument of :func:`ntpath.realpath` is only accepted by
@@ -154,7 +154,7 @@ def _strict_resolver() -> Optional[Callable[[Any], str]]:
         return None
     if "strict" not in parameters:
         return None
-    return cast(Callable[[Any], str], _ntpath.realpath)
+    return cast(Callable[..., str], _ntpath.realpath)
 
 
 def abspath(path: Union[str, bytes, os.PathLike]) -> str:
@@ -708,7 +708,7 @@ def realpath(path: Union[str, bytes, os.PathLike], strict: bool = False) -> str:
     resolver = _strict_resolver()
     if resolver is None:
         raise RuntimeError("realpath() with strict=True requires Python 3.12 or newer")
-    return resolver(path)
+    return resolver(path, strict=True)
 
 
 def relpath(

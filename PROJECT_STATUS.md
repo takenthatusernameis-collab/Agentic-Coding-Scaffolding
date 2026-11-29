@@ -1,3 +1,32 @@
+## This session (2026-11-29, HEAD f5c1d7e7)
+
+Read-only bug hunt across `ntpath_utils`, `nturl2path_utils`, `number_utils`,
+`numbers_utils`, and `opcode_utils` (next alphabetical batch after `nntplib_utils`).
+
+- `ntpath_utils`: **real bug fixed.** `realpath(path, strict=True)` validated
+  `strict` and located a strict-capable resolver, but then called
+  `resolver(path)` without forwarding `strict`, so the strict contract was
+  silently dropped (a missing path never raised `OSError` on a platform whose
+  resolver honours `strict`). It now calls `resolver(path, strict=True)`; a
+  regression test patches `_strict_resolver` with a spy and asserts the flag is
+  forwarded. `_strict_resolver`'s return type widened to `Callable[..., str]`.
+- `nturl2path_utils`: **clean.** Thin `url2pathname`/`pathname2url` pass-through.
+- `number_utils`: **clean.** All predicates validate types (bool rejected) and
+  ranges; perfect-power/cube/square use exact integer Newton roots; edge cases
+  (0, negatives, large ints) verified. Cross-checked against `numbers_utils`
+  for 0..2000 with no unintended divergence.
+- `numbers_utils`: **clean.** ABC re-exports correct; divisor-based predicates
+  (abundant/deficient/perfect/semiperfect/weird/untouchable/amicable/sphenic)
+  and digit predicates verified; `is_untouchable_number` search bound
+  `(n-1)**2` justified by the smallest-prime-factor argument.
+- `opcode_utils`: **clean.** Thin `opcode` wrappers; `hasarg`/`hasnargs`
+  compatibility shim correct.
+- 662 targeted tests pass across the five modules + doctests; `audit_contracts`
+  0 issues / 574 files; `scan_untested` clean; ruff and mypy clean on changed
+  files; `make refresh-scaffold` embeddings in sync.
+- `ntpath_utils.py` and `tests/test_ntpath_utils.py` modified; `scaffold.sh`
+  refreshed. No commits manufactured (workflow auto-commits).
+
 ## This session (2026-11-29, HEAD 0e9751c9)
 
 Read-only bug hunt across `modulefinder_utils`, `multiprocessing_utils`, `netrc_utils`,

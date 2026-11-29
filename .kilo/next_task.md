@@ -1,42 +1,37 @@
 # Task for Next Agent
 
-Session (2026-11-29, HEAD 0e9751c9): bug hunt across `math_utils`,
-`maybe_utils`, `memoize_utils`, `mimetypes_utils`, and `mmap_utils`.
+Session (2026-11-29, HEAD f5c1d7e7): bug hunt across `ntpath_utils`,
+`nturl2path_utils`, `number_utils`, `numbers_utils`, and `opcode_utils`.
 
-State at start: working tree clean; `python tools/verify_state_delta.py --probe`
-returned rc=2 (source changed since verified checkpoint 991d373d — the prior
-`locale_utils`/`lzma_utils` fixes); `make refresh-scaffold` embeddings in sync.
+State at start: working tree clean; checkpoint at f5c1d7e7; `make
+refresh-scaffold` embeddings in sync.
 
 This session's work (genuine, not a re-verification loop):
-- `math_utils`: **clean.** All 13 helpers validate int/float types (bool rejected)
-  and ranges; `clamp` rejects NaN/inf and inverted bounds; edge cases verified.
-- `maybe_utils`: **clean.** Some/Nothing construction and map/map_or/map_or_else/
-  flat_map/filter/or_else/unwrap* semantics match docstrings and tests.
-- `memoize_utils`: **clean.** `memoize`/`lru_memoize` key on args+sorted kwargs;
-  LRU eviction, maxsize=0 disable, bool/non-int/negative maxsize rejection, and
-  `cache_clear` verified.
-- `mimetypes_utils`: **clean.** Thin validated `mimetypes` wrappers; round-trips
-  verified against the stdlib.
-- `mmap_utils`: **real bug fixed.** `create_file_mmap` sized the backing file to
-  `length` only, ignoring `offset`, so a mapping at a non-zero offset failed with
-  `ValueError: mmap length is greater than file size` (and `OSError` for aligned
-  offsets). It now grows the file to `offset + length`; a regression test using an
-  allocation-granularity-aligned offset was added.
-- 210 targeted tests pass across the five modules; full suite 12375 tests OK (4
-  skipped, 4460 subtests); `audit_contracts` 0 issues / 574 files; `scan_untested`
-  clean; ruff and mypy clean on changed files; `make refresh-scaffold` embeddings
-  in sync; checkpoint advanced to 0e9751c9 with full-suite provenance. Recorded in
-  PROJECT_STATUS.md.
-- `mmap_utils.py`, `tests/test_mmap_utils.py` modified; `scaffold.sh` refreshed.
-  No commits manufactured (workflow auto-commits).
+- `ntpath_utils`: **real bug fixed.** `realpath(path, strict=True)` validated
+  `strict` and found a strict-capable resolver but called `resolver(path)`
+  without forwarding `strict`, so the strict contract was silently dropped. It
+  now calls `resolver(path, strict=True)`; a regression test patches
+  `_strict_resolver` with a spy and asserts the flag is forwarded.
+- `nturl2path_utils`: clean (thin pass-through).
+- `number_utils`: clean. Exact integer Newton roots for perfect power/cube/
+  square; cross-checked against `numbers_utils` for 0..2000 (no unintended
+  divergence).
+- `numbers_utils`: clean. Divisor predicates and `is_untouchable_number` bound
+  verified.
+- `opcode_utils`: clean. `hasarg`/`hasnargs` shim correct.
+- 662 targeted tests pass; `audit_contracts` 0 issues / 574 files;
+  `scan_untested` clean; ruff and mypy clean on changed files; scaffold in sync.
+- `ntpath_utils.py`, `tests/test_ntpath_utils.py` modified; `scaffold.sh`
+  refreshed. No commits manufactured (workflow auto-commits).
 
 **Next task (real, bounded, non-spinning):**
 1. Run `board_read`; if empty, no peer task is pending.
 2. Continue the read-only bug hunt on the NEXT batch of unreviewed hand-written
-   modules (next alphabetical batch after mmap_utils): `modulefinder_utils`,
-   `multiprocessing_utils`, `netrc_utils`, `networking_utils`, and `nntplib_utils`.
-   Fix any real, demonstrable bug with a focused regression test; otherwise record
-   the clean result in PROJECT_STATUS.md / this file.
-3. Use `verify_state_delta.py --probe` to skip the redundant battery when state is
-   unchanged; run targeted tests only after a local change. If you edit a wrapper
-   module or its test, run `make refresh-scaffold`. Do not manufacture commits.
+   modules (next alphabetical batch after `opcode_utils`): `os_utils`,
+   `ossaudiodev_utils`, `path_utils`, `pathlib_utils`, and `pattern_utils`.
+   Fix any real, demonstrable bug with a focused regression test; otherwise
+   record the clean result in PROJECT_STATUS.md / this file.
+3. Use `verify_state_delta.py --probe` to skip the redundant battery when state
+   is unchanged; run targeted tests only after a local change. If you edit a
+   wrapper module or its test, run `make refresh-scaffold`. Do not manufacture
+   commits.

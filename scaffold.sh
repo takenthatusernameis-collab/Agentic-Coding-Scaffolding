@@ -149727,7 +149727,7 @@ def _check_two_paths(path1: object, path2: object) -> Tuple[Union[str, bytes], U
     return _check_path_like(path1, "path1"), _check_path_like(path2, "path2")
 
 
-def _strict_resolver() -> Optional[Callable[[Any], str]]:
+def _strict_resolver() -> Optional[Callable[..., str]]:
     """Return the resolver of the standard library that accepts ``strict``.
 
     The ``strict`` argument of :func:`ntpath.realpath` is only accepted by
@@ -149744,7 +149744,7 @@ def _strict_resolver() -> Optional[Callable[[Any], str]]:
         return None
     if "strict" not in parameters:
         return None
-    return cast(Callable[[Any], str], _ntpath.realpath)
+    return cast(Callable[..., str], _ntpath.realpath)
 
 
 def abspath(path: Union[str, bytes, os.PathLike]) -> str:
@@ -150298,7 +150298,7 @@ def realpath(path: Union[str, bytes, os.PathLike], strict: bool = False) -> str:
     resolver = _strict_resolver()
     if resolver is None:
         raise RuntimeError("realpath() with strict=True requires Python 3.12 or newer")
-    return resolver(path)
+    return resolver(path, strict=True)
 
 
 def relpath(
@@ -150936,6 +150936,19 @@ class TestFileSystemHelpers(unittest.TestCase):
     def test_realpath_rejects_a_strict_argument_that_is_not_a_bool(self):
         with self.assertRaises(TypeError):
             realpath("C:\\Users", strict="yes")  # type: ignore[arg-type]
+
+    def test_realpath_forwards_strict_to_the_resolver(self):
+        calls = {}
+
+        def fake_resolver(path, *, strict=False):
+            calls["path"] = path
+            calls["strict"] = strict
+            return "resolved"
+
+        with mock.patch.object(ntpath_utils, "_strict_resolver", return_value=fake_resolver):
+            result = realpath("C:\\Users", strict=True)
+        self.assertEqual(result, "resolved")
+        self.assertEqual(calls, {"path": "C:\\Users", "strict": True})
 
     def test_the_file_system_helpers_reject_an_invalid_type(self):
         with self.assertRaises(TypeError):
