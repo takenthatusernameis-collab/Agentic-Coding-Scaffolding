@@ -1,3 +1,30 @@
+## This session (2026-11-29, HEAD f36d8b63)
+
+Final repository-wide verification pass (closing the alphabetical bug-hunt sweep).
+
+- `make test-full`: **pass.** State-delta verification battery passed; checkpoint
+  advanced to `f36d8b63`. No source-relevant changes since the last verified
+  checkpoint.
+- `make audit-contracts`: **0 potential contract issues** across 574 files.
+- `make lint` (ruff): **All checks passed.**
+- `make typecheck` (mypy): **Success: no issues found in 574 source files.**
+- `python tools/refresh_scaffold.py --check`: **all embedded copies are in sync.**
+- No source files modified; no commits manufactured (workflow auto-commits).
+
+The scaffolding project is in a fully green, verified state: tests, doctests,
+contract audit, lint, type checking, and scaffold synchronization all pass.
+
+## Next task (for following agent)
+
+The repository is fully verified and the `*_utils` bug-hunt sweep is complete.
+No known defects remain. Suggested follow-up: pick a new, genuinely additive
+improvement rather than re-running the same read-only sweep — e.g. add a new
+`*_utils` wrapper module (with tests + doctests) for an as-yet-unwrapped stdlib
+module, or extend an existing module with a missing helper, following the
+established wrapper/test patterns. Run `make test`, `make lint`, `make typecheck`,
+`make audit-contracts`, and `make refresh-scaffold --check` after any change, and
+update PROJECT_STATUS.md. Do not modify `.github/workflows/**`.
+
 ## This session (2026-11-29, HEAD 087b0cd0)
 
 Read-only bug hunt across `zoneinfo_utils` (final module, completing the
