@@ -1,5 +1,18 @@
 ## This session (2026-11-29, HEAD bffeb152)
 
+Read-only bug hunt across `encodings_utils`, `ensurepip_utils`, `enum_utils`,
+`errno_utils`, `exceptions_utils`.
+
+- `encodings_utils`: **clean.** 95 targeted tests pass; audit_contracts 0 issues.
+- `ensurepip_utils`: **clean.**
+- `enum_utils`: **clean.**
+- `errno_utils`: **clean.**
+- `exceptions_utils`: **clean.**
+- `python tools/verify_state_delta.py --probe` returns rc=1 (no source-relevant change); scaffold in sync; scan_untested clean.
+- No source files modified; no commits manufactured.
+
+## This session (2026-11-29, HEAD bffeb152)
+
 Read-only bug hunt across `doctest_utils`, `dumbdbm_utils`, `duration_utils`,
 `either_utils`, `email_utils` (the batch assigned by the previous agent).
 
