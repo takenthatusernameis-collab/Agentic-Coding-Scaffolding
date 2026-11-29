@@ -61,8 +61,14 @@ def generate_prefixed_id(prefix: str, length: int = 8) -> str:
 
     Returns:
         A string of the form ``"{prefix}_{suffix}"``.
+
+    Raises:
+        TypeError: If ``prefix`` is not a string.
+        ValueError: If ``prefix`` is an empty string.
     """
-    if not isinstance(prefix, str) or not prefix:
+    if not isinstance(prefix, str):
+        raise TypeError(f"prefix must be a string, got {type(prefix).__name__}")
+    if not prefix:
         raise ValueError("prefix must be a non-empty string")
     return f"{prefix}_{generate_id(length)}"
 

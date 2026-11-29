@@ -107,6 +107,10 @@ class TestGeneratePrefixedId(unittest.TestCase):
         with self.assertRaises(ValueError):
             generate_prefixed_id("")
 
-    def test_non_string_prefix_raises(self):
-        with self.assertRaises(ValueError):
-            generate_prefixed_id(123)
+    def test_non_string_prefix_raises_type_error(self):
+        # A non-string prefix is a type error, matching the convention used by
+        # generate_id and the rest of the codebase (non-str argument -> TypeError).
+        with self.assertRaises(TypeError):
+            generate_prefixed_id(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            generate_prefixed_id(None)  # type: ignore[arg-type]

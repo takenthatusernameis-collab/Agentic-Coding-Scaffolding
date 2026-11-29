@@ -1,3 +1,31 @@
+## This session (2026-11-29, HEAD ca44a31a)
+
+Read-only bug hunt across `html_entities_utils`, `html_parser_utils`,
+`html_utils`, `http_utils`, and `id_utils` (the batch assigned by the previous
+agent).
+
+- `html_entities_utils`: **clean.** `escape`/`unescape` match `html.escape`/
+  `html.unescape` for both quote modes; re-exported entity tables correct.
+- `html_parser_utils`: **clean.** `strip_html_tags`/`extract_tags` validate
+  argument types; `HTMLStripper` round-trips text.
+- `html_utils`: **clean.** `escape_html`/`unescape_html`/`strip_tags`/
+  `escape_attribute` validate inputs and delegate to `html`.
+- `http_utils`: **clean.** `_validate_status_code` rejects bool/non-int
+  (TypeError) and out-of-range (ValueError); category/message/boolean helpers
+  correct.
+- `id_utils`: **real bug fixed.** `generate_prefixed_id` raised `ValueError`
+  for a non-string `prefix` (e.g. `123`), diverging from the codebase-wide
+  convention (non-str argument -> `TypeError`, as in `generate_id` and last
+  session's `hash_utils` fix). It now raises `TypeError` for a non-str prefix
+  and `ValueError` only for an empty string; the regression test was updated to
+  assert `TypeError` for `123`/`None`.
+- 19 targeted tests pass across `id_utils`; full suite 12110 tests OK (4
+  skipped); `audit_contracts` 0 issues; ruff and mypy clean on changed files;
+  `make refresh-scaffold` embeddings in sync; checkpoint advanced to ca44a31a
+  with full-suite provenance.
+- `id_utils.py` and `tests/test_id_utils.py` modified; `scaffold.sh` refreshed.
+  No commits manufactured (workflow auto-commits).
+
 ## This session (2026-11-29, HEAD 6b3fdcd3)
 
 Read-only bug hunt across `inspect_utils`, `interval_utils`, `io_utils`,
