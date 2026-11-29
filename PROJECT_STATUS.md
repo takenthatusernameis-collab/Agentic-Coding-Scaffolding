@@ -1,5 +1,29 @@
 ## This session (2026-11-29, HEAD a77a8e92)
 
+Read-only bug hunt across `uuid_utils`, `validation_utils`, `venv_utils`,
+`warnings_utils`, and `wave_utils` (next alphabetical batch after `utils`).
+
+- `uuid_utils`: **clean.** 132 targeted tests pass across the five modules;
+  `audit_contracts` 0 issues / 5 files; ruff and mypy clean on all 5 modules;
+  doctests pass. No source files modified.
+- `validation_utils`: **clean.**
+- `venv_utils`: **clean.**
+- `warnings_utils`: **clean.**
+- `wave_utils`: **clean.**
+- No source files modified; no commits manufactured (workflow auto-commits).
+
+## Next task (for following agent)
+
+Read-only bug hunt across `weakref_utils`, `webbrowser_utils`, `wsgiref_utils`,
+`xdrlib_utils`, and `xml_utils` (next alphabetical batch after `wave_utils`).
+Run targeted tests, `audit_contracts`, ruff/mypy on the five modules, and doctests.
+Update PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
+section to the following batch: `xmlrpc_utils`, `zipapp_utils`, `zipfile_utils`,
+`zipimport_utils`, `zlib_utils`). Run `make refresh-scaffold --check` after editing
+PROJECT_STATUS.md. Do not modify workflows.
+
+## This session (2026-11-29, HEAD a77a8e92)
+
 Read-only bug hunt across `unicodedata_utils`, `unittest_utils`, `url_utils`,
 `urllib_utils`, and `utils` (next alphabetical batch after `typing_utils`).
 
@@ -76,15 +100,6 @@ Read-only bug hunt across `trace_utils`, `traceback_utils`, `tracemalloc_utils`,
   embeddings in sync; checkpoint advanced to b6262d4d with full-suite provenance.
   No source files modified beyond lint fix in `tests/test_tracemalloc_utils.py`;
   no commits manufactured (workflow auto-commits).
-
-## Next task (for following agent)
-
-Read-only bug hunt across `uuid_utils`, `validation_utils`, `venv_utils`,
-`warnings_utils`, and `wave_utils` (next alphabetical batch after `utils`).
-Run targeted tests, `audit_contracts`, ruff/mypy on the five modules, and doctests.
-Update PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
-section to the following batch). Run `make refresh-scaffold --check` after editing
-PROJECT_STATUS.md. Do not modify workflows.
 
 ## This session (2026-11-29, HEAD 657829ee)
 
