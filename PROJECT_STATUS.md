@@ -1,3 +1,33 @@
+## This session (2026-11-29, HEAD 9fb1ddbe)
+
+Read-only bug hunt across `semver_utils`, `seq_utils`, `set_utils`, `shelve_utils`,
+and `shlex_utils` (next alphabetical batch after `selectors_utils`).
+
+- `semver_utils`: **clean.** `SEMVER_RE` enforces `MAJOR.MINOR.PATCH` with optional
+  prerelease/build; `_require_component` rejects bool/non-int/negative; numeric
+  prerelease leading-zero rejection verified; `_compare_prerelease` numeric-vs-alpha
+  precedence and length tiebreak correct; build metadata ignored in `__eq__`/`__hash__`/
+  `compare_semver` per spec; `bump_*` reset lower components.
+- `seq_utils`: **clean.** All 50+ helpers validate sequence/int/bool/callable args;
+  `drop_last`/`take_last`/`head`/`tail`/`chunk`/`split_at` edge cases (n>len, n==0,
+  negative) correct; `interleave` round-robin with empty inputs correct; `is_sorted`
+  key/reverse/duplicates correct; `unique`/`count_unique`/`count_duplicates` unhashable
+  fallback verified.
+- `set_utils`: **clean.** `_to_set` wraps non-iterable `TypeError`; subset/superset/
+  proper/equal/disjoint predicates and their boolean companions consistent;
+  `cartesian_product`/`power_set` generators validate on iteration; `count_*` distinct
+  semantics correct.
+- `shelve_utils`: **clean.** `open_shelf` validates filename/flag; `get`/`set_value`/
+  `delete`/`contains` validate str keys; `close`/`sync` guard missing methods;
+  `is_shelf` isinstance check correct.
+- `shlex_utils`: **clean.** Thin `shlex.split`/`quote`/`join` wrappers validate str/
+  list/tuple inputs; posix/non-posix split verified. (No docstrings, matching the
+  established thin-wrapper convention used by `glob_utils`/`getopt_utils`/`queue_utils`.)
+- 458 targeted tests pass across the five modules; `audit_contracts` 0 issues / 5 files;
+  `scan_untested` clean; ruff and mypy clean on all 5 modules; doctests pass;
+  `make refresh-scaffold --check` in sync. No source files modified; no commits
+  manufactured.
+
 ## This session (2026-11-29, HEAD 54097d30)
 
 Read-only bug hunt across `rate_limiter_utils`, `retry_utils`, `ring_buffer_utils`,
@@ -226,10 +256,13 @@ Read-only bug hunt across `inspect_utils`, `interval_utils`, `io_utils`,
 
 ## Next task (for following agent)
 
-Read-only bug hunt across `locale_utils`, `lzma_utils`, `mailbox_utils`,
-`mailcap_utils`, and `marshal_utils` (next alphabetical batch after list_utils;
-`logging_utils` was already reviewed). Run targeted tests, audit_contracts,
-ruff/mypy on changed files. Update PROJECT_STATUS.md. Do not modify workflows.
+Read-only bug hunt across `shutil_utils`, `signal_utils`, `site_utils`,
+`slugify_utils`, and `smtplib_utils` (next alphabetical batch after `shlex_utils`).
+Run targeted tests, `audit_contracts`, ruff/mypy on the five modules, and doctests.
+Update PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
+section to the following batch: `sndhdr_utils`, `socket_utils`, `socketserver_utils`,
+`sort_utils`, `spwd_utils`). Run `make refresh-scaffold` after editing
+PROJECT_STATUS.md (it is embedded in scaffold.sh). Do not modify workflows.
 
 Read-only bug hunt across `id_utils`, `imghdr_utils`, `imaplib_utils`,
 `importlib_utils`, and `ini_utils` (the batch assigned by the previous agent).
