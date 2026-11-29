@@ -1,3 +1,21 @@
+## This session (2026-11-29, HEAD 720a0295)
+
+Read-only bug hunt across `platform_utils`, `plistlib_utils`, `poplib_utils`,
+`posix_utils`, and `posixpath_utils` (next alphabetical batch after `pkgutil_utils`).
+
+- `platform_utils`: **clean.** Thin validated `platform` wrappers; `get_platform`
+  validates bool args; `platform_info` round-trips uname data.
+- `plistlib_utils`: **clean.** Thin `plistlib` load/loads/dump/dumps pass-throughs.
+- `poplib_utils`: **clean.** create/create_ssl/connect validate host/port/timeout
+  (bool rejected, port range, finite timeout); constants re-exported exactly.
+- `posix_utils`: **clean.** All descriptor/file/scheduling/wait-status helpers
+  validate before the C layer; missing-module `RuntimeError` path verified.
+- `posixpath_utils`: **clean.** Path-like validation before `_posixpath`;
+  `realpath`/`splitroot`/`isjunction` edge cases correct.
+- 158 targeted tests pass across the five modules; `audit_contracts` 0 issues /
+  5 files; ruff and mypy clean on all 5 modules; `scan_untested` clean.
+- No source files modified; no commits manufactured.
+
 ## This session (2026-11-29, HEAD f5c1d7e7)
 
 Read-only bug hunt across `operator_utils`, `optparse_utils`, `os_utils`,
