@@ -1,3 +1,31 @@
+## This session (2026-11-29, HEAD 218878a7)
+
+Read-only bug hunt across `sre_compile_utils`, `sre_constants_utils`, `sre_parse_utils`,
+`ssl_utils`, and `stat_utils` (the batch assigned by the previous agent).
+
+- `sre_compile_utils`: **clean.** `compile_pattern` validates flags (bool/non-int rejected)
+  before delegating to `sre_compile.compile`; missing-module `RuntimeError` path verified.
+- `sre_constants_utils`: **clean.** `opcodenames`/`lookup_opcode`/`op_code` round-trip
+  correctly (the `OPCODES` index equals the opcode value in this build);
+  `assert_valid_flags` is a graceful no-op when the stdlib lacks the helper; degradation
+  and the `error_codes` copy are verified.
+- `sre_parse_utils`: **clean.** `parse_pattern`/`parse_template`/`pattern_width`/
+  `pattern_dump` validate arguments; `pattern_dump` captures the tree via
+  `redirect_stdout`; missing-module `RuntimeError` path verified.
+- `ssl_utils`: **real bug fixed.** `match_hostname`'s fallback (the active path because
+  `ssl.match_hostname` was removed in 3.12) compared the certificate CN to the hostname
+  case-sensitively, so a valid certificate whose CN differed only by case (e.g.
+  `Example.COM` vs `example.com`) was wrongly rejected with `CertificateError`. DNS
+  hostnames are case-insensitive; the fallback now lowercases both sides (including the
+  wildcard matcher). Regression tests cover a case-differing CN and wildcard CN; genuine
+  mismatches still raise.
+- `stat_utils`: **clean.** `file_mode`/`file_type`/`filemode`/`is_*`/`stat_info` delegate
+  to `os.stat`/`os.lstat` (symlinks via `lstat`) and round-trip against the stdlib.
+- 106 targeted tests pass (3 subtests); `audit_contracts` 0 issues; `scan_untested` clean;
+  ruff and mypy clean on changed files; doctests pass; scaffold in sync.
+- `ssl_utils.py` and `tests/test_ssl_utils.py` modified; `scaffold.sh` refreshed. No commits
+  manufactured (workflow auto-commits).
+
 ## This session (2026-11-29, HEAD 6b66b9e2)
 
 Read-only bug hunt across `sndhdr_utils`, `socket_utils`, `socketserver_utils`,
@@ -12,12 +40,12 @@ Read-only bug hunt across `sndhdr_utils`, `socket_utils`, `socketserver_utils`,
 
 ## Next task (for following agent)
 
-Read-only bug hunt across `sre_compile_utils`, `sre_constants_utils`, `sre_parse_utils`,
-`ssl_utils`, and `stat_utils` (next alphabetical batch after `spwd_utils`).
+Read-only bug hunt across `string_utils`, `stringprep_utils`, `struct_utils`,
+`subprocess_utils`, and `sunau_utils` (next alphabetical batch after `stat_utils`).
 Run targeted tests, `audit_contracts`, ruff/mypy on the five modules, and doctests.
 Update PROJECT_STATUS.md (prepend a new session record; refresh the "Next task"
-section to the following batch: `string_utils`, `stringprep_utils`, `struct_utils`,
-`subprocess_utils`, `sunau_utils`). Run `make refresh-scaffold` after
+section to the following batch: `symtable_utils`, `sys_utils`, `sysconfig_utils`,
+`syslog_utils`, `tabnanny_utils`). Run `make refresh-scaffold` after
 editing PROJECT_STATUS.md (it is embedded in scaffold.sh). Do not modify workflows.
 
 ## This session (2026-11-29, HEAD 21abe31f)

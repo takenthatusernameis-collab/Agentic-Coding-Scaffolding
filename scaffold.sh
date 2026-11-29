@@ -132653,8 +132653,11 @@ def _hostname_matches_wildcard(pattern: str, hostname: str) -> bool:
     """Return True if *hostname* matches the wildcard certificate *pattern*.
 
     A leading ``*.`` matches any single leftmost DNS label; the remainder of
-    the pattern must match the rest of the hostname exactly.
+    the pattern must match the rest of the hostname exactly.  Matching is
+    case-insensitive because DNS hostnames are case-insensitive.
     """
+    pattern = pattern.lower()
+    hostname = hostname.lower()
     if not pattern.startswith("*."):
         return False
     suffix = pattern[1:]  # keep the leading dot
@@ -132749,7 +132752,10 @@ def match_hostname(cert: Any, hostname: Any) -> None:
             break
     if common_name is None:
         return
-    if common_name != hostname and not _hostname_matches_wildcard(common_name, hostname):
+    # DNS hostnames are case-insensitive, so compare without regard to case.
+    if common_name.lower() != hostname.lower() and not _hostname_matches_wildcard(
+        common_name, hostname
+    ):
         raise ssl.CertificateError(
             f"hostname {hostname!r} does not match certificate CN {common_name!r}"
         )
@@ -133288,6 +133294,25 @@ class TestSSLUtils(unittest.TestCase):
         self.assertIsNone(
             ssl_utils.match_hostname(
                 {"subject": ((("commonName", "*.example.com"),),)}, "sub.example.com"
+            )
+        )
+
+    def test_match_hostname_fallback_is_case_insensitive(self):
+        if hasattr(ssl, "match_hostname"):
+            self.skipTest("fallback path only runs when ssl.match_hostname is unavailable")
+        # DNS hostnames are case-insensitive; a CN differing only by case must match.
+        self.assertIsNone(
+            ssl_utils.match_hostname(
+                {"subject": ((("commonName", "Example.COM"),),)}, "example.com"
+            )
+        )
+
+    def test_match_hostname_fallback_wildcard_is_case_insensitive(self):
+        if hasattr(ssl, "match_hostname"):
+            self.skipTest("fallback path only runs when ssl.match_hostname is unavailable")
+        self.assertIsNone(
+            ssl_utils.match_hostname(
+                {"subject": ((("commonName", "*.Example.COM"),),)}, "sub.example.com"
             )
         )
 

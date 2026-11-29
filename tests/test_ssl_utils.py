@@ -230,6 +230,25 @@ class TestSSLUtils(unittest.TestCase):
             )
         )
 
+    def test_match_hostname_fallback_is_case_insensitive(self):
+        if hasattr(ssl, "match_hostname"):
+            self.skipTest("fallback path only runs when ssl.match_hostname is unavailable")
+        # DNS hostnames are case-insensitive; a CN differing only by case must match.
+        self.assertIsNone(
+            ssl_utils.match_hostname(
+                {"subject": ((("commonName", "Example.COM"),),)}, "example.com"
+            )
+        )
+
+    def test_match_hostname_fallback_wildcard_is_case_insensitive(self):
+        if hasattr(ssl, "match_hostname"):
+            self.skipTest("fallback path only runs when ssl.match_hostname is unavailable")
+        self.assertIsNone(
+            ssl_utils.match_hostname(
+                {"subject": ((("commonName", "*.Example.COM"),),)}, "sub.example.com"
+            )
+        )
+
     def test_get_server_certificate_returns_bytes(self):
         with mock.patch.object(ssl_utils.ssl, "get_server_certificate", return_value="PEMDATA"):
             self.assertEqual(ssl_utils.get_server_certificate(object()), b"PEMDATA")

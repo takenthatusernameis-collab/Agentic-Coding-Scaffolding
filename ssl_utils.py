@@ -80,8 +80,11 @@ def _hostname_matches_wildcard(pattern: str, hostname: str) -> bool:
     """Return True if *hostname* matches the wildcard certificate *pattern*.
 
     A leading ``*.`` matches any single leftmost DNS label; the remainder of
-    the pattern must match the rest of the hostname exactly.
+    the pattern must match the rest of the hostname exactly.  Matching is
+    case-insensitive because DNS hostnames are case-insensitive.
     """
+    pattern = pattern.lower()
+    hostname = hostname.lower()
     if not pattern.startswith("*."):
         return False
     suffix = pattern[1:]  # keep the leading dot
@@ -176,7 +179,10 @@ def match_hostname(cert: Any, hostname: Any) -> None:
             break
     if common_name is None:
         return
-    if common_name != hostname and not _hostname_matches_wildcard(common_name, hostname):
+    # DNS hostnames are case-insensitive, so compare without regard to case.
+    if common_name.lower() != hostname.lower() and not _hostname_matches_wildcard(
+        common_name, hostname
+    ):
         raise ssl.CertificateError(
             f"hostname {hostname!r} does not match certificate CN {common_name!r}"
         )
