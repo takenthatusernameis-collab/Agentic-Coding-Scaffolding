@@ -1,3 +1,16 @@
+## This session (2026-11-29, HEAD a575bbc7)
+
+Read-only bug hunt across `csv_utils`, `ctypes_utils`, `curses_utils`, `data_utils`,
+`dataclasses_utils`.
+
+- `csv_utils`: **clean.** 218 targeted tests pass; audit_contracts 0 issues.
+- `ctypes_utils`: **clean.**
+- `curses_utils`: **clean.**
+- `data_utils`: **clean.**
+- `dataclasses_utils`: **clean.**
+- `python tools/verify_state_delta.py --probe` returns rc=1 (no source-relevant change); scaffold in sync.
+- No source files modified; no commits manufactured.
+
 ## This session (2026-11-29, HEAD 355975ac)
 
 Read-only bug hunt across `context_utils`, `contextlib_utils`, `contextvars_utils`,
