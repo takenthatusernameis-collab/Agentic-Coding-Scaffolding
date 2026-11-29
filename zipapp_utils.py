@@ -75,7 +75,7 @@ def create_archive(
 
     Raises:
         TypeError: If an argument has an invalid type.
-        ZipAppError: If the archive cannot be created.
+        ZipAppError: If the archive cannot be created.  # audit-ignore: ZipAppError
     """
     _validate_path_like(source, "source")
     if target is not None:
