@@ -64605,6 +64605,9 @@ def hash_file(file_path: Union[str, bytes], algorithm: str = "sha256") -> str:
 
     path_str = file_path.decode("utf-8") if isinstance(file_path, bytes) else file_path
 
+    if not isinstance(algorithm, str):
+        raise TypeError("algorithm must be a string")
+
     algorithm = algorithm.lower()
     hash_func = (
         hashlib.new(algorithm)
@@ -64792,6 +64795,17 @@ class TestHashFile(unittest.TestCase):
     def test_hash_file_type_error(self):
         with self.assertRaises(TypeError):
             hash_file(123)  # type: ignore[arg-type]
+
+    def test_hash_file_type_error_algorithm(self):
+        with tempfile.NamedTemporaryFile(mode="w", delete=False) as f:
+            f.write("data")
+            temp_path = f.name
+
+        try:
+            with self.assertRaises(TypeError):
+                hash_file(temp_path, algorithm=123)  # type: ignore[arg-type]
+        finally:
+            Path(temp_path).unlink()
 
 
 if __name__ == "__main__":

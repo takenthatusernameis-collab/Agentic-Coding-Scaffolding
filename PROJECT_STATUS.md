@@ -1,3 +1,30 @@
+## This session (2026-11-29, HEAD dc8ba700)
+
+Read-only bug hunt across `greeting_utils`, `grp_utils`, `gzip_utils`,
+`hash_utils`, and `hashlib_utils` (continuing the alphabetical batch after
+`glob_utils`).
+
+- `greeting_utils`: **clean.** All `format_*`/`multi_greet` functions validate
+  name and message/greeting arguments as str; type errors verified.
+- `grp_utils`: **clean.** `getgrgid`/`getgrnam`/`getgrall` validate gid/name
+  (type, negative, empty) and translate `KeyError` to a clear message;
+  missing-module `RuntimeError` path verified.
+- `gzip_utils`: **clean.** Thin `gzip.compress`/`decompress`/`open`/`write`/
+  `read` wrappers round-trip correctly against the stdlib.
+- `hash_utils`: **real bug fixed.** `hash_file` called `algorithm.lower()` without
+  type-checking `algorithm` first, so a non-str algorithm (e.g. `123`) leaked an
+  `AttributeError` instead of a `TypeError`, diverging from the sibling
+  `hashlib_utils.file_hash` and the documented contract. It now raises
+  `TypeError("algorithm must be a string")` before any stdlib/file access; a
+  regression test was added.
+- `hashlib_utils`: **clean.** `file_hash` validates path/algorithm/chunk_size;
+  re-exported constructors match `hashlib` exactly.
+- 23 targeted tests pass across `hash_utils`; `audit_contracts` 0 issues / 574
+  files; ruff and mypy clean on changed files; `make refresh-scaffold` embeddings
+  in sync. Recorded in PROJECT_STATUS.md.
+- `hash_utils.py` and `tests/test_hash_utils.py` modified; `scaffold.sh`
+  refreshed. No commits manufactured (workflow auto-commits).
+
 ## This session (2026-11-29, HEAD 89875c97)
 
 Read-only bug hunt across `genericpath_utils`, `getopt_utils`, `getpass_utils`,

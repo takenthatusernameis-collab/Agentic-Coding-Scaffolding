@@ -157,6 +157,17 @@ class TestHashFile(unittest.TestCase):
         with self.assertRaises(TypeError):
             hash_file(123)  # type: ignore[arg-type]
 
+    def test_hash_file_type_error_algorithm(self):
+        with tempfile.NamedTemporaryFile(mode="w", delete=False) as f:
+            f.write("data")
+            temp_path = f.name
+
+        try:
+            with self.assertRaises(TypeError):
+                hash_file(temp_path, algorithm=123)  # type: ignore[arg-type]
+        finally:
+            Path(temp_path).unlink()
+
 
 if __name__ == "__main__":
     unittest.main()

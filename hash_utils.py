@@ -132,6 +132,9 @@ def hash_file(file_path: Union[str, bytes], algorithm: str = "sha256") -> str:
 
     path_str = file_path.decode("utf-8") if isinstance(file_path, bytes) else file_path
 
+    if not isinstance(algorithm, str):
+        raise TypeError("algorithm must be a string")
+
     algorithm = algorithm.lower()
     hash_func = (
         hashlib.new(algorithm)
