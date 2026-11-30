@@ -23,6 +23,7 @@ from xml.sax import (
     make_parser,
 )
 from xml.sax.handler import ContentHandler, ErrorHandler
+from xml.sax.xmlreader import AttributesImpl
 
 __all__ = [
     "ContentHandler",
@@ -43,7 +44,7 @@ class _RecordingHandler(ContentHandler):
     def __init__(self) -> None:
         self.events: list[tuple] = []
 
-    def startElement(self, name: str, attrs: object) -> None:  # noqa: ANN001
+    def startElement(self, name: str, attrs: AttributesImpl) -> None:  # noqa: ANN001
         self.events.append(("start", name, dict(attrs)))
 
     def endElement(self, name: str) -> None:
@@ -60,7 +61,7 @@ def _require_content_handler(name: str, value: object) -> ContentHandler:
     return value
 
 
-def _require_sax_source(name: str, value: object) -> object:
+def _require_sax_source(name: str, value: object) -> str | os.PathLike[str] | InputSource:
     """Return *value* when it is a str/path-like/InputSource, else raise."""
     if isinstance(value, InputSource):
         return value
@@ -125,7 +126,7 @@ def parse_xml_sax(source: object, handler: ContentHandler) -> None:
     import xml.sax
 
     xml.sax.parse(
-        _require_sax_source("source", source),
+        _require_sax_source("source", source),  # type: ignore[arg-type]
         _require_content_handler("handler", handler),
     )
 

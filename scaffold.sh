@@ -130,6 +130,8 @@
 
 #   - urllib_request_utils.py — # Utilities wrapping the standard library urllib.request module (Request, urlopen, build_opener, OpenerDirector, HTTPHandler, HTTPSHandler, ProxyHandler, HTTPError, URLError, build_request, fetch, request_header, parse_http_list, parse_keqv_list, path_to_url, url_to_path)
 
+#   - urllib_robotparser_utils.py — # Utilities wrapping the standard library urllib.robotparser module (RobotFileParser) with validated helpers create_parser, set_parser_url, can_fetch, parse_robots, crawl_delay, request_rate, site_maps, parser_mtime, and mark_modified
+
 #   - uuid_utils.py — # UUID utility functions for generating and validating UUIDs
 
 #   - prompt_utils.py — # Prompt utility functions for working with text prompts
@@ -745,6 +747,8 @@
 #   - test_urllib_utils.py — # Tests for urllib_utils.py
 
 #   - test_urllib_request_utils.py — # Tests for urllib_request_utils.py
+
+#   - test_urllib_robotparser_utils.py — # Tests for urllib_robotparser_utils.py
 
 #   - test_utils.py — # Tests for utils.py
 
@@ -182722,11 +182726,8 @@ from xml.sax import SAXException, SAXParseException
 from xml.sax.handler import ContentHandler
 
 from xml_sax_utils import (
-    ContentHandler as ReexportedContentHandler,
     ErrorHandler,
     InputSource,
-    SAXException as ReexportedSAXException,
-    SAXParseException as ReexportedSAXParseException,
     create_input_source,
     make_parser,
     parse_xml_sax,
@@ -182860,6 +182861,7 @@ from xml.sax import (
     make_parser,
 )
 from xml.sax.handler import ContentHandler, ErrorHandler
+from xml.sax.xmlreader import AttributesImpl
 
 __all__ = [
     "ContentHandler",
@@ -182880,7 +182882,7 @@ class _RecordingHandler(ContentHandler):
     def __init__(self) -> None:
         self.events: list[tuple] = []
 
-    def startElement(self, name: str, attrs: object) -> None:  # noqa: ANN001
+    def startElement(self, name: str, attrs: AttributesImpl) -> None:  # noqa: ANN001
         self.events.append(("start", name, dict(attrs)))
 
     def endElement(self, name: str) -> None:
@@ -182897,7 +182899,7 @@ def _require_content_handler(name: str, value: object) -> ContentHandler:
     return value
 
 
-def _require_sax_source(name: str, value: object) -> object:
+def _require_sax_source(name: str, value: object) -> str | os.PathLike[str] | InputSource:
     """Return *value* when it is a str/path-like/InputSource, else raise."""
     if isinstance(value, InputSource):
         return value
@@ -182962,7 +182964,7 @@ def parse_xml_sax(source: object, handler: ContentHandler) -> None:
     import xml.sax
 
     xml.sax.parse(
-        _require_sax_source("source", source),
+        _require_sax_source("source", source),  # type: ignore[arg-type]
         _require_content_handler("handler", handler),
     )
 

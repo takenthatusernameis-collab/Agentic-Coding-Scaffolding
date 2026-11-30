@@ -7,11 +7,8 @@ from xml.sax import SAXException, SAXParseException
 from xml.sax.handler import ContentHandler
 
 from xml_sax_utils import (
-    ContentHandler as ReexportedContentHandler,
     ErrorHandler,
     InputSource,
-    SAXException as ReexportedSAXException,
-    SAXParseException as ReexportedSAXParseException,
     create_input_source,
     make_parser,
     parse_xml_sax,
