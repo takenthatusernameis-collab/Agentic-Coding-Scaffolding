@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 from xml_utils import (
     add_child,
     build_xml,
+    canonicalize,
     dict_to_element,
     element_to_dict,
     find_element,
@@ -393,6 +394,54 @@ class TestIndent(unittest.TestCase):
         element = build_xml("node")
         with self.assertRaises(TypeError):
             indent(element, space=123)  # type: ignore[arg-type]
+
+
+class TestCanonicalize(unittest.TestCase):
+    def test_canonicalizes_basic_document(self):
+        self.assertEqual(
+            canonicalize("<root><child>hi</child></root>"),
+            "<root><child>hi</child></root>",
+        )
+
+    def test_normalizes_empty_element_style(self):
+        self.assertEqual(
+            canonicalize("<root><child></child></root>"),
+            canonicalize("<root><child/></root>"),
+        )
+
+    def test_keeps_comments_when_requested(self):
+        self.assertEqual(
+            canonicalize("<root><!--c--><child/></root>", with_comments=True),
+            "<root><!--c--><child></child></root>",
+        )
+
+    def test_drops_comments_by_default(self):
+        self.assertEqual(
+            canonicalize("<root><!--c--><child/></root>"),
+            "<root><child></child></root>",
+        )
+
+    def test_strip_text_removes_whitespace_only_nodes(self):
+        self.assertEqual(
+            canonicalize("<root>  <child/>  </root>", strip_text=True),
+            "<root><child></child></root>",
+        )
+
+    def test_rejects_non_string_xml(self):
+        with self.assertRaises(TypeError):
+            canonicalize(123)  # type: ignore[arg-type]
+
+    def test_rejects_non_bool_with_comments(self):
+        with self.assertRaises(TypeError):
+            canonicalize("<root/>", with_comments="yes")  # type: ignore[arg-type]
+
+    def test_rejects_non_bool_strip_text(self):
+        with self.assertRaises(TypeError):
+            canonicalize("<root/>", strip_text=1)  # type: ignore[arg-type]
+
+    def test_rejects_malformed_xml(self):
+        with self.assertRaises(ET.ParseError):
+            canonicalize("<root>")
 
 
 class TestXmlTypeErrorContracts(unittest.TestCase):

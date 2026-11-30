@@ -1504,3 +1504,15 @@ Read-only bug hunt across `pyexpat_utils`, `queue_utils`, `quopri_utils`,
 ## This session (2026-11-30)
 
 - `http_utils.py`: added `parse_accept_ranges` and `parse_content_encoding`.
+
+## This session (2026-11-30, canonicalize)
+
+- `xml_utils.py`: added `canonicalize`, a validated wrapper around
+  `xml.etree.ElementTree.canonicalize` (C14N 2.0). Validates `xml_data` is a
+  string and `with_comments`/`strip_text` are bools before the stdlib call;
+  malformed XML raises `ParseError`. Listed in `__all__`.
+- `tests/test_xml_utils.py`: 9 new tests (basic, empty-element normalization,
+  comment keep/drop, strip_text, and every `TypeError`/`ParseError` path).
+- 75 targeted tests pass; doctest OK; `make lint` and `make typecheck` clean
+  (608 source files); `audit_contracts` 0 issues; `refresh-scaffold` in sync.
+- No `.github/workflows/**` changes.

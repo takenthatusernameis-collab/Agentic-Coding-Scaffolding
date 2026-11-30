@@ -77535,6 +77535,14 @@ cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 
 - `http_utils.py`: added `parse_accept_ranges` and `parse_content_encoding`.
 
+## Unreleased — extended `xml_utils` with `canonicalize`
+
+- **Extension — `xml_utils.py`.** Added `canonicalize`, a validated wrapper around the standard library `xml.etree.ElementTree.canonicalize` (Python 3.8+) that returns the C14N 2.0 canonical form of an XML document string. Canonical XML normalizes insignificant serialization differences (attribute order, quoting, empty-element style) so equivalent documents compare byte-for-byte. Inputs are validated before the standard library is reached: a non-`str` `xml_data` or a non-`bool` `with_comments`/`strip_text` raises `TypeError`; malformed XML raises `ParseError`. `canonicalize` is listed in `__all__`.
+- **Functions added:** `canonicalize`.
+- **Tests:** `tests/test_xml_utils.py` — 9 new tests covering basic canonicalization, empty-element normalization, comment retention/dropping, whitespace stripping, and the `TypeError`/`ParseError` validation paths.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_xml_utils.py` — 75 passed; `python -m doctest xml_utils.py` OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues / 608 files; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `xml_utils` with `indent`
 
 - **Extension — `xml_utils.py`.** Added `indent`, a validated wrapper around the standard library `xml.etree.ElementTree.indent` (Python 3.9+) that rewrites an element tree's `text`/`tail` attributes in place so serializing the element produces a pretty-printed document. Inputs are validated before the standard library is reached: a non-`Element` element or a non-string `space` raises `TypeError`. `indent` is listed in `__all__`.
@@ -148655,6 +148663,7 @@ __all__: list[str] = [
     "find_elements",
     "find_element",
     "indent",
+    "canonicalize",
     "get_element_text",
     "set_element_text",
     "xml_to_string",
@@ -149140,6 +149149,55 @@ def indent(element: ET.Element, space: str = "  ") -> None:
     ET.indent(element, space=space)
 
 
+def canonicalize(
+    xml_data: str,
+    *,
+    with_comments: bool = False,
+    strip_text: bool = False,
+) -> str:
+    """Return the C14N 2.0 canonical form of an XML document string.
+
+    A thin, validated wrapper around :func:`xml.etree.ElementTree.canonicalize`
+    (Python 3.8+). Canonical XML (C14N) is a normalized serialization used for
+    byte-for-byte comparison and digital signatures; equivalent documents that
+    differ only in insignificant ways (attribute order, quoting, empty-element
+    style) canonicalize to the same string.
+
+    Args:
+        xml_data: The XML document to canonicalize.
+        with_comments: Keep comments in the output. Defaults to ``False``.
+        strip_text: Discard whitespace-only text nodes. Defaults to ``False``.
+
+    Returns:
+        The canonicalized XML document as a string.
+
+    Raises:
+        TypeError: If ``xml_data`` is not a string, or ``with_comments`` /
+            ``strip_text`` is not a bool.
+        xml.etree.ElementTree.ParseError: If ``xml_data`` is not well-formed
+            XML.
+
+    Examples:
+        >>> canonicalize("<root><child>hi</child></root>")
+        '<root><child>hi</child></root>'
+        >>> canonicalize("<root><!--c--><child/></root>", with_comments=True)
+        '<root><!--c--><child></child></root>'
+        >>> canonicalize("<root>  <child/>  </root>", strip_text=True)
+        '<root><child></child></root>'
+    """
+    if not isinstance(xml_data, str):
+        raise TypeError("xml_data must be a string")
+    if not isinstance(with_comments, bool):
+        raise TypeError("with_comments must be a bool")
+    if not isinstance(strip_text, bool):
+        raise TypeError("strip_text must be a bool")
+    return ET.canonicalize(
+        xml_data,
+        with_comments=with_comments,
+        strip_text=strip_text,
+    )
+
+
 def validate_well_formed(text: str) -> bool:
     """Return ``True`` if ``text`` is well-formed XML, otherwise ``False``.
 
@@ -149185,6 +149243,7 @@ import xml.etree.ElementTree as ET
 from xml_utils import (
     add_child,
     build_xml,
+    canonicalize,
     dict_to_element,
     element_to_dict,
     find_element,
@@ -149570,6 +149629,54 @@ class TestIndent(unittest.TestCase):
         element = build_xml("node")
         with self.assertRaises(TypeError):
             indent(element, space=123)  # type: ignore[arg-type]
+
+
+class TestCanonicalize(unittest.TestCase):
+    def test_canonicalizes_basic_document(self):
+        self.assertEqual(
+            canonicalize("<root><child>hi</child></root>"),
+            "<root><child>hi</child></root>",
+        )
+
+    def test_normalizes_empty_element_style(self):
+        self.assertEqual(
+            canonicalize("<root><child></child></root>"),
+            canonicalize("<root><child/></root>"),
+        )
+
+    def test_keeps_comments_when_requested(self):
+        self.assertEqual(
+            canonicalize("<root><!--c--><child/></root>", with_comments=True),
+            "<root><!--c--><child></child></root>",
+        )
+
+    def test_drops_comments_by_default(self):
+        self.assertEqual(
+            canonicalize("<root><!--c--><child/></root>"),
+            "<root><child></child></root>",
+        )
+
+    def test_strip_text_removes_whitespace_only_nodes(self):
+        self.assertEqual(
+            canonicalize("<root>  <child/>  </root>", strip_text=True),
+            "<root><child></child></root>",
+        )
+
+    def test_rejects_non_string_xml(self):
+        with self.assertRaises(TypeError):
+            canonicalize(123)  # type: ignore[arg-type]
+
+    def test_rejects_non_bool_with_comments(self):
+        with self.assertRaises(TypeError):
+            canonicalize("<root/>", with_comments="yes")  # type: ignore[arg-type]
+
+    def test_rejects_non_bool_strip_text(self):
+        with self.assertRaises(TypeError):
+            canonicalize("<root/>", strip_text=1)  # type: ignore[arg-type]
+
+    def test_rejects_malformed_xml(self):
+        with self.assertRaises(ET.ParseError):
+            canonicalize("<root>")
 
 
 class TestXmlTypeErrorContracts(unittest.TestCase):

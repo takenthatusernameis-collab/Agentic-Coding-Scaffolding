@@ -2,6 +2,14 @@
 
 - `http_utils.py`: added `parse_accept_ranges` and `parse_content_encoding`.
 
+## Unreleased — extended `xml_utils` with `canonicalize`
+
+- **Extension — `xml_utils.py`.** Added `canonicalize`, a validated wrapper around the standard library `xml.etree.ElementTree.canonicalize` (Python 3.8+) that returns the C14N 2.0 canonical form of an XML document string. Canonical XML normalizes insignificant serialization differences (attribute order, quoting, empty-element style) so equivalent documents compare byte-for-byte. Inputs are validated before the standard library is reached: a non-`str` `xml_data` or a non-`bool` `with_comments`/`strip_text` raises `TypeError`; malformed XML raises `ParseError`. `canonicalize` is listed in `__all__`.
+- **Functions added:** `canonicalize`.
+- **Tests:** `tests/test_xml_utils.py` — 9 new tests covering basic canonicalization, empty-element normalization, comment retention/dropping, whitespace stripping, and the `TypeError`/`ParseError` validation paths.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_xml_utils.py` — 75 passed; `python -m doctest xml_utils.py` OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues / 608 files; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `xml_utils` with `indent`
 
 - **Extension — `xml_utils.py`.** Added `indent`, a validated wrapper around the standard library `xml.etree.ElementTree.indent` (Python 3.9+) that rewrites an element tree's `text`/`tail` attributes in place so serializing the element produces a pretty-printed document. Inputs are validated before the standard library is reached: a non-`Element` element or a non-string `space` raises `TypeError`. `indent` is listed in `__all__`.

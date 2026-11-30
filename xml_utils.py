@@ -26,6 +26,7 @@ __all__: list[str] = [
     "find_elements",
     "find_element",
     "indent",
+    "canonicalize",
     "get_element_text",
     "set_element_text",
     "xml_to_string",
@@ -509,6 +510,55 @@ def indent(element: ET.Element, space: str = "  ") -> None:
     if not isinstance(space, str):
         raise TypeError("space must be a string")
     ET.indent(element, space=space)
+
+
+def canonicalize(
+    xml_data: str,
+    *,
+    with_comments: bool = False,
+    strip_text: bool = False,
+) -> str:
+    """Return the C14N 2.0 canonical form of an XML document string.
+
+    A thin, validated wrapper around :func:`xml.etree.ElementTree.canonicalize`
+    (Python 3.8+). Canonical XML (C14N) is a normalized serialization used for
+    byte-for-byte comparison and digital signatures; equivalent documents that
+    differ only in insignificant ways (attribute order, quoting, empty-element
+    style) canonicalize to the same string.
+
+    Args:
+        xml_data: The XML document to canonicalize.
+        with_comments: Keep comments in the output. Defaults to ``False``.
+        strip_text: Discard whitespace-only text nodes. Defaults to ``False``.
+
+    Returns:
+        The canonicalized XML document as a string.
+
+    Raises:
+        TypeError: If ``xml_data`` is not a string, or ``with_comments`` /
+            ``strip_text`` is not a bool.
+        xml.etree.ElementTree.ParseError: If ``xml_data`` is not well-formed
+            XML.
+
+    Examples:
+        >>> canonicalize("<root><child>hi</child></root>")
+        '<root><child>hi</child></root>'
+        >>> canonicalize("<root><!--c--><child/></root>", with_comments=True)
+        '<root><!--c--><child></child></root>'
+        >>> canonicalize("<root>  <child/>  </root>", strip_text=True)
+        '<root><child></child></root>'
+    """
+    if not isinstance(xml_data, str):
+        raise TypeError("xml_data must be a string")
+    if not isinstance(with_comments, bool):
+        raise TypeError("with_comments must be a bool")
+    if not isinstance(strip_text, bool):
+        raise TypeError("strip_text must be a bool")
+    return ET.canonicalize(
+        xml_data,
+        with_comments=with_comments,
+        strip_text=strip_text,
+    )
 
 
 def validate_well_formed(text: str) -> bool:
