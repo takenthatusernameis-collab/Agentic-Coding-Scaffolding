@@ -29378,9 +29378,11 @@ __all__ = [
     "add_minutes",
     "add_weeks",
     "days_between",
+    "format_date",
     "format_datetime",
     "get_weekday_name",
     "is_leap_year",
+    "parse_date",
     "parse_datetime",
 ]
 
@@ -29410,6 +29412,43 @@ def format_datetime(dt: datetime, fmt: str = "%Y-%m-%d %H:%M:%S") -> str:
     Args:
         dt: The datetime to format.
         fmt: The desired format string. Defaults to ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        The formatted string.
+
+    Raises:
+        TypeError: If *dt* is not a datetime.
+    """
+    if not isinstance(dt, datetime):
+        raise TypeError("dt must be a datetime")
+    return dt.strftime(fmt)
+
+
+def parse_date(value: str, fmt: str = "%Y-%m-%d") -> datetime:
+    """Parse a string into a datetime object (date only).
+
+    Args:
+        value: The string to parse.
+        fmt: The expected format string. Defaults to ``%Y-%m-%d``.
+
+    Returns:
+        The parsed datetime object.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If the string does not match the format.  # audit-ignore: ValueError
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    return datetime.strptime(value, fmt)
+
+
+def format_date(dt: datetime, fmt: str = "%Y-%m-%d") -> str:
+    """Format a datetime object as a date string.
+
+    Args:
+        dt: The datetime to format.
+        fmt: The desired format string. Defaults to ``%Y-%m-%d``.
 
     Returns:
         The formatted string.
