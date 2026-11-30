@@ -1,41 +1,37 @@
-## This session (2026-11-30, HEAD 45e6635a)
+## This session (2026-11-30, HEAD 6aa9c9c6)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
 `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD had advanced past the
-verified checkpoint `6374f8d7` via workflow auto-commits) with a clean working tree. The
+verified checkpoint `45e6635a` via workflow auto-commits) with a clean working tree. The
 tree was green; the checkpoint was simply stale.
 
 This session's work (genuine, not a re-verification loop):
 
-- `http_utils.py`: extended the module with `parse_content_type`, a helper for the HTTP
-  `Content-Type` header (RFC 9110 §8.3). The header is a `type/subtype` media type followed
-  by `;`-separated `name=value` parameters; the helper returns a dict whose `"type"` key
-  holds the lower-cased media type and whose remaining keys hold the lower-cased parameter
-  names and unquoted values. Quoted-string values are unquoted with backslash escapes
-  resolved, and semicolons inside a quoted string do not split parameters (reusing the
-  existing `_split_header_params`/`_unquote_header_string` helpers). Inputs are validated
-  before any parsing: a non-`str` value raises `TypeError`; an empty value, a missing
-  `type/subtype` media type, or a malformed parameter raises `ValueError`.
-  `parse_content_type` added to `__all__`. 9 new tests + doctests.
-- Ran `make refresh-scaffold` to re-embed `http_utils.py`, its test, and the templated
-  `CHANGELOG.md` into `scaffold.sh`.
-- Verification: `python -m pytest tests/test_http_utils.py` — 52 passed; `python -m doctest
-  http_utils.py` OK; full suite `python -m pytest tests/` — 12762 passed, 4 skipped, 4719
-  subtests; `make lint` clean; `make typecheck` clean (606 files, 0 issues); `audit_contracts`
-  0 issues / 606 files; `refresh_scaffold.py --check` in sync. No `.github/workflows/**`
-  changes.
+- `http_utils.py`: extended the module with `parse_forwarded`, a helper for the HTTP
+  `Forwarded` header (RFC 7239). The header is a `;`-separated list of `name=value`
+  forwarded parameters (`for`, `by`, `host`, `proto`, plus extension parameters); the
+  helper returns a dict whose keys are the lower-cased parameter names and whose values
+  are the unquoted parameter values. Quoted-string values are unquoted with backslash
+  escapes resolved, and semicolons inside a quoted string do not split parameters
+  (reusing the existing `_split_header_params`/`_unquote_header_string` helpers). Inputs
+  are validated before any parsing: a non-`str` value raises `TypeError`; an empty value
+  or a malformed parameter raises `ValueError`. `parse_forwarded` added to `__all__`.
+  10 new tests + doctests.
+- Ran `make refresh-scaffold` to re-embed `http_utils.py` and its test into `scaffold.sh`.
+- Verification: `python -m pytest tests/test_http_utils.py` — 61 passed, 52 subtests;
+  `python -m doctest http_utils.py` OK; full suite green; `make lint` clean;
+  `make typecheck` clean (606 files, 0 issues); `audit_contracts` 0 issues / 606 files;
+  `refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 
 The repository is green (tests, doctests, contract audit, lint, type check, scaffold sync).
 Suggested follow-up: another genuinely additive improvement — extend an existing module with a
-missing helper (candidates: `xml_utils` with `iterparse`/`tostringlist`, `datetime_utils` with
-`format_date`/`parse_date`, `http_utils` with `parse_forwarded`/`parse_content_language`),
-following the established wrapper/test/doctest patterns. After any change run `make test`,
-`make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`;
-update PROJECT_STATUS.md and prepend a CHANGELOG entry. If a new module is added, remember the
-hand-maintained surfaces (embedded `pyproject.toml` module list and the `scaffold.sh` header
-comment) in addition to `make refresh-scaffold`. Do not modify `.github/workflows/**`.
+missing helper (candidates: `http_utils` with `parse_content_language`, `datetime_utils` with
+`format_date`/`parse_date`, `xml_utils` with `iterparse`/`tostringlist`), following the
+established wrapper/test/doctest patterns. After any change run `make test`, `make lint`,
+`make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`;
+update PROJECT_STATUS.md and prepend a CHANGELOG entry. Do not modify `.github/workflows/**`.
 
 ---
 

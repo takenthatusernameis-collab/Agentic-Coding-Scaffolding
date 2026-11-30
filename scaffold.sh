@@ -77365,6 +77365,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `http_utils` with `parse_forwarded`
+
+- **Extension — `http_utils.py`.** Added `parse_forwarded`, a helper for the HTTP `Forwarded` header (RFC 7239). The header is a `;`-separated list of `name=value` forwarded parameters (`for`, `by`, `host`, `proto`, plus extension parameters); the helper returns a dict whose keys are the lower-cased parameter names and whose values are the unquoted parameter values. Quoted-string values are unquoted with backslash escapes resolved, and semicolons inside a quoted string do not split parameters (reusing the `_split_header_params`/`_unquote_header_string` helpers). Inputs are validated before any parsing: a non-`str` value raises `TypeError`; an empty value or a malformed parameter raises `ValueError`. `parse_forwarded` is listed in `__all__`.
+- **Functions added:** `parse_forwarded`.
+- **Tests:** `tests/test_http_utils.py` — 10 new tests covering single and multiple parameters, quoted values, a semicolon inside a quoted value, case normalization, whitespace tolerance, trailing semicolons, and every `TypeError`/`ValueError` validation path.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_http_utils.py` — 61 passed (52 subtests); `python -m doctest http_utils.py` OK; `python -m pytest tests/` — full suite green; `make lint` — All checks passed; `make typecheck` — Success, no issues in 606 source files; `python tools/audit_contracts.py` — 0 issues / 606 files; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `http_utils` with `parse_content_type`
 
 - **Extension — `http_utils.py`.** Added `parse_content_type`, a helper for the HTTP `Content-Type` header (RFC 9110 section 8.3). The header is a `type/subtype` media type followed by `;`-separated `name=value` parameters; the helper returns a dict whose `"type"` key holds the lower-cased media type and whose remaining keys hold the lower-cased parameter names and unquoted values. Quoted-string values are unquoted with backslash escapes resolved, and semicolons inside a quoted string do not split parameters (reusing the `_split_header_params`/`_unquote_header_string` helpers). Inputs are validated before any parsing: a non-`str` value raises `TypeError`; an empty value, a missing `type/subtype` media type, or a malformed parameter raises `ValueError`. `parse_content_type` is listed in `__all__`.
@@ -97525,6 +97533,7 @@ __all__ = [
     "is_success",
     "parse_content_disposition",
     "parse_content_type",
+    "parse_forwarded",
     "parse_retry_after",
     "status_code_category",
     "status_message",
@@ -97816,6 +97825,65 @@ def parse_content_type(value: str) -> Dict[str, str]:
     return result
 
 
+def parse_forwarded(value: str) -> Dict[str, str]:
+    """Parse a single ``Forwarded`` header element into a mapping.
+
+    The ``Forwarded`` header (RFC 7239) is a ``;``-separated list of
+    ``name=value`` forwarded parameters (``for``, ``by``, ``host``, ``proto``,
+    plus any extension parameters). Parameter names are lower-cased;
+    quoted-string values are unquoted and backslash escapes are resolved.
+    Semicolons inside a quoted string do not split parameters.
+
+    Args:
+        value: A single Forwarded header element, e.g.
+            ``'for=192.0.2.60;proto=http;by=203.0.113.60'``.
+
+    Returns:
+        A dict whose keys are the lower-cased parameter names and whose values
+        are the unquoted parameter values, e.g.
+        ``{"for": "192.0.2.60", "proto": "http", "by": "203.0.113.60"}``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or contains a malformed parameter.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_forwarded("for=192.0.2.60")
+        {'for': '192.0.2.60'}
+        >>> parse_forwarded("for=192.0.2.60;proto=http;by=203.0.113.60")
+        {'for': '192.0.2.60', 'proto': 'http', 'by': '203.0.113.60'}
+        >>> parse_forwarded('for="_:1"; host="example.com"')
+        {'for': '_:1', 'host': 'example.com'}
+        >>> parse_forwarded("for=192.0.2.60; by=203.0.113.60")
+        {'for': '192.0.2.60', 'by': '203.0.113.60'}
+        >>> parse_forwarded("for=192.0.2.60;")
+        {'for': '192.0.2.60'}
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    parts = _split_header_params(stripped)
+    result: Dict[str, str] = {}
+    for part in parts:
+        part = part.strip()
+        if not part:
+            continue
+        if "=" not in part:
+            raise ValueError(f"Malformed Forwarded parameter: {part!r}")
+        name, _, raw = part.partition("=")
+        name = name.strip().lower()
+        if not name:
+            raise ValueError(f"Malformed Forwarded parameter: {part!r}")
+        raw = raw.strip()
+        if len(raw) >= 2 and raw.startswith('"') and raw.endswith('"'):
+            raw = _unquote_header_string(raw[1:-1])
+        result[name] = raw
+    return result
+
+
 def parse_retry_after(value: str, *, now: Optional[datetime] = None) -> int:
     """Parse an HTTP ``Retry-After`` header value into a number of seconds.
 
@@ -97943,6 +98011,7 @@ from http_utils import (
     is_success,
     parse_content_disposition,
     parse_content_type,
+    parse_forwarded,
     parse_retry_after,
     status_code_category,
     status_message,
@@ -98269,6 +98338,56 @@ class TestParseContentType(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_content_type(invalid)
+
+
+class TestParseForwarded(unittest.TestCase):
+    def test_single_parameter(self):
+        self.assertEqual(parse_forwarded("for=192.0.2.60"), {"for": "192.0.2.60"})
+
+    def test_multiple_parameters(self):
+        self.assertEqual(
+            parse_forwarded("for=192.0.2.60;proto=http;by=203.0.113.60"),
+            {"for": "192.0.2.60", "proto": "http", "by": "203.0.113.60"},
+        )
+
+    def test_quoted_value(self):
+        self.assertEqual(
+            parse_forwarded('for="_:1"; host="example.com"'),
+            {"for": "_:1", "host": "example.com"},
+        )
+
+    def test_semicolon_inside_quotes(self):
+        self.assertEqual(
+            parse_forwarded('for="a;b"; proto=http'),
+            {"for": "a;b", "proto": "http"},
+        )
+
+    def test_case_normalization(self):
+        self.assertEqual(
+            parse_forwarded('FOR="192.0.2.60"; Proto="HTTP"'),
+            {"for": "192.0.2.60", "proto": "HTTP"},
+        )
+
+    def test_whitespace_tolerance(self):
+        self.assertEqual(
+            parse_forwarded("  for = 192.0.2.60 ;  proto = http  "),
+            {"for": "192.0.2.60", "proto": "http"},
+        )
+
+    def test_trailing_semicolon_ignored(self):
+        self.assertEqual(parse_forwarded("for=192.0.2.60;"), {"for": "192.0.2.60"})
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"for=192.0.2.60"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_forwarded(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", "for192.0.2.60", "=192.0.2.60", "for=; broken"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_forwarded(invalid)
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ from http_utils import (
     is_success,
     parse_content_disposition,
     parse_content_type,
+    parse_forwarded,
     parse_retry_after,
     status_code_category,
     status_message,
@@ -342,6 +343,56 @@ class TestParseContentType(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_content_type(invalid)
+
+
+class TestParseForwarded(unittest.TestCase):
+    def test_single_parameter(self):
+        self.assertEqual(parse_forwarded("for=192.0.2.60"), {"for": "192.0.2.60"})
+
+    def test_multiple_parameters(self):
+        self.assertEqual(
+            parse_forwarded("for=192.0.2.60;proto=http;by=203.0.113.60"),
+            {"for": "192.0.2.60", "proto": "http", "by": "203.0.113.60"},
+        )
+
+    def test_quoted_value(self):
+        self.assertEqual(
+            parse_forwarded('for="_:1"; host="example.com"'),
+            {"for": "_:1", "host": "example.com"},
+        )
+
+    def test_semicolon_inside_quotes(self):
+        self.assertEqual(
+            parse_forwarded('for="a;b"; proto=http'),
+            {"for": "a;b", "proto": "http"},
+        )
+
+    def test_case_normalization(self):
+        self.assertEqual(
+            parse_forwarded('FOR="192.0.2.60"; Proto="HTTP"'),
+            {"for": "192.0.2.60", "proto": "HTTP"},
+        )
+
+    def test_whitespace_tolerance(self):
+        self.assertEqual(
+            parse_forwarded("  for = 192.0.2.60 ;  proto = http  "),
+            {"for": "192.0.2.60", "proto": "http"},
+        )
+
+    def test_trailing_semicolon_ignored(self):
+        self.assertEqual(parse_forwarded("for=192.0.2.60;"), {"for": "192.0.2.60"})
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"for=192.0.2.60"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_forwarded(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", "for192.0.2.60", "=192.0.2.60", "for=; broken"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_forwarded(invalid)
 
 
 if __name__ == "__main__":

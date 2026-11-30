@@ -92,6 +92,7 @@ __all__ = [
     "is_success",
     "parse_content_disposition",
     "parse_content_type",
+    "parse_forwarded",
     "parse_retry_after",
     "status_code_category",
     "status_message",
@@ -376,6 +377,65 @@ def parse_content_type(value: str) -> Dict[str, str]:
         name = name.strip().lower()
         if not name:
             raise ValueError(f"Malformed Content-Type parameter: {part!r}")
+        raw = raw.strip()
+        if len(raw) >= 2 and raw.startswith('"') and raw.endswith('"'):
+            raw = _unquote_header_string(raw[1:-1])
+        result[name] = raw
+    return result
+
+
+def parse_forwarded(value: str) -> Dict[str, str]:
+    """Parse a single ``Forwarded`` header element into a mapping.
+
+    The ``Forwarded`` header (RFC 7239) is a ``;``-separated list of
+    ``name=value`` forwarded parameters (``for``, ``by``, ``host``, ``proto``,
+    plus any extension parameters). Parameter names are lower-cased;
+    quoted-string values are unquoted and backslash escapes are resolved.
+    Semicolons inside a quoted string do not split parameters.
+
+    Args:
+        value: A single Forwarded header element, e.g.
+            ``'for=192.0.2.60;proto=http;by=203.0.113.60'``.
+
+    Returns:
+        A dict whose keys are the lower-cased parameter names and whose values
+        are the unquoted parameter values, e.g.
+        ``{"for": "192.0.2.60", "proto": "http", "by": "203.0.113.60"}``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or contains a malformed parameter.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_forwarded("for=192.0.2.60")
+        {'for': '192.0.2.60'}
+        >>> parse_forwarded("for=192.0.2.60;proto=http;by=203.0.113.60")
+        {'for': '192.0.2.60', 'proto': 'http', 'by': '203.0.113.60'}
+        >>> parse_forwarded('for="_:1"; host="example.com"')
+        {'for': '_:1', 'host': 'example.com'}
+        >>> parse_forwarded("for=192.0.2.60; by=203.0.113.60")
+        {'for': '192.0.2.60', 'by': '203.0.113.60'}
+        >>> parse_forwarded("for=192.0.2.60;")
+        {'for': '192.0.2.60'}
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    parts = _split_header_params(stripped)
+    result: Dict[str, str] = {}
+    for part in parts:
+        part = part.strip()
+        if not part:
+            continue
+        if "=" not in part:
+            raise ValueError(f"Malformed Forwarded parameter: {part!r}")
+        name, _, raw = part.partition("=")
+        name = name.strip().lower()
+        if not name:
+            raise ValueError(f"Malformed Forwarded parameter: {part!r}")
         raw = raw.strip()
         if len(raw) >= 2 and raw.startswith('"') and raw.endswith('"'):
             raw = _unquote_header_string(raw[1:-1])
