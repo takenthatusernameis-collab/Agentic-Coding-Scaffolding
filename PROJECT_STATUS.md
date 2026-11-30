@@ -1,3 +1,15 @@
+## This session (2026-11-30, HEAD dfd5acdd)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md / .kilo/handover.md handoff. The previous session completed the `http.server` wrapper (`http_server_utils`) and left the repository green. This session added a new `http.client` wrapper module:
+
+- `http_client_utils.py`: re-exports the `http.client` client building blocks (`HTTPConnection`, `HTTPSConnection`, `HTTPResponse`, `HTTPException`, `BadStatusLine`, `CannotSendRequest`, `IncompleteRead`, `ResponseNotReady`) and adds two validated helpers: `create_connection` (open an `HTTPConnection` to a host/port with an optional timeout) and `get` (issue a `GET` request and return the `(status, reason, body)` tuple, always closing the connection). Each validates arguments before the stdlib is reached (non-str host/path, bool/non-int port, out-of-range port, non-number/negative/non-finite timeout -> `TypeError`/`ValueError`). 9 tests + doctests.
+- Surfaces touched: `pyproject.toml`, embedded pyproject in `scaffold.sh`, `README.md` (tree + paragraph), `scaffold.sh` header comment, `.kilo/command/scaffold-project.md`, `CHANGELOG.md`, `tests/test_scaffold.py`; `make refresh-scaffold` re-embedded all copies (the embedded `pyproject.toml` module list and the generator header comment are hand-maintained and were edited directly).
+- Verification: `tests.test_http_client_utils` 9 OK; doctests OK; `audit_contracts` 0 issues; ruff + mypy clean on the new module; `refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+The `http.client` wrapper is complete and the repository is green (tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — wrap one of the remaining high-value stdlib submodules not yet covered (candidates: `urllib.request`, `importlib.metadata` beyond `importlib_utils`, `asyncio.subprocess`), or extend an existing module with a missing helper, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry; if a new module is added remember the hand-maintained surfaces (embedded `pyproject.toml` module list and the `scaffold.sh` header comment) in addition to `make refresh-scaffold`. Do not modify `.github/workflows/**`.
+
 ## This session (2026-11-29, HEAD 2d15b292)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.

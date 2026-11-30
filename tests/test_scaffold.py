@@ -317,6 +317,8 @@ class TestScaffoldKiloJson(unittest.TestCase):
             "tests/test_html_parser_utils.py",
             "html_utils.py",
             "tests/test_html_utils.py",
+            "http_client_utils.py",
+            "tests/test_http_client_utils.py",
             "http_server_utils.py",
             "tests/test_http_server_utils.py",
             "http_utils.py",

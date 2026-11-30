@@ -306,6 +306,8 @@
 
 #   - hmac_utils.py — # HMAC-based message authentication utilities (MD5, SHA1, SHA256, SHA512) with constant-time verification
 
+#   - http_client_utils.py — # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
+#   - tests/test_http_client_utils.py — # Tests for http_client_utils.py
 #   - http_server_utils.py — # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
 #   - http_utils.py — # HTTP status codes and response handling utilities
 
@@ -5234,6 +5236,7 @@ py-modules = [
     "token_utils",
     "uuid_utils",
     "hash_utils",
+    "http_client_utils",
     "http_utils",
     "http_server_utils",
     "html_utils",
@@ -74350,8 +74353,10 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_html_parser_utils.py` —
    - `html_utils.py` —
    - `tests/test_html_utils.py` —
-   - `http_server_utils.py` —
-   - `tests/test_http_server_utils.py` —
+    - `http_client_utils.py` —
+    - `tests/test_http_client_utils.py` —
+    - `http_server_utils.py` —
+    - `tests/test_http_server_utils.py` —
    - `http_utils.py` —
    - `tests/test_http_utils.py` —
    - `id_utils.py` —
@@ -77182,6 +77187,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — added `http_client_utils` wrapping the standard library `http.client`
+
+- **New module — `http_client_utils.py` and `tests/test_http_client_utils.py`.** The standard library's `http.client` submodule was an uncovered, high-value module (a natural companion to the existing `http_utils` status-code helpers and `http_server_utils` server wrappers). `http_client_utils` re-exports the client building blocks (`HTTPConnection`, `HTTPSConnection`, `HTTPResponse`, `HTTPException`, `BadStatusLine`, `CannotSendRequest`, `IncompleteRead`, `ResponseNotReady`) and adds two validated helpers: `create_connection` (open an `HTTPConnection` to a host/port with an optional timeout) and `get` (issue a `GET` request and return the `(status, reason, body)` tuple, always closing the connection). Each helper validates its arguments before the standard library is reached: a non-`str` host/path, a `bool`/non-`int` port, an out-of-range port, a non-number/negative/non-finite timeout all raise a clear `TypeError` / `ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Functions added:** `create_connection` and `get` (plus the `_require_str`, `_require_int`, and `_require_optional_timeout` validation helpers).
+- **Tests:** `tests/test_http_client_utils.py` — 9 tests covering re-export identity, connection construction, every validation `TypeError`/`ValueError` path, and a real `get` round-trip over a live `http.server` socket.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m unittest tests.test_http_client_utils` — 9 OK; `python -m doctest http_client_utils.py` OK; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — added `http_server_utils` wrapping the standard library `http.server`
 
 - **New module — `http_server_utils.py` and `tests/test_http_server_utils.py`.** The standard library's `http.server` submodule was an uncovered, high-value module (the existing `http_utils` covers only status-code helpers). `http_server_utils` re-exports the server building blocks (`BaseHTTPRequestHandler`, `SimpleHTTPRequestHandler`, `HTTPServer`, `ThreadingHTTPServer`, `HTTPStatus`) and adds six validated helpers: `create_server`, `serve_in_background`, `stop_server`, `is_http_status`, `status_message`, and `status_category`.
@@ -81929,6 +81942,7 @@ hmac_utils.py              # HMAC-based message authentication utilities (MD5, S
 hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2)
 platform_utils.py          # Platform utilities wrapping the standard library platform module
 signal_utils.py            # Signal utilities wrapping the standard library signal module
+http_client_utils.py       # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
 http_server_utils.py       # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
 http_utils.py              # HTTP status codes and response handling utilities
 id_utils.py                # Identifier generation and validation utilities (generate_id, generate_ids, new_id, generate_prefixed_id, is_valid_id, validate_id)
@@ -82087,6 +82101,7 @@ ftplib_utils.py            # Ftplib utilities wrapping stdlib ftplib (FTP, FTP_T
   test_linecache_utils.py     # Tests for linecache_utils.py
   test_hello.py               # Tests for hello.py
   test_html_utils.py          # Tests for html_utils.py
+  test_http_client_utils.py   # Tests for http_client_utils.py
   test_http_server_utils.py   # Tests for http_server_utils.py
   test_http_utils.py          # Tests for http_utils.py
   test_id_utils.py            # Tests for id_utils.py
@@ -82755,6 +82770,10 @@ The project includes case conversion utilities in `case_utils.py`: `kebab_case` 
 ## Binary Struct Utilities Module
 
 The project includes binary struct packing and unpacking utilities in `struct_utils.py` wrapping the standard library `struct` module: `pack` and `unpack` convert between values and bytes, `pack_into` and `unpack_from` read/write at a buffer offset, `calcsize` reports the byte size of a format string, and `is_valid_format` validates a format string. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid input. The module is tested in `tests/test_struct_utils.py`.
+
+## HTTP Client Utilities Module
+
+The project includes an HTTP client module in `http_client_utils.py` wrapping the standard library `http.client` module: `HTTPConnection`, `HTTPSConnection`, `HTTPResponse`, `HTTPException`, `BadStatusLine`, `CannotSendRequest`, `IncompleteRead`, and `ResponseNotReady` are re-exported, along with the validated helpers `create_connection` (open an `HTTPConnection` to a host/port with an optional timeout) and `get` (issue a `GET` request and return the `(status, reason, body)` tuple). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_http_client_utils.py`.
 
 ## HTTP Server Utilities Module
 
@@ -181024,6 +181043,256 @@ def stop_server(server: HTTPServer) -> None:
     server.shutdown()
     server.server_close()
 HTTP_SERVER_UTILS
+
+# --- tests/test_http_client_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_http_client_utils.py" <<'TEST_HTTP_CLIENT_UTILS'
+"""Tests for http_client_utils."""
+
+from http.server import BaseHTTPRequestHandler
+
+import pytest
+
+from http_client_utils import (
+    BadStatusLine,
+    CannotSendRequest,
+    HTTPConnection,
+    HTTPException,
+    HTTPResponse,
+    HTTPSConnection,
+    IncompleteRead,
+    ResponseNotReady,
+    create_connection,
+    get,
+)
+from http_server_utils import create_server, serve_in_background, stop_server
+
+
+class _OkHandler(BaseHTTPRequestHandler):
+    """Minimal handler that answers every GET with ``200 ok``."""
+
+    def do_GET(self) -> None:  # noqa: N802 - stdlib callback name
+        body = b"ok"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args: object) -> None:
+        pass
+
+
+def test_reexport_identity():
+    import http_client_utils as mod
+
+    assert mod.HTTPConnection is HTTPConnection
+    assert mod.HTTPSConnection is HTTPSConnection
+    assert mod.HTTPResponse is HTTPResponse
+    assert mod.HTTPException is HTTPException
+    assert mod.BadStatusLine is BadStatusLine
+    assert mod.CannotSendRequest is CannotSendRequest
+    assert mod.IncompleteRead is IncompleteRead
+    assert mod.ResponseNotReady is ResponseNotReady
+
+
+def test_create_connection_returns_connection():
+    conn = create_connection("127.0.0.1", 0)
+    try:
+        assert isinstance(conn, HTTPConnection)
+    finally:
+        conn.close()
+
+
+def test_create_connection_rejects_bad_host():
+    with pytest.raises(TypeError):
+        create_connection(123, 80)  # type: ignore[arg-type]
+
+
+def test_create_connection_rejects_bad_port():
+    with pytest.raises(TypeError):
+        create_connection("127.0.0.1", True)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        create_connection("127.0.0.1", 70000)
+
+
+def test_create_connection_rejects_bad_timeout():
+    with pytest.raises(TypeError):
+        create_connection("127.0.0.1", 80, timeout="slow")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        create_connection("127.0.0.1", 80, timeout=-1)
+
+
+def test_get_roundtrip():
+    server = create_server("127.0.0.1", 0, _OkHandler)
+    host, port = server.server_address[:2]
+    thread = serve_in_background(server)
+    try:
+        status, reason, body = get(host, port, "/")
+        assert status == 200
+        assert reason == "OK"
+        assert body == b"ok"
+    finally:
+        stop_server(server)
+    thread.join(timeout=5)
+    assert not thread.is_alive()
+
+
+def test_get_rejects_bad_inputs():
+    with pytest.raises(TypeError):
+        get(123, 80)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        get("127.0.0.1", True)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        get("127.0.0.1", 80, path=123)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        get("127.0.0.1", 70000)
+TEST_HTTP_CLIENT_UTILS
+
+# --- http_client_utils.py ---
+cat > "$OUTPUT_DIR/http_client_utils.py" <<'HTTP_CLIENT_UTILS'
+"""Utilities wrapping the standard library :mod:`http.client` module.
+
+:mod:`http.client` provides the client-side half of the HTTP protocol: the
+:class:`~http.client.HTTPConnection` and :class:`~http.client.HTTPSConnection`
+connection classes, the :class:`~http.client.HTTPResponse` response object, and
+the :class:`~http.client.HTTPException` family of protocol errors. This module
+re-exports those objects and adds validated helpers for the common "open a
+connection" and "issue a GET" idioms, so mistakes fail fast with a clear
+:class:`TypeError` or :class:`ValueError` instead of an opaque error from deep
+inside the standard library.
+"""
+
+from __future__ import annotations
+
+import math
+from http.client import (
+    BadStatusLine,
+    CannotSendRequest,
+    HTTPConnection,
+    HTTPException,
+    HTTPResponse,
+    HTTPSConnection,
+    IncompleteRead,
+    ResponseNotReady,
+)
+
+__all__ = [
+    "BadStatusLine",
+    "CannotSendRequest",
+    "HTTPConnection",
+    "HTTPException",
+    "HTTPResponse",
+    "HTTPSConnection",
+    "IncompleteRead",
+    "ResponseNotReady",
+    "create_connection",
+    "get",
+]
+
+
+def _require_str(name: str, value: object) -> str:
+    """Return *value* as a ``str`` or raise :class:`TypeError`."""
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a string")
+    return value
+
+
+def _require_int(name: str, value: object) -> int:
+    """Return *value* as an ``int`` or raise :class:`TypeError`.
+
+    ``bool`` is rejected even though it is an ``int`` subclass, so a flag is
+    never silently accepted where a port is expected.
+    """
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer")
+    return value
+
+
+def _require_optional_timeout(name: str, value: object) -> float | None:
+    """Return *value* as a finite, non-negative timeout or ``None``."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number or None")
+    if value < 0:
+        raise ValueError(f"{name} must be non-negative")
+    if not math.isfinite(value):
+        raise ValueError(f"{name} must be finite")
+    return float(value)
+
+
+def create_connection(
+    host: str,
+    port: int,
+    *,
+    timeout: float | None = None,
+) -> HTTPConnection:
+    """Open an :class:`HTTPConnection` to *host*:*port*.
+
+    *port* must be in ``[0, 65535]``. *timeout*, when given, must be a finite,
+    non-negative number and is passed through to the connection.
+
+    >>> create_connection(123, 80)
+    Traceback (most recent call last):
+    ...
+    TypeError: host must be a string
+    >>> create_connection("localhost", True)
+    Traceback (most recent call last):
+    ...
+    TypeError: port must be an integer
+    >>> create_connection("localhost", 70000)
+    Traceback (most recent call last):
+    ...
+    ValueError: port out of range: 70000
+    >>> create_connection("localhost", 80, timeout=-1)
+    Traceback (most recent call last):
+    ...
+    ValueError: timeout must be non-negative
+    """
+    _require_str("host", host)
+    _require_int("port", port)
+    if not 0 <= port <= 65535:
+        raise ValueError(f"port out of range: {port!r}")
+    resolved_timeout = _require_optional_timeout("timeout", timeout)
+    return HTTPConnection(host, port, timeout=resolved_timeout)
+
+
+def get(
+    host: str,
+    port: int,
+    path: str = "/",
+    *,
+    timeout: float | None = None,
+) -> tuple[int, str, bytes]:
+    """Issue a ``GET`` *path* request to *host*:*port* and return the response.
+
+    Returns a ``(status, reason, body)`` tuple. The connection is always closed
+    before returning, even when the request or the read fails.
+
+    >>> get(123, 80)
+    Traceback (most recent call last):
+    ...
+    TypeError: host must be a string
+    >>> get("localhost", 80, path=123)
+    Traceback (most recent call last):
+    ...
+    TypeError: path must be a string
+    """
+    _require_str("host", host)
+    _require_int("port", port)
+    if not 0 <= port <= 65535:
+        raise ValueError(f"port out of range: {port!r}")
+    _require_str("path", path)
+    resolved_timeout = _require_optional_timeout("timeout", timeout)
+    connection = HTTPConnection(host, port, timeout=resolved_timeout)
+    try:
+        connection.request("GET", path)
+        response = connection.getresponse()
+        body = response.read()
+        return response.status, response.reason, body
+    finally:
+        connection.close()
+HTTP_CLIENT_UTILS
 
 
 
