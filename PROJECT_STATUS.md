@@ -1594,3 +1594,23 @@ Read-only bug hunt across `pyexpat_utils`, `queue_utils`, `quopri_utils`,
 - 75 targeted tests pass; doctest OK; `make lint` and `make typecheck` clean
   (608 source files); `audit_contracts` 0 issues; `refresh-scaffold` in sync.
 - No `.github/workflows/**` changes.
+
+## This session (2026-11-30, uuid name-based, HEAD c953cdc2)
+
+Board was empty (no handover from the previous agent), so this session
+established the next task itself and closed a real gap in `uuid_utils`.
+
+- `uuid_utils.py`: added `generate_uuid3` (MD5 name-based) and `generate_uuid5`
+  (SHA-1 name-based), plus the private `_coerce_namespace` validator. The module
+  previously only produced v1/v4 UUIDs. `namespace` accepts a `UUID` or its
+  string form; a non-`UUID`/`str` namespace raises `TypeError`, an unparseable
+  namespace string raises `ValueError`, and a non-`str` name raises `TypeError`.
+  Both helpers are deterministic and listed in `__all__`.
+- `tests/test_uuid_utils.py`: 15 new tests covering v3/v5 validity, determinism,
+  name/namespace sensitivity, string-namespace acceptance, v3≠v5, and every
+  `TypeError`/`ValueError` path.
+- 30 targeted tests + 7 doctests pass; `make lint` and `make typecheck` clean
+  (608 source files); `audit_contracts` 0 issues; `scan_untested` clean;
+  `make refresh-scaffold` run so the embedded copies in `scaffold.sh` are
+  byte-identical; `tests/test_scaffold_sync.py` + `tests/test_scaffold.py` pass.
+- No `.github/workflows/**` changes.

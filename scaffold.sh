@@ -32547,12 +32547,14 @@ cat > "$OUTPUT_DIR/tests/test_uuid_utils.py" <<'TESTUUIDUTILS'
 """Unit tests for uuid_utils module."""
 
 import unittest
-from uuid import UUID
+from uuid import NAMESPACE_DNS, NAMESPACE_URL, UUID
 
 from uuid_utils import (
     generate_uuid,
     generate_uuid1,
+    generate_uuid3,
     generate_uuid4,
+    generate_uuid5,
     is_valid_uuid,
     parse_uuid,
 )
@@ -32623,6 +32625,86 @@ class TestIsValidUUID(unittest.TestCase):
     def test_invalid_uuid_types(self):
         self.assertFalse(is_valid_uuid(123))  # type: ignore
         self.assertFalse(is_valid_uuid([]))  # type: ignore
+
+
+class TestGenerateUUID3(unittest.TestCase):
+    def test_returns_valid_v3(self):
+        result = generate_uuid3(NAMESPACE_DNS, "example.com")
+        self.assertTrue(is_valid_uuid(result, version=3))
+        self.assertEqual(UUID(result).version, 3)
+
+    def test_deterministic(self):
+        self.assertEqual(
+            generate_uuid3(NAMESPACE_DNS, "example.com"),
+            generate_uuid3(NAMESPACE_DNS, "example.com"),
+        )
+
+    def test_name_matters(self):
+        self.assertNotEqual(
+            generate_uuid3(NAMESPACE_DNS, "a.example"),
+            generate_uuid3(NAMESPACE_DNS, "b.example"),
+        )
+
+    def test_namespace_matters(self):
+        self.assertNotEqual(
+            generate_uuid3(NAMESPACE_DNS, "example.com"),
+            generate_uuid3(NAMESPACE_URL, "example.com"),
+        )
+
+    def test_accepts_string_namespace(self):
+        self.assertEqual(
+            generate_uuid3(str(NAMESPACE_DNS), "example.com"),
+            generate_uuid3(NAMESPACE_DNS, "example.com"),
+        )
+
+    def test_rejects_non_str_name(self):
+        with self.assertRaises(TypeError):
+            generate_uuid3(NAMESPACE_DNS, 123)  # type: ignore[arg-type]
+
+    def test_rejects_bad_namespace_type(self):
+        with self.assertRaises(TypeError):
+            generate_uuid3(123, "example.com")  # type: ignore[arg-type]
+
+    def test_rejects_invalid_namespace_string(self):
+        with self.assertRaises(ValueError):
+            generate_uuid3("not-a-uuid", "example.com")
+
+
+class TestGenerateUUID5(unittest.TestCase):
+    def test_returns_valid_v5(self):
+        result = generate_uuid5(NAMESPACE_DNS, "example.com")
+        self.assertTrue(is_valid_uuid(result, version=5))
+        self.assertEqual(UUID(result).version, 5)
+
+    def test_deterministic(self):
+        self.assertEqual(
+            generate_uuid5(NAMESPACE_URL, "https://example.com"),
+            generate_uuid5(NAMESPACE_URL, "https://example.com"),
+        )
+
+    def test_differs_from_v3(self):
+        self.assertNotEqual(
+            generate_uuid5(NAMESPACE_DNS, "example.com"),
+            generate_uuid3(NAMESPACE_DNS, "example.com"),
+        )
+
+    def test_accepts_string_namespace(self):
+        self.assertEqual(
+            generate_uuid5(str(NAMESPACE_DNS), "example.com"),
+            generate_uuid5(NAMESPACE_DNS, "example.com"),
+        )
+
+    def test_rejects_non_str_name(self):
+        with self.assertRaises(TypeError):
+            generate_uuid5(NAMESPACE_DNS, None)  # type: ignore[arg-type]
+
+    def test_rejects_bad_namespace_type(self):
+        with self.assertRaises(TypeError):
+            generate_uuid5(1.5, "example.com")  # type: ignore[arg-type]
+
+    def test_rejects_invalid_namespace_string(self):
+        with self.assertRaises(ValueError):
+            generate_uuid5("12345", "example.com")
 
 
 class TestParseUUID(unittest.TestCase):
@@ -50162,11 +50244,96 @@ from typing import List, Optional
 
 __all__: List[str] = [
     "generate_uuid",
-    "generate_uuid4",
     "generate_uuid1",
+    "generate_uuid3",
+    "generate_uuid4",
+    "generate_uuid5",
     "is_valid_uuid",
     "parse_uuid",
 ]
+
+
+def _coerce_namespace(namespace: "str | uuid.UUID") -> uuid.UUID:
+    """Return *namespace* as a :class:`uuid.UUID`, validating its type.
+
+    Args:
+        namespace: A :class:`uuid.UUID` or a string parseable as one.
+
+    Returns:
+        The namespace as a :class:`uuid.UUID`.
+
+    Raises:
+        TypeError: If ``namespace`` is neither a ``UUID`` nor a ``str``.
+        ValueError: If ``namespace`` is a string that is not a valid UUID.
+    """
+    if isinstance(namespace, uuid.UUID):
+        return namespace
+    if isinstance(namespace, str):
+        try:
+            return uuid.UUID(namespace)
+        except ValueError:
+            raise ValueError(
+                f"namespace is not a valid UUID string: {namespace!r}"
+            ) from None
+    raise TypeError(
+        f"namespace must be a UUID or str, got {type(namespace).__name__}"
+    )
+
+
+def generate_uuid3(namespace: "str | uuid.UUID", name: str) -> str:
+    """Generate a version-3 (MD5, name-based) UUID string.
+
+    Args:
+        namespace: The namespace UUID (or its string form) the name is hashed in.
+        name: The name to hash within the namespace.
+
+    Returns:
+        A UUID string in standard format.
+
+    Raises:
+        TypeError: If ``namespace`` is not a ``UUID`` or ``str``, or ``name`` is
+            not a ``str``.
+        ValueError: If ``namespace`` is a string that is not a valid UUID.
+
+    Examples:
+        >>> is_valid_uuid(generate_uuid3(uuid.NAMESPACE_DNS, "example.com"), version=3)
+        True
+        >>> generate_uuid3(uuid.NAMESPACE_DNS, "example.com") == generate_uuid3(
+        ...     uuid.NAMESPACE_DNS, "example.com"
+        ... )
+        True
+    """
+    if not isinstance(name, str):
+        raise TypeError(f"name must be a str, got {type(name).__name__}")
+    return str(uuid.uuid3(_coerce_namespace(namespace), name))
+
+
+def generate_uuid5(namespace: "str | uuid.UUID", name: str) -> str:
+    """Generate a version-5 (SHA-1, name-based) UUID string.
+
+    Args:
+        namespace: The namespace UUID (or its string form) the name is hashed in.
+        name: The name to hash within the namespace.
+
+    Returns:
+        A UUID string in standard format.
+
+    Raises:
+        TypeError: If ``namespace`` is not a ``UUID`` or ``str``, or ``name`` is
+            not a ``str``.
+        ValueError: If ``namespace`` is a string that is not a valid UUID.
+
+    Examples:
+        >>> is_valid_uuid(generate_uuid5(uuid.NAMESPACE_DNS, "example.com"), version=5)
+        True
+        >>> generate_uuid5(uuid.NAMESPACE_URL, "https://example.com") != generate_uuid5(
+        ...     uuid.NAMESPACE_DNS, "https://example.com"
+        ... )
+        True
+    """
+    if not isinstance(name, str):
+        raise TypeError(f"name must be a str, got {type(name).__name__}")
+    return str(uuid.uuid5(_coerce_namespace(namespace), name))
 
 
 def generate_uuid(version: int = 4) -> str:

@@ -1,12 +1,14 @@
 """Unit tests for uuid_utils module."""
 
 import unittest
-from uuid import UUID
+from uuid import NAMESPACE_DNS, NAMESPACE_URL, UUID
 
 from uuid_utils import (
     generate_uuid,
     generate_uuid1,
+    generate_uuid3,
     generate_uuid4,
+    generate_uuid5,
     is_valid_uuid,
     parse_uuid,
 )
@@ -77,6 +79,86 @@ class TestIsValidUUID(unittest.TestCase):
     def test_invalid_uuid_types(self):
         self.assertFalse(is_valid_uuid(123))  # type: ignore
         self.assertFalse(is_valid_uuid([]))  # type: ignore
+
+
+class TestGenerateUUID3(unittest.TestCase):
+    def test_returns_valid_v3(self):
+        result = generate_uuid3(NAMESPACE_DNS, "example.com")
+        self.assertTrue(is_valid_uuid(result, version=3))
+        self.assertEqual(UUID(result).version, 3)
+
+    def test_deterministic(self):
+        self.assertEqual(
+            generate_uuid3(NAMESPACE_DNS, "example.com"),
+            generate_uuid3(NAMESPACE_DNS, "example.com"),
+        )
+
+    def test_name_matters(self):
+        self.assertNotEqual(
+            generate_uuid3(NAMESPACE_DNS, "a.example"),
+            generate_uuid3(NAMESPACE_DNS, "b.example"),
+        )
+
+    def test_namespace_matters(self):
+        self.assertNotEqual(
+            generate_uuid3(NAMESPACE_DNS, "example.com"),
+            generate_uuid3(NAMESPACE_URL, "example.com"),
+        )
+
+    def test_accepts_string_namespace(self):
+        self.assertEqual(
+            generate_uuid3(str(NAMESPACE_DNS), "example.com"),
+            generate_uuid3(NAMESPACE_DNS, "example.com"),
+        )
+
+    def test_rejects_non_str_name(self):
+        with self.assertRaises(TypeError):
+            generate_uuid3(NAMESPACE_DNS, 123)  # type: ignore[arg-type]
+
+    def test_rejects_bad_namespace_type(self):
+        with self.assertRaises(TypeError):
+            generate_uuid3(123, "example.com")  # type: ignore[arg-type]
+
+    def test_rejects_invalid_namespace_string(self):
+        with self.assertRaises(ValueError):
+            generate_uuid3("not-a-uuid", "example.com")
+
+
+class TestGenerateUUID5(unittest.TestCase):
+    def test_returns_valid_v5(self):
+        result = generate_uuid5(NAMESPACE_DNS, "example.com")
+        self.assertTrue(is_valid_uuid(result, version=5))
+        self.assertEqual(UUID(result).version, 5)
+
+    def test_deterministic(self):
+        self.assertEqual(
+            generate_uuid5(NAMESPACE_URL, "https://example.com"),
+            generate_uuid5(NAMESPACE_URL, "https://example.com"),
+        )
+
+    def test_differs_from_v3(self):
+        self.assertNotEqual(
+            generate_uuid5(NAMESPACE_DNS, "example.com"),
+            generate_uuid3(NAMESPACE_DNS, "example.com"),
+        )
+
+    def test_accepts_string_namespace(self):
+        self.assertEqual(
+            generate_uuid5(str(NAMESPACE_DNS), "example.com"),
+            generate_uuid5(NAMESPACE_DNS, "example.com"),
+        )
+
+    def test_rejects_non_str_name(self):
+        with self.assertRaises(TypeError):
+            generate_uuid5(NAMESPACE_DNS, None)  # type: ignore[arg-type]
+
+    def test_rejects_bad_namespace_type(self):
+        with self.assertRaises(TypeError):
+            generate_uuid5(1.5, "example.com")  # type: ignore[arg-type]
+
+    def test_rejects_invalid_namespace_string(self):
+        with self.assertRaises(ValueError):
+            generate_uuid5("12345", "example.com")
 
 
 class TestParseUUID(unittest.TestCase):
