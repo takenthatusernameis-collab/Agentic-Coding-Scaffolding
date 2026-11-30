@@ -109,6 +109,7 @@ timeit_utils.py           # Wrapper for stdlib timeit
 ttl_cache_utils.py          # Time-to-live cache utilities with automatic expiry
 async_utils.py            # Asynchronous utility functions
 asyncio_utils.py     # Utilities wrapping the standard library asyncio module (run, create_task, gather, sleep, to_thread, wait_for)
+asyncio_subprocess_utils.py  # Utilities wrapping the standard library asyncio.subprocess module (DEVNULL, PIPE, Process, STDOUT, run_subprocess, run_shell, read_subprocess_output, create_subprocess_exec, create_subprocess_shell)
 bit_utils.py              # Bitwise utility functions for working with binary representations (set/leading/trailing zero counts, power-of-two, shifts, rotates, bit access, parity)
 call_once_utils.py        # Call-once execution utilities (call_once)
 concurrent_utils.py       # Concurrent execution utilities (ThreadPool, ProcessPool, asyncio)
@@ -242,6 +243,7 @@ hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256,
 platform_utils.py          # Platform utilities wrapping the standard library platform module
 signal_utils.py            # Signal utilities wrapping the standard library signal module
 http_client_utils.py       # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
+http_cookies_utils.py      # Utilities wrapping the standard library http.cookies module (BaseCookie, CookieError, Morsel, SimpleCookie, make_simple_cookie, parse_cookie, cookie_header, set_cookie, get_cookie)
 http_server_utils.py       # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
 http_utils.py              # HTTP status codes and response handling utilities
 id_utils.py                # Identifier generation and validation utilities (generate_id, generate_ids, new_id, generate_prefixed_id, is_valid_id, validate_id)
@@ -340,6 +342,7 @@ tests/                     # Python unit tests
   test_ast_utils.py          # Tests for ast_utils.py
   test_async_utils.py         # Tests for async_utils.py
   test_asyncio_utils.py   # Tests for asyncio_utils.py
+  test_asyncio_subprocess_utils.py   # Tests for asyncio_subprocess_utils.py
   test_array_utils.py        # Tests for array_utils.py
   test_base64_utils.py        # Tests for base64_utils.py
   test_binascii_utils.py      # Tests for binascii_utils.py
@@ -401,6 +404,7 @@ ftplib_utils.py            # Ftplib utilities wrapping stdlib ftplib (FTP, FTP_T
   test_hello.py               # Tests for hello.py
   test_html_utils.py          # Tests for html_utils.py
   test_http_client_utils.py   # Tests for http_client_utils.py
+  test_http_cookies_utils.py  # Tests for http_cookies_utils.py
   test_http_server_utils.py   # Tests for http_server_utils.py
   test_http_utils.py          # Tests for http_utils.py
   test_id_utils.py            # Tests for id_utils.py
@@ -1079,6 +1083,10 @@ The project includes binary struct packing and unpacking utilities in `struct_ut
 
 The project includes an HTTP client module in `http_client_utils.py` wrapping the standard library `http.client` module: `HTTPConnection`, `HTTPSConnection`, `HTTPResponse`, `HTTPException`, `BadStatusLine`, `CannotSendRequest`, `IncompleteRead`, and `ResponseNotReady` are re-exported, along with the validated helpers `create_connection` (open an `HTTPConnection` to a host/port with an optional timeout) and `get` (issue a `GET` request and return the `(status, reason, body)` tuple). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_http_client_utils.py`.
 
+## HTTP Cookies Utilities Module
+
+The project includes a server-side cookie module in `http_cookies_utils.py` wrapping the standard library `http.cookies` module: `BaseCookie`, `CookieError`, `Morsel`, and `SimpleCookie` are re-exported, along with the validated helpers `make_simple_cookie` (return an empty `SimpleCookie` jar), `parse_cookie` (parse a `Cookie:` request header into a jar), `cookie_header` (render a jar as a single header line), `set_cookie` (set a validated `Morsel` with optional path, domain, max-age, expires, secure, HttpOnly, SameSite, comment, and version attributes), and `get_cookie` (return the `Morsel` for a key, or `None`). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_http_cookies_utils.py`.
+
 ## HTTP Server Utilities Module
 
 The project includes an HTTP server module in `http_server_utils.py` wrapping the standard library `http.server` module: `BaseHTTPRequestHandler`, `SimpleHTTPRequestHandler`, `HTTPServer`, `ThreadingHTTPServer`, and `HTTPStatus` are re-exported, along with the validated helpers `create_server` (bind an `HTTPServer` to a host/port with an optional handler class), `serve_in_background` (run `serve_forever` on a daemon thread), `stop_server` (shut down and close a running server), `is_http_status` (test whether a value is a registered status code), `status_message` (return the reason phrase for a code), and `status_category` (classify a code as informational/success/redirection/client_error/server_error). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_http_server_utils.py`.
@@ -1514,6 +1522,10 @@ The project includes utilities wrapping the standard library `unittest.mock` mod
 ## Asyncio Utilities Module
 
 The project includes utilities wrapping the standard library `asyncio` module in `asyncio_utils.py`: `run`, `create_task`, `gather`, `sleep`, `to_thread`, `wait_for`, `current_task`, `all_tasks`, `iscoroutinefunction`, `iscoroutine`, `get_event_loop`, and `get_running_loop`, along with re-exports of `Event`, `Lock`, `Queue`, and `Semaphore`. The module is tested in `tests/test_asyncio_utils.py`.
+
+## Asyncio Subprocess Utilities Module
+
+The project includes utilities wrapping the standard library `asyncio.subprocess` module in `asyncio_subprocess_utils.py`: `Process`, `PIPE`, `STDOUT`, and `DEVNULL` are re-exported, along with the synchronous helpers `run_subprocess` (run a command and return `(returncode, stdout, stderr)`), `run_shell` (run a shell command line), and `read_subprocess_output` (return stdout as text), and the asynchronous factories `create_subprocess_exec` and `create_subprocess_shell` (return a live `Process`). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_asyncio_subprocess_utils.py`.
 
 ## Trace Utilities Module
 

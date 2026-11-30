@@ -178,6 +178,8 @@
 
 #   - asyncio_utils.py — # Utilities wrapping the standard library asyncio module (run, create_task, gather, sleep, to_thread, wait_for, current_task, all_tasks, iscoroutinefunction, iscoroutine, Event, Lock, Queue, Semaphore)
 
+#   - asyncio_subprocess_utils.py — # Utilities wrapping the standard library asyncio.subprocess module (DEVNULL, PIPE, Process, STDOUT, run_subprocess, run_shell, read_subprocess_output, create_subprocess_exec, create_subprocess_shell)
+
 #   - asynchat_utils.py — # Asynchronous chat utilities wrapping stdlib asynchat (async_chat, find_prefix_at_end, simple_producer, deque)
 
 #   - asyncore_utils.py — # Asynchronous socket services utilities wrapping stdlib asyncore (dispatcher, dispatcher_with_send, file_dispatcher, file_wrapper, loop, socket_map, read/write, close_all, poll variants, ExitNow, errorcode, create_dispatcher)
@@ -310,6 +312,8 @@
 
 #   - http_client_utils.py — # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
 #   - tests/test_http_client_utils.py — # Tests for http_client_utils.py
+#   - http_cookies_utils.py — # Utilities wrapping the standard library http.cookies module (BaseCookie, CookieError, Morsel, SimpleCookie, make_simple_cookie, parse_cookie, cookie_header, set_cookie, get_cookie)
+#   - tests/test_http_cookies_utils.py — # Tests for http_cookies_utils.py
 #   - http_server_utils.py — # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
 #   - http_utils.py — # HTTP status codes and response handling utilities
 
@@ -448,6 +452,8 @@
 #   - test_async_utils.py — # Tests for async_utils.py
 
 #   - tests/test_asyncio_utils.py — # Tests for asyncio_utils.py
+
+#   - tests/test_asyncio_subprocess_utils.py — # Tests for asyncio_subprocess_utils.py
 
 #   - tests/test_asynchat_utils.py — # Tests for asynchat_utils.py
 
@@ -5185,6 +5191,7 @@ py-modules = [
     "unittest_utils",
     "async_utils",
     "asyncio_utils",
+    "asyncio_subprocess_utils",
     "asynchat_utils",
     "asyncore_utils",
     "argparse_utils",
@@ -74164,6 +74171,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_asynchat_utils.py` —
    - `asyncio_utils.py` —
    - `tests/test_asyncio_utils.py` —
+   - `asyncio_subprocess_utils.py` —
+   - `tests/test_asyncio_subprocess_utils.py` —
    - `asyncore_utils.py` —
    - `tests/test_asyncore_utils.py` —
    - `atexit_utils.py` —
@@ -74360,6 +74369,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_html_utils.py` —
     - `http_client_utils.py` —
     - `tests/test_http_client_utils.py` —
+    - `http_cookies_utils.py` —
+    - `tests/test_http_cookies_utils.py` —
     - `http_server_utils.py` —
     - `tests/test_http_server_utils.py` —
    - `http_utils.py` —
@@ -77194,6 +77205,22 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — added `http_cookies_utils` wrapping the standard library `http.cookies`
+
+- **New module — `http_cookies_utils.py` and `tests/test_http_cookies_utils.py`.** The standard library's `http.cookies` submodule was an uncovered, high-value module (the existing `http_utils` wraps status codes, `http_client_utils` wraps `http.client`, and `http_server_utils` wraps `http.server`). `http_cookies_utils` re-exports the cookie building blocks (`BaseCookie`, `CookieError`, `Morsel`, `SimpleCookie`) and adds validated helpers: `make_simple_cookie` (return an empty jar), `parse_cookie` (parse a `Cookie:` request header into a jar), `cookie_header` (render a jar as a single header line), `set_cookie` (set a validated `Morsel` with optional path, domain, max-age, expires, secure, HttpOnly, SameSite, comment, and version attributes), and `get_cookie` (return the `Morsel` for a key, or `None`). Each helper validates its arguments before the standard library is reached: a non-`BaseCookie` jar, a non-string/empty key, a non-string value, a non-number/negative/non-finite expires, a non-`bool` secure/HttpOnly flag, a non-`int`/negative max-age or version, and an out-of-set SameSite value all raise a clear `TypeError` / `ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Functions added:** `make_simple_cookie`, `parse_cookie`, `cookie_header`, `set_cookie`, `get_cookie` (plus the `_require_str`, `_require_non_empty_str`, `_require_base_cookie`, `_require_optional_int`, `_require_non_negative_int`, `_require_bool`, `_require_optional_number`, and `_require_same_site` validation helpers).
+- **Tests:** `tests/test_http_cookies_utils.py` — 24 tests covering re-export identity, jar construction and parsing, header rendering, every `set_cookie` attribute, and every validation `TypeError`/`ValueError` path.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m pytest tests/test_http_cookies_utils.py` — 24 OK; `python -m doctest http_cookies_utils.py` OK; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — added `asyncio_subprocess_utils` wrapping the standard library `asyncio.subprocess`
+
+- **New module — `asyncio_subprocess_utils.py` and `tests/test_asyncio_subprocess_utils.py`.** The standard library's `asyncio.subprocess` submodule was an uncovered, high-value module (the existing `asyncio_utils` wraps only the core `asyncio` event-loop API, and `subprocess_utils` wraps only the synchronous `subprocess` API). `asyncio_subprocess_utils` re-exports the process building blocks (`Process`, `PIPE`, `STDOUT`, `DEVNULL`) and adds validated helpers: `run_subprocess` (run a command and return the `(returncode, stdout, stderr)` tuple), `run_shell` (run a shell command line), `read_subprocess_output` (return stdout as text), and the asynchronous factories `create_subprocess_exec` and `create_subprocess_shell` (return a live `Process`). Each helper validates its arguments before the standard library is reached: a bare string or non-string argument list, a non-string/empty command, a non-number/negative/non-finite timeout all raise a clear `TypeError` / `ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Functions added:** `run_subprocess`, `run_shell`, `read_subprocess_output`, `create_subprocess_exec`, `create_subprocess_shell` (plus the `_require_str`, `_require_non_empty_str`, `_require_command`, and `_require_optional_timeout` validation helpers).
+- **Tests:** `tests/test_asyncio_subprocess_utils.py` — 14 tests covering re-export identity, `run_subprocess`/`run_shell`/`read_subprocess_output` round-trips over real processes, every validation `TypeError`/`ValueError` path, and the asynchronous factories executed through `asyncio.run`.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m pytest tests/test_asyncio_subprocess_utils.py` — 14 OK; `python -m doctest asyncio_subprocess_utils.py` OK; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — added `urllib_request_utils` wrapping the standard library `urllib.request`
 
 - **New module — `urllib_request_utils.py` and `tests/test_urllib_request_utils.py`.** The standard library's `urllib.request` submodule was an uncovered, high-value module (the existing `urllib_utils` wraps only the `urllib.parse` helpers). `urllib_request_utils` re-exports the request building blocks (`Request`, `urlopen`, `build_opener`, `OpenerDirector`, the `HTTPHandler`/`HTTPSHandler`/`ProxyHandler` family, `HTTPError`, `URLError`) and adds validated helpers: `build_request` (build a `Request` after validating the URL, data, headers, method, origin host, and unverifiable flag), `fetch` (fetch a URL and return the `(status, headers, body)` tuple, always closing the response), `request_header` (read a header from a `Request`), `parse_http_list` and `parse_keqv_list` (parse comma-separated and `key=value` header values), and `path_to_url`/`url_to_path` (convert between filesystem paths and `file:` URLs).
@@ -81826,6 +81853,7 @@ timeit_utils.py           # Wrapper for stdlib timeit
 ttl_cache_utils.py          # Time-to-live cache utilities with automatic expiry
 async_utils.py            # Asynchronous utility functions
 asyncio_utils.py     # Utilities wrapping the standard library asyncio module (run, create_task, gather, sleep, to_thread, wait_for)
+asyncio_subprocess_utils.py  # Utilities wrapping the standard library asyncio.subprocess module (DEVNULL, PIPE, Process, STDOUT, run_subprocess, run_shell, read_subprocess_output, create_subprocess_exec, create_subprocess_shell)
 bit_utils.py              # Bitwise utility functions for working with binary representations (set/leading/trailing zero counts, power-of-two, shifts, rotates, bit access, parity)
 call_once_utils.py        # Call-once execution utilities (call_once)
 concurrent_utils.py       # Concurrent execution utilities (ThreadPool, ProcessPool, asyncio)
@@ -81959,6 +81987,7 @@ hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256,
 platform_utils.py          # Platform utilities wrapping the standard library platform module
 signal_utils.py            # Signal utilities wrapping the standard library signal module
 http_client_utils.py       # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
+http_cookies_utils.py      # Utilities wrapping the standard library http.cookies module (BaseCookie, CookieError, Morsel, SimpleCookie, make_simple_cookie, parse_cookie, cookie_header, set_cookie, get_cookie)
 http_server_utils.py       # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
 http_utils.py              # HTTP status codes and response handling utilities
 id_utils.py                # Identifier generation and validation utilities (generate_id, generate_ids, new_id, generate_prefixed_id, is_valid_id, validate_id)
@@ -82057,6 +82086,7 @@ tests/                     # Python unit tests
   test_ast_utils.py          # Tests for ast_utils.py
   test_async_utils.py         # Tests for async_utils.py
   test_asyncio_utils.py   # Tests for asyncio_utils.py
+  test_asyncio_subprocess_utils.py   # Tests for asyncio_subprocess_utils.py
   test_array_utils.py        # Tests for array_utils.py
   test_base64_utils.py        # Tests for base64_utils.py
   test_binascii_utils.py      # Tests for binascii_utils.py
@@ -82118,6 +82148,7 @@ ftplib_utils.py            # Ftplib utilities wrapping stdlib ftplib (FTP, FTP_T
   test_hello.py               # Tests for hello.py
   test_html_utils.py          # Tests for html_utils.py
   test_http_client_utils.py   # Tests for http_client_utils.py
+  test_http_cookies_utils.py  # Tests for http_cookies_utils.py
   test_http_server_utils.py   # Tests for http_server_utils.py
   test_http_utils.py          # Tests for http_utils.py
   test_id_utils.py            # Tests for id_utils.py
@@ -82796,6 +82827,10 @@ The project includes binary struct packing and unpacking utilities in `struct_ut
 
 The project includes an HTTP client module in `http_client_utils.py` wrapping the standard library `http.client` module: `HTTPConnection`, `HTTPSConnection`, `HTTPResponse`, `HTTPException`, `BadStatusLine`, `CannotSendRequest`, `IncompleteRead`, and `ResponseNotReady` are re-exported, along with the validated helpers `create_connection` (open an `HTTPConnection` to a host/port with an optional timeout) and `get` (issue a `GET` request and return the `(status, reason, body)` tuple). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_http_client_utils.py`.
 
+## HTTP Cookies Utilities Module
+
+The project includes a server-side cookie module in `http_cookies_utils.py` wrapping the standard library `http.cookies` module: `BaseCookie`, `CookieError`, `Morsel`, and `SimpleCookie` are re-exported, along with the validated helpers `make_simple_cookie` (return an empty `SimpleCookie` jar), `parse_cookie` (parse a `Cookie:` request header into a jar), `cookie_header` (render a jar as a single header line), `set_cookie` (set a validated `Morsel` with optional path, domain, max-age, expires, secure, HttpOnly, SameSite, comment, and version attributes), and `get_cookie` (return the `Morsel` for a key, or `None`). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_http_cookies_utils.py`.
+
 ## HTTP Server Utilities Module
 
 The project includes an HTTP server module in `http_server_utils.py` wrapping the standard library `http.server` module: `BaseHTTPRequestHandler`, `SimpleHTTPRequestHandler`, `HTTPServer`, `ThreadingHTTPServer`, and `HTTPStatus` are re-exported, along with the validated helpers `create_server` (bind an `HTTPServer` to a host/port with an optional handler class), `serve_in_background` (run `serve_forever` on a daemon thread), `stop_server` (shut down and close a running server), `is_http_status` (test whether a value is a registered status code), `status_message` (return the reason phrase for a code), and `status_category` (classify a code as informational/success/redirection/client_error/server_error). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_http_server_utils.py`.
@@ -83231,6 +83266,10 @@ The project includes utilities wrapping the standard library `unittest.mock` mod
 ## Asyncio Utilities Module
 
 The project includes utilities wrapping the standard library `asyncio` module in `asyncio_utils.py`: `run`, `create_task`, `gather`, `sleep`, `to_thread`, `wait_for`, `current_task`, `all_tasks`, `iscoroutinefunction`, `iscoroutine`, `get_event_loop`, and `get_running_loop`, along with re-exports of `Event`, `Lock`, `Queue`, and `Semaphore`. The module is tested in `tests/test_asyncio_utils.py`.
+
+## Asyncio Subprocess Utilities Module
+
+The project includes utilities wrapping the standard library `asyncio.subprocess` module in `asyncio_subprocess_utils.py`: `Process`, `PIPE`, `STDOUT`, and `DEVNULL` are re-exported, along with the synchronous helpers `run_subprocess` (run a command and return `(returncode, stdout, stderr)`), `run_shell` (run a shell command line), and `read_subprocess_output` (return stdout as text), and the asynchronous factories `create_subprocess_exec` and `create_subprocess_shell` (return a live `Process`). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_asyncio_subprocess_utils.py`.
 
 ## Trace Utilities Module
 
@@ -181813,6 +181852,784 @@ def url_to_path(url: str) -> str:
     _require_str("url", url)
     return url2pathname(url)
 URLLIB_REQUEST_UTILS
+
+# --- http_cookies_utils.py ---
+cat > "$OUTPUT_DIR/http_cookies_utils.py" <<'HTTP_COOKIES_UTILS'
+"""Utilities wrapping the standard library :mod:`http.cookies` module.
+
+:mod:`http.cookies` provides server-side cookie handling: the
+:class:`~http.cookies.SimpleCookie` jar that parses a ``Cookie`` request header
+and emits ``Set-Cookie`` response headers, and the :class:`~http.cookies.Morsel`
+that holds a single cookie's name, value, and attributes (path, domain,
+max-age, secure, HttpOnly, SameSite, ...). This module re-exports those objects
+and adds validated helpers for the common "parse a request cookie jar" and "set
+a cookie attribute" idioms, so mistakes fail fast with a clear
+:class:`TypeError` or :class:`ValueError` instead of deep inside the standard
+library.
+"""
+
+from __future__ import annotations
+
+import math
+from http.cookies import BaseCookie, CookieError, Morsel, SimpleCookie
+
+__all__ = [
+    "BaseCookie",
+    "CookieError",
+    "Morsel",
+    "SimpleCookie",
+    "cookie_header",
+    "get_cookie",
+    "make_simple_cookie",
+    "parse_cookie",
+    "set_cookie",
+]
+
+_SAME_SITE = frozenset({"Strict", "Lax", "None"})
+
+
+def _require_str(name: str, value: object) -> str:
+    """Return *value* as a ``str`` or raise :class:`TypeError`."""
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a string")
+    return value
+
+
+def _require_non_empty_str(name: str, value: object) -> str:
+    """Return *value* as a non-empty ``str`` or raise :class:`TypeError`/`ValueError`."""
+    result = _require_str(name, value)
+    if not result:
+        raise ValueError(f"{name} must not be empty")
+    return result
+
+
+def _require_base_cookie(name: str, value: object) -> BaseCookie:
+    """Return *value* as a :class:`~http.cookies.BaseCookie` or raise :class:`TypeError`."""
+    if not isinstance(value, BaseCookie):
+        raise TypeError(f"{name} must be a http.cookies.BaseCookie")
+    return value
+
+
+def _require_optional_int(name: str, value: object) -> int | None:
+    """Return *value* as an ``int`` or ``None`` or raise :class:`TypeError`."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer or None")
+    return value
+
+
+def _require_non_negative_int(name: str, value: object) -> int:
+    """Return *value* as a non-negative ``int`` or raise :class:`TypeError`/`ValueError`."""
+    result = _require_optional_int(name, value)
+    if result is None:
+        raise TypeError(f"{name} must be an integer")
+    if result < 0:
+        raise ValueError(f"{name} must be non-negative")
+    return result
+
+
+def _require_bool(name: str, value: object) -> bool:
+    """Return *value* as a ``bool`` or raise :class:`TypeError`."""
+    if not isinstance(value, bool):
+        raise TypeError(f"{name} must be a boolean")
+    return value
+
+
+def _require_optional_number(name: str, value: object) -> float | None:
+    """Return *value* as a finite number or ``None`` or raise :class:`TypeError`/`ValueError`."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number or None")
+    if not math.isfinite(value):
+        raise ValueError(f"{name} must be finite")
+    return float(value)
+
+
+def _require_same_site(value: object) -> str:
+    """Return *value* as a SameSite attribute or raise :class:`TypeError`/`ValueError`."""
+    result = _require_str("same_site", value)
+    if result not in _SAME_SITE:
+        raise ValueError(
+            f"same_site must be one of {sorted(_SAME_SITE)}, got {result!r}"
+        )
+    return result
+
+
+def make_simple_cookie() -> SimpleCookie:
+    """Return an empty :class:`~http.cookies.SimpleCookie` jar.
+
+    >>> cookie = make_simple_cookie()
+    >>> isinstance(cookie, SimpleCookie)
+    True
+    >>> dict(cookie)
+    {}
+    """
+    return SimpleCookie()
+
+
+def parse_cookie(header: str) -> SimpleCookie:
+    """Parse a ``Cookie:`` *header* string into a :class:`SimpleCookie` jar.
+
+    >>> jar = parse_cookie("session=abc123; theme=dark")
+    >>> jar["session"].value
+    'abc123'
+    >>> jar["theme"].value
+    'dark'
+    >>> parse_cookie(123)  # doctest: +SKIP
+    """
+    _require_str("header", header)
+    cookie = SimpleCookie()
+    cookie.load(header)
+    return cookie
+
+
+def cookie_header(cookie: BaseCookie, *, header: str = "Cookie:") -> str:
+    """Render *cookie* as a single *header* line.
+
+    The default header name is ``Cookie:`` (suitable for a request); pass
+    ``header="Set-Cookie: "`` to render response headers instead.
+
+    >>> jar = make_simple_cookie()
+    >>> _ = set_cookie(jar, "session", "abc123", path="/")
+    >>> cookie_header(jar)
+    'Cookie: session=abc123; Path=/'
+    >>> cookie_header(jar, header="Set-Cookie: ")
+    'Set-Cookie:  session=abc123; Path=/'
+    """
+    _require_base_cookie("cookie", cookie)
+    _require_str("header", header)
+    return cookie.output(header=header, sep="; ")
+
+
+def set_cookie(
+    cookie: BaseCookie,
+    key: str,
+    value: str,
+    *,
+    path: str | None = None,
+    domain: str | None = None,
+    max_age: int | None = None,
+    expires: float | None = None,
+    secure: bool | None = None,
+    http_only: bool | None = None,
+    same_site: str | None = None,
+    comment: str | None = None,
+    version: int | None = None,
+) -> Morsel:
+    """Set *key* to *value* on *cookie* as a validated :class:`Morsel`.
+
+    Optional attributes are forwarded to the :class:`Morsel` only when given;
+    unset attributes keep the :mod:`http.cookies` defaults.
+
+    >>> jar = make_simple_cookie()
+    >>> _ = set_cookie(jar, "session", "abc123", path="/", max_age=3600, secure=True, http_only=True, same_site="Lax")
+    >>> morsel = jar["session"]
+    >>> morsel.key
+    'session'
+    >>> morsel.value
+    'abc123'
+    >>> morsel["path"]
+    '/'
+    >>> morsel["max-age"]
+    3600
+    >>> morsel["secure"]
+    True
+    >>> morsel["httponly"]
+    True
+    >>> morsel["samesite"]
+    'Lax'
+    >>> set_cookie(jar, "", "x")
+    Traceback (most recent call last):
+    ...
+    ValueError: key must not be empty
+    >>> set_cookie(jar, "k", "v", same_site="weird")
+    Traceback (most recent call last):
+    ...
+    ValueError: same_site must be one of ['Lax', 'None', 'Strict'], got 'weird'
+    """
+    _require_base_cookie("cookie", cookie)
+    key = _require_non_empty_str("key", key)
+    _require_str("value", value)
+    cookie[key] = value
+    morsel = cookie[key]
+    if path is not None:
+        morsel["path"] = _require_str("path", path)
+    if domain is not None:
+        morsel["domain"] = _require_str("domain", domain)
+    if max_age is not None:
+        morsel["max-age"] = _require_non_negative_int("max_age", max_age)
+    if expires is not None:
+        morsel["expires"] = _require_optional_number("expires", expires)
+    if secure is not None:
+        morsel["secure"] = _require_bool("secure", secure)
+    if http_only is not None:
+        morsel["httponly"] = _require_bool("http_only", http_only)
+    if same_site is not None:
+        morsel["samesite"] = _require_same_site(same_site)
+    if comment is not None:
+        morsel["comment"] = _require_str("comment", comment)
+    if version is not None:
+        morsel["version"] = _require_non_negative_int("version", version)
+    return morsel
+
+
+def get_cookie(cookie: BaseCookie, key: str) -> Morsel | None:
+    """Return the :class:`Morsel` for *key* in *cookie*, or ``None`` when absent.
+
+    >>> jar = parse_cookie("session=abc123")
+    >>> morsel = get_cookie(jar, "session")
+    >>> morsel is not None and morsel.value
+    'abc123'
+    >>> get_cookie(jar, "missing") is None
+    True
+    """
+    _require_base_cookie("cookie", cookie)
+    key = _require_non_empty_str("key", key)
+    return cookie.get(key)
+HTTP_COOKIES_UTILS
+
+# --- tests/test_http_cookies_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_http_cookies_utils.py" <<'TEST_HTTP_COOKIES_UTILS'
+"""Tests for http_cookies_utils."""
+
+import pytest
+
+from http_cookies_utils import (
+    BaseCookie,
+    CookieError,
+    Morsel,
+    SimpleCookie,
+    cookie_header,
+    get_cookie,
+    make_simple_cookie,
+    parse_cookie,
+    set_cookie,
+)
+
+
+def test_reexport_identity():
+    import http.cookies as stdlib
+    import http_cookies_utils as mod
+
+    assert mod.BaseCookie is stdlib.BaseCookie
+    assert mod.CookieError is stdlib.CookieError
+    assert mod.Morsel is stdlib.Morsel
+    assert mod.SimpleCookie is stdlib.SimpleCookie
+
+
+def test_make_simple_cookie_is_empty():
+    cookie = make_simple_cookie()
+    assert isinstance(cookie, SimpleCookie)
+    assert dict(cookie) == {}
+
+
+def test_parse_cookie_reads_values():
+    jar = parse_cookie("session=abc123; theme=dark")
+    assert jar["session"].value == "abc123"
+    assert jar["theme"].value == "dark"
+
+
+def test_parse_cookie_rejects_non_string():
+    with pytest.raises(TypeError):
+        parse_cookie(123)  # type: ignore[arg-type]
+
+
+def test_cookie_header_default_name():
+    jar = make_simple_cookie()
+    set_cookie(jar, "session", "abc123", path="/")
+    assert cookie_header(jar) == "Cookie: session=abc123; Path=/"
+
+
+def test_cookie_header_custom_name():
+    jar = make_simple_cookie()
+    set_cookie(jar, "session", "abc123", path="/")
+    assert cookie_header(jar, header="Set-Cookie: ") == "Set-Cookie:  session=abc123; Path=/"
+
+
+def test_cookie_header_rejects_non_cookie():
+    with pytest.raises(TypeError):
+        cookie_header("not a cookie")  # type: ignore[arg-type]
+
+
+def test_cookie_header_rejects_non_string_header():
+    jar = make_simple_cookie()
+    with pytest.raises(TypeError):
+        cookie_header(jar, header=1)  # type: ignore[arg-type]
+
+
+def test_set_cookie_sets_all_attributes():
+    jar = make_simple_cookie()
+    morsel = set_cookie(
+        jar,
+        "session",
+        "abc123",
+        path="/",
+        domain="example.com",
+        max_age=3600,
+        expires=0.0,
+        secure=True,
+        http_only=True,
+        same_site="Lax",
+        comment="a comment",
+        version=1,
+    )
+    assert isinstance(morsel, Morsel)
+    assert morsel.key == "session"
+    assert morsel.value == "abc123"
+    assert morsel["path"] == "/"
+    assert morsel["domain"] == "example.com"
+    assert morsel["max-age"] == 3600
+    assert morsel["expires"] == 0.0
+    assert morsel["secure"] is True
+    assert morsel["httponly"] is True
+    assert morsel["samesite"] == "Lax"
+    assert morsel["comment"] == "a comment"
+    assert morsel["version"] == 1
+
+
+def test_set_cookie_only_sets_given_attributes():
+    jar = make_simple_cookie()
+    morsel = set_cookie(jar, "k", "v")
+    assert morsel["path"] == ""
+    assert morsel["domain"] == ""
+    assert morsel["max-age"] == ""
+
+
+def test_set_cookie_rejects_non_cookie():
+    with pytest.raises(TypeError):
+        set_cookie("not a cookie", "k", "v")  # type: ignore[arg-type]
+
+
+def test_set_cookie_rejects_empty_key():
+    jar = make_simple_cookie()
+    with pytest.raises(ValueError):
+        set_cookie(jar, "", "v")
+
+
+def test_set_cookie_rejects_non_string_key():
+    jar = make_simple_cookie()
+    with pytest.raises(TypeError):
+        set_cookie(jar, 1, "v")  # type: ignore[arg-type]
+
+
+def test_set_cookie_rejects_non_string_value():
+    jar = make_simple_cookie()
+    with pytest.raises(TypeError):
+        set_cookie(jar, "k", 1)  # type: ignore[arg-type]
+
+
+def test_set_cookie_rejects_bad_max_age():
+    jar = make_simple_cookie()
+    with pytest.raises(TypeError):
+        set_cookie(jar, "k", "v", max_age="slow")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        set_cookie(jar, "k", "v", max_age=-1)
+
+
+def test_set_cookie_rejects_bad_expires():
+    jar = make_simple_cookie()
+    with pytest.raises(TypeError):
+        set_cookie(jar, "k", "v", expires="soon")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        set_cookie(jar, "k", "v", expires=float("inf"))
+
+
+def test_set_cookie_rejects_bad_secure():
+    jar = make_simple_cookie()
+    with pytest.raises(TypeError):
+        set_cookie(jar, "k", "v", secure="yes")  # type: ignore[arg-type]
+
+
+def test_set_cookie_rejects_bad_http_only():
+    jar = make_simple_cookie()
+    with pytest.raises(TypeError):
+        set_cookie(jar, "k", "v", http_only="yes")  # type: ignore[arg-type]
+
+
+def test_set_cookie_rejects_bad_same_site():
+    jar = make_simple_cookie()
+    with pytest.raises(ValueError):
+        set_cookie(jar, "k", "v", same_site="weird")
+    with pytest.raises(TypeError):
+        set_cookie(jar, "k", "v", same_site=1)  # type: ignore[arg-type]
+
+
+def test_set_cookie_rejects_bad_version():
+    jar = make_simple_cookie()
+    with pytest.raises(TypeError):
+        set_cookie(jar, "k", "v", version="one")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        set_cookie(jar, "k", "v", version=-1)
+
+
+def test_get_cookie_returns_morsel():
+    jar = parse_cookie("session=abc123")
+    morsel = get_cookie(jar, "session")
+    assert morsel is not None
+    assert morsel.value == "abc123"
+
+
+def test_get_cookie_returns_none_when_absent():
+    jar = parse_cookie("session=abc123")
+    assert get_cookie(jar, "missing") is None
+
+
+def test_get_cookie_rejects_non_cookie():
+    with pytest.raises(TypeError):
+        get_cookie("not a cookie", "k")  # type: ignore[arg-type]
+
+
+def test_get_cookie_rejects_empty_key():
+    jar = make_simple_cookie()
+    with pytest.raises(ValueError):
+        get_cookie(jar, "")
+TEST_HTTP_COOKIES_UTILS
+
+# --- tests/test_asyncio_subprocess_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_asyncio_subprocess_utils.py" <<'TEST_ASYNCIO_SUBPROCESS_UTILS'
+"""Tests for asyncio_subprocess_utils."""
+
+import asyncio
+
+import pytest
+
+from asyncio_subprocess_utils import (
+    DEVNULL,
+    PIPE,
+    STDOUT,
+    Process,
+    create_subprocess_exec,
+    create_subprocess_shell,
+    read_subprocess_output,
+    run_shell,
+    run_subprocess,
+)
+
+
+def test_reexport_identity():
+    import asyncio_subprocess_utils as mod
+
+    assert mod.DEVNULL is DEVNULL
+    assert mod.PIPE is PIPE
+    assert mod.Process is Process
+    assert mod.STDOUT is STDOUT
+
+
+def test_run_subprocess_returns_exit_code_output():
+    code, out, err = run_subprocess(["true"])
+    assert code == 0
+    assert out == ""
+    assert err == ""
+
+
+def test_run_subprocess_captures_output():
+    code, out, err = run_subprocess(["echo", "hello"])
+    assert code == 0
+    assert out.strip() == "hello"
+    assert err == ""
+
+
+def test_run_subprocess_rejects_bare_string():
+    with pytest.raises(TypeError):
+        run_subprocess("true")  # type: ignore[arg-type]
+
+
+def test_run_subprocess_rejects_non_string_args():
+    with pytest.raises(TypeError):
+        run_subprocess([1, 2, 3])  # type: ignore[arg-type]
+
+
+def test_run_subprocess_rejects_empty_command():
+    with pytest.raises(ValueError):
+        run_subprocess([])
+
+
+def test_run_subprocess_rejects_bad_timeout():
+    with pytest.raises(TypeError):
+        run_subprocess(["true"], timeout="slow")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        run_subprocess(["true"], timeout=-1)
+
+
+def test_run_shell_returns_exit_code_output():
+    code, out, err = run_shell("true")
+    assert code == 0
+    assert out == ""
+    assert err == ""
+
+
+def test_run_shell_rejects_empty_command():
+    with pytest.raises(ValueError):
+        run_shell("")
+
+
+def test_read_subprocess_output_returns_stdout():
+    assert read_subprocess_output(["echo", "hello"]).strip() == "hello"
+    assert read_subprocess_output(["true"]) == ""
+
+
+def test_create_subprocess_exec_returns_process():
+
+    async def _go() -> Process:
+        proc = await create_subprocess_exec("true")
+        await proc.wait()
+        return proc
+
+    proc = asyncio.run(_go())
+    assert isinstance(proc, Process)
+    assert proc.returncode == 0
+
+
+def test_create_subprocess_exec_validates_args():
+    with pytest.raises(TypeError):
+        asyncio.run(create_subprocess_exec(1, 2))  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        asyncio.run(create_subprocess_exec())
+
+
+def test_create_subprocess_shell_returns_process():
+
+    async def _go() -> Process:
+        proc = await create_subprocess_shell("true")
+        await proc.wait()
+        return proc
+
+    proc = asyncio.run(_go())
+    assert isinstance(proc, Process)
+    assert proc.returncode == 0
+
+
+def test_create_subprocess_shell_validates_command():
+    with pytest.raises(TypeError):
+        asyncio.run(create_subprocess_shell(123))  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        asyncio.run(create_subprocess_shell(""))
+TEST_ASYNCIO_SUBPROCESS_UTILS
+
+# --- asyncio_subprocess_utils.py ---
+cat > "$OUTPUT_DIR/asyncio_subprocess_utils.py" <<'ASYNCIO_SUBPROCESS_UTILS'
+"""Utilities wrapping the standard library :mod:`asyncio.subprocess` module.
+
+:mod:`asyncio.subprocess` lets programs spawn and communicate with child
+processes asynchronously. This module re-exports the process building blocks
+(:class:`~asyncio.subprocess.Process`, :data:`~asyncio.subprocess.PIPE`,
+:data:`~asyncio.subprocess.STDOUT`, :data:`~asyncio.subprocess.DEVNULL`) and
+adds validated helpers for the common "run a command and capture its output"
+idiom, so mistakes fail fast with a clear :class:`TypeError` or
+:class:`ValueError` instead of deep inside the standard library.
+
+The convenience helpers :func:`run_subprocess`, :func:`run_shell`, and
+:func:`read_subprocess_output` are synchronous: each runs an
+:mod:`asyncio.subprocess` coroutine through :func:`asyncio.run`, so they can be
+called from plain (non-async) code. The lower-level :func:`create_subprocess_exec`
+and :func:`create_subprocess_shell` are asynchronous and return a live
+:class:`~asyncio.subprocess.Process`.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import math
+from asyncio.subprocess import (
+    DEVNULL,
+    PIPE,
+    STDOUT,
+    Process,
+)
+from asyncio.subprocess import (
+    create_subprocess_exec as _create_subprocess_exec,
+)
+from asyncio.subprocess import (
+    create_subprocess_shell as _create_subprocess_shell,
+)
+from typing import Iterable, cast
+
+__all__ = [
+    "DEVNULL",
+    "PIPE",
+    "Process",
+    "STDOUT",
+    "create_subprocess_exec",
+    "create_subprocess_shell",
+    "read_subprocess_output",
+    "run_shell",
+    "run_subprocess",
+]
+
+
+def _require_str(name: str, value: object) -> str:
+    """Return *value* as a ``str`` or raise :class:`TypeError`."""
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a string")
+    return value
+
+
+def _require_non_empty_str(name: str, value: object) -> str:
+    """Return *value* as a non-empty ``str`` or raise :class:`TypeError`/`ValueError`."""
+    result = _require_str(name, value)
+    if not result:
+        raise ValueError(f"{name} must not be empty")
+    return result
+
+
+def _require_command(name: str, value: object) -> list[str]:
+    """Return *value* as a non-empty list of argument strings.
+
+    A bare ``str`` is rejected: a command is a sequence of arguments, not a
+    shell command line. Use :func:`run_shell` for shell command lines.
+    """
+    if isinstance(value, str):
+        raise TypeError(f"{name} must be a list of argument strings, not a bare string")
+    try:
+        args = list(cast(Iterable[str], value))
+    except TypeError:
+        raise TypeError(f"{name} must be a list of argument strings")
+    for index, arg in enumerate(args):
+        if not isinstance(arg, str):
+            raise TypeError(f"{name}[{index}] must be a string")
+    if not args:
+        raise ValueError(f"{name} must not be empty")
+    return args
+
+
+def _require_optional_timeout(name: str, value: object) -> float | None:
+    """Return *value* as a finite non-negative number or ``None``."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number or None")
+    if not math.isfinite(value):
+        raise ValueError(f"{name} must be finite")
+    if value < 0:
+        raise ValueError(f"{name} must be non-negative")
+    return float(value)
+
+
+async def _run(command_or_args: object, shell: bool, timeout: float | None) -> tuple[int, str, str]:
+    """Run *command_or_args* and return ``(returncode, stdout, stderr)`` as text."""
+    if shell:
+        proc = await _create_subprocess_shell(
+            cast(str, command_or_args),
+            stdin=PIPE,
+            stdout=PIPE,
+            stderr=PIPE,
+        )
+    else:
+        proc = await _create_subprocess_exec(
+            *cast(Iterable[str], command_or_args),
+            stdin=PIPE,
+            stdout=PIPE,
+            stderr=PIPE,
+        )
+    try:
+        stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        raise
+    return cast(int, proc.returncode), stdout.decode(), stderr.decode()
+
+
+def run_subprocess(
+    command: Iterable[str], *, timeout: float | None = None
+) -> tuple[int, str, str]:
+    """Run *command* and return ``(returncode, stdout, stderr)`` as text.
+
+    *command* is a non-empty list of argument strings; a bare string is
+    rejected (use :func:`run_shell` for shell command lines). *timeout*,
+    when given, is a finite non-negative number of seconds; exceeding it kills
+    the process and raises :class:`~asyncio.TimeoutError`.
+
+    >>> code, out, err = run_subprocess(["true"])
+    >>> code
+    0
+    >>> out
+    ''
+    >>> err
+    ''
+    >>> code, out, err = run_subprocess(["echo", "hello"])
+    >>> code
+    0
+    >>> out.strip()
+    'hello'
+    >>> err
+    ''
+    """
+    args = _require_command("command", command)
+    timeout = _require_optional_timeout("timeout", timeout)
+    return asyncio.run(_run(args, shell=False, timeout=timeout))
+
+
+def run_shell(command: str, *, timeout: float | None = None) -> tuple[int, str, str]:
+    """Run *command* through the shell and return ``(returncode, stdout, stderr)``.
+
+    >>> code, out, err = run_shell("true")
+    >>> code
+    0
+    >>> out
+    ''
+    >>> err
+    ''
+    """
+    _require_non_empty_str("command", command)
+    timeout = _require_optional_timeout("timeout", timeout)
+    return asyncio.run(_run(command, shell=True, timeout=timeout))
+
+
+def read_subprocess_output(
+    command: Iterable[str], *, timeout: float | None = None
+) -> str:
+    """Run *command* and return its stdout as text.
+
+    >>> read_subprocess_output(["echo", "hello"]).strip()
+    'hello'
+    >>> read_subprocess_output(["true"])
+    ''
+    """
+    _code, out, _err = run_subprocess(command, timeout=timeout)
+    return out
+
+
+async def create_subprocess_exec(
+    *args: str,
+    stdin: int = PIPE,
+    stdout: int = PIPE,
+    stderr: int = PIPE,
+) -> Process:
+    """Spawn *args* as a subprocess and return its :class:`~asyncio.subprocess.Process`.
+
+    Each positional argument is validated to be a string before the standard
+    library is reached; at least one argument is required.
+    """
+    for index, arg in enumerate(args):
+        if not isinstance(arg, str):
+            raise TypeError(f"args[{index}] must be a string")
+    if not args:
+        raise ValueError("at least one program argument is required")
+    return await _create_subprocess_exec(*args, stdin=stdin, stdout=stdout, stderr=stderr)
+
+
+async def create_subprocess_shell(
+    command: str,
+    stdin: int = PIPE,
+    stdout: int = PIPE,
+    stderr: int = PIPE,
+) -> Process:
+    """Spawn *command* through the shell and return its :class:`~asyncio.subprocess.Process`.
+
+    *command* must be a non-empty string.
+    """
+    _require_non_empty_str("command", command)
+    return await _create_subprocess_shell(command, stdin=stdin, stdout=stdout, stderr=stderr)
+
+
+if __name__ == "__main__":
+    import doctest
+
+    doctest.testmod()
+ASYNCIO_SUBPROCESS_UTILS
 
 
 

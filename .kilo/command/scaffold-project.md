@@ -47,6 +47,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_asynchat_utils.py` —
    - `asyncio_utils.py` —
    - `tests/test_asyncio_utils.py` —
+   - `asyncio_subprocess_utils.py` —
+   - `tests/test_asyncio_subprocess_utils.py` —
    - `asyncore_utils.py` —
    - `tests/test_asyncore_utils.py` —
    - `atexit_utils.py` —
@@ -243,6 +245,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_html_utils.py` —
     - `http_client_utils.py` —
     - `tests/test_http_client_utils.py` —
+    - `http_cookies_utils.py` —
+    - `tests/test_http_cookies_utils.py` —
     - `http_server_utils.py` —
     - `tests/test_http_server_utils.py` —
    - `http_utils.py` —
