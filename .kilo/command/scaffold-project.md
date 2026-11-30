@@ -285,10 +285,12 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_list_utils.py` —
    - `locale_utils.py` —
    - `tests/test_locale_utils.py` —
-   - `logging_utils.py` —
-   - `tests/test_logging_utils.py` —
-   - `logging_handlers_utils.py` —
-   - `tests/test_logging_handlers_utils.py` —
+    - `logging_utils.py` —
+    - `tests/test_logging_utils.py` —
+    - `logging_config_utils.py` —
+    - `tests/test_logging_config_utils.py` —
+    - `logging_handlers_utils.py` —
+    - `tests/test_logging_handlers_utils.py` —
    - `lzma_utils.py` —
    - `tests/test_lzma_utils.py` —
    - `mailbox_utils.py` —

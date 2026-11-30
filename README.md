@@ -96,6 +96,7 @@ list_utils.py              # Advanced list manipulation utilities (partition, gr
 locale_utils.py           # Locale utility functions for working with locale identifiers and language tags
 env_utils.py               # Environment variable handling utilities
 logging_utils.py          # Logging configuration and helper utilities
+logging_config_utils.py   # Utilities wrapping the standard library logging.config module (dictConfig, fileConfig, listen, stopListening, DictConfigurator, BaseConfigurator, ConvertingDict, ConvertingList, ConvertingTuple, ConvertingMixin, DEFAULT_LOGGING_CONFIG_PORT, valid_ident, configure_from_dict, configure_from_file, is_valid_identifier, stop_config_listener)
 logging_handlers_utils.py   # Utilities wrapping the standard library logging.handlers module (RotatingFileHandler, TimedRotatingFileHandler, WatchedFileHandler, MemoryHandler, QueueHandler, make_rotating_file_handler, make_timed_rotating_handler, make_watched_file_handler, make_memory_handler, make_queue_handler, set_handler_level)
 cache_utils.py            # Caching utilities for memoizing function results
 memoize_utils.py          # Memoization utilities (memoize decorator) with cache_clear
@@ -419,6 +420,7 @@ ftplib_utils.py            # Ftplib utilities wrapping stdlib ftplib (FTP, FTP_T
   test_list_utils.py          # Tests for list_utils.py
   test_locale_utils.py        # Tests for locale_utils.py
   test_logging_handlers_utils.py  # Tests for logging_handlers_utils.py
+  test_logging_config_utils.py    # Tests for logging_config_utils.py
   test_logging_utils.py       # Tests for logging_utils.py
 test_markdown_utils.py      # Tests for markdown_utils.py
    test_marshal_utils.py       # Tests for marshal_utils.py
@@ -806,6 +808,8 @@ The project includes an environment variable utilities module in `env_utils.py` 
 The project includes a logging utilities module in `logging_utils.py` with helpers for logging configuration and function-call tracing: `get_logger` returns a named logger (or the root logger), `configure_logging` configures the root logger with a consistent format, handlers, and level, and `log_calls` is a decorator factory that logs function entry and return values using `functools.wraps` to preserve metadata. The module is tested in `tests/test_logging_utils.py`.
 
 The project includes a logging handlers module in `logging_handlers_utils.py` wrapping the standard library `logging.handlers` module: `RotatingFileHandler`, `TimedRotatingFileHandler`, `WatchedFileHandler`, `MemoryHandler`, `BufferingHandler`, `QueueHandler`, `QueueListener`, and the network/syslog/smtp handlers are re-exported, along with the validated factory helpers `make_rotating_file_handler`, `make_timed_rotating_handler`, `make_watched_file_handler`, `make_memory_handler`, `make_queue_handler`, and `set_handler_level`, each of which validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_logging_handlers_utils.py`.
+
+The project includes a logging configuration module in `logging_config_utils.py` wrapping the standard library `logging.config` module: `dictConfig`, `fileConfig`, `listen`, `stopListening`, `DictConfigurator`, `BaseConfigurator`, `ConvertingDict`, `ConvertingList`, `ConvertingTuple`, `ConvertingMixin`, `DEFAULT_LOGGING_CONFIG_PORT`, and `valid_ident` are re-exported, along with the validated helpers `configure_from_dict` (apply a `dictConfig` mapping), `configure_from_file` (apply a `fileConfig` INI file), `is_valid_identifier` (report whether a name is a valid logging identifier), and `stop_config_listener` (stop the configuration listener). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_logging_config_utils.py`.
 
 ## Cache Utilities Module
 

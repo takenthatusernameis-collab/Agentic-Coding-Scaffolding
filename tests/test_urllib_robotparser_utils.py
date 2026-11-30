@@ -5,8 +5,8 @@ import pytest
 from urllib_robotparser_utils import (
     RobotFileParser,
     can_fetch,
-    create_parser,
     crawl_delay,
+    create_parser,
     mark_modified,
     parse_robots,
     parser_mtime,
@@ -144,9 +144,9 @@ def test_site_maps_rejects_bad_inputs():
         site_maps("not a parser")  # type: ignore[arg-type]
 
 
-def test_parser_mtime_none_before_fetch():
+def test_parser_mtime_zero_before_fetch():
     parser = create_parser()
-    assert parser_mtime(parser) is None
+    assert parser_mtime(parser) == 0
 
 
 def test_parser_mtime_after_mark_modified():

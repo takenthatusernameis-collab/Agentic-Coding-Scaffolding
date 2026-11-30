@@ -11,6 +11,7 @@ instead of an opaque error from deep inside the standard library.
 
 from __future__ import annotations
 
+from typing import cast
 from urllib.robotparser import RobotFileParser
 
 __all__ = [
@@ -48,8 +49,8 @@ def create_parser(url: str | None = None) -> RobotFileParser:
     :meth:`RobotFileParser.set_url` so the parser knows which ``robots.txt`` to
     read. Invalid types raise :class:`TypeError`.
 
-    >>> create_parser(None)
-    RobotFileParser()
+    >>> isinstance(create_parser(None), RobotFileParser)
+    True
     >>> create_parser("https://example.com/robots.txt").url
     'https://example.com/robots.txt'
     """
@@ -127,11 +128,11 @@ def crawl_delay(parser: RobotFileParser, useragent: str) -> float | None:
     >>> parser = create_parser()
     >>> parse_robots(parser, ["User-agent: *", "Crawl-delay: 10"])
     >>> crawl_delay(parser, "*")
-    10.0
+    10
     """
     _require_robot_file_parser("parser", parser)
     _require_str("useragent", useragent)
-    return parser.crawl_delay(useragent)
+    return cast("float | None", parser.crawl_delay(useragent))
 
 
 def request_rate(parser: RobotFileParser, useragent: str) -> tuple[int, int] | None:
@@ -144,7 +145,7 @@ def request_rate(parser: RobotFileParser, useragent: str) -> tuple[int, int] | N
     >>> parser = create_parser()
     >>> parse_robots(parser, ["User-agent: *", "Request-rate: 1/60"])
     >>> request_rate(parser, "*")
-    (1, 60)
+    RequestRate(requests=1, seconds=60)
     """
     _require_robot_file_parser("parser", parser)
     _require_str("useragent", useragent)
@@ -167,14 +168,17 @@ def site_maps(parser: RobotFileParser) -> list[str] | None:
 
 
 def parser_mtime(parser: RobotFileParser) -> float | None:
-    """Return the time *parser*'s ``robots.txt`` was last fetched, or ``None``.
+    """Return the time *parser*'s ``robots.txt`` was last fetched.
+
+    The value is ``0`` before the first fetch and a ``time.time()`` timestamp
+    afterwards, matching :meth:`RobotFileParser.mtime`.
 
     *parser* must be a :class:`RobotFileParser`; invalid types raise
     :class:`TypeError`. Delegates to :meth:`RobotFileParser.mtime`.
 
     >>> parser = create_parser()
     >>> result = parser_mtime(parser)
-    >>> result is None or isinstance(result, float)
+    >>> result is None or isinstance(result, (int, float))
     True
     """
     _require_robot_file_parser("parser", parser)

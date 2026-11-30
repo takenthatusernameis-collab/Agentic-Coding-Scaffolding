@@ -163,6 +163,8 @@
 
 #   - logging_utils.py — # Logging configuration and helper utilities
 
+#   - logging_config_utils.py — # Utilities wrapping the standard library logging.config module (dictConfig, fileConfig, listen, stopListening, DictConfigurator, BaseConfigurator, ConvertingDict, ConvertingList, ConvertingTuple, ConvertingMixin, DEFAULT_LOGGING_CONFIG_PORT, valid_ident, configure_from_dict, configure_from_file, is_valid_identifier, stop_config_listener)
+
 #   - logging_handlers_utils.py — # Utilities wrapping the standard library logging.handlers module (RotatingFileHandler, TimedRotatingFileHandler, WatchedFileHandler, MemoryHandler, QueueHandler, make_rotating_file_handler, make_timed_rotating_handler, make_watched_file_handler, make_memory_handler, make_queue_handler, set_handler_level)
 
 #   - cache_utils.py — # Caching utilities for memoizing function results
@@ -565,6 +567,8 @@
 #   - test_locale_utils.py — # Tests for locale_utils.py
 
 #   - test_logging_utils.py — # Tests for logging_utils.py
+
+#   - test_logging_config_utils.py — # Tests for logging_config_utils.py
 
 #   - test_logging_handlers_utils.py — # Tests for logging_handlers_utils.py
 
@@ -5170,6 +5174,7 @@ py-modules = [
     "url_utils",
     "urllib_utils",
     "urllib_request_utils",
+    "urllib_robotparser_utils",
     "random_utils",
     "roman_utils",
     "tempfile_utils",
@@ -5182,6 +5187,7 @@ py-modules = [
     "locale_utils",
     "env_utils",
     "logging_utils",
+    "logging_config_utils",
     "logging_handlers_utils",
     "markdown_utils",
     "cache_utils",
@@ -74417,10 +74423,12 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_list_utils.py` —
    - `locale_utils.py` —
    - `tests/test_locale_utils.py` —
-   - `logging_utils.py` —
-   - `tests/test_logging_utils.py` —
-   - `logging_handlers_utils.py` —
-   - `tests/test_logging_handlers_utils.py` —
+    - `logging_utils.py` —
+    - `tests/test_logging_utils.py` —
+    - `logging_config_utils.py` —
+    - `tests/test_logging_config_utils.py` —
+    - `logging_handlers_utils.py` —
+    - `tests/test_logging_handlers_utils.py` —
    - `lzma_utils.py` —
    - `tests/test_lzma_utils.py` —
    - `mailbox_utils.py` —
@@ -77219,6 +77227,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — added `logging_config_utils` wrapping the standard library `logging.config`
+
+- **New module — `logging_config_utils.py` and `tests/test_logging_config_utils.py`.** The standard library's `logging.config` submodule was an uncovered, high-value module (the existing `logging_utils` wraps the core `logging` API and `logging_handlers_utils` wraps `logging.handlers`). `logging_config_utils` re-exports the configuration building blocks (`dictConfig`, `fileConfig`, `listen`, `stopListening`, `DictConfigurator`, `BaseConfigurator`, `ConvertingDict`, `ConvertingList`, `ConvertingTuple`, `ConvertingMixin`, `DEFAULT_LOGGING_CONFIG_PORT`, `valid_ident`) and adds validated helpers: `configure_from_dict` (apply a `dictConfig` mapping), `configure_from_file` (apply a `fileConfig` INI file), `is_valid_identifier` (report whether a name is a valid logging identifier), and `stop_config_listener` (stop the configuration listener, safe to call when none is running). Each helper validates its arguments before the standard library is reached: a non-mapping config/defaults, a non-path path, a non-`bool` `disable_existing_loggers`, and a non-`str` name all raise a clear `TypeError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Functions added:** `configure_from_dict`, `configure_from_file`, `is_valid_identifier`, `stop_config_listener` (plus the `_require_mapping`, `_require_optional_mapping`, `_require_bool`, and `_require_path` validation helpers).
+- **Tests:** `tests/test_logging_config_utils.py` — 12 tests covering re-export identity, dict- and file-based configuration, string-path acceptance, identifier validation, the no-listener `stop_config_listener` path, and every validation `TypeError` path.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m pytest tests/test_logging_config_utils.py` — 12 OK; `python -m doctest logging_config_utils.py` OK; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — added `urllib_robotparser_utils` wrapping the standard library `urllib.robotparser`
 
 - **New module — `urllib_robotparser_utils.py` and `tests/test_urllib_robotparser_utils.py`.** The standard library's `urllib.robotparser` submodule was an uncovered, high-value module (the existing `urllib_utils` wraps only `urllib.parse`, and `urllib_request_utils` wraps `urllib.request`). `urllib_robotparser_utils` re-exports the `RobotFileParser` class and adds validated helpers: `create_parser` (build a parser for a `robots.txt` URL), `set_parser_url` (set the URL on an existing parser), `can_fetch` (decide whether a user agent may fetch a URL), `parse_robots` (feed robots.txt text lines into a parser), `crawl_delay` (return a user agent's crawl delay), `request_rate` (return a user agent's request rate), `site_maps` (return declared sitemap URLs), `parser_mtime` (return the last-fetch time), and `mark_modified` (mark the robots.txt as fetched now). Each helper validates its arguments before the standard library is reached: a non-`RobotFileParser` parser or a non-`str` URL/useragent/line raises a clear `TypeError`. All public helpers are listed in `__all__`; the re-export is the identical stdlib object.
@@ -81884,6 +81900,7 @@ list_utils.py              # Advanced list manipulation utilities (partition, gr
 locale_utils.py           # Locale utility functions for working with locale identifiers and language tags
 env_utils.py               # Environment variable handling utilities
 logging_utils.py          # Logging configuration and helper utilities
+logging_config_utils.py   # Utilities wrapping the standard library logging.config module (dictConfig, fileConfig, listen, stopListening, DictConfigurator, BaseConfigurator, ConvertingDict, ConvertingList, ConvertingTuple, ConvertingMixin, DEFAULT_LOGGING_CONFIG_PORT, valid_ident, configure_from_dict, configure_from_file, is_valid_identifier, stop_config_listener)
 logging_handlers_utils.py   # Utilities wrapping the standard library logging.handlers module (RotatingFileHandler, TimedRotatingFileHandler, WatchedFileHandler, MemoryHandler, QueueHandler, make_rotating_file_handler, make_timed_rotating_handler, make_watched_file_handler, make_memory_handler, make_queue_handler, set_handler_level)
 cache_utils.py            # Caching utilities for memoizing function results
 memoize_utils.py          # Memoization utilities (memoize decorator) with cache_clear
@@ -82207,6 +82224,7 @@ ftplib_utils.py            # Ftplib utilities wrapping stdlib ftplib (FTP, FTP_T
   test_list_utils.py          # Tests for list_utils.py
   test_locale_utils.py        # Tests for locale_utils.py
   test_logging_handlers_utils.py  # Tests for logging_handlers_utils.py
+  test_logging_config_utils.py    # Tests for logging_config_utils.py
   test_logging_utils.py       # Tests for logging_utils.py
 test_markdown_utils.py      # Tests for markdown_utils.py
    test_marshal_utils.py       # Tests for marshal_utils.py
@@ -82594,6 +82612,8 @@ The project includes an environment variable utilities module in `env_utils.py` 
 The project includes a logging utilities module in `logging_utils.py` with helpers for logging configuration and function-call tracing: `get_logger` returns a named logger (or the root logger), `configure_logging` configures the root logger with a consistent format, handlers, and level, and `log_calls` is a decorator factory that logs function entry and return values using `functools.wraps` to preserve metadata. The module is tested in `tests/test_logging_utils.py`.
 
 The project includes a logging handlers module in `logging_handlers_utils.py` wrapping the standard library `logging.handlers` module: `RotatingFileHandler`, `TimedRotatingFileHandler`, `WatchedFileHandler`, `MemoryHandler`, `BufferingHandler`, `QueueHandler`, `QueueListener`, and the network/syslog/smtp handlers are re-exported, along with the validated factory helpers `make_rotating_file_handler`, `make_timed_rotating_handler`, `make_watched_file_handler`, `make_memory_handler`, `make_queue_handler`, and `set_handler_level`, each of which validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_logging_handlers_utils.py`.
+
+The project includes a logging configuration module in `logging_config_utils.py` wrapping the standard library `logging.config` module: `dictConfig`, `fileConfig`, `listen`, `stopListening`, `DictConfigurator`, `BaseConfigurator`, `ConvertingDict`, `ConvertingList`, `ConvertingTuple`, `ConvertingMixin`, `DEFAULT_LOGGING_CONFIG_PORT`, and `valid_ident` are re-exported, along with the validated helpers `configure_from_dict` (apply a `dictConfig` mapping), `configure_from_file` (apply a `fileConfig` INI file), `is_valid_identifier` (report whether a name is a valid logging identifier), and `stop_config_listener` (stop the configuration listener). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_logging_config_utils.py`.
 
 ## Cache Utilities Module
 
@@ -182894,7 +182914,7 @@ def create_input_source(source: object) -> InputSource:
     input source's system id is set to *source*'s filesystem path so relative
     references resolve against it.
 
-    >>> create_input_source("<root/>")
+    >>> create_input_source(123)
     Traceback (most recent call last):
     ...
     TypeError: source must be a string, path-like object, or InputSource
@@ -182919,7 +182939,7 @@ def parse_xml_sax(source: object, handler: ContentHandler) -> None:
     >>> handler = _RecordingHandler()
     >>> path = tempfile.mktemp(suffix=".xml")
     >>> with open(path, "w") as fh:
-    ...     _ = fh.write("<root><child a=\"1\">text</child></root>")
+    ...     _ = fh.write('<root><child a="1">text</child></root>')
     >>> parse_xml_sax(path, handler)
     >>> handler.events[0]
     ('start', 'root', {})
@@ -183191,8 +183211,8 @@ import pytest
 from urllib_robotparser_utils import (
     RobotFileParser,
     can_fetch,
-    create_parser,
     crawl_delay,
+    create_parser,
     mark_modified,
     parse_robots,
     parser_mtime,
@@ -183330,9 +183350,9 @@ def test_site_maps_rejects_bad_inputs():
         site_maps("not a parser")  # type: ignore[arg-type]
 
 
-def test_parser_mtime_none_before_fetch():
+def test_parser_mtime_zero_before_fetch():
     parser = create_parser()
-    assert parser_mtime(parser) is None
+    assert parser_mtime(parser) == 0
 
 
 def test_parser_mtime_after_mark_modified():
@@ -183373,6 +183393,7 @@ instead of an opaque error from deep inside the standard library.
 
 from __future__ import annotations
 
+from typing import cast
 from urllib.robotparser import RobotFileParser
 
 __all__ = [
@@ -183410,8 +183431,8 @@ def create_parser(url: str | None = None) -> RobotFileParser:
     :meth:`RobotFileParser.set_url` so the parser knows which ``robots.txt`` to
     read. Invalid types raise :class:`TypeError`.
 
-    >>> create_parser(None)
-    RobotFileParser()
+    >>> isinstance(create_parser(None), RobotFileParser)
+    True
     >>> create_parser("https://example.com/robots.txt").url
     'https://example.com/robots.txt'
     """
@@ -183489,11 +183510,11 @@ def crawl_delay(parser: RobotFileParser, useragent: str) -> float | None:
     >>> parser = create_parser()
     >>> parse_robots(parser, ["User-agent: *", "Crawl-delay: 10"])
     >>> crawl_delay(parser, "*")
-    10.0
+    10
     """
     _require_robot_file_parser("parser", parser)
     _require_str("useragent", useragent)
-    return parser.crawl_delay(useragent)
+    return cast("float | None", parser.crawl_delay(useragent))
 
 
 def request_rate(parser: RobotFileParser, useragent: str) -> tuple[int, int] | None:
@@ -183506,7 +183527,7 @@ def request_rate(parser: RobotFileParser, useragent: str) -> tuple[int, int] | N
     >>> parser = create_parser()
     >>> parse_robots(parser, ["User-agent: *", "Request-rate: 1/60"])
     >>> request_rate(parser, "*")
-    (1, 60)
+    RequestRate(requests=1, seconds=60)
     """
     _require_robot_file_parser("parser", parser)
     _require_str("useragent", useragent)
@@ -183529,14 +183550,17 @@ def site_maps(parser: RobotFileParser) -> list[str] | None:
 
 
 def parser_mtime(parser: RobotFileParser) -> float | None:
-    """Return the time *parser*'s ``robots.txt`` was last fetched, or ``None``.
+    """Return the time *parser*'s ``robots.txt`` was last fetched.
+
+    The value is ``0`` before the first fetch and a ``time.time()`` timestamp
+    afterwards, matching :meth:`RobotFileParser.mtime`.
 
     *parser* must be a :class:`RobotFileParser`; invalid types raise
     :class:`TypeError`. Delegates to :meth:`RobotFileParser.mtime`.
 
     >>> parser = create_parser()
     >>> result = parser_mtime(parser)
-    >>> result is None or isinstance(result, float)
+    >>> result is None or isinstance(result, (int, float))
     True
     """
     _require_robot_file_parser("parser", parser)
@@ -183563,6 +183587,320 @@ if __name__ == "__main__":
 
     doctest.testmod()
 URLLIB_ROBOTPARSER_UTILS
+
+# --- tests/test_logging_config_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_logging_config_utils.py" <<'TEST_LOGGING_CONFIG_UTILS'
+"""Tests for logging_config_utils."""
+
+import logging
+from pathlib import Path
+
+import pytest
+
+from logging_config_utils import (
+    DEFAULT_LOGGING_CONFIG_PORT,
+    BaseConfigurator,
+    ConvertingDict,
+    ConvertingList,
+    ConvertingMixin,
+    ConvertingTuple,
+    DictConfigurator,
+    configure_from_dict,
+    configure_from_file,
+    dictConfig,
+    fileConfig,
+    is_valid_identifier,
+    listen,
+    stop_config_listener,
+    stopListening,
+    valid_ident,
+)
+
+_CONFIG = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "loggers": {"test_logging_config": {"level": "DEBUG"}},
+}
+
+_INI = """[loggers]
+keys=root
+
+[handlers]
+keys=null
+
+[formatters]
+keys=
+
+[logger_root]
+level=WARNING
+handlers=null
+
+[handler_null]
+class=NullHandler
+level=WARNING
+formatter=
+"""
+
+
+def test_reexport_identity():
+    import logging_config_utils as mod
+
+    assert mod.DEFAULT_LOGGING_CONFIG_PORT == DEFAULT_LOGGING_CONFIG_PORT
+    assert mod.BaseConfigurator is BaseConfigurator
+    assert mod.ConvertingDict is ConvertingDict
+    assert mod.ConvertingList is ConvertingList
+    assert mod.ConvertingMixin is ConvertingMixin
+    assert mod.ConvertingTuple is ConvertingTuple
+    assert mod.DictConfigurator is DictConfigurator
+    assert mod.dictConfig is dictConfig
+    assert mod.fileConfig is fileConfig
+    assert mod.listen is listen
+    assert mod.stopListening is stopListening
+    assert mod.valid_ident is valid_ident
+
+
+def test_configure_from_dict_sets_level():
+    configure_from_dict(_CONFIG)
+    assert logging.getLogger("test_logging_config").level == logging.DEBUG
+
+
+def test_configure_from_dict_rejects_non_mapping():
+    with pytest.raises(TypeError):
+        configure_from_dict(123)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        configure_from_dict([("version", 1)])  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        configure_from_dict("version")  # type: ignore[arg-type]
+
+
+def test_configure_from_file_sets_root_level(tmp_path: Path):
+    path = tmp_path / "logging.ini"
+    path.write_text(_INI)
+    configure_from_file(path, disable_existing_loggers=False)
+    assert logging.getLogger().level == logging.WARNING
+
+
+def test_configure_from_file_accepts_str_path(tmp_path: Path):
+    path = tmp_path / "logging.ini"
+    path.write_text(_INI)
+    configure_from_file(str(path), disable_existing_loggers=False)
+    assert logging.getLogger().level == logging.WARNING
+
+
+def test_configure_from_file_rejects_bad_path():
+    with pytest.raises(TypeError):
+        configure_from_file(123)  # type: ignore[arg-type]
+
+
+def test_configure_from_file_rejects_bad_defaults(tmp_path: Path):
+    path = tmp_path / "logging.ini"
+    path.write_text(_INI)
+    with pytest.raises(TypeError):
+        configure_from_file(path, defaults=[("a", "b")])  # type: ignore[arg-type]
+
+
+def test_configure_from_file_rejects_bad_disable_flag(tmp_path: Path):
+    path = tmp_path / "logging.ini"
+    path.write_text(_INI)
+    with pytest.raises(TypeError):
+        configure_from_file(path, disable_existing_loggers="yes")  # type: ignore[arg-type]
+
+
+def test_is_valid_identifier_true():
+    assert is_valid_identifier("my_logger") is True
+    assert is_valid_identifier("root") is True
+
+
+def test_is_valid_identifier_false():
+    assert is_valid_identifier("not valid") is False
+    assert is_valid_identifier("1abc") is False
+    assert is_valid_identifier("") is False
+    assert is_valid_identifier("my.logger") is False
+
+
+def test_is_valid_identifier_rejects_non_string():
+    with pytest.raises(TypeError):
+        is_valid_identifier(123)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        is_valid_identifier(None)  # type: ignore[arg-type]
+
+
+def test_stop_config_listener_is_safe_without_listener():
+    stop_config_listener()
+    stop_config_listener()
+TEST_LOGGING_CONFIG_UTILS
+
+# --- logging_config_utils.py ---
+cat > "$OUTPUT_DIR/logging_config_utils.py" <<'LOGGING_CONFIG_UTILS'
+"""Utilities wrapping the standard library :mod:`logging.config` module.
+
+:mod:`logging.config` provides the :func:`~logging.config.dictConfig` and
+:func:`~logging.config.fileConfig` functions that build a logging setup from a
+mapping or an INI file, together with the :func:`~logging.config.listen` /
+:func:`~logging.config.stopListening` socket-listener pair and the
+:class:`~logging.config.DictConfigurator` / :class:`~logging.config.BaseConfigurator`
+machinery. This module re-exports those building blocks and adds validated
+helpers for the common "configure from a dict" and "configure from a file"
+idioms, so mistakes fail fast with a clear :class:`TypeError` or
+:class:`ValueError` instead of an opaque error from deep inside the standard
+library.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from logging.config import (  # type: ignore[attr-defined]
+    DEFAULT_LOGGING_CONFIG_PORT,
+    BaseConfigurator,
+    ConvertingDict,
+    ConvertingList,
+    ConvertingMixin,
+    ConvertingTuple,
+    DictConfigurator,
+    dictConfig,
+    fileConfig,
+    listen,
+    stopListening,
+    valid_ident,
+)
+from typing import Any
+
+__all__ = [
+    "DEFAULT_LOGGING_CONFIG_PORT",
+    "BaseConfigurator",
+    "ConvertingDict",
+    "ConvertingList",
+    "ConvertingMixin",
+    "ConvertingTuple",
+    "DictConfigurator",
+    "dictConfig",
+    "fileConfig",
+    "listen",
+    "stopListening",
+    "valid_ident",
+    "configure_from_dict",
+    "configure_from_file",
+    "is_valid_identifier",
+    "stop_config_listener",
+]
+
+
+def _require_mapping(name: str, value: object) -> Mapping[str, Any]:
+    """Return *value* as a mapping or raise :class:`TypeError`."""
+    if not isinstance(value, Mapping):
+        raise TypeError(f"{name} must be a mapping")
+    return value
+
+
+def _require_optional_mapping(name: str, value: object) -> Mapping[str, Any] | None:
+    """Return *value* as a mapping or ``None`` or raise :class:`TypeError`."""
+    if value is None:
+        return None
+    return _require_mapping(name, value)
+
+
+def _require_bool(name: str, value: object) -> bool:
+    """Return *value* as a ``bool`` or raise :class:`TypeError`."""
+    if not isinstance(value, bool):
+        raise TypeError(f"{name} must be a bool")
+    return value
+
+
+def _require_path(name: str, value: object) -> str | os.PathLike[str]:
+    """Return *value* as a path-like object or raise :class:`TypeError`."""
+    if isinstance(value, (str, os.PathLike)):
+        return value
+    raise TypeError(f"{name} must be a string or path-like object")
+
+
+def configure_from_dict(config: Mapping[str, Any]) -> None:
+    """Configure logging from a :func:`~logging.config.dictConfig` mapping.
+
+    *config* must be a mapping; a non-mapping raises :class:`TypeError` before
+    the standard library is reached. The mapping is applied with
+    :func:`~logging.config.dictConfig` unchanged.
+
+    >>> configure_from_dict(123)
+    Traceback (most recent call last):
+    ...
+    TypeError: config must be a mapping
+    >>> import logging
+    >>> configure_from_dict(
+    ...     {"version": 1, "disable_existing_loggers": False,
+    ...      "loggers": {"demo_logging_config": {"level": "DEBUG"}}})
+    >>> logging.getLogger("demo_logging_config").level == logging.DEBUG
+    True
+    """
+    _require_mapping("config", config)
+    dictConfig(dict(config))
+
+
+def configure_from_file(
+    path: str | os.PathLike[str],
+    defaults: Mapping[str, str] | None = None,
+    disable_existing_loggers: bool = True,
+) -> None:
+    """Configure logging from an INI file with :func:`~logging.config.fileConfig`.
+
+    *path* must be a string or path-like object, *defaults* a mapping or
+    ``None``, and *disable_existing_loggers* a :class:`bool`; invalid arguments
+    raise :class:`TypeError` before the standard library is reached.
+
+    >>> configure_from_file(123)
+    Traceback (most recent call last):
+    ...
+    TypeError: path must be a string or path-like object
+    >>> configure_from_file("logging.ini", disable_existing_loggers="yes")
+    Traceback (most recent call last):
+    ...
+    TypeError: disable_existing_loggers must be a bool
+    """
+    _require_path("path", path)
+    _require_optional_mapping("defaults", defaults)
+    _require_bool("disable_existing_loggers", disable_existing_loggers)
+    fileConfig(
+        path,
+        defaults=dict(defaults) if defaults is not None else None,
+        disable_existing_loggers=disable_existing_loggers,
+    )
+
+
+def is_valid_identifier(name: str) -> bool:
+    """Return ``True`` when *name* is a valid logging identifier.
+
+    *name* must be a :class:`str`; non-strings raise :class:`TypeError`. A
+    valid identifier is a single Python identifier, the form
+    :func:`~logging.config.valid_ident` accepts.
+
+    >>> is_valid_identifier(123)
+    Traceback (most recent call last):
+    ...
+    TypeError: name must be a string
+    >>> is_valid_identifier("my_logger")
+    True
+    >>> is_valid_identifier("not valid")
+    False
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a string")
+    try:
+        valid_ident(name)
+    except ValueError:
+        return False
+    return True
+
+
+def stop_config_listener() -> None:
+    """Stop the configuration listener started by :func:`listen`.
+
+    The call is a no-op when no listener is running, so it is safe to call
+    unconditionally during shutdown.
+
+    >>> stop_config_listener()
+    """
+    stopListening()
+LOGGING_CONFIG_UTILS
 
 
 

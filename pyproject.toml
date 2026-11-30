@@ -99,6 +99,7 @@ py-modules = [
     "locale_utils",
     "env_utils",
     "logging_utils",
+    "logging_config_utils",
     "logging_handlers_utils",
     "markdown_utils",
     "cache_utils",

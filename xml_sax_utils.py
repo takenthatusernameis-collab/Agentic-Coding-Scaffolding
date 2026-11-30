@@ -77,7 +77,7 @@ def create_input_source(source: object) -> InputSource:
     input source's system id is set to *source*'s filesystem path so relative
     references resolve against it.
 
-    >>> create_input_source("<root/>")
+    >>> create_input_source(123)
     Traceback (most recent call last):
     ...
     TypeError: source must be a string, path-like object, or InputSource
@@ -102,7 +102,7 @@ def parse_xml_sax(source: object, handler: ContentHandler) -> None:
     >>> handler = _RecordingHandler()
     >>> path = tempfile.mktemp(suffix=".xml")
     >>> with open(path, "w") as fh:
-    ...     _ = fh.write("<root><child a=\"1\">text</child></root>")
+    ...     _ = fh.write('<root><child a="1">text</child></root>')
     >>> parse_xml_sax(path, handler)
     >>> handler.events[0]
     ('start', 'root', {})
