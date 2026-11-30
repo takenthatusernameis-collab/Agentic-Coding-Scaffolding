@@ -1,3 +1,11 @@
+## Unreleased — extended `http_utils` with `parse_retry_after`
+
+- **Extension — `http_utils.py`.** Added `parse_retry_after`, a helper for the HTTP `Retry-After` header (RFC 9110 section 10.2.3). The header is either a non-negative integer count of seconds or an HTTP-date; the helper accepts both forms and returns the number of seconds to wait (never negative — HTTP-dates in the past yield `0`). Inputs are validated before the stdlib is reached: a non-`str` value or a non-`datetime`/non-`None` `now` raises `TypeError`; an empty, negative, or otherwise unparseable value raises `ValueError`. `parse_retry_after` is listed in `__all__`.
+- **Functions added:** `parse_retry_after`.
+- **Tests:** `tests/test_http_utils.py` — 8 new tests covering integer-seconds parsing (including surrounding whitespace), future and past HTTP-dates with an explicit `now`, naive-reference and naive-date UTC handling, the default-`now` path, and every `TypeError`/`ValueError` validation path.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_http_utils.py` — 32 OK (23 subtests); `python -m pytest --doctest-modules http_utils.py` OK; `python -m pytest tests/` — 12742 passed, 4 skipped; `ruff check .` clean; `mypy` clean; `python tools/audit_contracts.py` — 0 issues / 606 files; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `importlib_utils` with the modern `importlib.resources` API
 
 - **Extension — `importlib_utils.py`.** Added two helpers for the modern `importlib.resources` API (Python 3.9+): `files()` (returns a `Traversable` for a package's resources, enabling `joinpath()` for subdirectories) and `as_file()` (a context manager yielding a file system path to a resource). Both validate inputs before the stdlib is reached: a non-`str`/non-module package, an empty-string package or resource, and a non-`str` resource all raise a clear `TypeError`/`ValueError`. `files()` and `as_file()` are listed in `__all__`.

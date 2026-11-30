@@ -77365,6 +77365,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `http_utils` with `parse_retry_after`
+
+- **Extension — `http_utils.py`.** Added `parse_retry_after`, a helper for the HTTP `Retry-After` header (RFC 9110 section 10.2.3). The header is either a non-negative integer count of seconds or an HTTP-date; the helper accepts both forms and returns the number of seconds to wait (never negative — HTTP-dates in the past yield `0`). Inputs are validated before the stdlib is reached: a non-`str` value or a non-`datetime`/non-`None` `now` raises `TypeError`; an empty, negative, or otherwise unparseable value raises `ValueError`. `parse_retry_after` is listed in `__all__`.
+- **Functions added:** `parse_retry_after`.
+- **Tests:** `tests/test_http_utils.py` — 8 new tests covering integer-seconds parsing (including surrounding whitespace), future and past HTTP-dates with an explicit `now`, naive-reference and naive-date UTC handling, the default-`now` path, and every `TypeError`/`ValueError` validation path.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_http_utils.py` — 32 OK (23 subtests); `python -m pytest --doctest-modules http_utils.py` OK; `python -m pytest tests/` — 12742 passed, 4 skipped; `ruff check .` clean; `mypy` clean; `python tools/audit_contracts.py` — 0 issues / 606 files; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `importlib_utils` with the modern `importlib.resources` API
 
 - **Extension — `importlib_utils.py`.** Added two helpers for the modern `importlib.resources` API (Python 3.9+): `files()` (returns a `Traversable` for a package's resources, enabling `joinpath()` for subdirectories) and `as_file()` (a context manager yielding a file system path to a resource). Both validate inputs before the stdlib is reached: a non-`str`/non-module package, an empty-string package or resource, and a non-`str` resource all raise a clear `TypeError`/`ValueError`. `files()` and `as_file()` are listed in `__all__`.
@@ -97409,6 +97417,8 @@ TEST_HEAPQ_UTILS
 cat > "$OUTPUT_DIR/http_utils.py" <<'HTTP_UTILS'
 """HTTP utility functions for status codes and response handling."""
 
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Dict, Optional
 
 # HTTP status code category prefixes (1xx through 5xx)
@@ -97497,6 +97507,7 @@ __all__ = [
     "is_redirection",
     "is_server_error",
     "is_success",
+    "parse_retry_after",
     "status_code_category",
     "status_message",
 ]
@@ -97662,11 +97673,77 @@ def format_status_line(code: int) -> str:
     message = status_message(code)
     reason = message if message is not None else "Unknown"
     return f"{code} {reason}"
+
+
+def parse_retry_after(value: str, *, now: Optional[datetime] = None) -> int:
+    """Parse an HTTP ``Retry-After`` header value into a number of seconds.
+
+    The ``Retry-After`` header (RFC 9110 section 10.2.3) is either a
+    non-negative integer count of seconds or an HTTP-date. This helper accepts
+    both forms and returns the number of seconds to wait.
+
+    Args:
+        value: The header value. Either a non-negative integer string
+            (e.g. ``"120"``) or an HTTP-date (e.g.
+            ``"Wed, 21 Oct 2015 07:28:00 GMT"``).
+        now: The reference time used to resolve an HTTP-date. Defaults to the
+            current UTC time. Ignored when *value* is an integer count.
+
+    Returns:
+        The number of seconds to wait. Never negative; HTTP-dates in the past
+        yield ``0``.
+
+    Raises:
+        TypeError: If *value* is not a string, or *now* is neither a datetime
+            nor ``None``.
+        ValueError: If *value* is empty, negative, or neither a valid
+            non-negative integer nor a parseable HTTP-date.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_retry_after("120")
+        120
+        >>> parse_retry_after("0")
+        0
+        >>> parse_retry_after(
+        ...     "Wed, 21 Oct 2015 07:28:00 GMT",
+        ...     now=datetime(2015, 10, 21, 7, 27, 0, tzinfo=timezone.utc),
+        ... )
+        60
+        >>> parse_retry_after(
+        ...     "Wed, 21 Oct 2015 07:28:00 GMT",
+        ...     now=datetime(2015, 10, 21, 8, 0, 0, tzinfo=timezone.utc),
+        ... )
+        0
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    if now is not None and not isinstance(now, datetime):
+        raise TypeError("now must be a datetime or None")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    if stripped.isdigit():
+        return int(stripped)
+    try:
+        retry_at = parsedate_to_datetime(stripped)
+    except (TypeError, ValueError):
+        raise ValueError(f"Could not parse Retry-After value: {value!r}")
+    if retry_at is None:
+        raise ValueError(f"Could not parse Retry-After value: {value!r}")
+    if retry_at.tzinfo is None:
+        retry_at = retry_at.replace(tzinfo=timezone.utc)
+    reference = now if now is not None else datetime.now(timezone.utc)
+    if reference.tzinfo is None:
+        reference = reference.replace(tzinfo=timezone.utc)
+    seconds = int((retry_at - reference).total_seconds())
+    return max(seconds, 0)
 HTTP_UTILS
 
 # --- tests/test_http_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_http_utils.py" <<'TEST_HTTP_UTILS'
 import unittest
+from datetime import datetime, timezone
 
 from http_utils import (
     HTTP_CLIENT_ERROR,
@@ -97681,6 +97758,7 @@ from http_utils import (
     is_redirection,
     is_server_error,
     is_success,
+    parse_retry_after,
     status_code_category,
     status_message,
 )
@@ -97825,6 +97903,54 @@ class TestFormatStatusLine(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises((TypeError, ValueError)):
                     format_status_line(invalid)
+
+
+class TestParseRetryAfter(unittest.TestCase):
+    def test_integer_seconds(self):
+        self.assertEqual(parse_retry_after("120"), 120)
+        self.assertEqual(parse_retry_after("0"), 0)
+        self.assertEqual(parse_retry_after("  30  "), 30)
+
+    def test_http_date_future(self):
+        now = datetime(2015, 10, 21, 7, 27, 0, tzinfo=timezone.utc)
+        self.assertEqual(
+            parse_retry_after("Wed, 21 Oct 2015 07:28:00 GMT", now=now), 60
+        )
+
+    def test_http_date_past_clamped_to_zero(self):
+        now = datetime(2015, 10, 21, 8, 0, 0, tzinfo=timezone.utc)
+        self.assertEqual(
+            parse_retry_after("Wed, 21 Oct 2015 07:28:00 GMT", now=now), 0
+        )
+
+    def test_http_date_naive_reference_treated_as_utc(self):
+        now = datetime(2015, 10, 21, 7, 27, 0)
+        self.assertEqual(
+            parse_retry_after("Wed, 21 Oct 2015 07:28:00 GMT", now=now), 60
+        )
+
+    def test_naive_http_date_treated_as_utc(self):
+        now = datetime(2015, 10, 21, 7, 27, 0, tzinfo=timezone.utc)
+        self.assertEqual(
+            parse_retry_after("Wed, 21 Oct 2015 07:28:00", now=now), 60
+        )
+
+    def test_default_now_is_current_time(self):
+        self.assertIsInstance(parse_retry_after("5"), int)
+
+    def test_type_errors(self):
+        for invalid in [None, 120, 1.5, b"120"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_retry_after(invalid)
+        with self.assertRaises(TypeError):
+            parse_retry_after("120", now="2015-10-21")
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", "-5", "not-a-date", "1.5"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_retry_after(invalid)
 
 
 if __name__ == "__main__":

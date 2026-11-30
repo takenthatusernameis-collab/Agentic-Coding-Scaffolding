@@ -1,3 +1,37 @@
+## This session (2026-11-30, HEAD b5e3ffe4)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD had advanced past the
+verified checkpoint `ac6b6710` via workflow auto-commits) with a clean working tree. The
+tree was green; the checkpoint was simply stale.
+
+This session's work (genuine, not a re-verification loop):
+
+- `http_utils.py`: extended the module with `parse_retry_after`, a helper for the HTTP
+  `Retry-After` header (RFC 9110 §10.2.3). It accepts both the integer-seconds form and
+  the HTTP-date form and returns a non-negative number of seconds (past HTTP-dates clamp
+  to `0`). Inputs are validated before the stdlib is reached: a non-`str` value or a
+  non-`datetime`/non-`None` `now` raises `TypeError`; an empty, negative, or unparseable
+  value raises `ValueError`. 8 new tests + doctests; `parse_retry_after` added to `__all__`.
+- Ran `make refresh-scaffold` to re-embed `http_utils.py` and its test into `scaffold.sh`.
+- Verification: full suite `python -m pytest tests/` — 12742 passed, 4 skipped; ruff clean;
+  mypy clean; `audit_contracts` 0 issues / 606 files; `refresh_scaffold.py --check` in sync.
+  No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+The repository is green (tests, doctests, contract audit, lint, type check, scaffold sync).
+Suggested follow-up: another genuinely additive improvement — extend an existing module with a
+missing helper (candidates: `xml_utils` with `iterparse`/`tostringlist`, `datetime_utils` with
+`format_date`/`parse_date`, `http_utils` with `parse_content_disposition`), following the
+established wrapper/test/doctest patterns. After any change run `make test`, `make lint`,
+`make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update
+PROJECT_STATUS.md and prepend a CHANGELOG entry. If a new module is added, remember the
+hand-maintained surfaces (embedded `pyproject.toml` module list and the `scaffold.sh` header
+comment) in addition to `make refresh-scaffold`. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-11-30, HEAD 6a2a5b04)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff. `python

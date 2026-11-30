@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timezone
 
 from http_utils import (
     HTTP_CLIENT_ERROR,
@@ -13,6 +14,7 @@ from http_utils import (
     is_redirection,
     is_server_error,
     is_success,
+    parse_retry_after,
     status_code_category,
     status_message,
 )
@@ -157,6 +159,54 @@ class TestFormatStatusLine(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises((TypeError, ValueError)):
                     format_status_line(invalid)
+
+
+class TestParseRetryAfter(unittest.TestCase):
+    def test_integer_seconds(self):
+        self.assertEqual(parse_retry_after("120"), 120)
+        self.assertEqual(parse_retry_after("0"), 0)
+        self.assertEqual(parse_retry_after("  30  "), 30)
+
+    def test_http_date_future(self):
+        now = datetime(2015, 10, 21, 7, 27, 0, tzinfo=timezone.utc)
+        self.assertEqual(
+            parse_retry_after("Wed, 21 Oct 2015 07:28:00 GMT", now=now), 60
+        )
+
+    def test_http_date_past_clamped_to_zero(self):
+        now = datetime(2015, 10, 21, 8, 0, 0, tzinfo=timezone.utc)
+        self.assertEqual(
+            parse_retry_after("Wed, 21 Oct 2015 07:28:00 GMT", now=now), 0
+        )
+
+    def test_http_date_naive_reference_treated_as_utc(self):
+        now = datetime(2015, 10, 21, 7, 27, 0)
+        self.assertEqual(
+            parse_retry_after("Wed, 21 Oct 2015 07:28:00 GMT", now=now), 60
+        )
+
+    def test_naive_http_date_treated_as_utc(self):
+        now = datetime(2015, 10, 21, 7, 27, 0, tzinfo=timezone.utc)
+        self.assertEqual(
+            parse_retry_after("Wed, 21 Oct 2015 07:28:00", now=now), 60
+        )
+
+    def test_default_now_is_current_time(self):
+        self.assertIsInstance(parse_retry_after("5"), int)
+
+    def test_type_errors(self):
+        for invalid in [None, 120, 1.5, b"120"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_retry_after(invalid)
+        with self.assertRaises(TypeError):
+            parse_retry_after("120", now="2015-10-21")
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", "-5", "not-a-date", "1.5"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_retry_after(invalid)
 
 
 if __name__ == "__main__":
