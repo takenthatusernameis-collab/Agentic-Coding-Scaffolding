@@ -86,6 +86,7 @@ py-modules = [
     "url_utils",
     "urllib_utils",
     "urllib_request_utils",
+    "urllib_robotparser_utils",
     "random_utils",
     "roman_utils",
     "tempfile_utils",

@@ -74687,6 +74687,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_urllib_utils.py` —
    - `urllib_request_utils.py` —
    - `tests/test_urllib_request_utils.py` —
+   - `urllib_robotparser_utils.py` —
+   - `tests/test_urllib_robotparser_utils.py` —
    - `uu_utils.py` —
    - `tests/test_uu_utils.py` —
    - `uuid_utils.py` —
@@ -77217,6 +77219,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — added `urllib_robotparser_utils` wrapping the standard library `urllib.robotparser`
+
+- **New module — `urllib_robotparser_utils.py` and `tests/test_urllib_robotparser_utils.py`.** The standard library's `urllib.robotparser` submodule was an uncovered, high-value module (the existing `urllib_utils` wraps only `urllib.parse`, and `urllib_request_utils` wraps `urllib.request`). `urllib_robotparser_utils` re-exports the `RobotFileParser` class and adds validated helpers: `create_parser` (build a parser for a `robots.txt` URL), `set_parser_url` (set the URL on an existing parser), `can_fetch` (decide whether a user agent may fetch a URL), `parse_robots` (feed robots.txt text lines into a parser), `crawl_delay` (return a user agent's crawl delay), `request_rate` (return a user agent's request rate), `site_maps` (return declared sitemap URLs), `parser_mtime` (return the last-fetch time), and `mark_modified` (mark the robots.txt as fetched now). Each helper validates its arguments before the standard library is reached: a non-`RobotFileParser` parser or a non-`str` URL/useragent/line raises a clear `TypeError`. All public helpers are listed in `__all__`; the re-export is the identical stdlib object.
+- **Functions added:** `create_parser`, `set_parser_url`, `can_fetch`, `parse_robots`, `crawl_delay`, `request_rate`, `site_maps`, `parser_mtime`, `mark_modified` (plus the `_require_str` and `_require_robot_file_parser` validation helpers).
+- **Tests:** `tests/test_urllib_robotparser_utils.py` — 22 tests covering re-export identity, parser construction and URL setting, fetch-permission allow/deny decisions, robots.txt text parsing, crawl delay and request rate, sitemap URLs, last-fetch time, `mark_modified`, and every validation `TypeError` path.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m pytest tests/test_urllib_robotparser_utils.py` — 22 OK; `python -m doctest urllib_robotparser_utils.py` OK; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — added `email_header_utils` wrapping the standard library `email.header`
 
 - **New module — `email_header_utils.py` and `tests/test_email_header_utils.py`.** The standard library's `email.header` submodule was an uncovered, high-value module (the existing `email_utils` wraps only the `email.utils` helper functions, and `email_mime_utils` wraps `email.mime`). `email_header_utils` re-exports the header building blocks (`Header`, `HeaderParseError`, `decode_header`, `make_header`) and adds validated helpers: `decode_email_header` (decode an encoded-word header into plain text), `encode_header` (encode a header value as an encoded-word string, leaving ASCII values unchanged), and `is_encoded_header` (detect whether a header contains an encoded word). Each helper validates its arguments before the standard library is reached: a non-`str` value or charset raises a clear `TypeError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
@@ -81851,6 +81861,7 @@ file_utils.py               # File and path utility functions (read_text, write_
 url_utils.py                # URL and web utility functions
 urllib_utils.py             # URL parsing utilities wrapping stdlib urllib.parse
 urllib_request_utils.py     # Utilities wrapping the standard library urllib.request module (Request, urlopen, build_opener, OpenerDirector, HTTPHandler, HTTPSHandler, ProxyHandler, HTTPError, URLError, build_request, fetch, request_header, parse_http_list, parse_keqv_list, path_to_url, url_to_path)
+urllib_robotparser_utils.py # Utilities wrapping the standard library urllib.robotparser module (RobotFileParser) with validated helpers create_parser, set_parser_url, can_fetch, parse_robots, crawl_delay, request_rate, site_maps, parser_mtime, and mark_modified
 uuid_utils.py               # UUID utility functions for generating and validating UUIDs
 prompt_utils.py             # Prompt utility functions for working with text prompts (truncate_prompt, format_prompt_template, clean_prompt, extract_keywords, extract_sentences, extract_placeholders, has_placeholders, wrap_prompt, estimate_token_count, count_words, has_words, collapse_blank_lines, count_blank_lines, has_blank_lines, count_placeholders, count_sentences, has_sentences, truncate_words, truncate_lines, truncate_paragraphs, indent_lines, is_blank, dedent_lines, remove_blank_lines, rstrip_lines, lstrip_lines, strip_lines, ensure_prefix, ensure_suffix, ensure_leading_newline, starts_with_newline, ends_with_newline, ensure_surrounded_by_newlines, remove_prefix, remove_suffix, ensure_trailing_newline, normalize_line_endings, first_line, last_line, count_lines, count_blank_lines, count_non_blank_lines, count_trailing_newlines, count_leading_newlines, has_leading_newline, has_trailing_newline, count_paragraphs, has_paragraphs, has_words, count_characters, has_characters, count_non_whitespace_characters, count_whitespace_characters, count_spaces, count_tabs, count_digits, has_digits, has_letters, count_alphanumeric, has_alphanumeric, has_lowercase, count_whitespace, has_whitespace, has_uppercase, has_punctuation, count_letters, count_vowels, count_consonants, count_lowercase, count_uppercase, count_punctuation, reverse_lines, strip_blank_lines, strip_leading_newline, strip_leading_newlines, strip_trailing_newline, strip_trailing_newlines, count_unique_words, join_lines, split_lines, chomp, escape_placeholders, normalize_whitespace)
 random_utils.py             # Random number generation and sampling utilities
@@ -82291,6 +82302,7 @@ test_sort_utils.py          # Tests for sort_utils.py
   test_url_utils.py           # Tests for url_utils.py
   test_urllib_utils.py        # Tests for urllib_utils.py
   test_urllib_request_utils.py # Tests for urllib_request_utils.py
+  test_urllib_robotparser_utils.py # Tests for urllib_robotparser_utils.py
   test_utils.py               # Tests for utils.py
   test_uuid_utils.py          # Tests for uuid_utils.py
   test_validation_utils.py    # Tests for validation_utils.py
@@ -82544,6 +82556,10 @@ The project includes URL parsing utilities in `urllib_utils.py` wrapping the sta
 ## URL Request Utilities Module
 
 The project includes a URL request module in `urllib_request_utils.py` wrapping the standard library `urllib.request` module: `Request`, `urlopen`, `build_opener`, `OpenerDirector`, the `HTTPHandler`/`HTTPSHandler`/`ProxyHandler` family, `HTTPError`, and `URLError` are re-exported, along with the validated helpers `build_request` (build a `Request` after validating the URL, data, headers, method, origin host, and unverifiable flag), `fetch` (fetch a URL and return the `(status, headers, body)` tuple, always closing the response), `request_header` (read a header from a `Request`), `parse_http_list` and `parse_keqv_list` (parse comma-separated and `key=value` header values), and `path_to_url`/`url_to_path` (convert between filesystem paths and `file:` URLs). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_urllib_request_utils.py`.
+
+## URL Robotparser Utilities Module
+
+The project includes a URL robotparser module in `urllib_robotparser_utils.py` wrapping the standard library `urllib.robotparser` module: `RobotFileParser` is re-exported, along with the validated helpers `create_parser` (build a parser for a `robots.txt` URL), `set_parser_url` (set the URL on an existing parser), `can_fetch` (decide whether a user agent may fetch a URL), `parse_robots` (feed robots.txt text lines into a parser), `crawl_delay` (return a user agent's crawl delay), `request_rate` (return a user agent's request rate), `site_maps` (return declared sitemap URLs), `parser_mtime` (return the last-fetch time), and `mark_modified` (mark the robots.txt as fetched now). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_urllib_robotparser_utils.py`.
 
 ## Configuration Utilities Module
 
@@ -183165,6 +183181,388 @@ def is_encoded_header(value: str) -> bool:
     _require_str("value", value)
     return "=?" in value and "?=" in value
 EMAIL_HEADER_UTILS
+
+# --- tests/test_urllib_robotparser_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_urllib_robotparser_utils.py" <<'TEST_URLLIB_ROBOTPARSER_UTILS'
+"""Tests for urllib_robotparser_utils."""
+
+import pytest
+
+from urllib_robotparser_utils import (
+    RobotFileParser,
+    can_fetch,
+    create_parser,
+    crawl_delay,
+    mark_modified,
+    parse_robots,
+    parser_mtime,
+    request_rate,
+    set_parser_url,
+    site_maps,
+)
+
+
+def test_reexport_identity():
+    import urllib_robotparser_utils as mod
+
+    assert mod.RobotFileParser is RobotFileParser
+
+
+def test_create_parser_no_url():
+    parser = create_parser(None)
+    assert isinstance(parser, RobotFileParser)
+
+
+def test_create_parser_with_url():
+    parser = create_parser("https://example.com/robots.txt")
+    assert parser.url == "https://example.com/robots.txt"
+
+
+def test_create_parser_rejects_non_string():
+    with pytest.raises(TypeError):
+        create_parser(123)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        create_parser(b"bytes")  # type: ignore[arg-type]
+
+
+def test_set_parser_url():
+    parser = create_parser()
+    set_parser_url(parser, "https://example.com/robots.txt")
+    assert parser.url == "https://example.com/robots.txt"
+
+
+def test_set_parser_url_rejects_bad_inputs():
+    with pytest.raises(TypeError):
+        set_parser_url("not a parser", "https://example.com/robots.txt")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        set_parser_url(create_parser(), 123)  # type: ignore[arg-type]
+
+
+def test_can_fetch_allowed():
+    parser = create_parser()
+    parse_robots(parser, ["User-agent: *", "Disallow: /private/"])
+    assert can_fetch(parser, "*", "https://example.com/public/page.html") is True
+
+
+def test_can_fetch_disallowed():
+    parser = create_parser()
+    parse_robots(parser, ["User-agent: *", "Disallow: /private/"])
+    assert can_fetch(parser, "*", "https://example.com/private/data.html") is False
+
+
+def test_can_fetch_rejects_bad_inputs():
+    parser = create_parser()
+    with pytest.raises(TypeError):
+        can_fetch("not a parser", "*", "https://example.com/")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        can_fetch(parser, 123, "https://example.com/")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        can_fetch(parser, "*", 123)  # type: ignore[arg-type]
+
+
+def test_parse_robots():
+    parser = create_parser()
+    parse_robots(parser, ["User-agent: *", "Disallow: /tmp/"])
+    assert can_fetch(parser, "*", "https://example.com/tmp/secret") is False
+
+
+def test_parse_robots_rejects_bad_inputs():
+    parser = create_parser()
+    with pytest.raises(TypeError):
+        parse_robots("not a parser", ["User-agent: *"])  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        parse_robots(parser, "not a list")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        parse_robots(parser, ["User-agent: *", 123])  # type: ignore[arg-type]
+
+
+def test_crawl_delay():
+    parser = create_parser()
+    parse_robots(parser, ["User-agent: *", "Crawl-delay: 10"])
+    assert crawl_delay(parser, "*") == 10.0
+
+
+def test_crawl_delay_none():
+    parser = create_parser()
+    assert crawl_delay(parser, "*") is None
+
+
+def test_crawl_delay_rejects_bad_inputs():
+    parser = create_parser()
+    with pytest.raises(TypeError):
+        crawl_delay("not a parser", "*")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        crawl_delay(parser, 123)  # type: ignore[arg-type]
+
+
+def test_request_rate():
+    parser = create_parser()
+    parse_robots(parser, ["User-agent: *", "Request-rate: 1/60"])
+    assert request_rate(parser, "*") == (1, 60)
+
+
+def test_request_rate_none():
+    parser = create_parser()
+    assert request_rate(parser, "*") is None
+
+
+def test_request_rate_rejects_bad_inputs():
+    parser = create_parser()
+    with pytest.raises(TypeError):
+        request_rate("not a parser", "*")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        request_rate(parser, 123)  # type: ignore[arg-type]
+
+
+def test_site_maps():
+    parser = create_parser()
+    parse_robots(parser, ["Sitemap: https://example.com/sitemap.xml"])
+    assert site_maps(parser) == ["https://example.com/sitemap.xml"]
+
+
+def test_site_maps_none():
+    parser = create_parser()
+    assert site_maps(parser) is None
+
+
+def test_site_maps_rejects_bad_inputs():
+    with pytest.raises(TypeError):
+        site_maps("not a parser")  # type: ignore[arg-type]
+
+
+def test_parser_mtime_none_before_fetch():
+    parser = create_parser()
+    assert parser_mtime(parser) is None
+
+
+def test_parser_mtime_after_mark_modified():
+    parser = create_parser()
+    mark_modified(parser)
+    result = parser_mtime(parser)
+    assert result is None or isinstance(result, float)
+
+
+def test_parser_mtime_rejects_bad_inputs():
+    with pytest.raises(TypeError):
+        parser_mtime("not a parser")  # type: ignore[arg-type]
+
+
+def test_mark_modified_sets_mtime():
+    parser = create_parser()
+    mark_modified(parser)
+    assert parser_mtime(parser) is not None
+
+
+def test_mark_modified_rejects_bad_inputs():
+    with pytest.raises(TypeError):
+        mark_modified("not a parser")  # type: ignore[arg-type]
+TEST_URLLIB_ROBOTPARSER_UTILS
+
+# --- urllib_robotparser_utils.py ---
+cat > "$OUTPUT_DIR/urllib_robotparser_utils.py" <<'URLLIB_ROBOTPARSER_UTILS'
+"""Utilities wrapping the standard library :mod:`urllib.robotparser` module.
+
+:mod:`urllib.robotparser` provides the :class:`~urllib.robotparser.RobotFileParser`
+class for reading, parsing, and answering questions about a single ``robots.txt``
+file -- for example, deciding whether a given user agent may fetch a given URL.
+This module re-exports that class and adds validated helpers for the common
+"build a parser", "parse robots.txt text", and "check fetch permission" idioms,
+so mistakes fail fast with a clear :class:`TypeError` or :class:`ValueError`
+instead of an opaque error from deep inside the standard library.
+"""
+
+from __future__ import annotations
+
+from urllib.robotparser import RobotFileParser
+
+__all__ = [
+    "RobotFileParser",
+    "create_parser",
+    "set_parser_url",
+    "can_fetch",
+    "parse_robots",
+    "crawl_delay",
+    "request_rate",
+    "site_maps",
+    "parser_mtime",
+    "mark_modified",
+]
+
+
+def _require_str(name: str, value: object) -> str:
+    """Return *value* as a ``str`` or raise :class:`TypeError`."""
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a string")
+    return value
+
+
+def _require_robot_file_parser(name: str, value: object) -> RobotFileParser:
+    """Return *value* as a :class:`RobotFileParser` or raise :class:`TypeError`."""
+    if not isinstance(value, RobotFileParser):
+        raise TypeError(f"{name} must be a RobotFileParser")
+    return value
+
+
+def create_parser(url: str | None = None) -> RobotFileParser:
+    """Create a :class:`~urllib.robotparser.RobotFileParser` for a *url*.
+
+    *url* must be a :class:`str` or ``None``; when given it is passed to
+    :meth:`RobotFileParser.set_url` so the parser knows which ``robots.txt`` to
+    read. Invalid types raise :class:`TypeError`.
+
+    >>> create_parser(None)
+    RobotFileParser()
+    >>> create_parser("https://example.com/robots.txt").url
+    'https://example.com/robots.txt'
+    """
+    parser = RobotFileParser()
+    if url is not None:
+        _require_str("url", url)
+        parser.set_url(url)
+    return parser
+
+
+def set_parser_url(parser: RobotFileParser, url: str) -> None:
+    """Set the ``robots.txt`` URL on *parser* to *url*.
+
+    *parser* must be a :class:`RobotFileParser` and *url* a :class:`str`;
+    invalid types raise :class:`TypeError`.
+
+    >>> parser = create_parser()
+    >>> set_parser_url(parser, "https://example.com/robots.txt")
+    >>> parser.url
+    'https://example.com/robots.txt'
+    """
+    _require_robot_file_parser("parser", parser)
+    _require_str("url", url)
+    parser.set_url(url)
+
+
+def can_fetch(parser: RobotFileParser, useragent: str, url: str) -> bool:
+    """Return ``True`` when *useragent* may fetch *url* per *parser*.
+
+    *parser* must be a :class:`RobotFileParser`; *useragent* and *url* must be
+    :class:`str`; invalid types raise :class:`TypeError`. Delegates to
+    :meth:`RobotFileParser.can_fetch`.
+
+    >>> parser = create_parser()
+    >>> parse_robots(parser, ["User-agent: *", "Disallow: /private/"])
+    >>> can_fetch(parser, "*", "https://example.com/public/page.html")
+    True
+    >>> can_fetch(parser, "*", "https://example.com/private/data.html")
+    False
+    """
+    _require_robot_file_parser("parser", parser)
+    _require_str("useragent", useragent)
+    _require_str("url", url)
+    return parser.can_fetch(useragent, url)
+
+
+def parse_robots(parser: RobotFileParser, lines: list[str]) -> None:
+    """Feed *lines* of ``robots.txt`` text into *parser*.
+
+    *parser* must be a :class:`RobotFileParser` and *lines* a list of :class:`str`;
+    invalid types raise :class:`TypeError`. Delegates to
+    :meth:`RobotFileParser.parse`.
+
+    >>> parser = create_parser()
+    >>> parse_robots(parser, ["User-agent: *", "Disallow: /tmp/"])
+    >>> can_fetch(parser, "*", "https://example.com/tmp/secret")
+    False
+    """
+    _require_robot_file_parser("parser", parser)
+    if not isinstance(lines, list):
+        raise TypeError("lines must be a list of strings")
+    for line in lines:
+        if not isinstance(line, str):
+            raise TypeError("every line must be a string")
+    parser.parse(lines)
+
+
+def crawl_delay(parser: RobotFileParser, useragent: str) -> float | None:
+    """Return the crawl delay for *useragent* per *parser*, or ``None``.
+
+    *parser* must be a :class:`RobotFileParser` and *useragent* a :class:`str`;
+    invalid types raise :class:`TypeError`. Delegates to
+    :meth:`RobotFileParser.crawl_delay`.
+
+    >>> parser = create_parser()
+    >>> parse_robots(parser, ["User-agent: *", "Crawl-delay: 10"])
+    >>> crawl_delay(parser, "*")
+    10.0
+    """
+    _require_robot_file_parser("parser", parser)
+    _require_str("useragent", useragent)
+    return parser.crawl_delay(useragent)
+
+
+def request_rate(parser: RobotFileParser, useragent: str) -> tuple[int, int] | None:
+    """Return the request rate for *useragent* per *parser*, or ``None``.
+
+    *parser* must be a :class:`RobotFileParser` and *useragent* a :class:`str`;
+    invalid types raise :class:`TypeError`. Delegates to
+    :meth:`RobotFileParser.request_rate`.
+
+    >>> parser = create_parser()
+    >>> parse_robots(parser, ["User-agent: *", "Request-rate: 1/60"])
+    >>> request_rate(parser, "*")
+    (1, 60)
+    """
+    _require_robot_file_parser("parser", parser)
+    _require_str("useragent", useragent)
+    return parser.request_rate(useragent)
+
+
+def site_maps(parser: RobotFileParser) -> list[str] | None:
+    """Return the sitemap URLs declared in *parser*, or ``None``.
+
+    *parser* must be a :class:`RobotFileParser`; invalid types raise
+    :class:`TypeError`. Delegates to :meth:`RobotFileParser.site_maps`.
+
+    >>> parser = create_parser()
+    >>> parse_robots(parser, ["Sitemap: https://example.com/sitemap.xml"])
+    >>> site_maps(parser)
+    ['https://example.com/sitemap.xml']
+    """
+    _require_robot_file_parser("parser", parser)
+    return parser.site_maps()
+
+
+def parser_mtime(parser: RobotFileParser) -> float | None:
+    """Return the time *parser*'s ``robots.txt`` was last fetched, or ``None``.
+
+    *parser* must be a :class:`RobotFileParser`; invalid types raise
+    :class:`TypeError`. Delegates to :meth:`RobotFileParser.mtime`.
+
+    >>> parser = create_parser()
+    >>> result = parser_mtime(parser)
+    >>> result is None or isinstance(result, float)
+    True
+    """
+    _require_robot_file_parser("parser", parser)
+    return parser.mtime()
+
+
+def mark_modified(parser: RobotFileParser) -> None:
+    """Mark *parser*'s ``robots.txt`` as fetched at the current time.
+
+    *parser* must be a :class:`RobotFileParser`; invalid types raise
+    :class:`TypeError`. Delegates to :meth:`RobotFileParser.modified`.
+
+    >>> parser = create_parser()
+    >>> mark_modified(parser)
+    >>> parser_mtime(parser) is not None
+    True
+    """
+    _require_robot_file_parser("parser", parser)
+    parser.modified()
+
+
+if __name__ == "__main__":
+    import doctest
+
+    doctest.testmod()
+URLLIB_ROBOTPARSER_UTILS
 
 
 

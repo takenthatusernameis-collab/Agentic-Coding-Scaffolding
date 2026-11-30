@@ -631,6 +631,8 @@ class TestScaffoldKiloJson(unittest.TestCase):
             "tests/test_urllib_utils.py",
             "urllib_request_utils.py",
             "tests/test_urllib_request_utils.py",
+            "urllib_robotparser_utils.py",
+            "tests/test_urllib_robotparser_utils.py",
             "uu_utils.py",
             "tests/test_uu_utils.py",
             "uuid_utils.py",
