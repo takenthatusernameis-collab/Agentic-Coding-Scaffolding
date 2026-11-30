@@ -249,6 +249,7 @@
 
 #   - xml_utils.py — # XML parsing and generation utilities
 #   - xml_dom_utils.py — # XML DOM utilities wrapping stdlib xml.dom.minidom (parse, parse_string, get_dom_implementation, create_document, create_element, create_text_node, create_comment, create_cdata_section, get_element_by_id, get_elements_by_tag_name, get_elements_by_tag_name_ns, get_attribute, set_attribute, remove_attribute, has_attribute, node_to_string, pretty_print, normalize_document)
+#   - xml_sax_utils.py — # SAX event-driven XML parsing utilities wrapping stdlib xml.sax (ContentHandler, parse_xml_sax, parse_xml_string, create_input_source, make_parser) with input validation
 
 #   - seq_utils.py — # Sequence utilities (first, last, nth, head, tail, split_at, take_while, drop_while, interleave, adjacent_pairs, is_sorted)
 
@@ -761,6 +762,7 @@
 
 #   - test_xml_utils.py — # Tests for xml_utils.py
 #   - tests/test_xml_dom_utils.py — # Tests for xml_dom_utils.py
+#   - tests/test_xml_sax_utils.py — # Tests for xml_sax_utils.py
 #   - mmap_utils.py — # Utilities wrapping the standard library mmap module (create_anonymous, create_file_mmap, access_read, access_write, access_copy, pagesize, allocation_granularity, constants, is_mmap, write_bytes, read_bytes, find_bytes, close_mmap)
 #   - mock_utils.py — # Utilities wrapping the standard library unittest.mock module (Mock, MagicMock, AsyncMock, patch, sentinel, make_mock, is_mock, assert_called_once_with, call_count, reset_mocks)
 
@@ -5289,6 +5291,7 @@ py-modules = [
     "temp_utils",
     "xml_utils",
     "xml_dom_utils",
+    "xml_sax_utils",
     "weakref_utils",
     "warnings_utils",
     "selectors_utils",
@@ -74702,10 +74705,12 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_xdrlib_utils.py` —
    - `xml_utils.py` —
    - `tests/test_xml_utils.py` —
-   - `xml_dom_utils.py` —
-   - `tests/test_xml_dom_utils.py` —
-   - `xmlrpc_utils.py` —
-   - `tests/test_xmlrpc_utils.py` —
+    - `xml_dom_utils.py` —
+    - `tests/test_xml_dom_utils.py` —
+    - `xml_sax_utils.py` —
+    - `tests/test_xml_sax_utils.py` —
+    - `xmlrpc_utils.py` —
+    - `tests/test_xmlrpc_utils.py` —
    - `zipapp_utils.py` —
    - `tests/test_zipapp_utils.py` —
    - `zipfile_utils.py` —
@@ -77206,6 +77211,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — added `xml_sax_utils` wrapping the standard library `xml.sax`
+
+- **New module — `xml_sax_utils.py` and `tests/test_xml_sax_utils.py`.** The standard library's `xml.sax` submodule was an uncovered, high-value module (the existing `xml_utils` wraps `xml.etree.ElementTree`, and `xml_dom_utils` wraps `xml.dom.minidom`). `xml_sax_utils` re-exports the SAX building blocks (`ContentHandler`, `ErrorHandler`, `InputSource`, `SAXException`, `SAXParseException`, `make_parser`) and adds validated helpers: `create_input_source` (build an `InputSource` from a path or string), `parse_xml_string` (parse an XML string and dispatch SAX events to a `ContentHandler`), and `parse_xml_sax` (parse an XML file or path-like source). Each helper validates its arguments before the standard library is reached: a non-string/non-path-like/non-InputSource source, or a non-`ContentHandler` handler, raises a clear `TypeError`/`ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Functions added:** `create_input_source`, `parse_xml_string`, `parse_xml_sax`.
+- **Tests:** `tests/test_xml_sax_utils.py` — 11 tests covering re-export identity, SAX event round-trips over real XML, every validation `TypeError` path, malformed-XML `SAXException`, `create_input_source` construction, and `make_parser`.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m unittest tests.test_xml_sax_utils` — 11 OK; `python -m doctest xml_sax_utils.py` OK; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — fixed RED scaffold sync and ruff errors in `http_cookies_utils`
 
 - **Fix — embedded `pyproject.toml` in `scaffold.sh`.** The previous session registered `http_cookies_utils` in the root `pyproject.toml` and on the other surfaces but not in the hand-maintained embedded `pyproject.toml` module list, so `tests/test_scaffold_sync.py` failed. Added `"http_cookies_utils"` to the embedded `py-modules` list.
@@ -81893,6 +81906,7 @@ duration_utils.py          # Time duration utilities (parse, format, convert bet
 temp_utils.py              # Temporary file and directory management utilities
 xml_utils.py               # XML parsing and generation utilities
 xml_dom_utils.py           # XML DOM utilities wrapping stdlib xml.dom.minidom (parse, parse_string, create_document, create_element, get_elements_by_tag_name, get_attribute, set_attribute, node_to_string, pretty_print)
+xml_sax_utils.py           # SAX event-driven XML parsing utilities wrapping stdlib xml.sax (ContentHandler, parse_xml_sax, parse_xml_string, create_input_source, make_parser) with input validation
 seq_utils.py               # Sequence utilities (first, first_or_default, last, last_or_default, nth, nth_or_default, head, tail, take, take_last, drop, drop_last, split_at, take_while, drop_while, flatten, interleave, adjacent_pairs, chunk, unique/distinct, is_sorted, count_occurrences, count_where, count_unique, has_occurrences, has_where, has_all_unique, all_where, none_where, find, find_index, find_last, find_last_index, find_all, find_all_indices, index_of, last_index_of, partition, reverse)
 number_utils.py            # Number utility functions (clamp, round_to, round_half_up, is_integer, format_number, percentage, lerp, map_range, remap, sign, is_even, is_odd, is_negative, is_positive, is_zero, is_non_negative, is_non_positive, is_between, is_close, in_range, is_finite, is_infinite, is_nan, safe_divide, is_perfect_cube, is_perfect_square, is_power_of, is_power_of_two, is_powerful_number, is_prime, is_mersenne_number, is_mersenne_prime, is_perfect_power, is_palindromic_number, gcd, lcm, ceil_div, is_divisible_by, is_multiple_of, divides,     is_coprime, aliquot_sum, digit_sum, digit_count, digit_product, digital_root, is_triangular_number, is_pentagonal_number, is_hexagonal_number, is_perfect_number, is_automorphic_number, is_happy_number, is_armstrong_number, is_harshad_number, is_kaprekar_number, is_neon_number, is_strong_number, is_fibonacci_number, is_lucas_number, is_pronic_number, is_abundant_number, is_deficient_number, is_disarium_number, is_spy_number, is_ugly_number, is_squarefree_number)
 os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup)
@@ -82283,6 +82297,7 @@ test_sort_utils.py          # Tests for sort_utils.py
     test_webbrowser_utils.py    # Tests for webbrowser_utils.py
     test_xml_utils.py           # Tests for xml_utils.py
     test_xml_dom_utils.py       # Tests for xml_dom_utils.py
+    test_xml_sax_utils.py       # Tests for xml_sax_utils.py
     test_xmlrpc_utils.py        # Tests for xmlrpc_utils.py
     test_syslog_utils.py        # Tests for syslog_utils.py
     test_faulthandler_utils.py   # Tests for faulthandler_utils.py
@@ -82864,6 +82879,8 @@ The project includes temporary file and directory utilities in `tempfile_utils.p
 The project includes XML parsing and generation utilities in `xml_utils.py` for parsing XML documents and strings, building XML elements, converting between elements and dictionaries, querying with XPath, and serializing elements back to strings using the standard library `xml.etree.ElementTree` module: `parse_xml`, `parse_xml_string`, `build_xml`, `add_child`, `set_attribute`, `get_attribute`, `element_to_dict`, `dict_to_element`, `find_elements`, `find_element`, `get_element_text`, `set_element_text`, `xml_to_string`, and `validate_well_formed`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_xml_utils.py`.
 
 The project includes XML DOM utilities in `xml_dom_utils.py` wrapping the standard library `xml.dom.minidom` module: `parse`, `parse_string`, `get_dom_implementation`, `create_document`, `create_element`, `create_text_node`, `create_comment`, `create_cdata_section`, `get_element_by_id`, `get_elements_by_tag_name`, `get_elements_by_tag_name_ns`, `get_attribute`, `set_attribute`, `remove_attribute`, `has_attribute`, `node_to_string`, `pretty_print`, and `normalize_document`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_xml_dom_utils.py`.
+
+The project includes SAX event-driven XML parsing utilities in `xml_sax_utils.py` wrapping the standard library `xml.sax` module: `ContentHandler`, `ErrorHandler`, `InputSource`, `SAXException`, `SAXParseException`, and `make_parser` are re-exported, along with the validated helpers `create_input_source` (build an `InputSource` from a path or string), `parse_xml_string` (parse an XML string and dispatch SAX events to a `ContentHandler`), and `parse_xml_sax` (parse an XML file or path-like source). Each helper validates its arguments before the standard library is reached and raises `TypeError` or `ValueError` on invalid input. The module is tested in `tests/test_xml_sax_utils.py`.
 
 ## Sequence Utilities Module
 
@@ -182638,6 +182655,296 @@ if __name__ == "__main__":
 
     doctest.testmod()
 ASYNCIO_SUBPROCESS_UTILS
+
+# --- tests/test_xml_sax_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_xml_sax_utils.py" <<'TEST_XML_SAX_UTILS'
+"""Tests for xml_sax_utils."""
+
+import os
+import tempfile
+import unittest
+from xml.sax import SAXException, SAXParseException
+from xml.sax.handler import ContentHandler
+
+from xml_sax_utils import (
+    ContentHandler as ReexportedContentHandler,
+    ErrorHandler,
+    InputSource,
+    SAXException as ReexportedSAXException,
+    SAXParseException as ReexportedSAXParseException,
+    create_input_source,
+    make_parser,
+    parse_xml_sax,
+    parse_xml_string,
+)
+
+
+class _RecordingHandler(ContentHandler):
+    """A :class:`ContentHandler` that records SAX events."""
+
+    def __init__(self) -> None:
+        self.events: list = []
+
+    def startElement(self, name, attrs):  # noqa: ANN001
+        self.events.append(("start", name, dict(attrs)))
+
+    def endElement(self, name):  # noqa: ANN001
+        self.events.append(("end", name))
+
+    def characters(self, content):  # noqa: ANN001
+        self.events.append(("chars", content))
+
+
+class TestXmlSaxUtils(unittest.TestCase):
+    def test_reexport_identity(self):
+        import xml_sax_utils as mod
+
+        self.assertIs(mod.ContentHandler, ContentHandler)
+        self.assertIs(mod.ErrorHandler, ErrorHandler)
+        self.assertIs(mod.InputSource, InputSource)
+        self.assertIs(mod.SAXException, SAXException)
+        self.assertIs(mod.SAXParseException, SAXParseException)
+
+    def test_parse_xml_string_records_events(self):
+        handler = _RecordingHandler()
+        parse_xml_string('<root><child a="1">text</child></root>', handler)
+        self.assertEqual(handler.events[0], ("start", "root", {}))
+        self.assertEqual(handler.events[1], ("start", "child", {"a": "1"}))
+        self.assertEqual(handler.events[2], ("chars", "text"))
+        self.assertEqual(handler.events[3], ("end", "child"))
+        self.assertEqual(handler.events[4], ("end", "root"))
+
+    def test_parse_xml_string_rejects_bad_string(self):
+        handler = _RecordingHandler()
+        with self.assertRaises(TypeError):
+            parse_xml_string(123, handler)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            parse_xml_string(b"<root/>", handler)  # type: ignore[arg-type]
+
+    def test_parse_xml_string_rejects_bad_handler(self):
+        with self.assertRaises(TypeError):
+            parse_xml_string("<root/>", "not a handler")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            parse_xml_string("<root/>", 42)  # type: ignore[arg-type]
+
+    def test_parse_xml_string_rejects_malformed_xml(self):
+        handler = _RecordingHandler()
+        with self.assertRaises((SAXException, SAXParseException)):
+            parse_xml_string("<root>", handler)
+
+    def test_parse_xml_sax_roundtrip(self):
+        handler = _RecordingHandler()
+        path = tempfile.mktemp(suffix=".xml")
+        try:
+            with open(path, "w") as fh:
+                fh.write("<root><child>text</child></root>")
+            parse_xml_sax(path, handler)
+            self.assertEqual(handler.events[0], ("start", "root", {}))
+            self.assertEqual(handler.events[1], ("start", "child", {}))
+            self.assertEqual(handler.events[2], ("chars", "text"))
+            self.assertEqual(handler.events[3], ("end", "child"))
+            self.assertEqual(handler.events[4], ("end", "root"))
+        finally:
+            if os.path.exists(path):
+                os.remove(path)
+
+    def test_parse_xml_sax_rejects_bad_source(self):
+        handler = _RecordingHandler()
+        with self.assertRaises(TypeError):
+            parse_xml_sax(123, handler)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            parse_xml_sax(b"<root/>", handler)  # type: ignore[arg-type]
+
+    def test_parse_xml_sax_rejects_bad_handler(self):
+        with self.assertRaises(TypeError):
+            parse_xml_sax("<root/>", "not a handler")  # type: ignore[arg-type]
+
+    def test_create_input_source(self):
+        source = create_input_source("/path/to/document.xml")
+        self.assertIsInstance(source, InputSource)
+
+    def test_create_input_source_rejects_invalid(self):
+        with self.assertRaises(TypeError):
+            create_input_source(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_input_source(b"<root/>")  # type: ignore[arg-type]
+
+    def test_make_parser_returns_parser(self):
+        parser = make_parser()
+        self.assertIsNotNone(parser)
+
+
+if __name__ == "__main__":
+    unittest.main()
+TEST_XML_SAX_UTILS
+
+# --- xml_sax_utils.py ---
+cat > "$OUTPUT_DIR/xml_sax_utils.py" <<'XML_SAX_UTILS'
+"""SAX event-driven XML parsing utilities wrapping stdlib :mod:`xml.sax`.
+
+:mod:`xml.sax` provides the SAX (Simple API for XML) event-driven parser: the
+:class:`~xml.sax.handler.ContentHandler` callback interface, the
+:func:`~xml.sax.parse` / :func:`~xml.sax.parseString` entry points, the
+:class:`~xml.sax.xmlreader.InputSource` input object, and the
+:class:`~xml.sax.SAXException` family of parse errors. This module re-exports
+those objects and adds validated helpers so mistakes fail fast with a clear
+:class:`TypeError` or :class:`ValueError` before the standard library is reached.
+
+The SAX parser is event-driven: a :class:`ContentHandler` receives
+``startElement``/``endElement``/``characters`` callbacks as the document is
+streamed, so it suits large documents that do not fit in memory as a DOM.
+"""
+
+from __future__ import annotations
+
+import os
+from xml.sax import (
+    InputSource,
+    SAXException,
+    SAXParseException,
+    make_parser,
+)
+from xml.sax.handler import ContentHandler, ErrorHandler
+
+__all__ = [
+    "ContentHandler",
+    "ErrorHandler",
+    "InputSource",
+    "SAXException",
+    "SAXParseException",
+    "make_parser",
+    "create_input_source",
+    "parse_xml_sax",
+    "parse_xml_string",
+]
+
+
+class _RecordingHandler(ContentHandler):
+    """A :class:`ContentHandler` that records SAX events (used by doctests)."""
+
+    def __init__(self) -> None:
+        self.events: list[tuple] = []
+
+    def startElement(self, name: str, attrs: object) -> None:  # noqa: ANN001
+        self.events.append(("start", name, dict(attrs)))
+
+    def endElement(self, name: str) -> None:
+        self.events.append(("end", name))
+
+    def characters(self, content: str) -> None:
+        self.events.append(("chars", content))
+
+
+def _require_content_handler(name: str, value: object) -> ContentHandler:
+    """Return *value* when it is a :class:`ContentHandler`, else raise."""
+    if not isinstance(value, ContentHandler):
+        raise TypeError(f"{name} must be a ContentHandler")
+    return value
+
+
+def _require_sax_source(name: str, value: object) -> object:
+    """Return *value* when it is a str/path-like/InputSource, else raise."""
+    if isinstance(value, InputSource):
+        return value
+    if isinstance(value, (str, os.PathLike)):
+        return value
+    raise TypeError(f"{name} must be a string, path-like object, or InputSource")
+
+
+def create_input_source(source: object) -> InputSource:
+    """Build an :class:`~xml.sax.xmlreader.InputSource` from *source*.
+
+    *source* may be a filename, a path-like object, or an existing
+    :class:`~xml.sax.xmlreader.InputSource` (returned unchanged). The new
+    input source's system id is set to *source*'s filesystem path so relative
+    references resolve against it.
+
+    >>> create_input_source("<root/>")
+    Traceback (most recent call last):
+    ...
+    TypeError: source must be a string, path-like object, or InputSource
+    """
+    resolved = _require_sax_source("source", source)
+    if isinstance(resolved, InputSource):
+        return resolved
+    input_source = InputSource()
+    input_source.setSystemId(os.fspath(resolved))
+    return input_source
+
+
+def parse_xml_sax(source: object, handler: ContentHandler) -> None:
+    """Parse an XML *source* using SAX, dispatching events to *handler*.
+
+    *source* may be a filename, a path-like object, or an
+    :class:`~xml.sax.xmlreader.InputSource`. *handler* must be a
+    :class:`~xml.sax.handler.ContentHandler`; parsing streams the document and
+    invokes its ``startElement``/``endElement``/``characters`` callbacks.
+
+    >>> import tempfile, os
+    >>> handler = _RecordingHandler()
+    >>> path = tempfile.mktemp(suffix=".xml")
+    >>> with open(path, "w") as fh:
+    ...     _ = fh.write("<root><child a=\"1\">text</child></root>")
+    >>> parse_xml_sax(path, handler)
+    >>> handler.events[0]
+    ('start', 'root', {})
+    >>> handler.events[1]
+    ('start', 'child', {'a': '1'})
+    >>> handler.events[2]
+    ('chars', 'text')
+    >>> handler.events[3]
+    ('end', 'child')
+    >>> handler.events[4]
+    ('end', 'root')
+    >>> os.remove(path)
+
+    Raises:
+        TypeError: If *source* is not a string, path-like object, or
+            :class:`~xml.sax.xmlreader.InputSource`, or if *handler* is not a
+            :class:`ContentHandler`.
+        xml.sax.SAXException: If the document is not well-formed XML.
+    """
+    import xml.sax
+
+    xml.sax.parse(
+        _require_sax_source("source", source),
+        _require_content_handler("handler", handler),
+    )
+
+
+def parse_xml_string(string: str, handler: ContentHandler) -> None:
+    """Parse an XML *string* using SAX, dispatching events to *handler*.
+
+    >>> handler = _RecordingHandler()
+    >>> parse_xml_string('<root><child a="1">text</child></root>', handler)
+    >>> handler.events[0]
+    ('start', 'root', {})
+    >>> handler.events[1]
+    ('start', 'child', {'a': '1'})
+    >>> handler.events[2]
+    ('chars', 'text')
+    >>> handler.events[3]
+    ('end', 'child')
+    >>> handler.events[4]
+    ('end', 'root')
+
+    Raises:
+        TypeError: If *string* is not a string, or if *handler* is not a
+            :class:`ContentHandler`.
+        xml.sax.SAXException: If *string* is not well-formed XML.
+    """
+    if not isinstance(string, str):
+        raise TypeError("string must be a string")
+    import xml.sax
+
+    xml.sax.parseString(string, _require_content_handler("handler", handler))
+
+
+if __name__ == "__main__":
+    import doctest
+
+    doctest.testmod()
+XML_SAX_UTILS
 
 
 

@@ -655,6 +655,8 @@ class TestScaffoldKiloJson(unittest.TestCase):
             "tests/test_xml_utils.py",
             "xml_dom_utils.py",
             "tests/test_xml_dom_utils.py",
+            "xml_sax_utils.py",
+            "tests/test_xml_sax_utils.py",
             "xmlrpc_utils.py",
             "tests/test_xmlrpc_utils.py",
             "zipapp_utils.py",

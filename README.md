@@ -142,6 +142,7 @@ duration_utils.py          # Time duration utilities (parse, format, convert bet
 temp_utils.py              # Temporary file and directory management utilities
 xml_utils.py               # XML parsing and generation utilities
 xml_dom_utils.py           # XML DOM utilities wrapping stdlib xml.dom.minidom (parse, parse_string, create_document, create_element, get_elements_by_tag_name, get_attribute, set_attribute, node_to_string, pretty_print)
+xml_sax_utils.py           # SAX event-driven XML parsing utilities wrapping stdlib xml.sax (ContentHandler, parse_xml_sax, parse_xml_string, create_input_source, make_parser) with input validation
 seq_utils.py               # Sequence utilities (first, first_or_default, last, last_or_default, nth, nth_or_default, head, tail, take, take_last, drop, drop_last, split_at, take_while, drop_while, flatten, interleave, adjacent_pairs, chunk, unique/distinct, is_sorted, count_occurrences, count_where, count_unique, has_occurrences, has_where, has_all_unique, all_where, none_where, find, find_index, find_last, find_last_index, find_all, find_all_indices, index_of, last_index_of, partition, reverse)
 number_utils.py            # Number utility functions (clamp, round_to, round_half_up, is_integer, format_number, percentage, lerp, map_range, remap, sign, is_even, is_odd, is_negative, is_positive, is_zero, is_non_negative, is_non_positive, is_between, is_close, in_range, is_finite, is_infinite, is_nan, safe_divide, is_perfect_cube, is_perfect_square, is_power_of, is_power_of_two, is_powerful_number, is_prime, is_mersenne_number, is_mersenne_prime, is_perfect_power, is_palindromic_number, gcd, lcm, ceil_div, is_divisible_by, is_multiple_of, divides,     is_coprime, aliquot_sum, digit_sum, digit_count, digit_product, digital_root, is_triangular_number, is_pentagonal_number, is_hexagonal_number, is_perfect_number, is_automorphic_number, is_happy_number, is_armstrong_number, is_harshad_number, is_kaprekar_number, is_neon_number, is_strong_number, is_fibonacci_number, is_lucas_number, is_pronic_number, is_abundant_number, is_deficient_number, is_disarium_number, is_spy_number, is_ugly_number, is_squarefree_number)
 os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup)
@@ -532,6 +533,7 @@ test_sort_utils.py          # Tests for sort_utils.py
     test_webbrowser_utils.py    # Tests for webbrowser_utils.py
     test_xml_utils.py           # Tests for xml_utils.py
     test_xml_dom_utils.py       # Tests for xml_dom_utils.py
+    test_xml_sax_utils.py       # Tests for xml_sax_utils.py
     test_xmlrpc_utils.py        # Tests for xmlrpc_utils.py
     test_syslog_utils.py        # Tests for syslog_utils.py
     test_faulthandler_utils.py   # Tests for faulthandler_utils.py
@@ -1113,6 +1115,8 @@ The project includes temporary file and directory utilities in `tempfile_utils.p
 The project includes XML parsing and generation utilities in `xml_utils.py` for parsing XML documents and strings, building XML elements, converting between elements and dictionaries, querying with XPath, and serializing elements back to strings using the standard library `xml.etree.ElementTree` module: `parse_xml`, `parse_xml_string`, `build_xml`, `add_child`, `set_attribute`, `get_attribute`, `element_to_dict`, `dict_to_element`, `find_elements`, `find_element`, `get_element_text`, `set_element_text`, `xml_to_string`, and `validate_well_formed`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_xml_utils.py`.
 
 The project includes XML DOM utilities in `xml_dom_utils.py` wrapping the standard library `xml.dom.minidom` module: `parse`, `parse_string`, `get_dom_implementation`, `create_document`, `create_element`, `create_text_node`, `create_comment`, `create_cdata_section`, `get_element_by_id`, `get_elements_by_tag_name`, `get_elements_by_tag_name_ns`, `get_attribute`, `set_attribute`, `remove_attribute`, `has_attribute`, `node_to_string`, `pretty_print`, and `normalize_document`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_xml_dom_utils.py`.
+
+The project includes SAX event-driven XML parsing utilities in `xml_sax_utils.py` wrapping the standard library `xml.sax` module: `ContentHandler`, `ErrorHandler`, `InputSource`, `SAXException`, `SAXParseException`, and `make_parser` are re-exported, along with the validated helpers `create_input_source` (build an `InputSource` from a path or string), `parse_xml_string` (parse an XML string and dispatch SAX events to a `ContentHandler`), and `parse_xml_sax` (parse an XML file or path-like source). Each helper validates its arguments before the standard library is reached and raises `TypeError` or `ValueError` on invalid input. The module is tested in `tests/test_xml_sax_utils.py`.
 
 ## Sequence Utilities Module
 

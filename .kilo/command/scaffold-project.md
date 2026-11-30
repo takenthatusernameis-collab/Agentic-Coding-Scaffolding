@@ -577,10 +577,12 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_xdrlib_utils.py` —
    - `xml_utils.py` —
    - `tests/test_xml_utils.py` —
-   - `xml_dom_utils.py` —
-   - `tests/test_xml_dom_utils.py` —
-   - `xmlrpc_utils.py` —
-   - `tests/test_xmlrpc_utils.py` —
+    - `xml_dom_utils.py` —
+    - `tests/test_xml_dom_utils.py` —
+    - `xml_sax_utils.py` —
+    - `tests/test_xml_sax_utils.py` —
+    - `xmlrpc_utils.py` —
+    - `tests/test_xmlrpc_utils.py` —
    - `zipapp_utils.py` —
    - `tests/test_zipapp_utils.py` —
    - `zipfile_utils.py` —

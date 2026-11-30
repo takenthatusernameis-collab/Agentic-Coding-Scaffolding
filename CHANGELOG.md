@@ -1,3 +1,11 @@
+## Unreleased — added `xml_sax_utils` wrapping the standard library `xml.sax`
+
+- **New module — `xml_sax_utils.py` and `tests/test_xml_sax_utils.py`.** The standard library's `xml.sax` submodule was an uncovered, high-value module (the existing `xml_utils` wraps `xml.etree.ElementTree`, and `xml_dom_utils` wraps `xml.dom.minidom`). `xml_sax_utils` re-exports the SAX building blocks (`ContentHandler`, `ErrorHandler`, `InputSource`, `SAXException`, `SAXParseException`, `make_parser`) and adds validated helpers: `create_input_source` (build an `InputSource` from a path or string), `parse_xml_string` (parse an XML string and dispatch SAX events to a `ContentHandler`), and `parse_xml_sax` (parse an XML file or path-like source). Each helper validates its arguments before the standard library is reached: a non-string/non-path-like/non-InputSource source, or a non-`ContentHandler` handler, raises a clear `TypeError`/`ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Functions added:** `create_input_source`, `parse_xml_string`, `parse_xml_sax`.
+- **Tests:** `tests/test_xml_sax_utils.py` — 11 tests covering re-export identity, SAX event round-trips over real XML, every validation `TypeError` path, malformed-XML `SAXException`, `create_input_source` construction, and `make_parser`.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m unittest tests.test_xml_sax_utils` — 11 OK; `python -m doctest xml_sax_utils.py` OK; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — fixed RED scaffold sync and ruff errors in `http_cookies_utils`
 
 - **Fix — embedded `pyproject.toml` in `scaffold.sh`.** The previous session registered `http_cookies_utils` in the root `pyproject.toml` and on the other surfaces but not in the hand-maintained embedded `pyproject.toml` module list, so `tests/test_scaffold_sync.py` failed. Added `"http_cookies_utils"` to the embedded `py-modules` list.

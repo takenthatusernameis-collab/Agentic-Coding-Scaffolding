@@ -210,6 +210,7 @@ py-modules = [
     "temp_utils",
     "xml_utils",
     "xml_dom_utils",
+    "xml_sax_utils",
     "weakref_utils",
     "warnings_utils",
     "selectors_utils",
