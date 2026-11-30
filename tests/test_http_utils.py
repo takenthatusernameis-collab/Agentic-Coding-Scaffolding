@@ -14,6 +14,7 @@ from http_utils import (
     is_redirection,
     is_server_error,
     is_success,
+    parse_cache_control,
     parse_content_disposition,
     parse_content_language,
     parse_content_type,
@@ -435,6 +436,59 @@ class TestParseForwarded(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_forwarded(invalid)
+
+
+class TestParseCacheControl(unittest.TestCase):
+    def test_bare_directive(self):
+        self.assertEqual(parse_cache_control("no-store"), {"no-store": None})
+
+    def test_value_directive(self):
+        self.assertEqual(parse_cache_control("max-age=3600"), {"max-age": "3600"})
+
+    def test_mixed_directives(self):
+        self.assertEqual(
+            parse_cache_control("max-age=3600; private"),
+            {"max-age": "3600", "private": None},
+        )
+
+    def test_quoted_value(self):
+        self.assertEqual(
+            parse_cache_control('no-cache; foo="a;b"'),
+            {"no-cache": None, "foo": "a;b"},
+        )
+
+    def test_case_normalization(self):
+        self.assertEqual(
+            parse_cache_control("MAX-AGE=60; No-Transform"),
+            {"max-age": "60", "no-transform": None},
+        )
+
+    def test_whitespace_tolerance(self):
+        self.assertEqual(
+            parse_cache_control("  max-age = 60 ;  no-transform "),
+            {"max-age": "60", "no-transform": None},
+        )
+
+    def test_trailing_semicolon_ignored(self):
+        self.assertEqual(parse_cache_control("no-store;"), {"no-store": None})
+
+    def test_semicolon_inside_quotes(self):
+        self.assertEqual(
+            parse_cache_control('foo="x;y"; bar'),
+            {"foo": "x;y", "bar": None},
+        )
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"no-store"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_cache_control(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", "=3600", "max-age=60; =x"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_cache_control(invalid)
 
 
 if __name__ == "__main__":

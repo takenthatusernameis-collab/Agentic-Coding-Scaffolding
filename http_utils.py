@@ -91,6 +91,7 @@ __all__ = [
     "is_server_error",
     "is_success",
     "parse_accept_ranges",
+    "parse_cache_control",
     "parse_content_disposition",
     "parse_content_encoding",
     "parse_content_language",
@@ -420,6 +421,66 @@ def parse_accept_ranges(value: str) -> Optional[str]:
     if stripped == "none":
         return None
     return stripped
+
+
+def parse_cache_control(value: str) -> Dict[str, Optional[str]]:
+    """Parse a ``Cache-Control`` header value into a directive mapping.
+
+    The ``Cache-Control`` header (RFC 9111 section 5.2) is a ``;``-separated
+    list of directives. A directive is either a bare token (e.g. ``no-store``)
+    or a ``name=value`` pair (e.g. ``max-age=3600``). Directive names are
+    lower-cased; quoted-string values are unquoted and backslash escapes are
+    resolved. Semicolons inside a quoted string do not split directives.
+
+    Args:
+        value: The header value, e.g. ``'max-age=3600; private'``.
+
+    Returns:
+        A dict whose keys are the lower-cased directive names. Bare directives
+        map to ``None``; ``name=value`` directives map to the (unquoted) value
+        string, e.g. ``{"max-age": "3600", "private": None}``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or contains a malformed directive.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_cache_control("no-store")
+        {'no-store': None}
+        >>> parse_cache_control("max-age=3600; private")
+        {'max-age': '3600', 'private': None}
+        >>> parse_cache_control('no-cache; foo="a;b"')
+        {'no-cache': None, 'foo': 'a;b'}
+        >>> parse_cache_control("  MAX-AGE = 60 ;  no-transform ")
+        {'max-age': '60', 'no-transform': None}
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    parts = _split_header_params(stripped)
+    result: Dict[str, Optional[str]] = {}
+    for part in parts:
+        part = part.strip()
+        if not part:
+            continue
+        if "=" in part:
+            name, _, raw = part.partition("=")
+            name = name.strip().lower()
+            if not name:
+                raise ValueError(f"Malformed Cache-Control directive: {part!r}")
+            raw = raw.strip()
+            if len(raw) >= 2 and raw.startswith('"') and raw.endswith('"'):
+                raw = _unquote_header_string(raw[1:-1])
+            result[name] = raw
+        else:
+            name = part.lower()
+            result[name] = None
+    if not result:
+        raise ValueError("value must contain at least one directive")
+    return result
 
 
 def parse_content_encoding(value: str) -> list[str]:

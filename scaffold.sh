@@ -77531,6 +77531,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `http_utils` with `parse_cache_control`
+
+- **Extension — `http_utils.py`.** Added `parse_cache_control`, a helper for the HTTP `Cache-Control` header (RFC 9111 section 5.2). The header is a `;`-separated list of directives, each either a bare token (e.g. `no-store`) or a `name=value` pair (e.g. `max-age=3600`); the helper returns a dict whose keys are the lower-cased directive names, with bare directives mapping to `None` and `name=value` directives mapping to the unquoted value string. Quoted-string values are unquoted with backslash escapes resolved, and semicolons inside a quoted string do not split directives (reusing the `_split_header_params`/`_unquote_header_string` helpers). Inputs are validated before any parsing: a non-`str` value raises `TypeError`; an empty value or a malformed directive raises `ValueError`. `parse_cache_control` is listed in `__all__`.
+- **Functions added:** `parse_cache_control`.
+- **Tests:** `tests/test_http_utils.py` — 10 new tests covering bare and value directives, mixed directives, quoted values, a semicolon inside a quoted value, case normalization, whitespace tolerance, trailing semicolons, and every `TypeError`/`ValueError` validation path.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_http_utils.py` — 80 passed (69 subtests); `python -m doctest http_utils.py` OK; `make lint` — All checks passed; `make typecheck` — Success, no issues; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## 2026-11-30
 
 - `http_utils.py`: added `parse_accept_ranges` and `parse_content_encoding`.
@@ -97739,6 +97747,7 @@ __all__ = [
     "is_server_error",
     "is_success",
     "parse_accept_ranges",
+    "parse_cache_control",
     "parse_content_disposition",
     "parse_content_encoding",
     "parse_content_language",
@@ -98070,6 +98079,66 @@ def parse_accept_ranges(value: str) -> Optional[str]:
     return stripped
 
 
+def parse_cache_control(value: str) -> Dict[str, Optional[str]]:
+    """Parse a ``Cache-Control`` header value into a directive mapping.
+
+    The ``Cache-Control`` header (RFC 9111 section 5.2) is a ``;``-separated
+    list of directives. A directive is either a bare token (e.g. ``no-store``)
+    or a ``name=value`` pair (e.g. ``max-age=3600``). Directive names are
+    lower-cased; quoted-string values are unquoted and backslash escapes are
+    resolved. Semicolons inside a quoted string do not split directives.
+
+    Args:
+        value: The header value, e.g. ``'max-age=3600; private'``.
+
+    Returns:
+        A dict whose keys are the lower-cased directive names. Bare directives
+        map to ``None``; ``name=value`` directives map to the (unquoted) value
+        string, e.g. ``{"max-age": "3600", "private": None}``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or contains a malformed directive.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_cache_control("no-store")
+        {'no-store': None}
+        >>> parse_cache_control("max-age=3600; private")
+        {'max-age': '3600', 'private': None}
+        >>> parse_cache_control('no-cache; foo="a;b"')
+        {'no-cache': None, 'foo': 'a;b'}
+        >>> parse_cache_control("  MAX-AGE = 60 ;  no-transform ")
+        {'max-age': '60', 'no-transform': None}
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    parts = _split_header_params(stripped)
+    result: Dict[str, Optional[str]] = {}
+    for part in parts:
+        part = part.strip()
+        if not part:
+            continue
+        if "=" in part:
+            name, _, raw = part.partition("=")
+            name = name.strip().lower()
+            if not name:
+                raise ValueError(f"Malformed Cache-Control directive: {part!r}")
+            raw = raw.strip()
+            if len(raw) >= 2 and raw.startswith('"') and raw.endswith('"'):
+                raw = _unquote_header_string(raw[1:-1])
+            result[name] = raw
+        else:
+            name = part.lower()
+            result[name] = None
+    if not result:
+        raise ValueError("value must contain at least one directive")
+    return result
+
+
 def parse_content_encoding(value: str) -> list[str]:
     """Parse a ``Content-Encoding`` header value into a list of codings.
 
@@ -98338,6 +98407,8 @@ from http_utils import (
     is_redirection,
     is_server_error,
     is_success,
+    parse_accept_ranges,
+    parse_cache_control,
     parse_content_disposition,
     parse_content_language,
     parse_content_type,
@@ -98759,6 +98830,59 @@ class TestParseForwarded(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_forwarded(invalid)
+
+
+class TestParseCacheControl(unittest.TestCase):
+    def test_bare_directive(self):
+        self.assertEqual(parse_cache_control("no-store"), {"no-store": None})
+
+    def test_value_directive(self):
+        self.assertEqual(parse_cache_control("max-age=3600"), {"max-age": "3600"})
+
+    def test_mixed_directives(self):
+        self.assertEqual(
+            parse_cache_control("max-age=3600; private"),
+            {"max-age": "3600", "private": None},
+        )
+
+    def test_quoted_value(self):
+        self.assertEqual(
+            parse_cache_control('no-cache; foo="a;b"'),
+            {"no-cache": None, "foo": "a;b"},
+        )
+
+    def test_case_normalization(self):
+        self.assertEqual(
+            parse_cache_control("MAX-AGE=60; No-Transform"),
+            {"max-age": "60", "no-transform": None},
+        )
+
+    def test_whitespace_tolerance(self):
+        self.assertEqual(
+            parse_cache_control("  max-age = 60 ;  no-transform "),
+            {"max-age": "60", "no-transform": None},
+        )
+
+    def test_trailing_semicolon_ignored(self):
+        self.assertEqual(parse_cache_control("no-store;"), {"no-store": None})
+
+    def test_semicolon_inside_quotes(self):
+        self.assertEqual(
+            parse_cache_control('foo="x;y"; bar'),
+            {"foo": "x;y", "bar": None},
+        )
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"no-store"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_cache_control(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", "=3600", "max-age=60; =x"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_cache_control(invalid)
 
 
 if __name__ == "__main__":

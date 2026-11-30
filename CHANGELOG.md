@@ -1,3 +1,11 @@
+## Unreleased — extended `http_utils` with `parse_cache_control`
+
+- **Extension — `http_utils.py`.** Added `parse_cache_control`, a helper for the HTTP `Cache-Control` header (RFC 9111 section 5.2). The header is a `;`-separated list of directives, each either a bare token (e.g. `no-store`) or a `name=value` pair (e.g. `max-age=3600`); the helper returns a dict whose keys are the lower-cased directive names, with bare directives mapping to `None` and `name=value` directives mapping to the unquoted value string. Quoted-string values are unquoted with backslash escapes resolved, and semicolons inside a quoted string do not split directives (reusing the `_split_header_params`/`_unquote_header_string` helpers). Inputs are validated before any parsing: a non-`str` value raises `TypeError`; an empty value or a malformed directive raises `ValueError`. `parse_cache_control` is listed in `__all__`.
+- **Functions added:** `parse_cache_control`.
+- **Tests:** `tests/test_http_utils.py` — 10 new tests covering bare and value directives, mixed directives, quoted values, a semicolon inside a quoted value, case normalization, whitespace tolerance, trailing semicolons, and every `TypeError`/`ValueError` validation path.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_http_utils.py` — 80 passed (69 subtests); `python -m doctest http_utils.py` OK; `make lint` — All checks passed; `make typecheck` — Success, no issues; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## 2026-11-30
 
 - `http_utils.py`: added `parse_accept_ranges` and `parse_content_encoding`.
