@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import os
 import xml.etree.ElementTree as ET
-from typing import Any, Optional, Union
+from typing import IO, Any, Iterator, Literal, Optional, Union
 
 __all__: list[str] = [
     "parse_xml",
     "parse_xml_string",
+    "iterparse",
     "build_xml",
     "add_child",
     "set_attribute",
@@ -27,8 +28,14 @@ __all__: list[str] = [
     "get_element_text",
     "set_element_text",
     "xml_to_string",
+    "tostringlist",
     "validate_well_formed",
 ]
+
+_VALID_ITERPARSE_EVENTS = frozenset(
+    {"start", "end", "comment", "pi", "start-ns", "end-ns"}
+)
+IterparseEvent = Literal["start", "end", "comment", "pi", "start-ns", "end-ns"]
 
 
 def parse_xml(path: Union[str, os.PathLike[str]]) -> ET.ElementTree[ET.Element]:
@@ -82,6 +89,64 @@ def parse_xml_string(text: str) -> ET.Element:
     if not isinstance(text, str):
         raise TypeError("text must be a string")
     return ET.fromstring(text)
+
+
+def iterparse(
+    source: Union[str, os.PathLike[str], IO[Any]],
+    events: Optional[list[IterparseEvent]] = None,
+) -> Iterator[tuple[str, ET.Element]]:
+    """Incrementally parse XML from *source*, yielding ``(event, element)`` pairs.
+
+    A thin, validated wrapper around :func:`xml.etree.ElementTree.iterparse`
+    that streams parse events instead of building the whole tree up front. The
+    *source* may be a file path, a path-like object, or an open file-like
+    object. *events* selects which events to emit; when ``None`` the standard
+    library default (``("end",)``) is used.
+
+    Args:
+        source: A file path, path-like object, or open file-like object to read.
+        events: An optional sequence of event names drawn from ``"start"``,
+            ``"end"``, ``"start-ns"``, and ``"end-ns"``. ``None`` uses the
+            standard library default.
+
+    Returns:
+        An iterator of ``(event, element)`` tuples.
+
+    Raises:
+        TypeError: If *source* is not a string, path-like, or file-like object,
+            or *events* is neither ``None`` nor a sequence of strings.
+        ValueError: If *events* contains an unknown event name.
+        xml.etree.ElementTree.ParseError: If the source is not well-formed XML.
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = tempfile.mktemp(suffix=".xml")
+        >>> with open(path, "w") as fh:
+        ...     _ = fh.write("<root><child>text</child></root>")
+        >>> pairs = [(event, elem.tag) for event, elem in iterparse(path)]
+        >>> pairs
+        [('end', 'child'), ('end', 'root')]
+        >>> pairs = [
+        ...     (event, elem.tag)
+        ...     for event, elem in iterparse(path, events=("start", "end"))
+        ... ]
+        >>> pairs
+        [('start', 'root'), ('start', 'child'), ('end', 'child'), ('end', 'root')]
+        >>> os.remove(path)
+    """
+    if not isinstance(source, (str, os.PathLike)) and not hasattr(source, "read"):
+        raise TypeError("source must be a string, path-like, or file-like object")
+    if events is not None:
+        if isinstance(events, str) or not isinstance(events, (list, tuple)):
+            raise TypeError("events must be a sequence of strings or None")
+        for event in events:
+            if not isinstance(event, str):
+                raise TypeError("each event must be a string")
+            if event not in _VALID_ITERPARSE_EVENTS:
+                raise ValueError(f"Unknown iterparse event: {event!r}")
+    if events is None:
+        return ET.iterparse(source)
+    return ET.iterparse(source, events=events)
 
 
 def build_xml(tag: str, text: Optional[str] = None, **attributes: str) -> ET.Element:
@@ -369,6 +434,43 @@ def xml_to_string(element: ET.Element, xml_declaration: bool = True) -> str:
     if not isinstance(xml_declaration, bool):
         raise TypeError("xml_declaration must be a bool")
     return ET.tostring(element, encoding="unicode", xml_declaration=xml_declaration)
+
+
+def tostringlist(element: ET.Element, encoding: Optional[str] = None) -> list[Any]:
+    """Serialize ``element`` to a list of string (or bytes) chunks.
+
+    A thin, validated wrapper around
+    :func:`xml.etree.ElementTree.tostringlist`. The chunks join back into the
+    full serialization, which is convenient for streaming an element out in
+    pieces. With ``encoding="unicode"`` the chunks are :class:`str`; otherwise
+    they are :class:`bytes`.
+
+    Args:
+        element: The element to serialize.
+        encoding: The output encoding. ``"unicode"`` yields ``str`` chunks; any
+            other value (or ``None``) yields ``bytes`` chunks.
+
+    Returns:
+        A list of serialized chunks that concatenate to the full document.
+
+    Raises:
+        TypeError: If ``element`` is not an Element, or ``encoding`` is neither
+            a string nor ``None``.
+
+    Examples:
+        >>> element = build_xml("empty")
+        >>> "".join(tostringlist(element, encoding="unicode"))
+        '<empty />'
+        >>> parent = build_xml("parent")
+        >>> _ = add_child(parent, build_xml("child", text="hi"))
+        >>> "".join(tostringlist(parent, encoding="unicode"))
+        '<parent><child>hi</child></parent>'
+    """
+    if not isinstance(element, ET.Element):
+        raise TypeError("element must be an Element")
+    if encoding is not None and not isinstance(encoding, str):
+        raise TypeError("encoding must be a string or None")
+    return ET.tostringlist(element, encoding=encoding)
 
 
 def validate_well_formed(text: str) -> bool:

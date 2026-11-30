@@ -1,5 +1,6 @@
 """Unit tests for xml_utils module."""
 
+import io
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -13,10 +14,12 @@ from xml_utils import (
     find_elements,
     get_attribute,
     get_element_text,
+    iterparse,
     parse_xml,
     parse_xml_string,
     set_attribute,
     set_element_text,
+    tostringlist,
     validate_well_formed,
     xml_to_string,
 )
@@ -245,6 +248,108 @@ class TestValidateWellFormed(unittest.TestCase):
     def test_type_errors(self):
         with self.assertRaises(TypeError):
             validate_well_formed(123)  # type: ignore[arg-type]
+
+
+class TestIterparse(unittest.TestCase):
+    def test_default_events_yield_end_pairs(self):
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".xml", delete=False
+        ) as fh:
+            fh.write(SIMPLE_XML)
+            path = fh.name
+        try:
+            pairs = [(event, elem.tag) for event, elem in iterparse(path)]
+            self.assertEqual(
+                pairs,
+                [
+                    ("end", "child"),
+                    ("end", "child"),
+                    ("end", "root"),
+                ],
+            )
+        finally:
+            import os
+
+            os.remove(path)
+
+    def test_start_and_end_events(self):
+        source = io.StringIO("<root><child>text</child></root>")
+        pairs = [
+            (event, elem.tag)
+            for event, elem in iterparse(source, events=["start", "end"])
+        ]
+        self.assertEqual(
+            pairs,
+            [
+                ("start", "root"),
+                ("start", "child"),
+                ("end", "child"),
+                ("end", "root"),
+            ],
+        )
+
+    def test_accepts_path_like_source(self):
+        import pathlib
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "doc.xml"
+            path.write_text("<root/>")
+            pairs = [(event, elem.tag) for event, elem in iterparse(path)]
+            self.assertEqual(pairs, [("end", "root")])
+
+    def test_rejects_non_source(self):
+        with self.assertRaises(TypeError):
+            iterparse(123)  # type: ignore[arg-type]
+
+    def test_rejects_string_events(self):
+        source = io.StringIO("<root/>")
+        with self.assertRaises(TypeError):
+            iterparse(source, events="start")  # type: ignore[arg-type]
+
+    def test_rejects_non_string_event_member(self):
+        source = io.StringIO("<root/>")
+        with self.assertRaises(TypeError):
+            iterparse(source, events=[1])  # type: ignore[list-item]
+
+    def test_rejects_unknown_event(self):
+        source = io.StringIO("<root/>")
+        with self.assertRaises(ValueError):
+            iterparse(source, events=("bogus",))  # type: ignore[arg-type]
+
+    def test_malformed_xml_raises_parse_error(self):
+        source = io.StringIO("<root>")
+        with self.assertRaises(ET.ParseError):
+            list(iterparse(source))
+
+
+class TestToStringList(unittest.TestCase):
+    def test_unicode_chunks_join_to_document(self):
+        parent = build_xml("parent")
+        add_child(parent, build_xml("child", text="hi"))
+        chunks = tostringlist(parent, encoding="unicode")
+        self.assertIsInstance(chunks, list)
+        self.assertTrue(all(isinstance(chunk, str) for chunk in chunks))
+        self.assertEqual("".join(chunks), "<parent><child>hi</child></parent>")
+
+    def test_default_returns_bytes_chunks(self):
+        element = build_xml("empty")
+        chunks = tostringlist(element)
+        self.assertTrue(all(isinstance(chunk, bytes) for chunk in chunks))
+        self.assertEqual(b"".join(chunks), b"<empty />")
+
+    def test_matches_xml_to_string(self):
+        root = parse_xml_string(SIMPLE_XML)
+        joined = "".join(tostringlist(root, encoding="unicode"))
+        self.assertEqual(joined, xml_to_string(root, xml_declaration=False))
+
+    def test_rejects_non_element(self):
+        with self.assertRaises(TypeError):
+            tostringlist("not an element")  # type: ignore[arg-type]
+
+    def test_rejects_non_string_encoding(self):
+        element = build_xml("node")
+        with self.assertRaises(TypeError):
+            tostringlist(element, encoding=123)  # type: ignore[arg-type]
 
 
 class TestXmlTypeErrorContracts(unittest.TestCase):

@@ -77471,6 +77471,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `xml_utils` with `iterparse` and `tostringlist`
+
+- **Extension — `xml_utils.py`.** Added two helpers around the standard library `xml.etree.ElementTree` streaming/serialization API. `iterparse(source, events=None)` is a validated wrapper around `xml.etree.ElementTree.iterparse` that streams `(event, element)` pairs from a file path, path-like object, or open file-like object instead of building the whole tree up front; `events` selects which events to emit (drawn from `start`, `end`, `comment`, `pi`, `start-ns`, `end-ns`) and defaults to the standard library default when `None`. `tostringlist(element, encoding=None)` is a validated wrapper around `xml.etree.ElementTree.tostringlist` that serializes an element to a list of chunks that concatenate to the full document (`str` chunks with `encoding="unicode"`, otherwise `bytes`). Inputs are validated before the standard library is reached: a non-string/non-path-like/non-file-like `source`, a non-sequence or bare-string `events`, a non-string event member, or an unknown event name raises `TypeError`/`ValueError`; a non-`Element` `element` or a non-string/non-`None` `encoding` raises `TypeError`. Both helpers are listed in `__all__`.
+- **Functions added:** `iterparse`, `tostringlist` (plus the `IterparseEvent` type alias and `_VALID_ITERPARSE_EVENTS` set).
+- **Tests:** `tests/test_xml_utils.py` — 13 new tests covering default and explicit `iterparse` events, path-like and file-like sources, malformed-XML `ParseError`, every `TypeError`/`ValueError` validation path, `tostringlist` unicode/bytes chunk joining, parity with `xml_to_string`, and its `TypeError` paths.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_xml_utils.py` — 61 passed; `python -m doctest xml_utils.py` OK; `python -m pytest tests/` — 12838 passed, 4 skipped, 4751 subtests; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues / 608 files; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `http_utils` with `parse_forwarded`
 
 - **Extension — `http_utils.py`.** Added `parse_forwarded`, a helper for the HTTP `Forwarded` header (RFC 7239). The header is a `;`-separated list of `name=value` forwarded parameters (`for`, `by`, `host`, `proto`, plus extension parameters); the helper returns a dict whose keys are the lower-cased parameter names and whose values are the unquoted parameter values. Quoted-string values are unquoted with backslash escapes resolved, and semicolons inside a quoted string do not split parameters (reusing the `_split_header_params`/`_unquote_header_string` helpers). Inputs are validated before any parsing: a non-`str` value raises `TypeError`; an empty value or a malformed parameter raises `ValueError`. `parse_forwarded` is listed in `__all__`.
@@ -148481,11 +148489,12 @@ from __future__ import annotations
 
 import os
 import xml.etree.ElementTree as ET
-from typing import Any, Optional, Union
+from typing import IO, Any, Iterator, Literal, Optional, Union
 
 __all__: list[str] = [
     "parse_xml",
     "parse_xml_string",
+    "iterparse",
     "build_xml",
     "add_child",
     "set_attribute",
@@ -148497,8 +148506,14 @@ __all__: list[str] = [
     "get_element_text",
     "set_element_text",
     "xml_to_string",
+    "tostringlist",
     "validate_well_formed",
 ]
+
+_VALID_ITERPARSE_EVENTS = frozenset(
+    {"start", "end", "comment", "pi", "start-ns", "end-ns"}
+)
+IterparseEvent = Literal["start", "end", "comment", "pi", "start-ns", "end-ns"]
 
 
 def parse_xml(path: Union[str, os.PathLike[str]]) -> ET.ElementTree[ET.Element]:
@@ -148552,6 +148567,64 @@ def parse_xml_string(text: str) -> ET.Element:
     if not isinstance(text, str):
         raise TypeError("text must be a string")
     return ET.fromstring(text)
+
+
+def iterparse(
+    source: Union[str, os.PathLike[str], IO[Any]],
+    events: Optional[list[IterparseEvent]] = None,
+) -> Iterator[tuple[str, ET.Element]]:
+    """Incrementally parse XML from *source*, yielding ``(event, element)`` pairs.
+
+    A thin, validated wrapper around :func:`xml.etree.ElementTree.iterparse`
+    that streams parse events instead of building the whole tree up front. The
+    *source* may be a file path, a path-like object, or an open file-like
+    object. *events* selects which events to emit; when ``None`` the standard
+    library default (``("end",)``) is used.
+
+    Args:
+        source: A file path, path-like object, or open file-like object to read.
+        events: An optional sequence of event names drawn from ``"start"``,
+            ``"end"``, ``"start-ns"``, and ``"end-ns"``. ``None`` uses the
+            standard library default.
+
+    Returns:
+        An iterator of ``(event, element)`` tuples.
+
+    Raises:
+        TypeError: If *source* is not a string, path-like, or file-like object,
+            or *events* is neither ``None`` nor a sequence of strings.
+        ValueError: If *events* contains an unknown event name.
+        xml.etree.ElementTree.ParseError: If the source is not well-formed XML.
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = tempfile.mktemp(suffix=".xml")
+        >>> with open(path, "w") as fh:
+        ...     _ = fh.write("<root><child>text</child></root>")
+        >>> pairs = [(event, elem.tag) for event, elem in iterparse(path)]
+        >>> pairs
+        [('end', 'child'), ('end', 'root')]
+        >>> pairs = [
+        ...     (event, elem.tag)
+        ...     for event, elem in iterparse(path, events=("start", "end"))
+        ... ]
+        >>> pairs
+        [('start', 'root'), ('start', 'child'), ('end', 'child'), ('end', 'root')]
+        >>> os.remove(path)
+    """
+    if not isinstance(source, (str, os.PathLike)) and not hasattr(source, "read"):
+        raise TypeError("source must be a string, path-like, or file-like object")
+    if events is not None:
+        if isinstance(events, str) or not isinstance(events, (list, tuple)):
+            raise TypeError("events must be a sequence of strings or None")
+        for event in events:
+            if not isinstance(event, str):
+                raise TypeError("each event must be a string")
+            if event not in _VALID_ITERPARSE_EVENTS:
+                raise ValueError(f"Unknown iterparse event: {event!r}")
+    if events is None:
+        return ET.iterparse(source)
+    return ET.iterparse(source, events=events)
 
 
 def build_xml(tag: str, text: Optional[str] = None, **attributes: str) -> ET.Element:
@@ -148841,6 +148914,43 @@ def xml_to_string(element: ET.Element, xml_declaration: bool = True) -> str:
     return ET.tostring(element, encoding="unicode", xml_declaration=xml_declaration)
 
 
+def tostringlist(element: ET.Element, encoding: Optional[str] = None) -> list[Any]:
+    """Serialize ``element`` to a list of string (or bytes) chunks.
+
+    A thin, validated wrapper around
+    :func:`xml.etree.ElementTree.tostringlist`. The chunks join back into the
+    full serialization, which is convenient for streaming an element out in
+    pieces. With ``encoding="unicode"`` the chunks are :class:`str`; otherwise
+    they are :class:`bytes`.
+
+    Args:
+        element: The element to serialize.
+        encoding: The output encoding. ``"unicode"`` yields ``str`` chunks; any
+            other value (or ``None``) yields ``bytes`` chunks.
+
+    Returns:
+        A list of serialized chunks that concatenate to the full document.
+
+    Raises:
+        TypeError: If ``element`` is not an Element, or ``encoding`` is neither
+            a string nor ``None``.
+
+    Examples:
+        >>> element = build_xml("empty")
+        >>> "".join(tostringlist(element, encoding="unicode"))
+        '<empty />'
+        >>> parent = build_xml("parent")
+        >>> _ = add_child(parent, build_xml("child", text="hi"))
+        >>> "".join(tostringlist(parent, encoding="unicode"))
+        '<parent><child>hi</child></parent>'
+    """
+    if not isinstance(element, ET.Element):
+        raise TypeError("element must be an Element")
+    if encoding is not None and not isinstance(encoding, str):
+        raise TypeError("encoding must be a string or None")
+    return ET.tostringlist(element, encoding=encoding)
+
+
 def validate_well_formed(text: str) -> bool:
     """Return ``True`` if ``text`` is well-formed XML, otherwise ``False``.
 
@@ -148878,6 +148988,7 @@ XML_UTILS
 cat > "$OUTPUT_DIR/tests/test_xml_utils.py" <<'TEST_XML_UTILS'
 """Unit tests for xml_utils module."""
 
+import io
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -148891,10 +149002,12 @@ from xml_utils import (
     find_elements,
     get_attribute,
     get_element_text,
+    iterparse,
     parse_xml,
     parse_xml_string,
     set_attribute,
     set_element_text,
+    tostringlist,
     validate_well_formed,
     xml_to_string,
 )
@@ -149123,6 +149236,108 @@ class TestValidateWellFormed(unittest.TestCase):
     def test_type_errors(self):
         with self.assertRaises(TypeError):
             validate_well_formed(123)  # type: ignore[arg-type]
+
+
+class TestIterparse(unittest.TestCase):
+    def test_default_events_yield_end_pairs(self):
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".xml", delete=False
+        ) as fh:
+            fh.write(SIMPLE_XML)
+            path = fh.name
+        try:
+            pairs = [(event, elem.tag) for event, elem in iterparse(path)]
+            self.assertEqual(
+                pairs,
+                [
+                    ("end", "child"),
+                    ("end", "child"),
+                    ("end", "root"),
+                ],
+            )
+        finally:
+            import os
+
+            os.remove(path)
+
+    def test_start_and_end_events(self):
+        source = io.StringIO("<root><child>text</child></root>")
+        pairs = [
+            (event, elem.tag)
+            for event, elem in iterparse(source, events=["start", "end"])
+        ]
+        self.assertEqual(
+            pairs,
+            [
+                ("start", "root"),
+                ("start", "child"),
+                ("end", "child"),
+                ("end", "root"),
+            ],
+        )
+
+    def test_accepts_path_like_source(self):
+        import pathlib
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "doc.xml"
+            path.write_text("<root/>")
+            pairs = [(event, elem.tag) for event, elem in iterparse(path)]
+            self.assertEqual(pairs, [("end", "root")])
+
+    def test_rejects_non_source(self):
+        with self.assertRaises(TypeError):
+            iterparse(123)  # type: ignore[arg-type]
+
+    def test_rejects_string_events(self):
+        source = io.StringIO("<root/>")
+        with self.assertRaises(TypeError):
+            iterparse(source, events="start")  # type: ignore[arg-type]
+
+    def test_rejects_non_string_event_member(self):
+        source = io.StringIO("<root/>")
+        with self.assertRaises(TypeError):
+            iterparse(source, events=[1])  # type: ignore[list-item]
+
+    def test_rejects_unknown_event(self):
+        source = io.StringIO("<root/>")
+        with self.assertRaises(ValueError):
+            iterparse(source, events=("bogus",))  # type: ignore[arg-type]
+
+    def test_malformed_xml_raises_parse_error(self):
+        source = io.StringIO("<root>")
+        with self.assertRaises(ET.ParseError):
+            list(iterparse(source))
+
+
+class TestToStringList(unittest.TestCase):
+    def test_unicode_chunks_join_to_document(self):
+        parent = build_xml("parent")
+        add_child(parent, build_xml("child", text="hi"))
+        chunks = tostringlist(parent, encoding="unicode")
+        self.assertIsInstance(chunks, list)
+        self.assertTrue(all(isinstance(chunk, str) for chunk in chunks))
+        self.assertEqual("".join(chunks), "<parent><child>hi</child></parent>")
+
+    def test_default_returns_bytes_chunks(self):
+        element = build_xml("empty")
+        chunks = tostringlist(element)
+        self.assertTrue(all(isinstance(chunk, bytes) for chunk in chunks))
+        self.assertEqual(b"".join(chunks), b"<empty />")
+
+    def test_matches_xml_to_string(self):
+        root = parse_xml_string(SIMPLE_XML)
+        joined = "".join(tostringlist(root, encoding="unicode"))
+        self.assertEqual(joined, xml_to_string(root, xml_declaration=False))
+
+    def test_rejects_non_element(self):
+        with self.assertRaises(TypeError):
+            tostringlist("not an element")  # type: ignore[arg-type]
+
+    def test_rejects_non_string_encoding(self):
+        element = build_xml("node")
+        with self.assertRaises(TypeError):
+            tostringlist(element, encoding=123)  # type: ignore[arg-type]
 
 
 class TestXmlTypeErrorContracts(unittest.TestCase):
