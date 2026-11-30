@@ -77535,6 +77535,14 @@ cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 
 - `http_utils.py`: added `parse_accept_ranges` and `parse_content_encoding`.
 
+## Unreleased — extended `xml_utils` with `indent`
+
+- **Extension — `xml_utils.py`.** Added `indent`, a validated wrapper around the standard library `xml.etree.ElementTree.indent` (Python 3.9+) that rewrites an element tree's `text`/`tail` attributes in place so serializing the element produces a pretty-printed document. Inputs are validated before the standard library is reached: a non-`Element` element or a non-string `space` raises `TypeError`. `indent` is listed in `__all__`.
+- **Functions added:** `indent`.
+- **Tests:** `tests/test_xml_utils.py` — 5 new tests covering pretty-printed output, a custom indentation string, nested structure, and the `TypeError` validation paths.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_xml_utils.py` — 66 passed; `python -m doctest xml_utils.py` OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues / 608 files; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `xml_utils` with `iterparse` and `tostringlist`
 
 - **Extension — `xml_utils.py`.** Added two helpers around the standard library `xml.etree.ElementTree` streaming/serialization API. `iterparse(source, events=None)` is a validated wrapper around `xml.etree.ElementTree.iterparse` that streams `(event, element)` pairs from a file path, path-like object, or open file-like object instead of building the whole tree up front; `events` selects which events to emit (drawn from `start`, `end`, `comment`, `pi`, `start-ns`, `end-ns`) and defaults to the standard library default when `None`. `tostringlist(element, encoding=None)` is a validated wrapper around `xml.etree.ElementTree.tostringlist` that serializes an element to a list of chunks that concatenate to the full document (`str` chunks with `encoding="unicode"`, otherwise `bytes`). Inputs are validated before the standard library is reached: a non-string/non-path-like/non-file-like `source`, a non-sequence or bare-string `events`, a non-string event member, or an unknown event name raises `TypeError`/`ValueError`; a non-`Element` `element` or a non-string/non-`None` `encoding` raises `TypeError`. Both helpers are listed in `__all__`.
@@ -148646,6 +148654,7 @@ __all__: list[str] = [
     "dict_to_element",
     "find_elements",
     "find_element",
+    "indent",
     "get_element_text",
     "set_element_text",
     "xml_to_string",
@@ -149094,6 +149103,43 @@ def tostringlist(element: ET.Element, encoding: Optional[str] = None) -> list[An
     return ET.tostringlist(element, encoding=encoding)
 
 
+def indent(element: ET.Element, space: str = "  ") -> None:
+    """Indent ``element`` and its descendants in place for pretty printing.
+
+    A thin, validated wrapper around :func:`xml.etree.ElementTree.indent`
+    (Python 3.9+). It rewrites the element tree's ``text`` and ``tail``
+    attributes so that serializing the element produces a pretty-printed
+    document. The tree is modified in place and the function returns ``None``.
+
+    Args:
+        element: The element to indent.
+        space: The indentation string used for each level. Defaults to two
+            spaces.
+
+    Returns:
+        ``None``. The element tree is modified in place.
+
+    Raises:
+        TypeError: If ``element`` is not an Element, or ``space`` is not a
+            string.
+
+    Examples:
+        >>> element = build_xml("root")
+        >>> _ = add_child(element, build_xml("child", text="hi"))
+        >>> indent(element)
+        >>> xml_to_string(element, xml_declaration=False)
+        '<root>\\n  <child>hi</child>\\n</root>'
+        >>> indent(element, space="\\t")
+        >>> xml_to_string(element, xml_declaration=False)
+        '<root>\\n\\t<child>hi</child>\\n</root>'
+    """
+    if not isinstance(element, ET.Element):
+        raise TypeError("element must be an Element")
+    if not isinstance(space, str):
+        raise TypeError("space must be a string")
+    ET.indent(element, space=space)
+
+
 def validate_well_formed(text: str) -> bool:
     """Return ``True`` if ``text`` is well-formed XML, otherwise ``False``.
 
@@ -149145,6 +149191,7 @@ from xml_utils import (
     find_elements,
     get_attribute,
     get_element_text,
+    indent,
     iterparse,
     parse_xml,
     parse_xml_string,
@@ -149481,6 +149528,48 @@ class TestToStringList(unittest.TestCase):
         element = build_xml("node")
         with self.assertRaises(TypeError):
             tostringlist(element, encoding=123)  # type: ignore[arg-type]
+
+
+class TestIndent(unittest.TestCase):
+    def test_indent_produces_pretty_printed_output(self):
+        element = build_xml("root")
+        _ = add_child(element, build_xml("child", text="hi"))
+        self.assertIsNone(indent(element))
+        self.assertEqual(
+            xml_to_string(element, xml_declaration=False),
+            "<root>\n  <child>hi</child>\n</root>",
+        )
+
+    def test_indent_custom_space(self):
+        element = build_xml("root")
+        _ = add_child(element, build_xml("child", text="hi"))
+        indent(element, space="\t")
+        self.assertEqual(
+            xml_to_string(element, xml_declaration=False),
+            "<root>\n\t<child>hi</child>\n</root>",
+        )
+
+    def test_indent_nested_structure(self):
+        element = build_xml("root")
+        child = build_xml("child", text="hi")
+        _ = add_child(element, child)
+        grandchild = build_xml("grandchild", text="deep")
+        _ = add_child(child, grandchild)
+        indent(element)
+        result = xml_to_string(element, xml_declaration=False)
+        self.assertEqual(
+            result,
+            "<root>\n  <child>hi<grandchild>deep</grandchild>\n  </child>\n</root>",
+        )
+
+    def test_rejects_non_element(self):
+        with self.assertRaises(TypeError):
+            indent("not an element")  # type: ignore[arg-type]
+
+    def test_rejects_non_string_space(self):
+        element = build_xml("node")
+        with self.assertRaises(TypeError):
+            indent(element, space=123)  # type: ignore[arg-type]
 
 
 class TestXmlTypeErrorContracts(unittest.TestCase):

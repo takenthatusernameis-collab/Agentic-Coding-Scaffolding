@@ -2,6 +2,14 @@
 
 - `http_utils.py`: added `parse_accept_ranges` and `parse_content_encoding`.
 
+## Unreleased — extended `xml_utils` with `indent`
+
+- **Extension — `xml_utils.py`.** Added `indent`, a validated wrapper around the standard library `xml.etree.ElementTree.indent` (Python 3.9+) that rewrites an element tree's `text`/`tail` attributes in place so serializing the element produces a pretty-printed document. Inputs are validated before the standard library is reached: a non-`Element` element or a non-string `space` raises `TypeError`. `indent` is listed in `__all__`.
+- **Functions added:** `indent`.
+- **Tests:** `tests/test_xml_utils.py` — 5 new tests covering pretty-printed output, a custom indentation string, nested structure, and the `TypeError` validation paths.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_xml_utils.py` — 66 passed; `python -m doctest xml_utils.py` OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues / 608 files; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `xml_utils` with `iterparse` and `tostringlist`
 
 - **Extension — `xml_utils.py`.** Added two helpers around the standard library `xml.etree.ElementTree` streaming/serialization API. `iterparse(source, events=None)` is a validated wrapper around `xml.etree.ElementTree.iterparse` that streams `(event, element)` pairs from a file path, path-like object, or open file-like object instead of building the whole tree up front; `events` selects which events to emit (drawn from `start`, `end`, `comment`, `pi`, `start-ns`, `end-ns`) and defaults to the standard library default when `None`. `tostringlist(element, encoding=None)` is a validated wrapper around `xml.etree.ElementTree.tostringlist` that serializes an element to a list of chunks that concatenate to the full document (`str` chunks with `encoding="unicode"`, otherwise `bytes`). Inputs are validated before the standard library is reached: a non-string/non-path-like/non-file-like `source`, a non-sequence or bare-string `events`, a non-string event member, or an unknown event name raises `TypeError`/`ValueError`; a non-`Element` `element` or a non-string/non-`None` `encoding` raises `TypeError`. Both helpers are listed in `__all__`.

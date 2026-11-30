@@ -1,31 +1,39 @@
-## This session (2026-11-30, HEAD 08227f92)
+## This session (2026-11-30, HEAD 6c7e84bb)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
 `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD had advanced past the
 verified checkpoint via workflow auto-commits) with a clean working tree. The tree was green;
-the checkpoint was simply stale. The previously suggested `http_utils` `parse_content_language`
-and `datetime_utils` `format_date`/`parse_date` candidates already exist, so this session
-picked the remaining `xml_utils` candidate.
+the previously suggested `http_utils` `parse_accept_ranges`/`parse_content_encoding` and
+`datetime_utils` `add_seconds`/`start_of_month` candidates already exist, as did `xml_utils`
+`iterparse`/`tostringlist`, so this session picked the remaining `xml_utils` `indent`
+candidate.
 
 This session's work (genuine, not a re-verification loop):
 
-- `xml_utils.py`: extended the module with two validated wrappers around the standard library
-  `xml.etree.ElementTree` streaming/serialization API. `iterparse(source, events=None)` streams
-  `(event, element)` pairs from a file path, path-like object, or open file-like object;
-  `events` is validated against `start`/`end`/`comment`/`pi`/`start-ns`/`end-ns` and defaults
-  to the stdlib default when `None`. `tostringlist(element, encoding=None)` serializes an
-  element to a list of chunks that concatenate to the full document (`str` with
-  `encoding="unicode"`, else `bytes`). Inputs are validated before the stdlib is reached
-  (non-source, bad `events`, unknown event -> `TypeError`/`ValueError`; non-`Element` or
-  non-string `encoding` -> `TypeError`). Both added to `__all__` with an `IterparseEvent`
-  `Literal` alias (mypy-clean against typeshed). 13 new tests + doctests.
+- `xml_utils.py`: extended the module with `indent`, a validated wrapper around the standard
+  library `xml.etree.ElementTree.indent` (Python 3.9+) that rewrites an element tree's
+  `text`/`tail` attributes in place so serializing the element produces a pretty-printed
+  document. Inputs are validated before the standard library is reached (non-`Element` or
+  non-string `space` -> `TypeError`). `indent` added to `__all__`. 5 new tests + doctests.
 - Ran `make refresh-scaffold` to re-embed `xml_utils.py` and its test into `scaffold.sh`.
-- Verification: `python -m pytest tests/test_xml_utils.py` — 61 passed; `python -m doctest
-  xml_utils.py` OK; full suite `python -m pytest tests/` — 12838 passed, 4 skipped, 4751
-  subtests; `make lint` clean; `make typecheck` clean (608 files, 0 issues); `audit_contracts`
-  0 issues / 608 files; `refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+- Verification: `python -m pytest tests/test_xml_utils.py` — 66 passed; `python -m doctest
+  xml_utils.py` OK; `make lint` clean; `make typecheck` clean (608 files, 0 issues);
+  `audit_contracts` 0 issues / 608 files; `refresh_scaffold.py --check` in sync. No
+  `.github/workflows/**` changes.
 
 ## Next task (for following agent)
+
+The repository is green (tests, doctests, contract audit, lint, type check, scaffold sync).
+The `xml_utils` extension candidates (`iterparse`/`tostringlist` and `indent`) are now
+implemented. Suggested follow-up: wrap one of the remaining high-value stdlib submodules not
+yet covered, or extend an existing module with a genuinely missing helper, following the
+established wrapper/test/doctest patterns. After any change run
+`make test`, `make lint`, `make typecheck`, `make audit-contracts`, and
+`make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then
+re-run `make refresh-scaffold` because CHANGELOG.md is a templated/embedded surface). Do not
+modify `.github/workflows/**`.
+---
+
 
 The repository is green (tests, doctests, contract audit, lint, type check, scaffold sync).
 Suggested follow-up: another genuinely additive improvement — extend an existing module with a

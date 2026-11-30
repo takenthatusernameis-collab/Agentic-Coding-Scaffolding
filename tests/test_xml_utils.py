@@ -14,6 +14,7 @@ from xml_utils import (
     find_elements,
     get_attribute,
     get_element_text,
+    indent,
     iterparse,
     parse_xml,
     parse_xml_string,
@@ -350,6 +351,48 @@ class TestToStringList(unittest.TestCase):
         element = build_xml("node")
         with self.assertRaises(TypeError):
             tostringlist(element, encoding=123)  # type: ignore[arg-type]
+
+
+class TestIndent(unittest.TestCase):
+    def test_indent_produces_pretty_printed_output(self):
+        element = build_xml("root")
+        _ = add_child(element, build_xml("child", text="hi"))
+        self.assertIsNone(indent(element))
+        self.assertEqual(
+            xml_to_string(element, xml_declaration=False),
+            "<root>\n  <child>hi</child>\n</root>",
+        )
+
+    def test_indent_custom_space(self):
+        element = build_xml("root")
+        _ = add_child(element, build_xml("child", text="hi"))
+        indent(element, space="\t")
+        self.assertEqual(
+            xml_to_string(element, xml_declaration=False),
+            "<root>\n\t<child>hi</child>\n</root>",
+        )
+
+    def test_indent_nested_structure(self):
+        element = build_xml("root")
+        child = build_xml("child", text="hi")
+        _ = add_child(element, child)
+        grandchild = build_xml("grandchild", text="deep")
+        _ = add_child(child, grandchild)
+        indent(element)
+        result = xml_to_string(element, xml_declaration=False)
+        self.assertEqual(
+            result,
+            "<root>\n  <child>hi<grandchild>deep</grandchild>\n  </child>\n</root>",
+        )
+
+    def test_rejects_non_element(self):
+        with self.assertRaises(TypeError):
+            indent("not an element")  # type: ignore[arg-type]
+
+    def test_rejects_non_string_space(self):
+        element = build_xml("node")
+        with self.assertRaises(TypeError):
+            indent(element, space=123)  # type: ignore[arg-type]
 
 
 class TestXmlTypeErrorContracts(unittest.TestCase):

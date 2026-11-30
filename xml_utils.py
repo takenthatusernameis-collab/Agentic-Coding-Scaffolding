@@ -25,6 +25,7 @@ __all__: list[str] = [
     "dict_to_element",
     "find_elements",
     "find_element",
+    "indent",
     "get_element_text",
     "set_element_text",
     "xml_to_string",
@@ -471,6 +472,43 @@ def tostringlist(element: ET.Element, encoding: Optional[str] = None) -> list[An
     if encoding is not None and not isinstance(encoding, str):
         raise TypeError("encoding must be a string or None")
     return ET.tostringlist(element, encoding=encoding)
+
+
+def indent(element: ET.Element, space: str = "  ") -> None:
+    """Indent ``element`` and its descendants in place for pretty printing.
+
+    A thin, validated wrapper around :func:`xml.etree.ElementTree.indent`
+    (Python 3.9+). It rewrites the element tree's ``text`` and ``tail``
+    attributes so that serializing the element produces a pretty-printed
+    document. The tree is modified in place and the function returns ``None``.
+
+    Args:
+        element: The element to indent.
+        space: The indentation string used for each level. Defaults to two
+            spaces.
+
+    Returns:
+        ``None``. The element tree is modified in place.
+
+    Raises:
+        TypeError: If ``element`` is not an Element, or ``space`` is not a
+            string.
+
+    Examples:
+        >>> element = build_xml("root")
+        >>> _ = add_child(element, build_xml("child", text="hi"))
+        >>> indent(element)
+        >>> xml_to_string(element, xml_declaration=False)
+        '<root>\\n  <child>hi</child>\\n</root>'
+        >>> indent(element, space="\\t")
+        >>> xml_to_string(element, xml_declaration=False)
+        '<root>\\n\\t<child>hi</child>\\n</root>'
+    """
+    if not isinstance(element, ET.Element):
+        raise TypeError("element must be an Element")
+    if not isinstance(space, str):
+        raise TypeError("space must be a string")
+    ET.indent(element, space=space)
 
 
 def validate_well_formed(text: str) -> bool:
