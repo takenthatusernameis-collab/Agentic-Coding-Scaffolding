@@ -14,6 +14,7 @@ from http_utils import (
     is_redirection,
     is_server_error,
     is_success,
+    parse_content_disposition,
     parse_retry_after,
     status_code_category,
     status_message,
@@ -207,6 +208,74 @@ class TestParseRetryAfter(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_retry_after(invalid)
+
+
+class TestParseContentDisposition(unittest.TestCase):
+    def test_type_only(self):
+        self.assertEqual(parse_content_disposition("attachment"), {"type": "attachment"})
+        self.assertEqual(parse_content_disposition("inline"), {"type": "inline"})
+
+    def test_type_and_parameter(self):
+        self.assertEqual(
+            parse_content_disposition('attachment; filename="example.txt"'),
+            {"type": "attachment", "filename": "example.txt"},
+        )
+
+    def test_unquoted_parameter(self):
+        self.assertEqual(
+            parse_content_disposition("inline; filename=report.pdf"),
+            {"type": "inline", "filename": "report.pdf"},
+        )
+
+    def test_multiple_parameters(self):
+        self.assertEqual(
+            parse_content_disposition(
+                'attachment; filename="a.txt"; size=1234'
+            ),
+            {"type": "attachment", "filename": "a.txt", "size": "1234"},
+        )
+
+    def test_semicolon_inside_quotes(self):
+        self.assertEqual(
+            parse_content_disposition('attachment; filename="a;b.txt"'),
+            {"type": "attachment", "filename": "a;b.txt"},
+        )
+
+    def test_escaped_quote_inside_quotes(self):
+        self.assertEqual(
+            parse_content_disposition('attachment; filename="a\\"b.txt"'),
+            {"type": "attachment", "filename": 'a"b.txt'},
+        )
+
+    def test_case_normalization(self):
+        self.assertEqual(
+            parse_content_disposition('ATTACHMENT; FileName="X.TXT"'),
+            {"type": "attachment", "filename": "X.TXT"},
+        )
+
+    def test_whitespace_tolerance(self):
+        self.assertEqual(
+            parse_content_disposition("  attachment ;  filename = a.txt  "),
+            {"type": "attachment", "filename": "a.txt"},
+        )
+
+    def test_trailing_semicolon_ignored(self):
+        self.assertEqual(
+            parse_content_disposition("attachment;"),
+            {"type": "attachment"},
+        )
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"attachment"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_content_disposition(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", "; filename=a.txt", "attachment; =a.txt", "attachment; broken"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_content_disposition(invalid)
 
 
 if __name__ == "__main__":

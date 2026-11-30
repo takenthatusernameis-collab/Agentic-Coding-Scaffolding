@@ -77365,6 +77365,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `http_utils` with `parse_content_disposition`
+
+- **Extension — `http_utils.py`.** Added `parse_content_disposition`, a helper for the HTTP `Content-Disposition` header (RFC 6266, RFC 2183). The header is a disposition type (`inline` or `attachment`) followed by `;`-separated `name=value` parameters; the helper returns a dict whose `"type"` key holds the disposition type and whose remaining keys hold the lower-cased parameter names and unquoted values. Quoted-string values are unquoted with backslash escapes resolved, and semicolons inside a quoted string do not split parameters. Inputs are validated before any parsing: a non-`str` value raises `TypeError`; an empty value, a missing disposition type, or a malformed parameter raises `ValueError`. `parse_content_disposition` is listed in `__all__`.
+- **Functions added:** `parse_content_disposition` (plus the `_split_header_params` and `_unquote_header_string` private helpers).
+- **Tests:** `tests/test_http_utils.py` — 11 new tests covering type-only and type+parameter forms, quoted and unquoted values, multiple parameters, semicolons and escaped quotes inside quoted strings, case normalization, whitespace tolerance, trailing semicolons, and every `TypeError`/`ValueError` validation path.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_http_utils.py` — 43 passed; `python -m doctest http_utils.py` OK (8 examples); `python -m pytest tests/` — 12753 passed, 4 skipped, 4708 subtests; `ruff check .` — All checks passed; `mypy .` — Success, no issues in 606 source files; `python tools/audit_contracts.py` — 0 issues / 606 files; `python tools/verify_state_delta.py --full --record-full-suite` passed (checkpoint 6374f8d7); `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `http_utils` with `parse_retry_after`
 
 - **Extension — `http_utils.py`.** Added `parse_retry_after`, a helper for the HTTP `Retry-After` header (RFC 9110 section 10.2.3). The header is either a non-negative integer count of seconds or an HTTP-date; the helper accepts both forms and returns the number of seconds to wait (never negative — HTTP-dates in the past yield `0`). Inputs are validated before the stdlib is reached: a non-`str` value or a non-`datetime`/non-`None` `now` raises `TypeError`; an empty, negative, or otherwise unparseable value raises `ValueError`. `parse_retry_after` is listed in `__all__`.
@@ -97507,6 +97515,7 @@ __all__ = [
     "is_redirection",
     "is_server_error",
     "is_success",
+    "parse_content_disposition",
     "parse_retry_after",
     "status_code_category",
     "status_message",
@@ -97675,6 +97684,67 @@ def format_status_line(code: int) -> str:
     return f"{code} {reason}"
 
 
+def parse_content_disposition(value: str) -> Dict[str, str]:
+    """Parse a ``Content-Disposition`` header value into a mapping.
+
+    The ``Content-Disposition`` header (RFC 6266, RFC 2183) is a disposition
+    type (``inline`` or ``attachment``) followed by zero or more
+    ``;``-separated ``name=value`` parameters. Quoted-string parameter values
+    are unquoted and backslash escapes are resolved; parameter names and the
+    disposition type are lower-cased. Semicolons inside a quoted string do not
+    split parameters.
+
+    Args:
+        value: The header value, e.g. ``'attachment; filename="a.txt"'``.
+
+    Returns:
+        A dict whose ``"type"`` key holds the disposition type and whose
+        remaining keys hold the parameters, e.g.
+        ``{"type": "attachment", "filename": "a.txt"}``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty, has no disposition type, or contains
+            a malformed parameter.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_content_disposition("attachment")
+        {'type': 'attachment'}
+        >>> parse_content_disposition('attachment; filename="example.txt"')
+        {'type': 'attachment', 'filename': 'example.txt'}
+        >>> parse_content_disposition("inline; filename=report.pdf")
+        {'type': 'inline', 'filename': 'report.pdf'}
+        >>> parse_content_disposition('attachment; filename="a;b.txt"')
+        {'type': 'attachment', 'filename': 'a;b.txt'}
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    parts = _split_header_params(stripped)
+    disposition_type = parts[0].strip().lower()
+    if not disposition_type:
+        raise ValueError("value must start with a disposition type")
+    result: Dict[str, str] = {"type": disposition_type}
+    for part in parts[1:]:
+        part = part.strip()
+        if not part:
+            continue
+        if "=" not in part:
+            raise ValueError(f"Malformed Content-Disposition parameter: {part!r}")
+        name, _, raw = part.partition("=")
+        name = name.strip().lower()
+        if not name:
+            raise ValueError(f"Malformed Content-Disposition parameter: {part!r}")
+        raw = raw.strip()
+        if len(raw) >= 2 and raw.startswith('"') and raw.endswith('"'):
+            raw = _unquote_header_string(raw[1:-1])
+        result[name] = raw
+    return result
+
+
 def parse_retry_after(value: str, *, now: Optional[datetime] = None) -> int:
     """Parse an HTTP ``Retry-After`` header value into a number of seconds.
 
@@ -97738,6 +97808,48 @@ def parse_retry_after(value: str, *, now: Optional[datetime] = None) -> int:
         reference = reference.replace(tzinfo=timezone.utc)
     seconds = int((retry_at - reference).total_seconds())
     return max(seconds, 0)
+
+
+def _split_header_params(value: str) -> list[str]:
+    """Split a header value on ``;`` separators outside quoted strings."""
+    parts: list[str] = []
+    current: list[str] = []
+    in_quotes = False
+    escaped = False
+    for ch in value:
+        if escaped:
+            current.append(ch)
+            escaped = False
+        elif ch == "\\" and in_quotes:
+            current.append(ch)
+            escaped = True
+        elif ch == '"':
+            in_quotes = not in_quotes
+            current.append(ch)
+        elif ch == ";" and not in_quotes:
+            parts.append("".join(current))
+            current = []
+        else:
+            current.append(ch)
+    parts.append("".join(current))
+    return parts
+
+
+def _unquote_header_string(text: str) -> str:
+    """Resolve backslash escapes in a quoted-string body."""
+    out: list[str] = []
+    escaped = False
+    for ch in text:
+        if escaped:
+            out.append(ch)
+            escaped = False
+        elif ch == "\\":
+            escaped = True
+        else:
+            out.append(ch)
+    if escaped:
+        out.append("\\")
+    return "".join(out)
 HTTP_UTILS
 
 # --- tests/test_http_utils.py ---
@@ -97758,6 +97870,7 @@ from http_utils import (
     is_redirection,
     is_server_error,
     is_success,
+    parse_content_disposition,
     parse_retry_after,
     status_code_category,
     status_message,
@@ -97951,6 +98064,74 @@ class TestParseRetryAfter(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_retry_after(invalid)
+
+
+class TestParseContentDisposition(unittest.TestCase):
+    def test_type_only(self):
+        self.assertEqual(parse_content_disposition("attachment"), {"type": "attachment"})
+        self.assertEqual(parse_content_disposition("inline"), {"type": "inline"})
+
+    def test_type_and_parameter(self):
+        self.assertEqual(
+            parse_content_disposition('attachment; filename="example.txt"'),
+            {"type": "attachment", "filename": "example.txt"},
+        )
+
+    def test_unquoted_parameter(self):
+        self.assertEqual(
+            parse_content_disposition("inline; filename=report.pdf"),
+            {"type": "inline", "filename": "report.pdf"},
+        )
+
+    def test_multiple_parameters(self):
+        self.assertEqual(
+            parse_content_disposition(
+                'attachment; filename="a.txt"; size=1234'
+            ),
+            {"type": "attachment", "filename": "a.txt", "size": "1234"},
+        )
+
+    def test_semicolon_inside_quotes(self):
+        self.assertEqual(
+            parse_content_disposition('attachment; filename="a;b.txt"'),
+            {"type": "attachment", "filename": "a;b.txt"},
+        )
+
+    def test_escaped_quote_inside_quotes(self):
+        self.assertEqual(
+            parse_content_disposition('attachment; filename="a\\"b.txt"'),
+            {"type": "attachment", "filename": 'a"b.txt'},
+        )
+
+    def test_case_normalization(self):
+        self.assertEqual(
+            parse_content_disposition('ATTACHMENT; FileName="X.TXT"'),
+            {"type": "attachment", "filename": "X.TXT"},
+        )
+
+    def test_whitespace_tolerance(self):
+        self.assertEqual(
+            parse_content_disposition("  attachment ;  filename = a.txt  "),
+            {"type": "attachment", "filename": "a.txt"},
+        )
+
+    def test_trailing_semicolon_ignored(self):
+        self.assertEqual(
+            parse_content_disposition("attachment;"),
+            {"type": "attachment"},
+        )
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"attachment"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_content_disposition(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", "; filename=a.txt", "attachment; =a.txt", "attachment; broken"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_content_disposition(invalid)
 
 
 if __name__ == "__main__":

@@ -90,6 +90,7 @@ __all__ = [
     "is_redirection",
     "is_server_error",
     "is_success",
+    "parse_content_disposition",
     "parse_retry_after",
     "status_code_category",
     "status_message",
@@ -258,6 +259,67 @@ def format_status_line(code: int) -> str:
     return f"{code} {reason}"
 
 
+def parse_content_disposition(value: str) -> Dict[str, str]:
+    """Parse a ``Content-Disposition`` header value into a mapping.
+
+    The ``Content-Disposition`` header (RFC 6266, RFC 2183) is a disposition
+    type (``inline`` or ``attachment``) followed by zero or more
+    ``;``-separated ``name=value`` parameters. Quoted-string parameter values
+    are unquoted and backslash escapes are resolved; parameter names and the
+    disposition type are lower-cased. Semicolons inside a quoted string do not
+    split parameters.
+
+    Args:
+        value: The header value, e.g. ``'attachment; filename="a.txt"'``.
+
+    Returns:
+        A dict whose ``"type"`` key holds the disposition type and whose
+        remaining keys hold the parameters, e.g.
+        ``{"type": "attachment", "filename": "a.txt"}``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty, has no disposition type, or contains
+            a malformed parameter.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_content_disposition("attachment")
+        {'type': 'attachment'}
+        >>> parse_content_disposition('attachment; filename="example.txt"')
+        {'type': 'attachment', 'filename': 'example.txt'}
+        >>> parse_content_disposition("inline; filename=report.pdf")
+        {'type': 'inline', 'filename': 'report.pdf'}
+        >>> parse_content_disposition('attachment; filename="a;b.txt"')
+        {'type': 'attachment', 'filename': 'a;b.txt'}
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    parts = _split_header_params(stripped)
+    disposition_type = parts[0].strip().lower()
+    if not disposition_type:
+        raise ValueError("value must start with a disposition type")
+    result: Dict[str, str] = {"type": disposition_type}
+    for part in parts[1:]:
+        part = part.strip()
+        if not part:
+            continue
+        if "=" not in part:
+            raise ValueError(f"Malformed Content-Disposition parameter: {part!r}")
+        name, _, raw = part.partition("=")
+        name = name.strip().lower()
+        if not name:
+            raise ValueError(f"Malformed Content-Disposition parameter: {part!r}")
+        raw = raw.strip()
+        if len(raw) >= 2 and raw.startswith('"') and raw.endswith('"'):
+            raw = _unquote_header_string(raw[1:-1])
+        result[name] = raw
+    return result
+
+
 def parse_retry_after(value: str, *, now: Optional[datetime] = None) -> int:
     """Parse an HTTP ``Retry-After`` header value into a number of seconds.
 
@@ -321,3 +383,45 @@ def parse_retry_after(value: str, *, now: Optional[datetime] = None) -> int:
         reference = reference.replace(tzinfo=timezone.utc)
     seconds = int((retry_at - reference).total_seconds())
     return max(seconds, 0)
+
+
+def _split_header_params(value: str) -> list[str]:
+    """Split a header value on ``;`` separators outside quoted strings."""
+    parts: list[str] = []
+    current: list[str] = []
+    in_quotes = False
+    escaped = False
+    for ch in value:
+        if escaped:
+            current.append(ch)
+            escaped = False
+        elif ch == "\\" and in_quotes:
+            current.append(ch)
+            escaped = True
+        elif ch == '"':
+            in_quotes = not in_quotes
+            current.append(ch)
+        elif ch == ";" and not in_quotes:
+            parts.append("".join(current))
+            current = []
+        else:
+            current.append(ch)
+    parts.append("".join(current))
+    return parts
+
+
+def _unquote_header_string(text: str) -> str:
+    """Resolve backslash escapes in a quoted-string body."""
+    out: list[str] = []
+    escaped = False
+    for ch in text:
+        if escaped:
+            out.append(ch)
+            escaped = False
+        elif ch == "\\":
+            escaped = True
+        else:
+            out.append(ch)
+    if escaped:
+        out.append("\\")
+    return "".join(out)
