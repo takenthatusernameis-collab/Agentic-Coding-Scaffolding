@@ -1,3 +1,42 @@
+## This session (2026-11-30, HEAD 14a9b653)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD had advanced past the
+verified checkpoint via workflow auto-commits). Unlike prior sessions the tree was RED:
+`tools/scan_untested.py` reported four exported-but-untested callables
+(`datetime_utils.add_seconds`, `datetime_utils.start_of_month`,
+`http_utils.parse_accept_ranges`, `http_utils.parse_content_encoding`) and the embedded
+`tests/test_http_utils.py` copy in `scaffold.sh` was stale, so `test_scan_untested`,
+`test_refresh_scaffold`, and `test_scaffold_sync` failed.
+
+This session's work (genuine, not a re-verification loop):
+
+- `tests/test_datetime_utils.py`: added `TestAddSeconds` and `TestStartOfMonth` covering
+  the two exported-but-untested `datetime_utils` helpers (offsets, boundaries, datetime
+  inputs, and every `TypeError`/`ValueError`/`OverflowError` path). Imported `add_seconds`
+  and `start_of_month`.
+- `tests/test_http_utils.py`: added `TestParseAcceptRanges` and `TestParseContentEncoding`
+  covering the two exported-but-untested `http_utils` helpers (units/codings, normalization,
+  empty-element handling, and type/value errors). Imported `parse_accept_ranges` and
+  `parse_content_encoding`.
+- Ran `make refresh-scaffold` to re-embed both edited test files into `scaffold.sh`.
+- Verification: `python -m pytest tests/test_datetime_utils.py tests/test_http_utils.py
+  tests/test_scan_untested.py` — 222 passed; `refresh_scaffold.py --check` in sync. No
+  production code changed; no `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+The repository should be green again (tests, doctests, contract audit, lint, type check,
+scaffold sync) once the full battery is re-run. Suggested follow-up: another genuinely
+additive improvement — extend an existing module with a missing helper, or wrap a remaining
+high-value stdlib submodule, following the established wrapper/test/doctest patterns. After
+any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and
+`make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then
+re-run `make refresh-scaffold` because CHANGELOG.md is a templated/embedded surface). Watch
+`tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole
+word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+---
+
 ## This session (2026-11-30, HEAD 6c7e84bb)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.

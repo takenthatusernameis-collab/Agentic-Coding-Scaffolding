@@ -14,8 +14,10 @@ from http_utils import (
     is_redirection,
     is_server_error,
     is_success,
+    parse_accept_ranges,
     parse_cache_control,
     parse_content_disposition,
+    parse_content_encoding,
     parse_content_language,
     parse_content_type,
     parse_forwarded,
@@ -489,6 +491,64 @@ class TestParseCacheControl(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_cache_control(invalid)
+
+
+class TestParseAcceptRanges(unittest.TestCase):
+    def test_bytes(self):
+        self.assertEqual(parse_accept_ranges("bytes"), "bytes")
+
+    def test_none_returns_none(self):
+        self.assertIsNone(parse_accept_ranges("none"))
+
+    def test_case_and_whitespace_normalised(self):
+        self.assertEqual(parse_accept_ranges("  Bytes  "), "bytes")
+
+    def test_custom_unit(self):
+        self.assertEqual(parse_accept_ranges("items"), "items")
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"bytes"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_accept_ranges(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   "]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_accept_ranges(invalid)
+
+
+class TestParseContentEncoding(unittest.TestCase):
+    def test_single_coding(self):
+        self.assertEqual(parse_content_encoding("gzip"), ["gzip"])
+
+    def test_multiple_codings(self):
+        self.assertEqual(parse_content_encoding("gzip, br"), ["gzip", "br"])
+
+    def test_empty_elements_dropped(self):
+        self.assertEqual(parse_content_encoding("gzip,,br"), ["gzip", "br"])
+
+    def test_whitespace_stripped(self):
+        self.assertEqual(parse_content_encoding("  gzip ,  br  "), ["gzip", "br"])
+
+    def test_casing_preserved(self):
+        self.assertEqual(parse_content_encoding("GZip, BR"), ["GZip", "BR"])
+
+    def test_trailing_comma_ignored(self):
+        self.assertEqual(parse_content_encoding("gzip,"), ["gzip"])
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"gzip"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_content_encoding(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", ",", ", ,"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_content_encoding(invalid)
 
 
 if __name__ == "__main__":

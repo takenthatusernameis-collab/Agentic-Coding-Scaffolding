@@ -7,6 +7,7 @@ from datetime_utils import (
     add_days,
     add_hours,
     add_minutes,
+    add_seconds,
     add_weeks,
     days_between,
     format_date,
@@ -15,6 +16,7 @@ from datetime_utils import (
     is_leap_year,
     parse_date,
     parse_datetime,
+    start_of_month,
 )
 
 
@@ -329,6 +331,68 @@ class TestAddMinutes(unittest.TestCase):
             add_minutes("2024-01-01", True)
         with self.assertRaises(TypeError):
             add_minutes("2024-01-01", "1")  # type: ignore[arg-type]
+
+
+class TestAddSeconds(unittest.TestCase):
+    def test_add_positive_seconds(self) -> None:
+        result = add_seconds("2024-01-01", 1)
+        self.assertEqual(result, datetime(2024, 1, 1, 0, 0, 1))
+
+    def test_add_negative_seconds(self) -> None:
+        result = add_seconds("2024-01-01", -1)
+        self.assertEqual(result, datetime(2023, 12, 31, 23, 59, 59))
+
+    def test_add_zero_seconds(self) -> None:
+        result = add_seconds("2024-01-01", 0)
+        self.assertEqual(result, datetime(2024, 1, 1))
+
+    def test_add_with_datetime_object(self) -> None:
+        dt = datetime(2024, 1, 1, 12, 0, 0)
+        result = add_seconds(dt, 30)
+        self.assertEqual(result, datetime(2024, 1, 1, 12, 0, 30))
+
+    def test_add_crosses_day_boundary(self) -> None:
+        result = add_seconds("2024-01-01 23:59:30", 60)
+        self.assertEqual(result, datetime(2024, 1, 2, 0, 0, 30))
+
+    def test_add_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            add_seconds("not-a-date", 1)
+
+    def test_add_rejects_non_int_seconds(self) -> None:
+        with self.assertRaises(TypeError):
+            add_seconds("2024-01-01", 1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            add_seconds("2024-01-01", True)
+        with self.assertRaises(TypeError):
+            add_seconds("2024-01-01", "1")  # type: ignore[arg-type]
+
+
+class TestStartOfMonth(unittest.TestCase):
+    def test_start_of_month_mid_month(self) -> None:
+        result = start_of_month("2024-02-15")
+        self.assertEqual(result, datetime(2024, 2, 1))
+
+    def test_start_of_month_with_time(self) -> None:
+        result = start_of_month("2024-01-01 12:30:00")
+        self.assertEqual(result, datetime(2024, 1, 1))
+
+    def test_start_of_month_first_day(self) -> None:
+        result = start_of_month("2024-03-01")
+        self.assertEqual(result, datetime(2024, 3, 1))
+
+    def test_start_of_month_with_datetime_object(self) -> None:
+        dt = datetime(2024, 12, 31, 23, 59, 59)
+        result = start_of_month(dt)
+        self.assertEqual(result, datetime(2024, 12, 1))
+
+    def test_start_of_month_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            start_of_month("not-a-date")
+
+    def test_start_of_month_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            start_of_month(12345)  # type: ignore[arg-type]
 
 
 class TestGetWeekdayName(unittest.TestCase):

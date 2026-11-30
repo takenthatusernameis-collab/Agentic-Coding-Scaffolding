@@ -36993,6 +36993,7 @@ from datetime_utils import (
     add_days,
     add_hours,
     add_minutes,
+    add_seconds,
     add_weeks,
     days_between,
     format_date,
@@ -37001,6 +37002,7 @@ from datetime_utils import (
     is_leap_year,
     parse_date,
     parse_datetime,
+    start_of_month,
 )
 
 
@@ -37315,6 +37317,68 @@ class TestAddMinutes(unittest.TestCase):
             add_minutes("2024-01-01", True)
         with self.assertRaises(TypeError):
             add_minutes("2024-01-01", "1")  # type: ignore[arg-type]
+
+
+class TestAddSeconds(unittest.TestCase):
+    def test_add_positive_seconds(self) -> None:
+        result = add_seconds("2024-01-01", 1)
+        self.assertEqual(result, datetime(2024, 1, 1, 0, 0, 1))
+
+    def test_add_negative_seconds(self) -> None:
+        result = add_seconds("2024-01-01", -1)
+        self.assertEqual(result, datetime(2023, 12, 31, 23, 59, 59))
+
+    def test_add_zero_seconds(self) -> None:
+        result = add_seconds("2024-01-01", 0)
+        self.assertEqual(result, datetime(2024, 1, 1))
+
+    def test_add_with_datetime_object(self) -> None:
+        dt = datetime(2024, 1, 1, 12, 0, 0)
+        result = add_seconds(dt, 30)
+        self.assertEqual(result, datetime(2024, 1, 1, 12, 0, 30))
+
+    def test_add_crosses_day_boundary(self) -> None:
+        result = add_seconds("2024-01-01 23:59:30", 60)
+        self.assertEqual(result, datetime(2024, 1, 2, 0, 0, 30))
+
+    def test_add_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            add_seconds("not-a-date", 1)
+
+    def test_add_rejects_non_int_seconds(self) -> None:
+        with self.assertRaises(TypeError):
+            add_seconds("2024-01-01", 1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            add_seconds("2024-01-01", True)
+        with self.assertRaises(TypeError):
+            add_seconds("2024-01-01", "1")  # type: ignore[arg-type]
+
+
+class TestStartOfMonth(unittest.TestCase):
+    def test_start_of_month_mid_month(self) -> None:
+        result = start_of_month("2024-02-15")
+        self.assertEqual(result, datetime(2024, 2, 1))
+
+    def test_start_of_month_with_time(self) -> None:
+        result = start_of_month("2024-01-01 12:30:00")
+        self.assertEqual(result, datetime(2024, 1, 1))
+
+    def test_start_of_month_first_day(self) -> None:
+        result = start_of_month("2024-03-01")
+        self.assertEqual(result, datetime(2024, 3, 1))
+
+    def test_start_of_month_with_datetime_object(self) -> None:
+        dt = datetime(2024, 12, 31, 23, 59, 59)
+        result = start_of_month(dt)
+        self.assertEqual(result, datetime(2024, 12, 1))
+
+    def test_start_of_month_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            start_of_month("not-a-date")
+
+    def test_start_of_month_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            start_of_month(12345)  # type: ignore[arg-type]
 
 
 class TestGetWeekdayName(unittest.TestCase):
@@ -77531,6 +77595,12 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — restored green: covered exported-but-untested helpers
+
+- **Defect class:** test-coverage restoration (repository was RED). `tools/scan_untested.py` reported four exported-but-untested callables — `datetime_utils.add_seconds`, `datetime_utils.start_of_month`, `http_utils.parse_accept_ranges`, and `http_utils.parse_content_encoding` — and the embedded `tests/test_http_utils.py` copy in `scaffold.sh` was stale. No production code changed.
+- **Tests added:** `tests/test_datetime_utils.py` — `TestAddSeconds` (positive/negative/zero offsets, datetime input, day-boundary crossing, invalid string, non-int rejection) and `TestStartOfMonth` (mid-month, with time, first day, datetime input, invalid string, non-datetime-like rejection). `tests/test_http_utils.py` — `TestParseAcceptRanges` (bytes/none/custom unit, case and whitespace normalization, type/value errors) and `TestParseContentEncoding` (single/multiple codings, empty-element dropping, whitespace stripping, casing preservation, trailing comma, type/value errors).
+- Validation: `python -m pytest tests/test_datetime_utils.py tests/test_http_utils.py tests/test_scan_untested.py` — 222 passed; `make refresh-scaffold` re-embedded both test files; `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `http_utils` with `parse_cache_control`
 
 - **Extension — `http_utils.py`.** Added `parse_cache_control`, a helper for the HTTP `Cache-Control` header (RFC 9111 section 5.2). The header is a `;`-separated list of directives, each either a bare token (e.g. `no-store`) or a `name=value` pair (e.g. `max-age=3600`); the helper returns a dict whose keys are the lower-cased directive names, with bare directives mapping to `None` and `name=value` directives mapping to the unquoted value string. Quoted-string values are unquoted with backslash escapes resolved, and semicolons inside a quoted string do not split directives (reusing the `_split_header_params`/`_unquote_header_string` helpers). Inputs are validated before any parsing: a non-`str` value raises `TypeError`; an empty value or a malformed directive raises `ValueError`. `parse_cache_control` is listed in `__all__`.
@@ -98410,6 +98480,7 @@ from http_utils import (
     parse_accept_ranges,
     parse_cache_control,
     parse_content_disposition,
+    parse_content_encoding,
     parse_content_language,
     parse_content_type,
     parse_forwarded,
@@ -98883,6 +98954,64 @@ class TestParseCacheControl(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_cache_control(invalid)
+
+
+class TestParseAcceptRanges(unittest.TestCase):
+    def test_bytes(self):
+        self.assertEqual(parse_accept_ranges("bytes"), "bytes")
+
+    def test_none_returns_none(self):
+        self.assertIsNone(parse_accept_ranges("none"))
+
+    def test_case_and_whitespace_normalised(self):
+        self.assertEqual(parse_accept_ranges("  Bytes  "), "bytes")
+
+    def test_custom_unit(self):
+        self.assertEqual(parse_accept_ranges("items"), "items")
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"bytes"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_accept_ranges(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   "]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_accept_ranges(invalid)
+
+
+class TestParseContentEncoding(unittest.TestCase):
+    def test_single_coding(self):
+        self.assertEqual(parse_content_encoding("gzip"), ["gzip"])
+
+    def test_multiple_codings(self):
+        self.assertEqual(parse_content_encoding("gzip, br"), ["gzip", "br"])
+
+    def test_empty_elements_dropped(self):
+        self.assertEqual(parse_content_encoding("gzip,,br"), ["gzip", "br"])
+
+    def test_whitespace_stripped(self):
+        self.assertEqual(parse_content_encoding("  gzip ,  br  "), ["gzip", "br"])
+
+    def test_casing_preserved(self):
+        self.assertEqual(parse_content_encoding("GZip, BR"), ["GZip", "BR"])
+
+    def test_trailing_comma_ignored(self):
+        self.assertEqual(parse_content_encoding("gzip,"), ["gzip"])
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"gzip"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_content_encoding(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", ",", ", ,"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_content_encoding(invalid)
 
 
 if __name__ == "__main__":
