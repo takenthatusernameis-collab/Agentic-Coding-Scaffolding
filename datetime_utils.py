@@ -1,5 +1,6 @@
 """Date and time utility functions."""
 
+import calendar
 from datetime import datetime, timedelta
 from typing import Union
 
@@ -8,8 +9,10 @@ __all__ = [
     "add_days",
     "add_hours",
     "add_minutes",
+    "add_months",
     "add_seconds",
     "add_weeks",
+    "add_years",
     "days_between",
     "format_date",
     "format_datetime",
@@ -306,6 +309,89 @@ def add_weeks(dt: DateTimeLike, weeks: int) -> datetime:
     if isinstance(weeks, bool) or not isinstance(weeks, int):
         raise TypeError("weeks must be an int")
     return add_days(dt, weeks * 7)
+
+
+def add_months(dt: DateTimeLike, months: int) -> datetime:
+    """Add (or subtract, if negative) a number of calendar months to a datetime.
+
+    Unlike :func:`add_days`, this is calendar-aware: the day-of-month is
+    clamped to the last valid day of the target month, so adding one month to
+    ``2024-01-31`` yields ``2024-02-29`` (or ``2024-02-28`` in a non-leap
+    year). The time-of-day component is preserved.
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+        months: The number of months to add. May be negative.
+
+    Returns:
+        A new datetime shifted by the given number of calendar months.
+
+    Raises:
+        TypeError: If *months* is not an int.
+        ValueError: If a string argument cannot be parsed, or the resulting
+            year is outside the supported range (``1``..``9999``).
+
+    Examples:
+        >>> add_months("2024-01-31", 1)
+        datetime.datetime(2024, 2, 29, 0, 0)
+        >>> add_months("2024-01-31 12:30:00", 1)
+        datetime.datetime(2024, 2, 29, 12, 30)
+        >>> add_months("2024-03-15", -1)
+        datetime.datetime(2024, 2, 15, 0, 0)
+        >>> add_months("2024-12-15", 1)
+        datetime.datetime(2025, 1, 15, 0, 0)
+    """
+    if isinstance(months, bool) or not isinstance(months, int):
+        raise TypeError("months must be an int")
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    total = dt_val.month - 1 + months
+    year = dt_val.year + total // 12
+    month = total % 12 + 1
+    day = min(dt_val.day, _days_in_month(year, month))
+    return dt_val.replace(year=year, month=month, day=day)
+
+
+def add_years(dt: DateTimeLike, years: int) -> datetime:
+    """Add (or subtract, if negative) a number of calendar years to a datetime.
+
+    Calendar-aware in the same way as :func:`add_months`: the day-of-month is
+    clamped to the last valid day of the target month, so adding one year to
+    the leap day ``2024-02-29`` yields ``2025-02-28``. The month and
+    time-of-day components are preserved.
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+        years: The number of years to add. May be negative.
+
+    Returns:
+        A new datetime shifted by the given number of calendar years.
+
+    Raises:
+        TypeError: If *years* is not an int.
+        ValueError: If a string argument cannot be parsed, or the resulting
+            year is outside the supported range (``1``..``9999``).
+
+    Examples:
+        >>> add_years("2024-02-29", 1)
+        datetime.datetime(2025, 2, 28, 0, 0)
+        >>> add_years("2024-02-29 06:45:00", 1)
+        datetime.datetime(2025, 2, 28, 6, 45)
+        >>> add_years("2024-03-15", -1)
+        datetime.datetime(2023, 3, 15, 0, 0)
+    """
+    if isinstance(years, bool) or not isinstance(years, int):
+        raise TypeError("years must be an int")
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    year = dt_val.year + years
+    day = min(dt_val.day, _days_in_month(year, dt_val.month))
+    return dt_val.replace(year=year, day=day)
+
+
+def _days_in_month(year: int, month: int) -> int:
+    """Return the number of days in *month* of *year* (1 <= month <= 12)."""
+    return calendar.monthrange(year, month)[1]
 
 
 def get_weekday_name(dt: DateTimeLike) -> str:

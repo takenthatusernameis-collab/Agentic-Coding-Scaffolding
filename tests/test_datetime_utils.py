@@ -7,8 +7,10 @@ from datetime_utils import (
     add_days,
     add_hours,
     add_minutes,
+    add_months,
     add_seconds,
     add_weeks,
+    add_years,
     days_between,
     format_date,
     format_datetime,
@@ -434,6 +436,100 @@ class TestAddOverflow(unittest.TestCase):
     def test_add_days_underflow_raises(self) -> None:
         with self.assertRaises(OverflowError):
             add_days(datetime.min, -1)
+
+
+class TestAddMonths(unittest.TestCase):
+    def test_add_positive_months(self) -> None:
+        result = add_months("2024-01-15", 2)
+        self.assertEqual(result, datetime(2024, 3, 15))
+
+    def test_add_negative_months(self) -> None:
+        result = add_months("2024-03-15", -1)
+        self.assertEqual(result, datetime(2024, 2, 15))
+
+    def test_add_zero_months(self) -> None:
+        result = add_months("2024-01-15", 0)
+        self.assertEqual(result, datetime(2024, 1, 15))
+
+    def test_add_clamps_to_leap_day(self) -> None:
+        result = add_months("2024-01-31", 1)
+        self.assertEqual(result, datetime(2024, 2, 29))
+
+    def test_add_clamps_to_non_leap_day(self) -> None:
+        result = add_months("2023-01-31", 1)
+        self.assertEqual(result, datetime(2023, 2, 28))
+
+    def test_add_crosses_year_boundary(self) -> None:
+        result = add_months("2024-12-15", 1)
+        self.assertEqual(result, datetime(2025, 1, 15))
+
+    def test_add_preserves_time(self) -> None:
+        result = add_months("2024-01-31 12:30:45", 1)
+        self.assertEqual(result, datetime(2024, 2, 29, 12, 30, 45))
+
+    def test_add_with_datetime_object(self) -> None:
+        dt = datetime(2024, 5, 20, 8, 0, 0)
+        result = add_months(dt, 8)
+        self.assertEqual(result, datetime(2025, 1, 20, 8, 0, 0))
+
+    def test_add_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            add_months("not-a-date", 1)
+
+    def test_add_rejects_non_int_months(self) -> None:
+        with self.assertRaises(TypeError):
+            add_months("2024-01-01", 1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            add_months("2024-01-01", True)
+        with self.assertRaises(TypeError):
+            add_months("2024-01-01", "1")  # type: ignore[arg-type]
+
+    def test_add_out_of_range_year_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            add_months(datetime.max, 1)
+
+
+class TestAddYears(unittest.TestCase):
+    def test_add_positive_years(self) -> None:
+        result = add_years("2024-03-15", 2)
+        self.assertEqual(result, datetime(2026, 3, 15))
+
+    def test_add_negative_years(self) -> None:
+        result = add_years("2024-03-15", -1)
+        self.assertEqual(result, datetime(2023, 3, 15))
+
+    def test_add_zero_years(self) -> None:
+        result = add_years("2024-03-15", 0)
+        self.assertEqual(result, datetime(2024, 3, 15))
+
+    def test_add_clamps_leap_day(self) -> None:
+        result = add_years("2024-02-29", 1)
+        self.assertEqual(result, datetime(2025, 2, 28))
+
+    def test_add_preserves_time(self) -> None:
+        result = add_years("2024-02-29 06:45:00", 1)
+        self.assertEqual(result, datetime(2025, 2, 28, 6, 45))
+
+    def test_add_with_datetime_object(self) -> None:
+        dt = datetime(2020, 7, 4, 0, 0, 0)
+        result = add_years(dt, 4)
+        self.assertEqual(result, datetime(2024, 7, 4))
+
+    def test_add_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            add_years("not-a-date", 1)
+
+    def test_add_rejects_non_int_years(self) -> None:
+        with self.assertRaises(TypeError):
+            add_years("2024-01-01", 1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            add_years("2024-01-01", True)
+        with self.assertRaises(TypeError):
+            add_years("2024-01-01", "1")  # type: ignore[arg-type]
+
+    def test_add_out_of_range_year_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            add_years(datetime.max, 1)
 
 
 if __name__ == "__main__":

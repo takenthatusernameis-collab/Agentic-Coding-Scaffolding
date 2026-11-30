@@ -1,4 +1,43 @@
-## This session (2026-11-30, HEAD 14a9b653)
+## This session (2026-11-30, HEAD afd803d8)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD had advanced past the
+verified checkpoint via workflow auto-commits); `tools/scan_untested.py` reported no
+exported-but-untested callables and `refresh_scaffold.py --check` was in sync, i.e. the tree
+was green. The only unwrapped public stdlib modules left are platform-specific
+(`msvcrt`/`winreg`/`winsound`/`nis`/`nt`) or deprecated (`lib2to3`/`msilib`), so this session
+made a genuinely additive extension to an existing module instead of a new wrapper.
+
+This session's work (genuine, not a re-verification loop):
+
+- `datetime_utils.py`: added `add_months` and `add_years`, calendar-aware companions to the
+  fixed-unit `add_days`/`add_weeks` helpers. They shift the calendar month/year and clamp the
+  day-of-month to the last valid day of the target month (`2024-01-31` + 1 month ->
+  `2024-02-29`; `2024-02-29` + 1 year -> `2025-02-28`), preserving the time-of-day. A non-`int`
+  (incl. `bool`) offset raises `TypeError`; an unparseable string or out-of-range resulting
+  year raises `ValueError`. Private `_days_in_month` helper (via `calendar.monthrange`) backs
+  the clamping. Both names added to `__all__`.
+- `tests/test_datetime_utils.py`: added `TestAddMonths` and `TestAddYears` (positive/negative/
+  zero offsets, leap/non-leap clamping, year boundary, time preservation, datetime input,
+  invalid string, non-int rejection, out-of-range year). Imported both new helpers.
+- Ran `make refresh-scaffold` to re-embed `datetime_utils.py` and its test into `scaffold.sh`.
+- Verification: `python -m pytest tests/test_datetime_utils.py` — 104 passed; `python -m doctest
+  datetime_utils.py` OK; `make lint` clean; `make typecheck` clean (608 files, 0 issues);
+  `audit_contracts` 0 issues; `refresh_scaffold.py --check` in sync. No `.github/workflows/**`
+  changes.
+
+## Next task (for following agent)
+
+The repository should be green (tests, doctests, contract audit, lint, type check, scaffold
+sync). Suggested follow-up: another genuinely additive improvement — extend an existing module
+with a missing helper, or wrap a remaining high-value stdlib submodule, following the
+established wrapper/test/doctest patterns. After any change run `make test`, `make lint`,
+`make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update
+PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because
+CHANGELOG.md is a templated/embedded surface). Watch `tools/scan_untested.py`: every name in a
+module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not
+modify `.github/workflows/**`.
+---
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
 `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD had advanced past the

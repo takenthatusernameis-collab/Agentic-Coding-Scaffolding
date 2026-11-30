@@ -1,3 +1,11 @@
+## Unreleased — extended `datetime_utils` with `add_months` and `add_years`
+
+- **Extension — `datetime_utils.py`.** Added `add_months` and `add_years`, calendar-aware companions to the existing fixed-unit `add_days`/`add_weeks` helpers. Unlike a fixed `timedelta`, these shift the calendar month/year and clamp the day-of-month to the last valid day of the target month (so `2024-01-31` plus one month yields `2024-02-29`, and the leap day `2024-02-29` plus one year yields `2025-02-28`), preserving the time-of-day component. Inputs are validated before any arithmetic: a non-`int` (including `bool`) offset raises `TypeError`; an unparseable string or an out-of-range resulting year raises `ValueError`. A private `_days_in_month` helper (via `calendar.monthrange`) backs the clamping. Both functions are listed in `__all__`.
+- **Functions added:** `add_months`, `add_years`.
+- **Tests:** `tests/test_datetime_utils.py` — `TestAddMonths` and `TestAddYears` covering positive/negative/zero offsets, leap- and non-leap-day clamping, year-boundary crossing, time preservation, datetime input, invalid string, non-int rejection, and out-of-range-year `ValueError`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_datetime_utils.py` — 104 passed; `python -m doctest datetime_utils.py` OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py datetime_utils.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — restored green: covered exported-but-untested helpers
 
 - **Defect class:** test-coverage restoration (repository was RED). `tools/scan_untested.py` reported four exported-but-untested callables — `datetime_utils.add_seconds`, `datetime_utils.start_of_month`, `http_utils.parse_accept_ranges`, and `http_utils.parse_content_encoding` — and the embedded `tests/test_http_utils.py` copy in `scaffold.sh` was stale. No production code changed.
