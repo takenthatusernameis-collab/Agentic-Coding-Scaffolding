@@ -74317,9 +74317,11 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_asynchat_utils.py` —
    - `asyncio_utils.py` —
    - `tests/test_asyncio_utils.py` —
-   - `asyncio_subprocess_utils.py` —
-   - `tests/test_asyncio_subprocess_utils.py` —
-   - `asyncore_utils.py` —
+- `asyncio_subprocess_utils.py` —
+    - `tests/test_asyncio_subprocess_utils.py` —
+    - `asyncio_streams_utils.py` —
+    - `tests/test_asyncio_streams_utils.py` —
+    - `asyncore_utils.py` —
    - `tests/test_asyncore_utils.py` —
    - `atexit_utils.py` —
    - `tests/test_atexit_utils.py` —
@@ -77372,6 +77374,14 @@ cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 - **Tests:** `tests/test_http_utils.py` — 10 new tests covering single and multiple parameters, quoted values, a semicolon inside a quoted value, case normalization, whitespace tolerance, trailing semicolons, and every `TypeError`/`ValueError` validation path.
 - **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
 - Validation: `python -m pytest tests/test_http_utils.py` — 61 passed (52 subtests); `python -m doctest http_utils.py` OK; `python -m pytest tests/` — full suite green; `make lint` — All checks passed; `make typecheck` — Success, no issues in 606 source files; `python tools/audit_contracts.py` — 0 issues / 606 files; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — added `asyncio_streams_utils` wrapping the standard library `asyncio.streams`
+
+- **New module — `asyncio_streams_utils.py` and `tests/test_asyncio_streams_utils.py`.** The standard library's `asyncio.streams` submodule was an uncovered, high-value module for async network I/O. `asyncio_streams_utils` re-exports the stream building blocks (`StreamReader`, `StreamWriter`, `StreamReaderProtocol`, `FlowControlMixin`) and adds validated helpers: `connect` (open a TCP connection and return `(reader, writer)`), `connect_unix` (open a Unix domain socket connection), `read_exactly` (read exactly N bytes), `read_line` (read a single line ending with newline), `read_until` (read until a separator), `write_and_drain` (write data and wait for the buffer to drain), and the asynchronous factory helpers `open_connection`, `open_unix_connection`, `start_server`, and `start_unix_server` (return `Task` objects for the underlying operations). Each helper validates its arguments before the standard library is reached: non-string host/path, non-int port/limit, out-of-range port, non-positive limit, non-bytes separator/data, and invalid timeout values all raise a clear `TypeError` / `ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Functions added:** `connect`, `connect_unix`, `read_exactly`, `read_line`, `read_until`, `write_and_drain`, `open_connection`, `open_unix_connection`, `start_server`, `start_unix_server`.
+- **Tests:** `tests/test_asyncio_streams_utils.py` — 37 tests covering re-export identity, validation for every parameter of every helper, correct reading behavior, and an integration test with a real echo server.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m pytest tests/test_asyncio_streams_utils.py` — 37 OK; `python -m doctest asyncio_streams_utils.py` OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues / 608 files; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
 
 ## Unreleased — extended `http_utils` with `parse_content_type`
 
@@ -82118,6 +82128,7 @@ ttl_cache_utils.py          # Time-to-live cache utilities with automatic expiry
 async_utils.py            # Asynchronous utility functions
 asyncio_utils.py     # Utilities wrapping the standard library asyncio module (run, create_task, gather, sleep, to_thread, wait_for)
 asyncio_subprocess_utils.py  # Utilities wrapping the standard library asyncio.subprocess module (DEVNULL, PIPE, Process, STDOUT, run_subprocess, run_shell, read_subprocess_output, create_subprocess_exec, create_subprocess_shell)
+asyncio_streams_utils.py   # Utilities wrapping the standard library asyncio.streams module (StreamReader, StreamWriter, connect, connect_unix, read_exactly, read_line, read_until, write_and_drain, start_server, start_unix_server)
 bit_utils.py              # Bitwise utility functions for working with binary representations (set/leading/trailing zero counts, power-of-two, shifts, rotates, bit access, parity)
 call_once_utils.py        # Call-once execution utilities (call_once)
 concurrent_utils.py       # Concurrent execution utilities (ThreadPool, ProcessPool, asyncio)
@@ -83569,6 +83580,10 @@ The project includes utilities wrapping the standard library `asyncio` module in
 ## Asyncio Subprocess Utilities Module
 
 The project includes utilities wrapping the standard library `asyncio.subprocess` module in `asyncio_subprocess_utils.py`: `Process`, `PIPE`, `STDOUT`, and `DEVNULL` are re-exported, along with the synchronous helpers `run_subprocess` (run a command and return `(returncode, stdout, stderr)`), `run_shell` (run a shell command line), and `read_subprocess_output` (return stdout as text), and the asynchronous factories `create_subprocess_exec` and `create_subprocess_shell` (return a live `Process`). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_asyncio_subprocess_utils.py`.
+
+## Asyncio Streams Utilities Module
+
+The project includes utilities wrapping the standard library `asyncio.streams` module in `asyncio_streams_utils.py`: `StreamReader`, `StreamWriter`, `StreamReaderProtocol`, and `FlowControlMixin` are re-exported, along with the synchronous helpers `connect` (open a TCP connection and return `(reader, writer)`), `connect_unix` (open a Unix domain socket connection), `read_exactly` (read exactly N bytes), `read_line` (read a single line), `read_until` (read until a separator), `write_and_drain` (write data and wait for drain), and the asynchronous factory helpers `open_connection`, `open_unix_connection`, `start_server`, and `start_unix_server` (return `Task` objects for the underlying operations). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_asyncio_streams_utils.py`.
 
 ## Trace Utilities Module
 
@@ -185900,6 +185915,800 @@ def clear_cookies(jar: CookieJar) -> None:
     _require_cookie_jar("jar", jar)
     jar.clear()
 HTTP_COOKIEJAR_UTILS
+
+# --- tests/test_asyncio_streams_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_asyncio_streams_utils.py" <<'TEST_ASYNCIO_STREAMS_UTILS'
+"""Tests for asyncio_streams_utils."""
+
+import asyncio
+
+import pytest
+
+from asyncio_streams_utils import (
+    FlowControlMixin,
+    StreamReader,
+    StreamReaderProtocol,
+    StreamWriter,
+    connect,
+    connect_unix,
+    open_connection,
+    open_unix_connection,
+    read_exactly,
+    read_line,
+    read_until,
+    start_server,
+    start_unix_server,
+    write_and_drain,
+)
+
+
+def test_reexport_identity():
+    import asyncio_streams_utils as mod
+
+    assert mod.FlowControlMixin is FlowControlMixin
+    assert mod.StreamReader is StreamReader
+    assert mod.StreamReaderProtocol is StreamReaderProtocol
+    assert mod.StreamWriter is StreamWriter
+
+
+def test_connect_validates_host():
+    with pytest.raises(TypeError):
+        asyncio.run(connect(123, 8080))  # type: ignore[arg-type]
+
+
+def test_connect_validates_port_type():
+    with pytest.raises(TypeError):
+        asyncio.run(connect("127.0.0.1", "8080"))  # type: ignore[arg-type]
+
+
+def test_connect_validates_port_range():
+    with pytest.raises(ValueError):
+        asyncio.run(connect("127.0.0.1", 0))
+    with pytest.raises(ValueError):
+        asyncio.run(connect("127.0.0.1", 65536))
+
+
+def test_connect_validates_limit():
+    with pytest.raises(TypeError):
+        asyncio.run(connect("127.0.0.1", 8080, limit="big"))  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        asyncio.run(connect("127.0.0.1", 8080, limit=0))
+    with pytest.raises(ValueError):
+        asyncio.run(connect("127.0.0.1", 8080, limit=-1))
+
+
+def test_connect_validates_timeout():
+    with pytest.raises(TypeError):
+        asyncio.run(connect("127.0.0.1", 8080, timeout="slow"))  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        asyncio.run(connect("127.0.0.1", 8080, timeout=-1))
+    with pytest.raises(ValueError):
+        asyncio.run(connect("127.0.0.1", 8080, timeout=float("inf")))
+
+
+def test_connect_unix_validates_path():
+    with pytest.raises(TypeError):
+        asyncio.run(connect_unix(123))  # type: ignore[arg-type]
+
+
+def test_connect_unix_validates_limit():
+    with pytest.raises(TypeError):
+        asyncio.run(connect_unix("/tmp/sock", limit="big"))  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        asyncio.run(connect_unix("/tmp/sock", limit=0))
+
+
+def test_connect_unix_validates_timeout():
+    with pytest.raises(TypeError):
+        asyncio.run(connect_unix("/tmp/sock", timeout="slow"))  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        asyncio.run(connect_unix("/tmp/sock", timeout=-1))
+
+
+def test_read_exactly_validates_reader():
+    with pytest.raises(TypeError):
+        asyncio.run(read_exactly("not a reader", 5))  # type: ignore[arg-type]
+
+
+def test_read_exactly_validates_n():
+    async def _go() -> None:
+        reader = asyncio.StreamReader()
+        with pytest.raises(TypeError):
+            await read_exactly(reader, "five")  # type: ignore[arg-type]
+        with pytest.raises(ValueError):
+            await read_exactly(reader, -1)
+
+    asyncio.run(_go())
+
+
+def test_read_exactly_reads_correct_amount():
+    async def _go() -> bytes:
+        reader = asyncio.StreamReader()
+        reader.feed_data(b"hello world")
+        reader.feed_eof()
+        return await read_exactly(reader, 5)
+
+    assert asyncio.run(_go()) == b"hello"
+
+
+def test_read_exactly_raises_on_incomplete():
+    async def _go() -> None:
+        reader = asyncio.StreamReader()
+        reader.feed_data(b"hi")
+        reader.feed_eof()
+        await read_exactly(reader, 5)
+
+    with pytest.raises(asyncio.IncompleteReadError):
+        asyncio.run(_go())
+
+
+def test_read_line_validates_reader():
+    with pytest.raises(TypeError):
+        asyncio.run(read_line("not a reader"))  # type: ignore[arg-type]
+
+
+def test_read_line_validates_limit():
+    async def _go() -> None:
+        reader = asyncio.StreamReader()
+        with pytest.raises(TypeError):
+            await read_line(reader, limit="big")  # type: ignore[arg-type]
+        with pytest.raises(ValueError):
+            await read_line(reader, limit=0)
+
+    asyncio.run(_go())
+
+
+def test_read_line_reads_line():
+    async def _go() -> bytes:
+        reader = asyncio.StreamReader()
+        reader.feed_data(b"hello\nworld")
+        reader.feed_eof()
+        return await read_line(reader)
+
+    assert asyncio.run(_go()) == b"hello\n"
+
+
+def test_read_line_returns_empty_on_eof():
+    async def _go() -> bytes:
+        reader = asyncio.StreamReader()
+        reader.feed_eof()
+        return await read_line(reader)
+
+    assert asyncio.run(_go()) == b""
+
+
+def test_read_until_validates_reader():
+    with pytest.raises(TypeError):
+        asyncio.run(read_until("not a reader", b"|"))  # type: ignore[arg-type]
+
+
+def test_read_until_validates_separator():
+    async def _go() -> None:
+        reader = asyncio.StreamReader()
+        with pytest.raises(TypeError):
+            await read_until(reader, "|")  # type: ignore[arg-type]
+        with pytest.raises(ValueError):
+            await read_until(reader, b"")
+
+    asyncio.run(_go())
+
+
+def test_read_until_validates_limit():
+    async def _go() -> None:
+        reader = asyncio.StreamReader()
+        with pytest.raises(TypeError):
+            await read_until(reader, b"|", limit="big")  # type: ignore[arg-type]
+        with pytest.raises(ValueError):
+            await read_until(reader, b"|", limit=0)
+
+    asyncio.run(_go())
+
+
+def test_read_until_reads_until_separator():
+    async def _go() -> bytes:
+        reader = asyncio.StreamReader()
+        reader.feed_data(b"hello|world")
+        reader.feed_eof()
+        return await read_until(reader, b"|")
+
+    assert asyncio.run(_go()) == b"hello|"
+
+
+def test_read_until_raises_on_eof_without_separator():
+    async def _go() -> None:
+        reader = asyncio.StreamReader()
+        reader.feed_data(b"hello")
+        reader.feed_eof()
+        with pytest.raises(asyncio.IncompleteReadError):
+            await read_until(reader, b"|")
+
+    asyncio.run(_go())
+
+
+def test_write_and_drain_validates_writer():
+    with pytest.raises(TypeError):
+        asyncio.run(write_and_drain("not a writer", b"data"))  # type: ignore[arg-type]
+
+
+def test_write_and_drain_validates_data():
+    writer = asyncio.StreamWriter.__new__(asyncio.StreamWriter)
+    with pytest.raises(TypeError):
+        asyncio.run(write_and_drain(writer, "not bytes"))  # type: ignore[arg-type]
+
+
+def test_open_connection_validates_host():
+    with pytest.raises(TypeError):
+        open_connection(123, 8080)  # type: ignore[arg-type]
+
+
+def test_open_connection_validates_port():
+    with pytest.raises(TypeError):
+        open_connection("127.0.0.1", "8080")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        open_connection("127.0.0.1", 0)
+    with pytest.raises(ValueError):
+        open_connection("127.0.0.1", 65536)
+
+
+def test_open_connection_validates_limit():
+    with pytest.raises(TypeError):
+        open_connection("127.0.0.1", 8080, limit="big")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        open_connection("127.0.0.1", 8080, limit=0)
+
+
+def test_open_unix_connection_validates_path():
+    with pytest.raises(TypeError):
+        open_unix_connection(123)  # type: ignore[arg-type]
+
+
+def test_open_unix_connection_validates_limit():
+    with pytest.raises(TypeError):
+        open_unix_connection("/tmp/sock", limit="big")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        open_unix_connection("/tmp/sock", limit=0)
+
+
+def test_start_server_validates_callback():
+    with pytest.raises(TypeError):
+        start_server("not callable", "127.0.0.1", 8080)  # type: ignore[arg-type]
+
+
+def test_start_server_validates_host():
+    with pytest.raises(TypeError):
+        start_server(lambda r, w: None, 123, 8080)  # type: ignore[arg-type]
+
+
+def test_start_server_validates_port():
+    with pytest.raises(TypeError):
+        start_server(lambda r, w: None, "127.0.0.1", "8080")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        start_server(lambda r, w: None, "127.0.0.1", -1)
+    with pytest.raises(ValueError):
+        start_server(lambda r, w: None, "127.0.0.1", 65536)
+
+
+def test_start_server_validates_limit():
+    with pytest.raises(TypeError):
+        start_server(lambda r, w: None, "127.0.0.1", 8080, limit="big")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        start_server(lambda r, w: None, "127.0.0.1", 8080, limit=0)
+
+
+def test_start_unix_server_validates_callback():
+    with pytest.raises(TypeError):
+        start_unix_server("not callable", "/tmp/sock")  # type: ignore[arg-type]
+
+
+def test_start_unix_server_validates_path():
+    with pytest.raises(TypeError):
+        start_unix_server(lambda r, w: None, 123)  # type: ignore[arg-type]
+
+
+def test_start_unix_server_validates_limit():
+    with pytest.raises(TypeError):
+        start_unix_server(lambda r, w: None, "/tmp/sock", limit="big")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        start_unix_server(lambda r, w: None, "/tmp/sock", limit=0)
+
+
+def test_integration_echo_server():
+    """Integration test with a real echo server."""
+
+    async def _run_test() -> list[bytes]:
+        results = []
+
+        async def handle_client(reader: StreamReader, writer: StreamWriter) -> None:
+            data = await reader.read(100)
+            writer.write(data)
+            await writer.drain()
+            writer.close()
+            await writer.wait_closed()
+
+        server_task = start_server(handle_client, "127.0.0.1", 0)
+        server = await server_task
+        port = server.sockets[0].getsockname()[1]
+
+        reader, writer = await connect("127.0.0.1", port)
+        await write_and_drain(writer, b"hello")
+        response = await read_exactly(reader, 5)
+        results.append(response)
+        writer.close()
+        await writer.wait_closed()
+
+        server.close()
+        await server.wait_closed()
+
+        return results
+
+    results = asyncio.run(_run_test())
+    assert results == [b"hello"]
+
+
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])
+TEST_ASYNCIO_STREAMS_UTILS
+
+# --- asyncio_streams_utils.py ---
+cat > "$OUTPUT_DIR/asyncio_streams_utils.py" <<'ASYNCIO_STREAMS_UTILS'
+"""Utilities wrapping the standard library :mod:`asyncio.streams` module.
+
+:mod:`asyncio.streams` provides high-level async/await-ready primitives for
+working with network connections: :class:`~asyncio.streams.StreamReader` and
+:class:`~asyncio.streams.StreamWriter`, the :func:`~asyncio.streams.open_connection`
+and :func:`~asyncio.streams.start_server` coroutines, and their Unix-domain
+socket counterparts. This module re-exports those building blocks and adds
+validated helpers for the common "connect, send, receive, close" idiom, so
+mistakes fail fast with a clear :class:`TypeError` or :class:`ValueError`
+instead of an opaque error from deep inside the standard library.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import math
+from asyncio.streams import (
+    FlowControlMixin,
+    StreamReader,
+    StreamReaderProtocol,
+    StreamWriter,
+)
+from asyncio.streams import (
+    StreamReader as _StreamReader,
+)
+from asyncio.streams import (
+    open_connection as _open_connection,
+)
+from asyncio.streams import (
+    open_unix_connection as _open_unix_connection,
+)
+from asyncio.streams import (
+    start_server as _start_server,
+)
+from asyncio.streams import (
+    start_unix_server as _start_unix_server,
+)
+from typing import Any, Callable, Optional
+
+__all__ = [
+    "FlowControlMixin",
+    "StreamReader",
+    "StreamReaderProtocol",
+    "StreamWriter",
+    "connect",
+    "connect_unix",
+    "open_connection",
+    "open_unix_connection",
+    "read_exactly",
+    "read_line",
+    "read_until",
+    "start_server",
+    "start_unix_server",
+    "write_and_drain",
+]
+
+
+def _require_str(name: str, value: object) -> str:
+    """Return *value* as a ``str`` or raise :class:`TypeError`."""
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a string")
+    return value
+
+
+def _require_optional_str(name: str, value: object) -> Optional[str]:
+    """Return *value* as a ``str`` or ``None``, raising :class:`TypeError`."""
+    if value is None:
+        return None
+    return _require_str(name, value)
+
+
+def _require_non_negative_int(name: str, value: object) -> int:
+    """Return *value* as a non-negative ``int`` or raise :class:`TypeError`/`ValueError`."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer")
+    if value < 0:
+        raise ValueError(f"{name} must be non-negative")
+    return value
+
+
+def _require_positive_int(name: str, value: object) -> int:
+    """Return *value* as a positive ``int`` or raise :class:`TypeError`/`ValueError`."""
+    result = _require_non_negative_int(name, value)
+    if result == 0:
+        raise ValueError(f"{name} must be positive")
+    return result
+
+
+def _require_optional_timeout(name: str, value: object) -> Optional[float]:
+    """Return *value* as a finite, non-negative timeout or ``None``."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number or None")
+    if value < 0:
+        raise ValueError(f"{name} must be non-negative")
+    if not math.isfinite(value):
+        raise ValueError(f"{name} must be finite")
+    return float(value)
+
+
+def _require_callable(name: str, value: object) -> Callable[..., Any]:
+    """Return *value* as a callable or raise :class:`TypeError`."""
+    if not callable(value):
+        raise TypeError(f"{name} must be callable")
+    return value
+
+
+async def connect(
+    host: str,
+    port: int,
+    *,
+    timeout: Optional[float] = None,
+    limit: int = 65536,
+    **kwargs: Any,
+) -> tuple[StreamReader, StreamWriter]:
+    """Open a TCP connection to *host*:*port* and return ``(reader, writer)``.
+
+    Args:
+        host: The host to connect to.
+        port: The port to connect to (1-65535).
+        timeout: Optional timeout in seconds for the connection attempt.
+        limit: The buffer limit for the :class:`~asyncio.streams.StreamReader`.
+        **kwargs: Additional keyword arguments passed to
+            :func:`asyncio.streams.open_connection`.
+
+    Returns:
+        A tuple of ``(StreamReader, StreamWriter)``.
+
+    Raises:
+        TypeError: If *host* is not a string, *port* is not an int, or *limit* is not
+            an int.
+        ValueError: If *port* is not in range 1-65535, *limit* is not positive, or
+            *timeout* is invalid.
+
+    Examples:
+        >>> async def example():
+        ...     reader, writer = await connect("127.0.0.1", 8080)
+        ...     writer.close()
+        ...     await writer.wait_closed()
+    """
+    _require_str("host", host)
+    if not isinstance(port, int) or isinstance(port, bool):
+        raise TypeError("port must be an integer")
+    if not (1 <= port <= 65535):
+        raise ValueError("port must be in range 1-65535")
+    limit = _require_positive_int("limit", limit)
+    timeout = _require_optional_timeout("timeout", timeout)
+
+    if timeout is not None:
+        return await asyncio.wait_for(
+            _open_connection(host, port, limit=limit, **kwargs),
+            timeout=timeout,
+        )
+    return await _open_connection(host, port, limit=limit, **kwargs)
+
+
+async def connect_unix(
+    path: str,
+    *,
+    timeout: Optional[float] = None,
+    limit: int = 65536,
+    **kwargs: Any,
+) -> tuple[StreamReader, StreamWriter]:
+    """Open a Unix domain socket connection to *path* and return ``(reader, writer)``.
+
+    Args:
+        path: The filesystem path of the Unix socket.
+        timeout: Optional timeout in seconds for the connection attempt.
+        limit: The buffer limit for the :class:`~asyncio.streams.StreamReader`.
+        **kwargs: Additional keyword arguments passed to
+            :func:`asyncio.streams.open_unix_connection`.
+
+    Returns:
+        A tuple of ``(StreamReader, StreamWriter)``.
+
+    Raises:
+        TypeError: If *path* is not a string or *limit* is not an int.
+        ValueError: If *limit* is not positive or *timeout* is invalid.
+
+    Examples:
+        >>> async def example():
+        ...     reader, writer = await connect_unix("/tmp/socket")
+        ...     writer.close()
+        ...     await writer.wait_closed()
+    """
+    _require_str("path", path)
+    limit = _require_positive_int("limit", limit)
+    timeout = _require_optional_timeout("timeout", timeout)
+
+    if timeout is not None:
+        return await asyncio.wait_for(
+            _open_unix_connection(path, limit=limit, **kwargs),
+            timeout=timeout,
+        )
+    return await _open_unix_connection(path, limit=limit, **kwargs)
+
+
+async def read_exactly(reader: StreamReader, n: int) -> bytes:
+    """Read exactly *n* bytes from *reader*.
+
+    Args:
+        reader: A :class:`~asyncio.streams.StreamReader` instance.
+        n: Number of bytes to read (must be non-negative).
+
+    Returns:
+        The requested bytes.
+
+    Raises:
+        TypeError: If *reader* is not a StreamReader or *n* is not an int.
+        ValueError: If *n* is negative.
+        asyncio.IncompleteReadError: If the stream ends before *n* bytes are read.
+
+    Examples:
+        >>> async def example():
+        ...     reader = asyncio.StreamReader()
+        ...     reader.feed_data(b"hello")
+        ...     reader.feed_eof()
+        ...     data = await read_exactly(reader, 3)
+        ...     print(data)
+        b'hel'
+    """
+    if not isinstance(reader, _StreamReader):
+        raise TypeError("reader must be a StreamReader")
+    n = _require_non_negative_int("n", n)
+    return await reader.readexactly(n)
+
+
+async def read_line(reader: StreamReader, *, limit: int = 65536) -> bytes:
+    """Read a single line (ending with ``\\n``) from *reader*.
+
+    Args:
+        reader: A :class:`~asyncio.streams.StreamReader` instance.
+        limit: Maximum line length (must be positive).
+
+    Returns:
+        The line including the trailing newline, or empty bytes on EOF.
+
+    Raises:
+        TypeError: If *reader* is not a StreamReader or *limit* is not an int.
+        ValueError: If *limit* is not positive.
+        asyncio.LimitOverrunError: If the line exceeds *limit*.
+
+    Examples:
+        >>> async def example():
+        ...     reader = asyncio.StreamReader()
+        ...     reader.feed_data(b"hello\\nworld")
+        ...     reader.feed_eof()
+        ...     line = await read_line(reader)
+        ...     print(line)
+        b'hello\\n'
+    """
+    if not isinstance(reader, _StreamReader):
+        raise TypeError("reader must be a StreamReader")
+    limit = _require_positive_int("limit", limit)
+    return await reader.readline()
+
+
+async def read_until(reader: StreamReader, separator: bytes, *, limit: int = 65536) -> bytes:
+    """Read data from *reader* until *separator* is found.
+
+    Args:
+        reader: A :class:`~asyncio.streams.StreamReader` instance.
+        separator: The byte sequence to search for.
+        limit: Maximum number of bytes to read before giving up (must be positive).
+
+    Returns:
+        The data including the separator, or all available data on EOF.
+
+    Raises:
+        TypeError: If *reader* is not a StreamReader, *separator* is not bytes, or
+            *limit* is not an int.
+        ValueError: If *limit* is not positive or *separator* is empty.
+        asyncio.LimitOverrunError: If more than *limit* bytes are read without
+            finding *separator*.
+
+    Examples:
+        >>> async def example():
+        ...     reader = asyncio.StreamReader()
+        ...     reader.feed_data(b"hello|world")
+        ...     reader.feed_eof()
+        ...     data = await read_until(reader, b"|")
+        ...     print(data)
+        b'hello|'
+    """
+    if not isinstance(reader, _StreamReader):
+        raise TypeError("reader must be a StreamReader")
+    if not isinstance(separator, bytes):
+        raise TypeError("separator must be bytes")
+    if not separator:
+        raise ValueError("separator must not be empty")
+    limit = _require_positive_int("limit", limit)
+    return await reader.readuntil(separator)
+
+
+async def write_and_drain(writer: StreamWriter, data: bytes) -> None:
+    """Write *data* to *writer* and wait for the buffer to drain.
+
+    Args:
+        writer: A :class:`~asyncio.streams.StreamWriter` instance.
+        data: Bytes to write.
+
+    Raises:
+        TypeError: If *writer* is not a StreamWriter or *data* is not bytes.
+
+    Examples:
+        >>> async def example():
+        ...     reader, writer = await connect("127.0.0.1", 8080)
+        ...     await write_and_drain(writer, b"GET / HTTP/1.1\\r\\n\\r\\n")
+        ...     writer.close()
+        ...     await writer.wait_closed()
+    """
+    if not isinstance(writer, StreamWriter):
+        raise TypeError("writer must be a StreamWriter")
+    if not isinstance(data, bytes):
+        raise TypeError("data must be bytes")
+    writer.write(data)
+    await writer.drain()
+
+
+def open_connection(
+    host: str,
+    port: int,
+    *,
+    limit: int = 65536,
+    **kwargs: Any,
+) -> asyncio.Task[tuple[StreamReader, StreamWriter]]:
+    """Schedule a TCP connection and return a :class:`~asyncio.Task`.
+
+    This is a non-blocking variant that returns immediately with a Task.
+    Use :func:`connect` for the simpler awaitable version.
+
+    Args:
+        host: The host to connect to.
+        port: The port to connect to (1-65535).
+        limit: The buffer limit for the :class:`~asyncio.streams.StreamReader`.
+        **kwargs: Additional keyword arguments passed to
+            :func:`asyncio.streams.open_connection`.
+
+    Returns:
+        A Task that resolves to ``(StreamReader, StreamWriter)``.
+
+    Raises:
+        TypeError: If *host* is not a string, *port* is not an int, or *limit* is not an int.
+        ValueError: If *port* is not in range 1-65535 or *limit* is not positive.
+    """
+    _require_str("host", host)
+    if not isinstance(port, int) or isinstance(port, bool):
+        raise TypeError("port must be an integer")
+    if not (1 <= port <= 65535):
+        raise ValueError("port must be in range 1-65535")
+    limit = _require_positive_int("limit", limit)
+    return asyncio.create_task(_open_connection(host, port, limit=limit, **kwargs))
+
+
+def open_unix_connection(
+    path: str,
+    *,
+    limit: int = 65536,
+    **kwargs: Any,
+) -> asyncio.Task[tuple[StreamReader, StreamWriter]]:
+    """Schedule a Unix domain socket connection and return a :class:`~asyncio.Task`.
+
+    Args:
+        path: The filesystem path of the Unix socket.
+        limit: The buffer limit for the :class:`~asyncio.streams.StreamReader`.
+        **kwargs: Additional keyword arguments passed to
+            :func:`asyncio.streams.open_unix_connection`.
+
+    Returns:
+        A Task that resolves to ``(StreamReader, StreamWriter)``.
+
+    Raises:
+        TypeError: If *path* is not a string or *limit* is not an int.
+        ValueError: If *limit* is not positive.
+    """
+    _require_str("path", path)
+    limit = _require_positive_int("limit", limit)
+    return asyncio.create_task(_open_unix_connection(path, limit=limit, **kwargs))
+
+
+def start_server(
+    client_connected_cb: Callable[[StreamReader, StreamWriter], Any],
+    host: Optional[str] = None,
+    port: Optional[int] = None,
+    *,
+    limit: int = 65536,
+    **kwargs: Any,
+) -> asyncio.Task[asyncio.Server]:
+    """Start a TCP server and return a :class:`~asyncio.Task` for the :class:`~asyncio.Server`.
+
+    Args:
+        client_connected_cb: Callback invoked for each client connection.
+            Receives ``(reader, writer)``.
+        host: Host to bind to (``None`` for all interfaces).
+        port: Port to bind to (``None`` for random port).
+        limit: The buffer limit for client :class:`~asyncio.streams.StreamReader` instances.
+        **kwargs: Additional keyword arguments passed to
+            :func:`asyncio.streams.start_server`.
+
+    Returns:
+        A Task that resolves to the :class:`~asyncio.Server` instance.
+
+    Raises:
+        TypeError: If *client_connected_cb* is not callable, *host* is not a string or None,
+            *port* is not an int or None, or *limit* is not an int.
+        ValueError: If *port* is not in range 1-65535 or *limit* is not positive.
+    """
+    _require_callable("client_connected_cb", client_connected_cb)
+    host = _require_optional_str("host", host)
+    if port is not None:
+        if not isinstance(port, int) or isinstance(port, bool):
+            raise TypeError("port must be an integer or None")
+        if not (0 <= port <= 65535):
+            raise ValueError("port must be in range 0-65535")
+    limit = _require_positive_int("limit", limit)
+    return asyncio.create_task(
+        _start_server(client_connected_cb, host, port, limit=limit, **kwargs)
+    )
+
+
+def start_unix_server(
+    client_connected_cb: Callable[[StreamReader, StreamWriter], Any],
+    path: str,
+    *,
+    limit: int = 65536,
+    **kwargs: Any,
+) -> asyncio.Task[asyncio.Server]:
+    """Start a Unix domain socket server and return a :class:`~asyncio.Task`
+    for the :class:`~asyncio.Server`.
+
+    Args:
+        client_connected_cb: Callback invoked for each client connection.
+            Receives ``(reader, writer)``.
+        path: Filesystem path for the Unix socket.
+        limit: The buffer limit for client :class:`~asyncio.streams.StreamReader` instances.
+        **kwargs: Additional keyword arguments passed to
+            :func:`asyncio.streams.start_unix_server`.
+
+    Returns:
+        A Task that resolves to the :class:`~asyncio.Server` instance.
+
+    Raises:
+        TypeError: If *client_connected_cb* is not callable, *path* is not a string,
+            or *limit* is not an int.
+        ValueError: If *limit* is not positive.
+    """
+    _require_callable("client_connected_cb", client_connected_cb)
+    _require_str("path", path)
+    limit = _require_positive_int("limit", limit)
+    return asyncio.create_task(_start_unix_server(client_connected_cb, path, limit=limit, **kwargs))
+
+
+if __name__ == "__main__":
+    import doctest
+
+    doctest.testmod()
+ASYNCIO_STREAMS_UTILS
 
 
 

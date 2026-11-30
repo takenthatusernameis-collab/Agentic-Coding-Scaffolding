@@ -112,6 +112,7 @@ ttl_cache_utils.py          # Time-to-live cache utilities with automatic expiry
 async_utils.py            # Asynchronous utility functions
 asyncio_utils.py     # Utilities wrapping the standard library asyncio module (run, create_task, gather, sleep, to_thread, wait_for)
 asyncio_subprocess_utils.py  # Utilities wrapping the standard library asyncio.subprocess module (DEVNULL, PIPE, Process, STDOUT, run_subprocess, run_shell, read_subprocess_output, create_subprocess_exec, create_subprocess_shell)
+asyncio_streams_utils.py   # Utilities wrapping the standard library asyncio.streams module (StreamReader, StreamWriter, connect, connect_unix, read_exactly, read_line, read_until, write_and_drain, start_server, start_unix_server)
 bit_utils.py              # Bitwise utility functions for working with binary representations (set/leading/trailing zero counts, power-of-two, shifts, rotates, bit access, parity)
 call_once_utils.py        # Call-once execution utilities (call_once)
 concurrent_utils.py       # Concurrent execution utilities (ThreadPool, ProcessPool, asyncio)
@@ -1563,6 +1564,10 @@ The project includes utilities wrapping the standard library `asyncio` module in
 ## Asyncio Subprocess Utilities Module
 
 The project includes utilities wrapping the standard library `asyncio.subprocess` module in `asyncio_subprocess_utils.py`: `Process`, `PIPE`, `STDOUT`, and `DEVNULL` are re-exported, along with the synchronous helpers `run_subprocess` (run a command and return `(returncode, stdout, stderr)`), `run_shell` (run a shell command line), and `read_subprocess_output` (return stdout as text), and the asynchronous factories `create_subprocess_exec` and `create_subprocess_shell` (return a live `Process`). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_asyncio_subprocess_utils.py`.
+
+## Asyncio Streams Utilities Module
+
+The project includes utilities wrapping the standard library `asyncio.streams` module in `asyncio_streams_utils.py`: `StreamReader`, `StreamWriter`, `StreamReaderProtocol`, and `FlowControlMixin` are re-exported, along with the synchronous helpers `connect` (open a TCP connection and return `(reader, writer)`), `connect_unix` (open a Unix domain socket connection), `read_exactly` (read exactly N bytes), `read_line` (read a single line), `read_until` (read until a separator), `write_and_drain` (write data and wait for drain), and the asynchronous factory helpers `open_connection`, `open_unix_connection`, `start_server`, and `start_unix_server` (return `Task` objects for the underlying operations). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_asyncio_streams_utils.py`.
 
 ## Trace Utilities Module
 

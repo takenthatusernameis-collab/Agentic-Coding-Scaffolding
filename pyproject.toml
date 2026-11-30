@@ -115,6 +115,7 @@ py-modules = [
     "async_utils",
     "asyncio_utils",
     "asyncio_subprocess_utils",
+    "asyncio_streams_utils",
     "asynchat_utils",
     "asyncore_utils",
     "argparse_utils",
