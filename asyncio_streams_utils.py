@@ -218,6 +218,7 @@ async def read_exactly(reader: StreamReader, n: int) -> bytes:
         ...     reader.feed_eof()
         ...     data = await read_exactly(reader, 3)
         ...     print(data)
+        >>> asyncio.run(example())
         b'hel'
     """
     if not isinstance(reader, _StreamReader):
@@ -248,6 +249,7 @@ async def read_line(reader: StreamReader, *, limit: int = 65536) -> bytes:
         ...     reader.feed_eof()
         ...     line = await read_line(reader)
         ...     print(line)
+        >>> asyncio.run(example())
         b'hello\\n'
     """
     if not isinstance(reader, _StreamReader):
@@ -281,6 +283,7 @@ async def read_until(reader: StreamReader, separator: bytes, *, limit: int = 655
         ...     reader.feed_eof()
         ...     data = await read_until(reader, b"|")
         ...     print(data)
+        >>> asyncio.run(example())
         b'hello|'
     """
     if not isinstance(reader, _StreamReader):

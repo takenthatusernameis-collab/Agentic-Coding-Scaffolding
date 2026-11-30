@@ -15,6 +15,7 @@ from http_utils import (
     is_server_error,
     is_success,
     parse_content_disposition,
+    parse_content_language,
     parse_content_type,
     parse_forwarded,
     parse_retry_after,
@@ -343,6 +344,47 @@ class TestParseContentType(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_content_type(invalid)
+
+
+class TestParseContentLanguage(unittest.TestCase):
+    def test_single_tag(self):
+        self.assertEqual(parse_content_language("en-US"), ["en-US"])
+
+    def test_multiple_tags(self):
+        self.assertEqual(
+            parse_content_language("en-US, fr, de"), ["en-US", "fr", "de"]
+        )
+
+    def test_no_whitespace(self):
+        self.assertEqual(parse_content_language("en-US,fr,de"), ["en-US", "fr", "de"])
+
+    def test_empty_elements_dropped(self):
+        self.assertEqual(
+            parse_content_language("en-US,,fr, ,de"), ["en-US", "fr", "de"]
+        )
+
+    def test_trailing_comma_dropped(self):
+        self.assertEqual(parse_content_language("en-US, fr,"), ["en-US", "fr"])
+
+    def test_whitespace_tolerance(self):
+        self.assertEqual(
+            parse_content_language("  en-US ,  fr  "), ["en-US", "fr"]
+        )
+
+    def test_case_preserved(self):
+        self.assertEqual(parse_content_language("EN-us, FR"), ["EN-us", "FR"])
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"en-US"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_content_language(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", ",", ", ,", " , "]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_content_language(invalid)
 
 
 class TestParseForwarded(unittest.TestCase):

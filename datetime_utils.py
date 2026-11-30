@@ -69,6 +69,12 @@ def parse_date(value: str, fmt: str = "%Y-%m-%d") -> datetime:
     Raises:
         TypeError: If *value* is not a string.
         ValueError: If the string does not match the format.  # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_date("2024-03-15")
+        datetime.datetime(2024, 3, 15, 0, 0)
+        >>> parse_date("15/03/2024", "%d/%m/%Y")
+        datetime.datetime(2024, 3, 15, 0, 0)
     """
     if not isinstance(value, str):
         raise TypeError("value must be a string")
@@ -87,6 +93,12 @@ def format_date(dt: datetime, fmt: str = "%Y-%m-%d") -> str:
 
     Raises:
         TypeError: If *dt* is not a datetime.
+
+    Examples:
+        >>> format_date(datetime(2024, 3, 15, 10, 30, 0))
+        '2024-03-15'
+        >>> format_date(datetime(2024, 3, 15), "%d/%m/%Y")
+        '15/03/2024'
     """
     if not isinstance(dt, datetime):
         raise TypeError("dt must be a datetime")

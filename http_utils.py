@@ -91,6 +91,7 @@ __all__ = [
     "is_server_error",
     "is_success",
     "parse_content_disposition",
+    "parse_content_language",
     "parse_content_type",
     "parse_forwarded",
     "parse_retry_after",
@@ -382,6 +383,48 @@ def parse_content_type(value: str) -> Dict[str, str]:
             raw = _unquote_header_string(raw[1:-1])
         result[name] = raw
     return result
+
+
+def parse_content_language(value: str) -> list[str]:
+    """Parse a ``Content-Language`` header value into a list of language tags.
+
+    The ``Content-Language`` header (RFC 9110 section 8.5) is a
+    comma-separated list of language tags (RFC 5646), e.g. ``"en-US, fr"``.
+    Each tag is stripped of surrounding whitespace and empty list elements
+    (produced by stray or trailing commas) are dropped. The original casing of
+    each tag is preserved.
+
+    Args:
+        value: The header value, e.g. ``"en-US, fr, de"``.
+
+    Returns:
+        A list of language tags, e.g. ``["en-US", "fr", "de"]``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or contains no language tags.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_content_language("en-US")
+        ['en-US']
+        >>> parse_content_language("en-US, fr, de")
+        ['en-US', 'fr', 'de']
+        >>> parse_content_language("en-US,fr,,de")
+        ['en-US', 'fr', 'de']
+        >>> parse_content_language("  en-US ,  fr  ")
+        ['en-US', 'fr']
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    tags = [tag.strip() for tag in stripped.split(",")]
+    tags = [tag for tag in tags if tag]
+    if not tags:
+        raise ValueError("value must contain at least one language tag")
+    return tags
 
 
 def parse_forwarded(value: str) -> Dict[str, str]:

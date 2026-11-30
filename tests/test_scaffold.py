@@ -125,6 +125,8 @@ class TestScaffoldKiloJson(unittest.TestCase):
             "tests/test_asyncio_utils.py",
             "asyncio_subprocess_utils.py",
             "tests/test_asyncio_subprocess_utils.py",
+            "asyncio_streams_utils.py",
+            "tests/test_asyncio_streams_utils.py",
             "asynchat_utils.py",
             "tests/test_asynchat_utils.py",
             "asyncore_utils.py",

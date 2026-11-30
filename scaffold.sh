@@ -185,6 +185,8 @@
 
 #   - asyncio_subprocess_utils.py — # Utilities wrapping the standard library asyncio.subprocess module (DEVNULL, PIPE, Process, STDOUT, run_subprocess, run_shell, read_subprocess_output, create_subprocess_exec, create_subprocess_shell)
 
+#   - asyncio_streams_utils.py — # Utilities wrapping the standard library asyncio.streams module (StreamReader, StreamWriter, StreamReaderProtocol, FlowControlMixin, connect, connect_unix, read_exactly, read_line, read_until, write_and_drain, open_connection, open_unix_connection, start_server, start_unix_server)
+
 #   - asynchat_utils.py — # Asynchronous chat utilities wrapping stdlib asynchat (async_chat, find_prefix_at_end, simple_producer, deque)
 
 #   - asyncore_utils.py — # Asynchronous socket services utilities wrapping stdlib asyncore (dispatcher, dispatcher_with_send, file_dispatcher, file_wrapper, loop, socket_map, read/write, close_all, poll variants, ExitNow, errorcode, create_dispatcher)
@@ -467,6 +469,8 @@
 #   - tests/test_asyncio_utils.py — # Tests for asyncio_utils.py
 
 #   - tests/test_asyncio_subprocess_utils.py — # Tests for asyncio_subprocess_utils.py
+
+#   - tests/test_asyncio_streams_utils.py — # Tests for asyncio_streams_utils.py
 
 #   - tests/test_asynchat_utils.py — # Tests for asynchat_utils.py
 
@@ -5215,6 +5219,7 @@ py-modules = [
     "async_utils",
     "asyncio_utils",
     "asyncio_subprocess_utils",
+    "asyncio_streams_utils",
     "asynchat_utils",
     "asyncore_utils",
     "argparse_utils",
@@ -29437,6 +29442,12 @@ def parse_date(value: str, fmt: str = "%Y-%m-%d") -> datetime:
     Raises:
         TypeError: If *value* is not a string.
         ValueError: If the string does not match the format.  # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_date("2024-03-15")
+        datetime.datetime(2024, 3, 15, 0, 0)
+        >>> parse_date("15/03/2024", "%d/%m/%Y")
+        datetime.datetime(2024, 3, 15, 0, 0)
     """
     if not isinstance(value, str):
         raise TypeError("value must be a string")
@@ -29455,6 +29466,12 @@ def format_date(dt: datetime, fmt: str = "%Y-%m-%d") -> str:
 
     Raises:
         TypeError: If *dt* is not a datetime.
+
+    Examples:
+        >>> format_date(datetime(2024, 3, 15, 10, 30, 0))
+        '2024-03-15'
+        >>> format_date(datetime(2024, 3, 15), "%d/%m/%Y")
+        '15/03/2024'
     """
     if not isinstance(dt, datetime):
         raise TypeError("dt must be a datetime")
@@ -36918,9 +36935,11 @@ from datetime_utils import (
     add_minutes,
     add_weeks,
     days_between,
+    format_date,
     format_datetime,
     get_weekday_name,
     is_leap_year,
+    parse_date,
     parse_datetime,
 )
 
@@ -36969,6 +36988,52 @@ class TestFormatDatetime(unittest.TestCase):
             format_datetime(None)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             format_datetime(123)  # type: ignore[arg-type]
+
+
+class TestParseDate(unittest.TestCase):
+    def test_parse_default_format(self) -> None:
+        result = parse_date("2024-03-15")
+        self.assertEqual(result, datetime(2024, 3, 15))
+
+    def test_parse_custom_format(self) -> None:
+        result = parse_date("15/03/2024", "%d/%m/%Y")
+        self.assertEqual(result, datetime(2024, 3, 15))
+
+    def test_parse_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            parse_date("not-a-date")
+
+    def test_parse_rejects_non_string(self) -> None:
+        with self.assertRaises(TypeError):
+            parse_date(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            parse_date(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            parse_date(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            parse_date(datetime(2024, 1, 1))  # type: ignore[arg-type]
+
+
+class TestFormatDate(unittest.TestCase):
+    def test_format_default(self) -> None:
+        dt = datetime(2024, 3, 15, 10, 30, 0)
+        self.assertEqual(format_date(dt), "2024-03-15")
+
+    def test_format_custom(self) -> None:
+        dt = datetime(2024, 3, 15, 10, 30, 0)
+        self.assertEqual(format_date(dt, "%d/%m/%Y"), "15/03/2024")
+
+    def test_format_compact(self) -> None:
+        dt = datetime(2024, 3, 15, 10, 30, 0)
+        self.assertEqual(format_date(dt, "%Y%m%d"), "20240315")
+
+    def test_format_rejects_non_datetime(self) -> None:
+        with self.assertRaises(TypeError):
+            format_date("2024-01-01")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            format_date(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            format_date(123)  # type: ignore[arg-type]
 
 
 class TestDaysBetween(unittest.TestCase):
@@ -97586,6 +97651,7 @@ __all__ = [
     "is_server_error",
     "is_success",
     "parse_content_disposition",
+    "parse_content_language",
     "parse_content_type",
     "parse_forwarded",
     "parse_retry_after",
@@ -97879,6 +97945,48 @@ def parse_content_type(value: str) -> Dict[str, str]:
     return result
 
 
+def parse_content_language(value: str) -> list[str]:
+    """Parse a ``Content-Language`` header value into a list of language tags.
+
+    The ``Content-Language`` header (RFC 9110 section 8.5) is a
+    comma-separated list of language tags (RFC 5646), e.g. ``"en-US, fr"``.
+    Each tag is stripped of surrounding whitespace and empty list elements
+    (produced by stray or trailing commas) are dropped. The original casing of
+    each tag is preserved.
+
+    Args:
+        value: The header value, e.g. ``"en-US, fr, de"``.
+
+    Returns:
+        A list of language tags, e.g. ``["en-US", "fr", "de"]``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or contains no language tags.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_content_language("en-US")
+        ['en-US']
+        >>> parse_content_language("en-US, fr, de")
+        ['en-US', 'fr', 'de']
+        >>> parse_content_language("en-US,fr,,de")
+        ['en-US', 'fr', 'de']
+        >>> parse_content_language("  en-US ,  fr  ")
+        ['en-US', 'fr']
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    tags = [tag.strip() for tag in stripped.split(",")]
+    tags = [tag for tag in tags if tag]
+    if not tags:
+        raise ValueError("value must contain at least one language tag")
+    return tags
+
+
 def parse_forwarded(value: str) -> Dict[str, str]:
     """Parse a single ``Forwarded`` header element into a mapping.
 
@@ -98064,6 +98172,7 @@ from http_utils import (
     is_server_error,
     is_success,
     parse_content_disposition,
+    parse_content_language,
     parse_content_type,
     parse_forwarded,
     parse_retry_after,
@@ -98392,6 +98501,47 @@ class TestParseContentType(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_content_type(invalid)
+
+
+class TestParseContentLanguage(unittest.TestCase):
+    def test_single_tag(self):
+        self.assertEqual(parse_content_language("en-US"), ["en-US"])
+
+    def test_multiple_tags(self):
+        self.assertEqual(
+            parse_content_language("en-US, fr, de"), ["en-US", "fr", "de"]
+        )
+
+    def test_no_whitespace(self):
+        self.assertEqual(parse_content_language("en-US,fr,de"), ["en-US", "fr", "de"])
+
+    def test_empty_elements_dropped(self):
+        self.assertEqual(
+            parse_content_language("en-US,,fr, ,de"), ["en-US", "fr", "de"]
+        )
+
+    def test_trailing_comma_dropped(self):
+        self.assertEqual(parse_content_language("en-US, fr,"), ["en-US", "fr"])
+
+    def test_whitespace_tolerance(self):
+        self.assertEqual(
+            parse_content_language("  en-US ,  fr  "), ["en-US", "fr"]
+        )
+
+    def test_case_preserved(self):
+        self.assertEqual(parse_content_language("EN-us, FR"), ["EN-us", "FR"])
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"en-US"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_content_language(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", ",", ", ,", " , "]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_content_language(invalid)
 
 
 class TestParseForwarded(unittest.TestCase):
@@ -186510,6 +186660,7 @@ async def read_exactly(reader: StreamReader, n: int) -> bytes:
         ...     reader.feed_eof()
         ...     data = await read_exactly(reader, 3)
         ...     print(data)
+        >>> asyncio.run(example())
         b'hel'
     """
     if not isinstance(reader, _StreamReader):
@@ -186540,6 +186691,7 @@ async def read_line(reader: StreamReader, *, limit: int = 65536) -> bytes:
         ...     reader.feed_eof()
         ...     line = await read_line(reader)
         ...     print(line)
+        >>> asyncio.run(example())
         b'hello\\n'
     """
     if not isinstance(reader, _StreamReader):
@@ -186573,6 +186725,7 @@ async def read_until(reader: StreamReader, separator: bytes, *, limit: int = 655
         ...     reader.feed_eof()
         ...     data = await read_until(reader, b"|")
         ...     print(data)
+        >>> asyncio.run(example())
         b'hello|'
     """
     if not isinstance(reader, _StreamReader):

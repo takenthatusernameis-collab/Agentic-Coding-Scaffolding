@@ -9,9 +9,11 @@ from datetime_utils import (
     add_minutes,
     add_weeks,
     days_between,
+    format_date,
     format_datetime,
     get_weekday_name,
     is_leap_year,
+    parse_date,
     parse_datetime,
 )
 
@@ -60,6 +62,52 @@ class TestFormatDatetime(unittest.TestCase):
             format_datetime(None)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             format_datetime(123)  # type: ignore[arg-type]
+
+
+class TestParseDate(unittest.TestCase):
+    def test_parse_default_format(self) -> None:
+        result = parse_date("2024-03-15")
+        self.assertEqual(result, datetime(2024, 3, 15))
+
+    def test_parse_custom_format(self) -> None:
+        result = parse_date("15/03/2024", "%d/%m/%Y")
+        self.assertEqual(result, datetime(2024, 3, 15))
+
+    def test_parse_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            parse_date("not-a-date")
+
+    def test_parse_rejects_non_string(self) -> None:
+        with self.assertRaises(TypeError):
+            parse_date(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            parse_date(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            parse_date(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            parse_date(datetime(2024, 1, 1))  # type: ignore[arg-type]
+
+
+class TestFormatDate(unittest.TestCase):
+    def test_format_default(self) -> None:
+        dt = datetime(2024, 3, 15, 10, 30, 0)
+        self.assertEqual(format_date(dt), "2024-03-15")
+
+    def test_format_custom(self) -> None:
+        dt = datetime(2024, 3, 15, 10, 30, 0)
+        self.assertEqual(format_date(dt, "%d/%m/%Y"), "15/03/2024")
+
+    def test_format_compact(self) -> None:
+        dt = datetime(2024, 3, 15, 10, 30, 0)
+        self.assertEqual(format_date(dt, "%Y%m%d"), "20240315")
+
+    def test_format_rejects_non_datetime(self) -> None:
+        with self.assertRaises(TypeError):
+            format_date("2024-01-01")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            format_date(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            format_date(123)  # type: ignore[arg-type]
 
 
 class TestDaysBetween(unittest.TestCase):
