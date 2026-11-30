@@ -151,8 +151,9 @@ def get(
 
 def _require_method(name: str, value: object) -> str:
     """Return *value* as a valid HTTP method string or raise :class:`TypeError`."""
-    _require_str(name, value)
-    if value.upper() not in {
+    validated = _require_str(name, value)
+    upper = validated.upper()
+    if upper not in {
         "GET",
         "POST",
         "PUT",
@@ -164,7 +165,7 @@ def _require_method(name: str, value: object) -> str:
         "CONNECT",
     }:
         raise ValueError(f"{name} must be a valid HTTP method")
-    return value.upper()
+    return upper
 
 
 def request(
