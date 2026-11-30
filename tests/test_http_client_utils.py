@@ -15,6 +15,13 @@ from http_client_utils import (
     ResponseNotReady,
     create_connection,
     get,
+    post,
+    put,
+    delete,
+    head,
+    options,
+    patch,
+    request,
 )
 from http_server_utils import create_server, serve_in_background, stop_server
 
