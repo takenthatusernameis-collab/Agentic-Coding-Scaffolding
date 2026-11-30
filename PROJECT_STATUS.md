@@ -1,3 +1,53 @@
+## This session (2026-11-30, HEAD dc0a81c1)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD had advanced past the
+verified checkpoint via workflow auto-commits) with a clean working tree. The tree was
+RED on `test_scaffold_sync.py` because `email_parser_utils` and `http_cookiejar_utils`
+exist on disk (with clean tests) but were never registered on the hand-maintained
+surfaces; the last verified checkpoint predates that drift.
+
+This session's work (genuine, not a re-verification loop):
+
+- `importlib_metadata_utils.py`: wrapped the standard library `importlib.metadata`
+  submodule, re-exporting `version`, `requires`, `distribution`, `entry_points`,
+  `PackageNotFoundError`, and `Distribution` and adding five validated helpers:
+  `get_distribution_version`, `is_package_installed`, `get_distribution_requires`,
+  `get_distribution_files`, and `read_distribution_text`. Each validates arguments
+  before the stdlib is reached (non-`str` name/resource -> `TypeError`; missing
+  distribution -> `None`). 13 tests + doctests.
+- Registered `importlib_metadata_utils` on every hand-maintained surface:
+  `pyproject.toml` (root + the hand-maintained embedded copy in `scaffold.sh`),
+  `scaffold.sh` header comment (module + test lines), `README.md` (architecture tree
+  + tests tree + new "Importlib Metadata Utilities Module" paragraph),
+  `.kilo/command/scaffold-project.md`, `CHANGELOG.md` (prepended Unreleased entry),
+  `tests/test_scaffold.py`; `make refresh-scaffold` re-embedded the module + test and
+  the templated README/CHANGELOG/command copies.
+- Fixed pre-existing RED drift for two already-written modules:
+  - `email_parser_utils` and `http_cookiejar_utils` were registered on every
+    hand-maintained surface (root + embedded `pyproject.toml`, README tree/tests/paragraph,
+    scaffold.sh header comment, `.kilo/command/scaffold-project.md`,
+    `tests/test_scaffold.py`, `CHANGELOG.md`).
+  - `http_cookiejar_utils`: added the public `set_cookie` helper to `__all__`
+    (caught by `test_public_api`).
+- Verification: full suite `python -m pytest tests/` — 12727 passed, 4 skipped;
+  `tests.test_importlib_metadata_utils` 13 OK; `tests.test_email_parser_utils` 4 OK;
+  `tests.test_http_cookiejar_utils` 32 OK; doctests OK; `audit_contracts` 0 issues /
+  606 files; ruff + mypy clean; `refresh_scaffold.py --check` in sync.
+  No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+The repository is green again (tests, doctests, contract audit, lint, type check,
+scaffold sync). Suggested follow-up: another genuinely additive improvement — wrap one
+of the remaining high-value stdlib submodules not yet covered, or extend an existing
+module with a missing helper, following the established wrapper/test/doctest patterns.
+After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`,
+and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG
+entry; if a new module is added remember the hand-maintained surfaces (embedded
+`pyproject.toml` module list and the `scaffold.sh` header comment) in addition to
+`make refresh-scaffold`. Do not modify `.github/workflows/**`.
+
 ## This session (2026-11-30, HEAD 1e65a788)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff. The

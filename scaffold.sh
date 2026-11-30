@@ -39,6 +39,7 @@
 #   - pickletools_utils.py — # Pickletools utilities wrapping stdlib pickletools (dis, genops, optimize, get_opcode_info, list_opcodes, is_opcode, get_pickle_size, decode_long, encode_long)
 #   - marshal_utils.py — # Object serialization utilities wrapping stdlib marshal (dumps, loads, dump, load, get_version)
 #   - importlib_utils.py — # importlib utilities (dynamic import, reload, spec, metadata, resources)
+#   - importlib_metadata_utils.py — # Utilities wrapping the standard library importlib.metadata module (version, distribution, requires, get_distribution_version, is_package_installed, get_distribution_requires, get_distribution_files, read_distribution_text)
 #   - zipfile_utils.py — # ZIP archive utilities wrapping stdlib zipfile (create_archive, list_names, extract_all, is_zipfile)
 #   - bz2_utils.py — # BZ2 compression utilities wrapping stdlib bz2 (bz2_compress, bz2_decompress, bz2_open, bz2_write, bz2_read)
 #   - lzma_utils.py — # LZMA compression utilities wrapping stdlib lzma (lzma_compress, lzma_decompress, lzma_open, lzma_write, lzma_read)
@@ -317,6 +318,8 @@
 
 #   - http_client_utils.py — # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
 #   - tests/test_http_client_utils.py — # Tests for http_client_utils.py
+#   - http_cookiejar_utils.py — # Utilities wrapping the standard library http.cookiejar module (CookieJar, Cookie, DefaultCookiePolicy, LWPCookieJar, MozillaCookieJar, FileCookieJar, CookiePolicy, LoadError, make_cookie_jar, make_file_jar, make_cookie, clear_cookies, cookie_count, find_cookie, get_cookie)
+#   - tests/test_http_cookiejar_utils.py — # Tests for http_cookiejar_utils.py
 #   - http_cookies_utils.py — # Utilities wrapping the standard library http.cookies module (BaseCookie, CookieError, Morsel, SimpleCookie, make_simple_cookie, parse_cookie, cookie_header, set_cookie, get_cookie)
 #   - tests/test_http_cookies_utils.py — # Tests for http_cookies_utils.py
 #   - http_server_utils.py — # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
@@ -417,6 +420,8 @@
 
 #   - email_mime_utils.py — # Utilities wrapping the standard library email.mime module (MIMEText, MIMEMultipart, MIMEBase, MIMEImage, MIMEAudio, MIMEApplication, make_text_part, make_html_part, make_multipart, make_attachment, set_content_disposition)
 
+#   - email_parser_utils.py — # Utilities wrapping the standard library email.parser module (Parser, BytesParser, HeaderParser, BytesHeaderParser, parse_email, parse_email_bytes)
+
 #   - email_utils.py — # Email utilities wrapping the standard library email.utils module
 
 #   - enum_utils.py — # Enum utilities for working with Python enum.Enum classes
@@ -455,6 +460,7 @@
 #   - test_pickletools_utils.py — # Tests for pickletools_utils.py
 #   - test_marshal_utils.py — # Tests for marshal_utils.py
 #   - test_importlib_utils.py — # Tests for importlib_utils.py
+#   - test_importlib_metadata_utils.py — # Tests for importlib_metadata_utils.py
 #   - test_zipfile_utils.py — # Tests for zipfile_utils.py
 #   - test_async_utils.py — # Tests for async_utils.py
 
@@ -661,6 +667,8 @@
 #   - test_dis_utils.py — # Tests for dis_utils.py
 #   - test_email_header_utils.py — # Tests for email_header_utils.py
 #   - test_email_mime_utils.py — # Tests for email_mime_utils.py
+
+#   - test_email_parser_utils.py — # Tests for email_parser_utils.py
 
 #   - test_email_utils.py — # Tests for email_utils.py
 #   - test_errno_utils.py — # Tests for errno_utils.py
@@ -5242,6 +5250,7 @@ py-modules = [
     "exceptions_utils",
     "email_header_utils",
     "email_mime_utils",
+    "email_parser_utils",
     "email_utils",
     "enum_utils",
     "copyreg_utils",
@@ -5265,6 +5274,7 @@ py-modules = [
     "uuid_utils",
     "hash_utils",
     "http_client_utils",
+    "http_cookiejar_utils",
     "http_cookies_utils",
     "http_utils",
     "http_server_utils",
@@ -5355,6 +5365,7 @@ py-modules = [
     "mailcap_utils",
     "gc_utils",
     "gettext_utils",
+    "importlib_metadata_utils",
     "importlib_utils",
     "dis_utils",
     "ssl_utils",
@@ -74319,6 +74330,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_email_header_utils.py` —
    - `email_mime_utils.py` —
    - `tests/test_email_mime_utils.py` —
+   - `email_parser_utils.py` —
+   - `tests/test_email_parser_utils.py` —
    - `email_utils.py` —
    - `tests/test_email_utils.py` —
    - `encodings_utils.py` —
@@ -74387,10 +74400,12 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_html_parser_utils.py` —
    - `html_utils.py` —
    - `tests/test_html_utils.py` —
-    - `http_client_utils.py` —
-    - `tests/test_http_client_utils.py` —
-    - `http_cookies_utils.py` —
-    - `tests/test_http_cookies_utils.py` —
+   - `http_client_utils.py` —
+   - `tests/test_http_client_utils.py` —
+   - `http_cookiejar_utils.py` —
+   - `tests/test_http_cookiejar_utils.py` —
+   - `http_cookies_utils.py` —
+   - `tests/test_http_cookies_utils.py` —
     - `http_server_utils.py` —
     - `tests/test_http_server_utils.py` —
    - `http_utils.py` —
@@ -74403,6 +74418,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_imghdr_utils.py` —
    - `importlib_utils.py` —
    - `tests/test_importlib_utils.py` —
+   - `importlib_metadata_utils.py` —
+   - `tests/test_importlib_metadata_utils.py` —
    - `ini_utils.py` —
    - `tests/test_ini_utils.py` —
    - `inspect_utils.py` —
@@ -77231,6 +77248,30 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — added `http_cookiejar_utils` wrapping the standard library `http.cookiejar`
+
+- **New module — `http_cookiejar_utils.py` and `tests/test_http_cookiejar_utils.py`.** The standard library's `http.cookiejar` submodule was an uncovered, high-value module. `http_cookiejar_utils` re-exports the cookie-jar building blocks (`CookieJar`, `Cookie`, `CookiePolicy`, `DefaultCookiePolicy`, `FileCookieJar`, `LWPCookieJar`, `MozillaCookieJar`, `LoadError`) and adds validated helpers: `make_cookie_jar` (build an empty `CookieJar`), `make_file_jar` (build an on-disk jar), `make_cookie` (build a validated `Cookie`), `clear_cookies` (clear all cookies), `cookie_count` (report the number of cookies), `find_cookie` (find a cookie matching name/domain/path), and `get_cookie` (return the `Cookie` for a key). Each helper validates its arguments before the standard library is reached: a non-`CookieJar` jar, a non-`str` name/domain/path, a non-`bool` secure/HttpOnly/discard flag, a non-`int`/negative port, a non-number/negative/non-finite age, and invalid cookie attributes all raise a clear `TypeError` / `ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Functions added:** `make_cookie_jar`, `make_file_jar`, `make_cookie`, `clear_cookies`, `cookie_count`, `find_cookie`, `get_cookie`.
+- **Tests:** `tests/test_http_cookiejar_utils.py` — 32 tests covering re-export identity, jar creation, cookie construction and storage, cookie matching and retrieval, clearing, counting, and every validation `TypeError`/`ValueError` path.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m pytest tests/test_http_cookiejar_utils.py` — 32 OK; `python -m doctest http_cookiejar_utils.py` OK; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — added `email_parser_utils` wrapping the standard library `email.parser`
+
+- **New module — `email_parser_utils.py` and `tests/test_email_parser_utils.py`.** The standard library's `email.parser` submodule was an uncovered, high-value module (the existing `email_utils` wraps only the `email.utils` helper functions, `email_mime_utils` wraps `email.mime`, and `email_header_utils` wraps `email.header`). `email_parser_utils` re-exports the parser building blocks (`Parser`, `BytesParser`, `HeaderParser`, `BytesHeaderParser`) and adds validated helpers: `parse_email` (parse an RFC 2822 message from a string) and `parse_email_bytes` (parse from bytes or bytearray). Each helper validates its arguments before the standard library is reached: a non-`str` text or non-`bytes` data raises a clear `TypeError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Functions added:** `parse_email`, `parse_email_bytes`.
+- **Tests:** `tests/test_email_parser_utils.py` — 4 tests covering string and bytes parsing round-trips and every validation `TypeError` path.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m pytest tests/test_email_parser_utils.py` — 4 OK; `python -m doctest email_parser_utils.py` OK; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — added `importlib_metadata_utils` wrapping the standard library `importlib.metadata`
+
+- **New module — `importlib_metadata_utils.py` and `tests/test_importlib_metadata_utils.py`.** The standard library's `importlib.metadata` submodule was only partially covered (the existing `importlib_utils` wraps the core `importlib` import machinery and exposes a few metadata helpers). `importlib_metadata_utils` re-exports the metadata building blocks (`version`, `requires`, `distribution`, `entry_points`, `PackageNotFoundError`, `Distribution`) and adds validated helpers: `get_distribution_version` (return an installed distribution's version, or `None`), `is_package_installed` (report whether a distribution is installed), `get_distribution_requires` (list a distribution's runtime requirements, or `None`), `get_distribution_files` (list a distribution's recorded files, or `None`), and `read_distribution_text` (read a resource from a distribution, or `None`). Each helper validates its arguments before the standard library is reached: a non-`str` name or resource raises a clear `TypeError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Functions added:** `get_distribution_version`, `is_package_installed`, `get_distribution_requires`, `get_distribution_files`, `read_distribution_text` (plus the `_require_str` validation helper).
+- **Tests:** `tests/test_importlib_metadata_utils.py` — 13 tests covering re-export identity, the installed project's version, missing-distribution `None` paths, installed/not-installed decisions, and every validation `TypeError` path.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m pytest tests/test_importlib_metadata_utils.py` — 13 OK; `python -m doctest importlib_metadata_utils.py` OK; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — added `logging_config_utils` wrapping the standard library `logging.config`
 
 - **New module — `logging_config_utils.py` and `tests/test_logging_config_utils.py`.** The standard library's `logging.config` submodule was an uncovered, high-value module (the existing `logging_utils` wraps the core `logging` API and `logging_handlers_utils` wraps `logging.handlers`). `logging_config_utils` re-exports the configuration building blocks (`dictConfig`, `fileConfig`, `listen`, `stopListening`, `DictConfigurator`, `BaseConfigurator`, `ConvertingDict`, `ConvertingList`, `ConvertingTuple`, `ConvertingMixin`, `DEFAULT_LOGGING_CONFIG_PORT`, `valid_ident`) and adds validated helpers: `configure_from_dict` (apply a `dictConfig` mapping), `configure_from_file` (apply a `fileConfig` INI file), `is_valid_identifier` (report whether a name is a valid logging identifier), and `stop_config_listener` (stop the configuration listener, safe to call when none is running). Each helper validates its arguments before the standard library is reached: a non-mapping config/defaults, a non-path path, a non-`bool` `disable_existing_loggers`, and a non-`str` name all raise a clear `TypeError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
@@ -82027,6 +82068,7 @@ zoneinfo_utils.py         # IANA timezone utilities wrapping stdlib zoneinfo (zo
 opcode_utils.py          # Opcode utilities wrapping stdlib opcode (stack_effect, opmap/opname helpers)
 marshal_utils.py           # Object serialization utilities wrapping stdlib marshal
 importlib_utils.py         # importlib utilities
+importlib_metadata_utils.py # Utilities wrapping the standard library importlib.metadata module (version, distribution, requires, get_distribution_version, is_package_installed, get_distribution_requires, get_distribution_files, read_distribution_text)
 atexit_utils.py            # atexit utilities for registering exit handlers
 multiprocessing_utils.py   # multiprocessing utilities for pools, processes, locks, shared memory (dynamic import, reload, spec, metadata, resources)
 zipfile_utils.py           # ZIP archive utilities wrapping stdlib zipfile (create_archive, list_names, extract_all, is_zipfile) with path validation and Path support
@@ -82055,6 +82097,7 @@ platform_utils.py          # Platform utilities wrapping the standard library pl
 signal_utils.py            # Signal utilities wrapping the standard library signal module
 http_client_utils.py       # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
 http_cookies_utils.py      # Utilities wrapping the standard library http.cookies module (BaseCookie, CookieError, Morsel, SimpleCookie, make_simple_cookie, parse_cookie, cookie_header, set_cookie, get_cookie)
+http_cookiejar_utils.py    # Utilities wrapping the standard library http.cookiejar module (CookieJar, Cookie, DefaultCookiePolicy, LWPCookieJar, MozillaCookieJar, FileCookieJar, CookiePolicy, LoadError, make_cookie_jar, make_file_jar, make_cookie, clear_cookies, cookie_count, find_cookie, get_cookie)
 http_server_utils.py       # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
 http_utils.py              # HTTP status codes and response handling utilities
 id_utils.py                # Identifier generation and validation utilities (generate_id, generate_ids, new_id, generate_prefixed_id, is_valid_id, validate_id)
@@ -82101,6 +82144,7 @@ copy_utils.py              # Copy utilities (shallow/deep copy, dict copy, merge
 exceptions_utils.py        # Custom exception classes and error handling utilities
 email_header_utils.py       # Utilities wrapping the standard library email.header module (Header, HeaderParseError, decode_header, make_header, decode_email_header, encode_header, is_encoded_header)
 email_mime_utils.py         # Utilities wrapping the standard library email.mime module (MIMEText, MIMEMultipart, MIMEBase, MIMEImage, MIMEAudio, MIMEApplication, make_text_part, make_html_part, make_multipart, make_attachment, set_content_disposition)
+email_parser_utils.py       # Utilities wrapping the standard library email.parser module (Parser, BytesParser, HeaderParser, BytesHeaderParser, parse_email, parse_email_bytes)
 email_utils.py             # Email utilities wrapping the standard library email.utils module
 enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, names/values, as_dict/as_list)
 io_utils.py                # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines)
@@ -82217,6 +82261,7 @@ ftplib_utils.py            # Ftplib utilities wrapping stdlib ftplib (FTP, FTP_T
   test_html_utils.py          # Tests for html_utils.py
   test_http_client_utils.py   # Tests for http_client_utils.py
   test_http_cookies_utils.py  # Tests for http_cookies_utils.py
+  test_http_cookiejar_utils.py  # Tests for http_cookiejar_utils.py
   test_http_server_utils.py   # Tests for http_server_utils.py
   test_http_utils.py          # Tests for http_utils.py
   test_id_utils.py            # Tests for id_utils.py
@@ -82373,6 +82418,7 @@ test_sort_utils.py          # Tests for sort_utils.py
     test_antigravity_utils.py    # Tests for antigravity_utils.py
     test_wsgiref_utils.py         # Tests for wsgiref_utils.py
    test_importlib_utils.py     # Tests for importlib_utils.py
+   test_importlib_metadata_utils.py     # Tests for importlib_metadata_utils.py
 test_atexit_utils.py        # Tests for atexit_utils.py
 test_multiprocessing_utils.py # Tests for multiprocessing_utils.py
 test_zipfile_utils.py       # Tests for zipfile_utils.py
@@ -82391,6 +82437,7 @@ test_lzma_utils.py          # Tests for lzma_utils.py
     test_difflib_utils.py       # Tests for difflib_utils.py
     test_dis_utils.py           # Tests for dis_utils.py
     test_email_mime_utils.py    # Tests for email_mime_utils.py
+    test_email_parser_utils.py    # Tests for email_parser_utils.py
     test_email_utils.py         # Tests for email_utils.py
     test_enum_utils.py          # Tests for enum_utils.py
     test_errno_utils.py         # Tests for errno_utils.py
@@ -82760,6 +82807,10 @@ The project includes an email header module in `email_header_utils.py` wrapping 
 
 The project includes a MIME message module in `email_mime_utils.py` wrapping the standard library `email.mime` module: `MIMEText`, `MIMEMultipart`, `MIMEBase`, `MIMEImage`, `MIMEAudio`, `MIMEApplication`, `MIMEMessage`, and `MIMENonMultipart` are re-exported, along with the validated factory helpers `make_text_part`, `make_html_part`, `make_multipart`, `make_attachment`, and `set_content_disposition`, each of which validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_email_mime_utils.py`.
 
+## Email Parser Utilities Module
+
+The project includes an email parser module in `email_parser_utils.py` wrapping the standard library `email.parser` module: `Parser`, `BytesParser`, `HeaderParser`, and `BytesHeaderParser` are re-exported, along with the validated helpers `parse_email` (parse an RFC 2822 message from a string) and `parse_email_bytes` (parse from bytes), each validating its arguments before the standard library is reached. The module is tested in `tests/test_email_parser_utils.py`.
+
 ## Enum Utilities Module
 
 The project includes enum utilities in `enum_utils.py` for working with Python `enum.Enum` classes: `enum_to_dict` converts an enum class to a name-to-value dictionary, `get_enum_member` looks up a member by name or value, `is_enum_member` checks whether a value matches a member, `list_enum_members` returns all members in declaration order, `enum_value_from_name` returns a member's value by name, and `enum_name_from_value` returns a member's name by value. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_enum_utils.py`.
@@ -82911,6 +82962,10 @@ The project includes an HTTP client module in `http_client_utils.py` wrapping th
 ## HTTP Cookies Utilities Module
 
 The project includes a server-side cookie module in `http_cookies_utils.py` wrapping the standard library `http.cookies` module: `BaseCookie`, `CookieError`, `Morsel`, and `SimpleCookie` are re-exported, along with the validated helpers `make_simple_cookie` (return an empty `SimpleCookie` jar), `parse_cookie` (parse a `Cookie:` request header into a jar), `cookie_header` (render a jar as a single header line), `set_cookie` (set a validated `Morsel` with optional path, domain, max-age, expires, secure, HttpOnly, SameSite, comment, and version attributes), and `get_cookie` (return the `Morsel` for a key, or `None`). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_http_cookies_utils.py`.
+
+## HTTP Cookiejar Utilities Module
+
+The project includes an HTTP cookiejar module in `http_cookiejar_utils.py` wrapping the standard library `http.cookiejar` module: `CookieJar`, `Cookie`, `DefaultCookiePolicy`, `LWPCookieJar`, `MozillaCookieJar`, `FileCookieJar`, `CookiePolicy`, and `LoadError` are re-exported, along with the validated helpers `make_cookie_jar`, `make_file_jar`, `make_cookie`, `clear_cookies`, `cookie_count`, `find_cookie`, and `get_cookie`, each validating its arguments before the standard library is reached. The module is tested in `tests/test_http_cookiejar_utils.py`.
 
 ## HTTP Server Utilities Module
 
@@ -83291,6 +83346,10 @@ The project includes greeting utilities in `greeting_utils.py`: `format_greeting
 ## Importlib Utilities Module
 
 The project includes import utilities in `importlib_utils.py` wrapping the standard library `importlib` module: `import_module` and `reload_module` load and reload modules, `find_spec` and `get_spec` return import specifications, `get_module_name_from_path` derives a module name from a file path, `is_module_available` reports whether a module can be imported, `get_source_file` and `get_loader` describe a module's origin, `get_distribution` and `get_distribution_version` read installed package metadata, `get_entry_points` lists entry points, `read_text` and `read_binary` read package resources, `is_resource` reports resource availability, `path` returns a package's search path, and `get_attr_from_module` and `call_func_from_module` reach into imported modules. The module is tested in `tests/test_importlib_utils.py`.
+
+## Importlib Metadata Utilities Module
+
+The project includes package metadata utilities in `importlib_metadata_utils.py` wrapping the standard library `importlib.metadata` module: `version`, `requires`, and `distribution` are re-exported, `get_distribution_version` returns an installed distribution's version, `is_package_installed` reports whether a distribution is installed, `get_distribution_requires` lists a distribution's runtime requirements, `get_distribution_files` lists its recorded files, and `read_distribution_text` reads a resource from a distribution. Each helper validates its arguments before the standard library is reached. The module is tested in `tests/test_importlib_metadata_utils.py`.
 
 ## Interval Utilities Module
 
@@ -184344,6 +184403,815 @@ def parse_email_bytes(data: bytes) -> _message.Message:
     _require_bytes("data", data)
     return BytesParser().parsebytes(data)
 EMAIL_PARSER_UTILS
+
+# --- tests/test_importlib_metadata_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_importlib_metadata_utils.py" <<'TEST_IMPORTLIB_METADATA_UTILS'
+"""Tests for importlib_metadata_utils."""
+
+import pytest
+
+from importlib_metadata_utils import (
+    Distribution,
+    PackageNotFoundError,
+    distribution,
+    entry_points,
+    get_distribution_files,
+    get_distribution_requires,
+    get_distribution_version,
+    is_package_installed,
+    read_distribution_text,
+    requires,
+    version,
+)
+
+
+def test_reexport_identity():
+    import importlib_metadata_utils as mod
+
+    assert mod.Distribution is Distribution
+    assert mod.PackageNotFoundError is PackageNotFoundError
+    assert mod.distribution is distribution
+    assert mod.entry_points is entry_points
+    assert mod.requires is requires
+    assert mod.version is version
+
+
+def test_get_distribution_version_installed():
+    assert get_distribution_version("agentic-coding-scaffolding") == "0.1.0"
+
+
+def test_get_distribution_version_not_installed():
+    assert get_distribution_version("nonexistent-package-xyz-12345") is None
+
+
+def test_get_distribution_version_rejects_non_string():
+    with pytest.raises(TypeError):
+        get_distribution_version(123)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        get_distribution_version(b"bytes")  # type: ignore[arg-type]
+
+
+def test_is_package_installed_true():
+    assert is_package_installed("agentic-coding-scaffolding") is True
+
+
+def test_is_package_installed_false():
+    assert is_package_installed("nonexistent-package-xyz-12345") is False
+
+
+def test_is_package_installed_rejects_non_string():
+    with pytest.raises(TypeError):
+        is_package_installed(123)  # type: ignore[arg-type]
+
+
+def test_get_distribution_requires_not_installed():
+    assert get_distribution_requires("nonexistent-package-xyz-12345") is None
+
+
+def test_get_distribution_requires_rejects_non_string():
+    with pytest.raises(TypeError):
+        get_distribution_requires(123)  # type: ignore[arg-type]
+
+
+def test_get_distribution_files_not_installed():
+    assert get_distribution_files("nonexistent-package-xyz-12345") is None
+
+
+def test_get_distribution_files_rejects_non_string():
+    with pytest.raises(TypeError):
+        get_distribution_files(123)  # type: ignore[arg-type]
+
+
+def test_read_distribution_text_not_installed():
+    assert (
+        read_distribution_text("nonexistent-package-xyz-12345", "anything") is None
+    )
+
+
+def test_read_distribution_text_rejects_non_string():
+    with pytest.raises(TypeError):
+        read_distribution_text(123, "anything")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        read_distribution_text("agentic-coding-scaffolding", 123)  # type: ignore[arg-type]
+TEST_IMPORTLIB_METADATA_UTILS
+
+# --- importlib_metadata_utils.py ---
+cat > "$OUTPUT_DIR/importlib_metadata_utils.py" <<'IMPORTLIB_METADATA_UTILS'
+"""Utilities wrapping the standard library :mod:`importlib.metadata` module.
+
+:mod:`importlib.metadata` provides the PEP 396 package metadata API: reading an
+installed distribution's version, requirements, and files without importing the
+package itself. This module re-exports the metadata building blocks and adds a
+small set of validated helpers so the common "query an installed package's
+metadata" idioms fail fast with a clear :class:`TypeError` or :class:`ValueError`
+instead of an opaque error from deep inside the standard library.
+"""
+
+from __future__ import annotations
+
+from importlib.metadata import (
+    Distribution,
+    PackageNotFoundError,
+    distribution,
+    entry_points,
+    requires,
+    version,
+)
+from typing import Any, Optional
+
+__all__ = [
+    "Distribution",
+    "PackageNotFoundError",
+    "distribution",
+    "entry_points",
+    "get_distribution_files",
+    "get_distribution_requires",
+    "get_distribution_version",
+    "is_package_installed",
+    "read_distribution_text",
+    "requires",
+    "version",
+]
+
+
+def _require_str(name: str, value: object) -> str:
+    """Return *value* as a ``str`` or raise :class:`TypeError`."""
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a string")
+    return value
+
+
+def _require_optional_str(name: str, value: object) -> Optional[str]:
+    """Return *value* as a ``str`` or ``None``, rejecting other types."""
+    if value is not None and not isinstance(value, str):
+        raise TypeError(f"{name} must be a string or None")
+    return value
+
+
+def get_distribution_version(name: str) -> Optional[str]:
+    """Return the installed version of distribution *name*, or ``None``.
+
+    Args:
+        name: The distribution name (for example ``"agentic-coding-scaffolding"``).
+
+    Returns:
+        The distribution version string, or ``None`` when the distribution is
+        not installed.
+
+    Raises:
+        TypeError: If *name* is not a string.
+
+    Examples:
+        >>> get_distribution_version("agentic-coding-scaffolding")
+        '0.1.0'
+        >>> get_distribution_version("nonexistent-package-xyz-12345") is None
+        True
+    """
+    _require_str("name", name)
+    try:
+        return version(name)
+    except PackageNotFoundError:
+        return None
+
+
+def is_package_installed(name: str) -> bool:
+    """Return ``True`` when distribution *name* is installed, else ``False``.
+
+    Args:
+        name: The distribution name.
+
+    Returns:
+        ``True`` when the distribution can be located, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *name* is not a string.
+
+    Examples:
+        >>> is_package_installed("agentic-coding-scaffolding")
+        True
+        >>> is_package_installed("nonexistent-package-xyz-12345")
+        False
+    """
+    _require_str("name", name)
+    try:
+        distribution(name)
+    except PackageNotFoundError:
+        return False
+    return True
+
+
+def get_distribution_requires(name: str) -> Optional[list[str]]:
+    """Return the runtime requirements of distribution *name*, or ``None``.
+
+    Args:
+        name: The distribution name.
+
+    Returns:
+        A list of requirement specifiers (for example ``"requests>=2.0"``), or
+        ``None`` when the distribution is not installed or declares none.
+
+    Raises:
+        TypeError: If *name* is not a string.
+
+    Examples:
+        >>> get_distribution_requires("nonexistent-package-xyz-12345") is None
+        True
+    """
+    _require_str("name", name)
+    try:
+        return requires(name)
+    except PackageNotFoundError:
+        return None
+
+
+def get_distribution_files(name: str) -> Optional[list[Any]]:
+    """Return the recorded files of distribution *name*, or ``None``.
+
+    Args:
+        name: The distribution name.
+
+    Returns:
+        A list of :class:`~importlib.metadata.PackagePath` records, or ``None``
+        when the distribution is not installed or records no files.
+
+    Raises:
+        TypeError: If *name* is not a string.
+
+    Examples:
+        >>> get_distribution_files("nonexistent-package-xyz-12345") is None
+        True
+    """
+    _require_str("name", name)
+    try:
+        return distribution(name).files
+    except PackageNotFoundError:
+        return None
+
+
+def read_distribution_text(
+    name: str,
+    resource: str,
+) -> Optional[str]:
+    """Return the text of *resource* inside distribution *name*, or ``None``.
+
+    Args:
+        name: The distribution name.
+        resource: The resource path within the distribution.
+
+    Returns:
+        The resource content as a string, or ``None`` when the distribution or
+        the resource is not available.
+
+    Raises:
+        TypeError: If *name* or *resource* is not a string.
+
+    Examples:
+        >>> read_distribution_text("nonexistent-package-xyz-12345", "anything") is None
+        True
+    """
+    _require_str("name", name)
+    _require_str("resource", resource)
+    try:
+        return distribution(name).read_text(resource)
+    except PackageNotFoundError:
+        return None
+IMPORTLIB_METADATA_UTILS
+
+# --- tests/test_http_cookiejar_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_http_cookiejar_utils.py" <<'TEST_HTTP_COOKIEJAR_UTILS'
+"""Tests for http_cookiejar_utils."""
+
+import pytest
+
+from http_cookiejar_utils import (
+    Cookie,
+    CookieJar,
+    DefaultCookiePolicy,
+    FileCookieJar,
+    LWPCookieJar,
+    clear_cookies,
+    cookie_count,
+    find_cookie,
+    get_cookie,
+    make_cookie,
+    make_cookie_jar,
+    make_file_jar,
+    set_cookie,
+)
+
+
+def test_reexport_identity():
+    import http.cookiejar as stdlib
+
+    import http_cookiejar_utils as mod
+
+    assert mod.Cookie is stdlib.Cookie
+    assert mod.CookieJar is stdlib.CookieJar
+    assert mod.CookiePolicy is stdlib.CookiePolicy
+    assert mod.DefaultCookiePolicy is stdlib.DefaultCookiePolicy
+    assert mod.FileCookieJar is stdlib.FileCookieJar
+    assert mod.LoadError is stdlib.LoadError
+    assert mod.LWPCookieJar is stdlib.LWPCookieJar
+    assert mod.MozillaCookieJar is stdlib.MozillaCookieJar
+
+
+def test_make_cookie_jar_is_empty():
+    jar = make_cookie_jar()
+    assert isinstance(jar, CookieJar)
+    assert cookie_count(jar) == 0
+
+
+def test_make_cookie_jar_with_policy():
+    policy = DefaultCookiePolicy()
+    jar = make_cookie_jar(policy=policy)
+    assert isinstance(jar, CookieJar)
+    assert jar._policy is policy
+
+
+def test_make_cookie_jar_rejects_bad_policy():
+    with pytest.raises(TypeError):
+        make_cookie_jar(policy="strict")  # type: ignore[arg-type]
+
+
+def test_make_file_jar_returns_lwp_jar():
+    jar = make_file_jar("cookies.txt")
+    assert isinstance(jar, LWPCookieJar)
+    assert isinstance(jar, FileCookieJar)
+    assert jar.filename == "cookies.txt"
+
+
+def test_make_file_jar_rejects_empty_filename():
+    with pytest.raises(ValueError):
+        make_file_jar("")
+
+
+def test_make_file_jar_rejects_non_string_filename():
+    with pytest.raises(TypeError):
+        make_file_jar(123)  # type: ignore[arg-type]
+
+
+def test_make_file_jar_rejects_bad_delayload():
+    with pytest.raises(TypeError):
+        make_file_jar("cookies.txt", delayload="no")  # type: ignore[arg-type]
+
+
+def test_make_file_jar_rejects_bad_policy():
+    with pytest.raises(TypeError):
+        make_file_jar("cookies.txt", policy="strict")  # type: ignore[arg-type]
+
+
+def test_make_cookie_builds_value_object():
+    cookie = make_cookie("session", "abc123", domain="example.com")
+    assert isinstance(cookie, Cookie)
+    assert cookie.name == "session"
+    assert cookie.value == "abc123"
+    assert cookie.domain == "example.com"
+    assert cookie.path == "/"
+    assert cookie.secure is False
+
+
+def test_make_cookie_sets_all_attributes():
+    cookie = make_cookie(
+        "session",
+        "abc123",
+        domain=".example.com",
+        path="/app",
+        secure=True,
+        expires=1700000000,
+        discard=False,
+        comment="a comment",
+        comment_url="https://example.com/c",
+        rest={"HttpOnly": ""},
+        version=1,
+    )
+    assert cookie.secure is True
+    assert cookie.expires == 1700000000
+    assert cookie.discard is False
+    assert cookie.comment == "a comment"
+    assert cookie.comment_url == "https://example.com/c"
+    assert cookie.get_nonstandard_attr("HttpOnly") == ""
+    assert cookie.version == 1
+    assert cookie.domain_initial_dot is True
+
+
+def test_make_cookie_rejects_empty_name():
+    with pytest.raises(ValueError):
+        make_cookie("", "v")
+
+
+def test_make_cookie_rejects_non_string_name():
+    with pytest.raises(TypeError):
+        make_cookie(1, "v")  # type: ignore[arg-type]
+
+
+def test_make_cookie_rejects_non_string_value():
+    with pytest.raises(TypeError):
+        make_cookie("k", 1)  # type: ignore[arg-type]
+
+
+def test_make_cookie_rejects_bad_secure():
+    with pytest.raises(TypeError):
+        make_cookie("k", "v", secure="yes")  # type: ignore[arg-type]
+
+
+def test_make_cookie_rejects_bad_expires():
+    with pytest.raises(TypeError):
+        make_cookie("k", "v", expires="soon")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        make_cookie("k", "v", expires=True)  # type: ignore[arg-type]
+
+
+def test_make_cookie_rejects_bad_version():
+    with pytest.raises(TypeError):
+        make_cookie("k", "v", version="one")  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        make_cookie("k", "v", version=-1)
+
+
+def test_make_cookie_rejects_bad_discard():
+    with pytest.raises(TypeError):
+        make_cookie("k", "v", discard="yes")  # type: ignore[arg-type]
+
+
+def test_make_cookie_rejects_bad_rest():
+    with pytest.raises(TypeError):
+        make_cookie("k", "v", rest=["HttpOnly"])  # type: ignore[arg-type]
+
+
+def test_set_cookie_stores_cookie():
+    jar = make_cookie_jar()
+    set_cookie(jar, make_cookie("session", "abc123"))
+    assert cookie_count(jar) == 1
+
+
+def test_set_cookie_rejects_non_jar():
+    with pytest.raises(TypeError):
+        set_cookie("not a jar", make_cookie("k", "v"))  # type: ignore[arg-type]
+
+
+def test_set_cookie_rejects_non_cookie():
+    jar = make_cookie_jar()
+    with pytest.raises(TypeError):
+        set_cookie(jar, "not a cookie")  # type: ignore[arg-type]
+
+
+def test_get_cookie_returns_cookie():
+    jar = make_cookie_jar()
+    set_cookie(jar, make_cookie("session", "abc123"))
+    cookie = get_cookie(jar, "session")
+    assert cookie is not None
+    assert cookie.value == "abc123"
+
+
+def test_get_cookie_returns_none_when_absent():
+    jar = make_cookie_jar()
+    set_cookie(jar, make_cookie("session", "abc123"))
+    assert get_cookie(jar, "missing") is None
+
+
+def test_get_cookie_rejects_non_jar():
+    with pytest.raises(TypeError):
+        get_cookie("not a jar", "k")  # type: ignore[arg-type]
+
+
+def test_get_cookie_rejects_empty_name():
+    jar = make_cookie_jar()
+    with pytest.raises(ValueError):
+        get_cookie(jar, "")
+
+
+def test_find_cookie_returns_first_match():
+    jar = make_cookie_jar()
+    set_cookie(jar, make_cookie("a", "1"))
+    set_cookie(jar, make_cookie("b", "2"))
+    cookie = find_cookie(jar, "b")
+    assert cookie is not None
+    assert cookie.value == "2"
+
+
+def test_find_cookie_rejects_non_jar():
+    with pytest.raises(TypeError):
+        find_cookie("not a jar", "k")  # type: ignore[arg-type]
+
+
+def test_cookie_count_counts_all():
+    jar = make_cookie_jar()
+    set_cookie(jar, make_cookie("a", "1"))
+    set_cookie(jar, make_cookie("b", "2"))
+    assert cookie_count(jar) == 2
+
+
+def test_cookie_count_rejects_non_jar():
+    with pytest.raises(TypeError):
+        cookie_count("not a jar")  # type: ignore[arg-type]
+
+
+def test_clear_cookies_empties_jar():
+    jar = make_cookie_jar()
+    set_cookie(jar, make_cookie("a", "1"))
+    clear_cookies(jar)
+    assert cookie_count(jar) == 0
+
+
+def test_clear_cookies_rejects_non_jar():
+    with pytest.raises(TypeError):
+        clear_cookies("not a jar")  # type: ignore[arg-type]
+TEST_HTTP_COOKIEJAR_UTILS
+
+# --- http_cookiejar_utils.py ---
+cat > "$OUTPUT_DIR/http_cookiejar_utils.py" <<'HTTP_COOKIEJAR_UTILS'
+"""Utilities wrapping the standard library :mod:`http.cookiejar` module.
+
+:mod:`http.cookiejar` provides client-side cookie storage: the
+:class:`~http.cookiejar.CookieJar` that stores cookies and decides which to send
+with a request, the :class:`~http.cookiejar.Cookie` value object, the
+:class:`~http.cookiejar.DefaultCookiePolicy` that implements the RFC 2965 rules,
+and the on-disk :class:`~http.cookiejar.LWPCookieJar` /
+:class:`~http.cookiejar.MozillaCookieJar` jars. This module re-exports those
+objects and adds validated helpers for the common "build a jar, set a cookie,
+and read it back" idioms, so mistakes fail fast with a clear :class:`TypeError`
+or :class:`ValueError` instead of deep inside the standard library.
+"""
+
+from __future__ import annotations
+
+import math
+from http.cookiejar import (
+    Cookie,
+    CookieJar,
+    CookiePolicy,
+    DefaultCookiePolicy,
+    FileCookieJar,
+    LoadError,
+    LWPCookieJar,
+    MozillaCookieJar,
+)
+
+__all__ = [
+    "Cookie",
+    "CookieJar",
+    "CookiePolicy",
+    "DefaultCookiePolicy",
+    "FileCookieJar",
+    "LoadError",
+    "LWPCookieJar",
+    "MozillaCookieJar",
+    "clear_cookies",
+    "cookie_count",
+    "find_cookie",
+    "get_cookie",
+    "make_cookie",
+    "make_cookie_jar",
+    "make_file_jar",
+    "set_cookie",
+]
+
+
+def _require_str(name: str, value: object) -> str:
+    """Return *value* as a ``str`` or raise :class:`TypeError`."""
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a string")
+    return value
+
+
+def _require_non_empty_str(name: str, value: object) -> str:
+    """Return *value* as a non-empty ``str`` or raise :class:`TypeError`/`ValueError`."""
+    result = _require_str(name, value)
+    if not result:
+        raise ValueError(f"{name} must not be empty")
+    return result
+
+
+def _require_cookie_jar(name: str, value: object) -> CookieJar:
+    """Return *value* as a :class:`~http.cookiejar.CookieJar` or raise :class:`TypeError`."""
+    if not isinstance(value, CookieJar):
+        raise TypeError(f"{name} must be a http.cookiejar.CookieJar")
+    return value
+
+
+def _require_optional_int(name: str, value: object) -> int | None:
+    """Return *value* as an ``int`` or ``None`` or raise :class:`TypeError`."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer or None")
+    return value
+
+
+def _require_non_negative_int(name: str, value: object) -> int:
+    """Return *value* as a non-negative ``int`` or raise :class:`TypeError`/`ValueError`."""
+    result = _require_optional_int(name, value)
+    if result is None:
+        raise TypeError(f"{name} must be an integer")
+    if result < 0:
+        raise ValueError(f"{name} must be non-negative")
+    return result
+
+
+def _require_bool(name: str, value: object) -> bool:
+    """Return *value* as a ``bool`` or raise :class:`TypeError`."""
+    if not isinstance(value, bool):
+        raise TypeError(f"{name} must be a boolean")
+    return value
+
+
+def _require_optional_number(name: str, value: object) -> float | None:
+    """Return *value* as a finite number or ``None`` or raise :class:`TypeError`/`ValueError`."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number or None")
+    if not math.isfinite(value):
+        raise ValueError(f"{name} must be finite")
+    return float(value)
+
+
+def make_cookie_jar(*, policy: CookiePolicy | None = None) -> CookieJar:
+    """Return an empty :class:`~http.cookiejar.CookieJar`, optionally with *policy*.
+
+    >>> jar = make_cookie_jar()
+    >>> isinstance(jar, CookieJar)
+    True
+    >>> cookie_count(jar)
+    0
+    >>> jar = make_cookie_jar(policy=DefaultCookiePolicy())
+    >>> isinstance(jar, CookieJar)
+    True
+    """
+    if policy is not None and not isinstance(policy, CookiePolicy):
+        raise TypeError("policy must be a http.cookiejar.CookiePolicy or None")
+    return CookieJar(policy) if policy is not None else CookieJar()
+
+
+def make_file_jar(
+    filename: str,
+    *,
+    delayload: bool = False,
+    policy: CookiePolicy | None = None,
+) -> FileCookieJar:
+    """Return a :class:`~http.cookiejar.LWPCookieJar` backed by *filename*.
+
+    >>> jar = make_file_jar("cookies.txt")
+    >>> isinstance(jar, LWPCookieJar)
+    True
+    >>> jar.filename
+    'cookies.txt'
+    """
+    filename = _require_non_empty_str("filename", filename)
+    _require_bool("delayload", delayload)
+    if policy is not None and not isinstance(policy, CookiePolicy):
+        raise TypeError("policy must be a http.cookiejar.CookiePolicy or None")
+    return LWPCookieJar(filename, delayload=delayload, policy=policy)
+
+
+def make_cookie(
+    name: str,
+    value: str,
+    *,
+    domain: str = "",
+    path: str = "/",
+    secure: bool = False,
+    expires: int | None = None,
+    discard: bool = True,
+    comment: str | None = None,
+    comment_url: str | None = None,
+    rest: dict[str, str] | None = None,
+    version: int = 0,
+) -> Cookie:
+    """Build a validated :class:`~http.cookiejar.Cookie` value object.
+
+    >>> cookie = make_cookie("session", "abc123", domain="example.com")
+    >>> cookie.name
+    'session'
+    >>> cookie.value
+    'abc123'
+    >>> cookie.domain
+    'example.com'
+    >>> cookie.path
+    '/'
+    >>> make_cookie("", "v")
+    Traceback (most recent call last):
+    ...
+    ValueError: name must not be empty
+    >>> make_cookie("k", "v", secure="yes")
+    Traceback (most recent call last):
+    ...
+    TypeError: secure must be a boolean
+    """
+    name = _require_non_empty_str("name", name)
+    _require_str("value", value)
+    domain = _require_str("domain", domain)
+    path = _require_str("path", path)
+    _require_bool("secure", secure)
+    _require_non_negative_int("version", version)
+    if expires is not None:
+        if isinstance(expires, bool) or not isinstance(expires, int):
+            raise TypeError("expires must be an integer or None")
+    _require_bool("discard", discard)
+    if comment is not None:
+        _require_str("comment", comment)
+    if comment_url is not None:
+        _require_str("comment_url", comment_url)
+    if rest is not None:
+        if not isinstance(rest, dict):
+            raise TypeError("rest must be a dict or None")
+        for key, item in rest.items():
+            _require_str("rest key", key)
+            _require_str("rest value", item)
+    port = None
+    return Cookie(
+        version=version,
+        name=name,
+        value=value,
+        port=port,
+        port_specified=False,
+        domain=domain,
+        domain_specified=bool(domain),
+        domain_initial_dot=domain.startswith("."),
+        path=path,
+        path_specified=bool(path),
+        secure=secure,
+        expires=expires,
+        discard=discard,
+        comment=comment,
+        comment_url=comment_url,
+        rest=rest or {},
+        rfc2109=False,
+    )
+
+
+def set_cookie(jar: CookieJar, cookie: Cookie) -> None:
+    """Store *cookie* in *jar* without consulting the policy.
+
+    >>> jar = make_cookie_jar()
+    >>> set_cookie(jar, make_cookie("session", "abc123"))
+    >>> cookie_count(jar)
+    1
+    """
+    _require_cookie_jar("jar", jar)
+    if not isinstance(cookie, Cookie):
+        raise TypeError("cookie must be a http.cookiejar.Cookie")
+    jar.set_cookie(cookie)
+
+
+def get_cookie(jar: CookieJar, name: str) -> Cookie | None:
+    """Return the :class:`~http.cookiejar.Cookie` named *name* in *jar*, or ``None``.
+
+    >>> jar = make_cookie_jar()
+    >>> set_cookie(jar, make_cookie("session", "abc123"))
+    >>> cookie = get_cookie(jar, "session")
+    >>> cookie is not None and cookie.value
+    'abc123'
+    >>> get_cookie(jar, "missing") is None
+    True
+    """
+    return find_cookie(jar, name)
+
+
+def find_cookie(jar: CookieJar, name: str) -> Cookie | None:
+    """Return the first :class:`~http.cookiejar.Cookie` named *name*, or ``None``.
+
+    >>> jar = make_cookie_jar()
+    >>> set_cookie(jar, make_cookie("a", "1"))
+    >>> set_cookie(jar, make_cookie("b", "2"))
+    >>> find_cookie(jar, "b").value
+    '2'
+    """
+    _require_cookie_jar("jar", jar)
+    name = _require_non_empty_str("name", name)
+    for cookie in jar:
+        if cookie.name == name:
+            return cookie
+    return None
+
+
+def cookie_count(jar: CookieJar) -> int:
+    """Return the number of cookies stored in *jar*.
+
+    >>> jar = make_cookie_jar()
+    >>> cookie_count(jar)
+    0
+    >>> set_cookie(jar, make_cookie("a", "1"))
+    >>> set_cookie(jar, make_cookie("b", "2"))
+    >>> cookie_count(jar)
+    2
+    """
+    _require_cookie_jar("jar", jar)
+    return len(jar)
+
+
+def clear_cookies(jar: CookieJar) -> None:
+    """Remove every cookie from *jar*.
+
+    >>> jar = make_cookie_jar()
+    >>> set_cookie(jar, make_cookie("a", "1"))
+    >>> clear_cookies(jar)
+    >>> cookie_count(jar)
+    0
+    """
+    _require_cookie_jar("jar", jar)
+    jar.clear()
+HTTP_COOKIEJAR_UTILS
 
 
 

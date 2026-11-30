@@ -177,6 +177,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_email_header_utils.py` —
    - `email_mime_utils.py` —
    - `tests/test_email_mime_utils.py` —
+   - `email_parser_utils.py` —
+   - `tests/test_email_parser_utils.py` —
    - `email_utils.py` —
    - `tests/test_email_utils.py` —
    - `encodings_utils.py` —
@@ -245,10 +247,12 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_html_parser_utils.py` —
    - `html_utils.py` —
    - `tests/test_html_utils.py` —
-    - `http_client_utils.py` —
-    - `tests/test_http_client_utils.py` —
-    - `http_cookies_utils.py` —
-    - `tests/test_http_cookies_utils.py` —
+   - `http_client_utils.py` —
+   - `tests/test_http_client_utils.py` —
+   - `http_cookiejar_utils.py` —
+   - `tests/test_http_cookiejar_utils.py` —
+   - `http_cookies_utils.py` —
+   - `tests/test_http_cookies_utils.py` —
     - `http_server_utils.py` —
     - `tests/test_http_server_utils.py` —
    - `http_utils.py` —
@@ -261,6 +265,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_imghdr_utils.py` —
    - `importlib_utils.py` —
    - `tests/test_importlib_utils.py` —
+   - `importlib_metadata_utils.py` —
+   - `tests/test_importlib_metadata_utils.py` —
    - `ini_utils.py` —
    - `tests/test_ini_utils.py` —
    - `inspect_utils.py` —

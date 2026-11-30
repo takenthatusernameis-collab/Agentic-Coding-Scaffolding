@@ -219,6 +219,7 @@ zoneinfo_utils.py         # IANA timezone utilities wrapping stdlib zoneinfo (zo
 opcode_utils.py          # Opcode utilities wrapping stdlib opcode (stack_effect, opmap/opname helpers)
 marshal_utils.py           # Object serialization utilities wrapping stdlib marshal
 importlib_utils.py         # importlib utilities
+importlib_metadata_utils.py # Utilities wrapping the standard library importlib.metadata module (version, distribution, requires, get_distribution_version, is_package_installed, get_distribution_requires, get_distribution_files, read_distribution_text)
 atexit_utils.py            # atexit utilities for registering exit handlers
 multiprocessing_utils.py   # multiprocessing utilities for pools, processes, locks, shared memory (dynamic import, reload, spec, metadata, resources)
 zipfile_utils.py           # ZIP archive utilities wrapping stdlib zipfile (create_archive, list_names, extract_all, is_zipfile) with path validation and Path support
@@ -247,6 +248,7 @@ platform_utils.py          # Platform utilities wrapping the standard library pl
 signal_utils.py            # Signal utilities wrapping the standard library signal module
 http_client_utils.py       # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
 http_cookies_utils.py      # Utilities wrapping the standard library http.cookies module (BaseCookie, CookieError, Morsel, SimpleCookie, make_simple_cookie, parse_cookie, cookie_header, set_cookie, get_cookie)
+http_cookiejar_utils.py    # Utilities wrapping the standard library http.cookiejar module (CookieJar, Cookie, DefaultCookiePolicy, LWPCookieJar, MozillaCookieJar, FileCookieJar, CookiePolicy, LoadError, make_cookie_jar, make_file_jar, make_cookie, clear_cookies, cookie_count, find_cookie, get_cookie)
 http_server_utils.py       # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
 http_utils.py              # HTTP status codes and response handling utilities
 id_utils.py                # Identifier generation and validation utilities (generate_id, generate_ids, new_id, generate_prefixed_id, is_valid_id, validate_id)
@@ -293,6 +295,7 @@ copy_utils.py              # Copy utilities (shallow/deep copy, dict copy, merge
 exceptions_utils.py        # Custom exception classes and error handling utilities
 email_header_utils.py       # Utilities wrapping the standard library email.header module (Header, HeaderParseError, decode_header, make_header, decode_email_header, encode_header, is_encoded_header)
 email_mime_utils.py         # Utilities wrapping the standard library email.mime module (MIMEText, MIMEMultipart, MIMEBase, MIMEImage, MIMEAudio, MIMEApplication, make_text_part, make_html_part, make_multipart, make_attachment, set_content_disposition)
+email_parser_utils.py       # Utilities wrapping the standard library email.parser module (Parser, BytesParser, HeaderParser, BytesHeaderParser, parse_email, parse_email_bytes)
 email_utils.py             # Email utilities wrapping the standard library email.utils module
 enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, names/values, as_dict/as_list)
 io_utils.py                # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines)
@@ -409,6 +412,7 @@ ftplib_utils.py            # Ftplib utilities wrapping stdlib ftplib (FTP, FTP_T
   test_html_utils.py          # Tests for html_utils.py
   test_http_client_utils.py   # Tests for http_client_utils.py
   test_http_cookies_utils.py  # Tests for http_cookies_utils.py
+  test_http_cookiejar_utils.py  # Tests for http_cookiejar_utils.py
   test_http_server_utils.py   # Tests for http_server_utils.py
   test_http_utils.py          # Tests for http_utils.py
   test_id_utils.py            # Tests for id_utils.py
@@ -565,6 +569,7 @@ test_sort_utils.py          # Tests for sort_utils.py
     test_antigravity_utils.py    # Tests for antigravity_utils.py
     test_wsgiref_utils.py         # Tests for wsgiref_utils.py
    test_importlib_utils.py     # Tests for importlib_utils.py
+   test_importlib_metadata_utils.py     # Tests for importlib_metadata_utils.py
 test_atexit_utils.py        # Tests for atexit_utils.py
 test_multiprocessing_utils.py # Tests for multiprocessing_utils.py
 test_zipfile_utils.py       # Tests for zipfile_utils.py
@@ -583,6 +588,7 @@ test_lzma_utils.py          # Tests for lzma_utils.py
     test_difflib_utils.py       # Tests for difflib_utils.py
     test_dis_utils.py           # Tests for dis_utils.py
     test_email_mime_utils.py    # Tests for email_mime_utils.py
+    test_email_parser_utils.py    # Tests for email_parser_utils.py
     test_email_utils.py         # Tests for email_utils.py
     test_enum_utils.py          # Tests for enum_utils.py
     test_errno_utils.py         # Tests for errno_utils.py
@@ -952,6 +958,10 @@ The project includes an email header module in `email_header_utils.py` wrapping 
 
 The project includes a MIME message module in `email_mime_utils.py` wrapping the standard library `email.mime` module: `MIMEText`, `MIMEMultipart`, `MIMEBase`, `MIMEImage`, `MIMEAudio`, `MIMEApplication`, `MIMEMessage`, and `MIMENonMultipart` are re-exported, along with the validated factory helpers `make_text_part`, `make_html_part`, `make_multipart`, `make_attachment`, and `set_content_disposition`, each of which validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_email_mime_utils.py`.
 
+## Email Parser Utilities Module
+
+The project includes an email parser module in `email_parser_utils.py` wrapping the standard library `email.parser` module: `Parser`, `BytesParser`, `HeaderParser`, and `BytesHeaderParser` are re-exported, along with the validated helpers `parse_email` (parse an RFC 2822 message from a string) and `parse_email_bytes` (parse from bytes), each validating its arguments before the standard library is reached. The module is tested in `tests/test_email_parser_utils.py`.
+
 ## Enum Utilities Module
 
 The project includes enum utilities in `enum_utils.py` for working with Python `enum.Enum` classes: `enum_to_dict` converts an enum class to a name-to-value dictionary, `get_enum_member` looks up a member by name or value, `is_enum_member` checks whether a value matches a member, `list_enum_members` returns all members in declaration order, `enum_value_from_name` returns a member's value by name, and `enum_name_from_value` returns a member's name by value. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_enum_utils.py`.
@@ -1103,6 +1113,10 @@ The project includes an HTTP client module in `http_client_utils.py` wrapping th
 ## HTTP Cookies Utilities Module
 
 The project includes a server-side cookie module in `http_cookies_utils.py` wrapping the standard library `http.cookies` module: `BaseCookie`, `CookieError`, `Morsel`, and `SimpleCookie` are re-exported, along with the validated helpers `make_simple_cookie` (return an empty `SimpleCookie` jar), `parse_cookie` (parse a `Cookie:` request header into a jar), `cookie_header` (render a jar as a single header line), `set_cookie` (set a validated `Morsel` with optional path, domain, max-age, expires, secure, HttpOnly, SameSite, comment, and version attributes), and `get_cookie` (return the `Morsel` for a key, or `None`). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_http_cookies_utils.py`.
+
+## HTTP Cookiejar Utilities Module
+
+The project includes an HTTP cookiejar module in `http_cookiejar_utils.py` wrapping the standard library `http.cookiejar` module: `CookieJar`, `Cookie`, `DefaultCookiePolicy`, `LWPCookieJar`, `MozillaCookieJar`, `FileCookieJar`, `CookiePolicy`, and `LoadError` are re-exported, along with the validated helpers `make_cookie_jar`, `make_file_jar`, `make_cookie`, `clear_cookies`, `cookie_count`, `find_cookie`, and `get_cookie`, each validating its arguments before the standard library is reached. The module is tested in `tests/test_http_cookiejar_utils.py`.
 
 ## HTTP Server Utilities Module
 
@@ -1483,6 +1497,10 @@ The project includes greeting utilities in `greeting_utils.py`: `format_greeting
 ## Importlib Utilities Module
 
 The project includes import utilities in `importlib_utils.py` wrapping the standard library `importlib` module: `import_module` and `reload_module` load and reload modules, `find_spec` and `get_spec` return import specifications, `get_module_name_from_path` derives a module name from a file path, `is_module_available` reports whether a module can be imported, `get_source_file` and `get_loader` describe a module's origin, `get_distribution` and `get_distribution_version` read installed package metadata, `get_entry_points` lists entry points, `read_text` and `read_binary` read package resources, `is_resource` reports resource availability, `path` returns a package's search path, and `get_attr_from_module` and `call_func_from_module` reach into imported modules. The module is tested in `tests/test_importlib_utils.py`.
+
+## Importlib Metadata Utilities Module
+
+The project includes package metadata utilities in `importlib_metadata_utils.py` wrapping the standard library `importlib.metadata` module: `version`, `requires`, and `distribution` are re-exported, `get_distribution_version` returns an installed distribution's version, `is_package_installed` reports whether a distribution is installed, `get_distribution_requires` lists a distribution's runtime requirements, `get_distribution_files` lists its recorded files, and `read_distribution_text` reads a resource from a distribution. Each helper validates its arguments before the standard library is reached. The module is tested in `tests/test_importlib_metadata_utils.py`.
 
 ## Interval Utilities Module
 

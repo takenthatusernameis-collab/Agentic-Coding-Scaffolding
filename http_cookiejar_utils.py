@@ -41,6 +41,7 @@ __all__ = [
     "make_cookie",
     "make_cookie_jar",
     "make_file_jar",
+    "set_cookie",
 ]
 
 
