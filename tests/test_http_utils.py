@@ -15,6 +15,7 @@ from http_utils import (
     is_server_error,
     is_success,
     parse_content_disposition,
+    parse_content_type,
     parse_retry_after,
     status_code_category,
     status_message,
@@ -276,6 +277,71 @@ class TestParseContentDisposition(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_content_disposition(invalid)
+
+
+class TestParseContentType(unittest.TestCase):
+    def test_type_only(self):
+        self.assertEqual(parse_content_type("text/html"), {"type": "text/html"})
+        self.assertEqual(
+            parse_content_type("application/json"), {"type": "application/json"}
+        )
+
+    def test_type_and_parameter(self):
+        self.assertEqual(
+            parse_content_type("text/html; charset=utf-8"),
+            {"type": "text/html", "charset": "utf-8"},
+        )
+
+    def test_quoted_parameter(self):
+        self.assertEqual(
+            parse_content_type('text/html; charset="utf-8"'),
+            {"type": "text/html", "charset": "utf-8"},
+        )
+
+    def test_multiple_parameters(self):
+        self.assertEqual(
+            parse_content_type('multipart/form-data; boundary="a;b"; charset=utf-8'),
+            {
+                "type": "multipart/form-data",
+                "boundary": "a;b",
+                "charset": "utf-8",
+            },
+        )
+
+    def test_case_normalization(self):
+        self.assertEqual(
+            parse_content_type('TEXT/HTML; Charset="UTF-8"'),
+            {"type": "text/html", "charset": "UTF-8"},
+        )
+
+    def test_whitespace_tolerance(self):
+        self.assertEqual(
+            parse_content_type("  text/html ;  charset = utf-8  "),
+            {"type": "text/html", "charset": "utf-8"},
+        )
+
+    def test_trailing_semicolon_ignored(self):
+        self.assertEqual(parse_content_type("text/html;"), {"type": "text/html"})
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"text/html"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_content_type(invalid)
+
+    def test_value_errors(self):
+        for invalid in [
+            "",
+            "   ",
+            "text",
+            "/html",
+            "text/",
+            "text/html; =utf-8",
+            "text/html; broken",
+        ]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_content_type(invalid)
 
 
 if __name__ == "__main__":

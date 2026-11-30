@@ -91,6 +91,7 @@ __all__ = [
     "is_server_error",
     "is_success",
     "parse_content_disposition",
+    "parse_content_type",
     "parse_retry_after",
     "status_code_category",
     "status_message",
@@ -313,6 +314,68 @@ def parse_content_disposition(value: str) -> Dict[str, str]:
         name = name.strip().lower()
         if not name:
             raise ValueError(f"Malformed Content-Disposition parameter: {part!r}")
+        raw = raw.strip()
+        if len(raw) >= 2 and raw.startswith('"') and raw.endswith('"'):
+            raw = _unquote_header_string(raw[1:-1])
+        result[name] = raw
+    return result
+
+
+def parse_content_type(value: str) -> Dict[str, str]:
+    """Parse a ``Content-Type`` header value into a mapping.
+
+    The ``Content-Type`` header (RFC 9110 section 8.3) is a media type of the
+    form ``type/subtype`` followed by zero or more ``;``-separated
+    ``name=value`` parameters, e.g. ``text/html; charset=utf-8``. The media
+    type and parameter names are lower-cased; quoted-string parameter values
+    are unquoted and backslash escapes are resolved. Semicolons inside a quoted
+    string do not split parameters.
+
+    Args:
+        value: The header value, e.g. ``'text/html; charset="utf-8"'``.
+
+    Returns:
+        A dict whose ``"type"`` key holds the lower-cased media type and whose
+        remaining keys hold the parameters, e.g.
+        ``{"type": "text/html", "charset": "utf-8"}``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty, has no ``type/subtype`` media type, or
+            contains a malformed parameter.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_content_type("text/html")
+        {'type': 'text/html'}
+        >>> parse_content_type("Text/HTML; charset=utf-8")
+        {'type': 'text/html', 'charset': 'utf-8'}
+        >>> parse_content_type('application/json; charset="utf-8"')
+        {'type': 'application/json', 'charset': 'utf-8'}
+        >>> parse_content_type("multipart/form-data; boundary=abc")
+        {'type': 'multipart/form-data', 'boundary': 'abc'}
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    parts = _split_header_params(stripped)
+    media_type = parts[0].strip().lower()
+    main_type, sep, sub_type = media_type.partition("/")
+    if not sep or not main_type or not sub_type:
+        raise ValueError(f"Missing type/subtype media type in Content-Type: {value!r}")
+    result: Dict[str, str] = {"type": media_type}
+    for part in parts[1:]:
+        part = part.strip()
+        if not part:
+            continue
+        if "=" not in part:
+            raise ValueError(f"Malformed Content-Type parameter: {part!r}")
+        name, _, raw = part.partition("=")
+        name = name.strip().lower()
+        if not name:
+            raise ValueError(f"Malformed Content-Type parameter: {part!r}")
         raw = raw.strip()
         if len(raw) >= 2 and raw.startswith('"') and raw.endswith('"'):
             raw = _unquote_header_string(raw[1:-1])

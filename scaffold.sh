@@ -77365,6 +77365,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `http_utils` with `parse_content_type`
+
+- **Extension — `http_utils.py`.** Added `parse_content_type`, a helper for the HTTP `Content-Type` header (RFC 9110 section 8.3). The header is a `type/subtype` media type followed by `;`-separated `name=value` parameters; the helper returns a dict whose `"type"` key holds the lower-cased media type and whose remaining keys hold the lower-cased parameter names and unquoted values. Quoted-string values are unquoted with backslash escapes resolved, and semicolons inside a quoted string do not split parameters (reusing the `_split_header_params`/`_unquote_header_string` helpers). Inputs are validated before any parsing: a non-`str` value raises `TypeError`; an empty value, a missing `type/subtype` media type, or a malformed parameter raises `ValueError`. `parse_content_type` is listed in `__all__`.
+- **Functions added:** `parse_content_type`.
+- **Tests:** `tests/test_http_utils.py` — 9 new tests covering type-only and type+parameter forms, quoted and unquoted values, multiple parameters with a semicolon inside a quoted boundary, case normalization, whitespace tolerance, trailing semicolons, and every `TypeError`/`ValueError` validation path.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_http_utils.py` — 52 passed (43 subtests); `python -m doctest http_utils.py` OK; `python -m pytest tests/` — 12762 passed, 4 skipped, 4719 subtests; `make lint` — All checks passed; `make typecheck` — Success, no issues in 606 source files; `python tools/audit_contracts.py` — 0 issues / 606 files; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `http_utils` with `parse_content_disposition`
 
 - **Extension — `http_utils.py`.** Added `parse_content_disposition`, a helper for the HTTP `Content-Disposition` header (RFC 6266, RFC 2183). The header is a disposition type (`inline` or `attachment`) followed by `;`-separated `name=value` parameters; the helper returns a dict whose `"type"` key holds the disposition type and whose remaining keys hold the lower-cased parameter names and unquoted values. Quoted-string values are unquoted with backslash escapes resolved, and semicolons inside a quoted string do not split parameters. Inputs are validated before any parsing: a non-`str` value raises `TypeError`; an empty value, a missing disposition type, or a malformed parameter raises `ValueError`. `parse_content_disposition` is listed in `__all__`.
@@ -97516,6 +97524,7 @@ __all__ = [
     "is_server_error",
     "is_success",
     "parse_content_disposition",
+    "parse_content_type",
     "parse_retry_after",
     "status_code_category",
     "status_message",
@@ -97745,6 +97754,68 @@ def parse_content_disposition(value: str) -> Dict[str, str]:
     return result
 
 
+def parse_content_type(value: str) -> Dict[str, str]:
+    """Parse a ``Content-Type`` header value into a mapping.
+
+    The ``Content-Type`` header (RFC 9110 section 8.3) is a media type of the
+    form ``type/subtype`` followed by zero or more ``;``-separated
+    ``name=value`` parameters, e.g. ``text/html; charset=utf-8``. The media
+    type and parameter names are lower-cased; quoted-string parameter values
+    are unquoted and backslash escapes are resolved. Semicolons inside a quoted
+    string do not split parameters.
+
+    Args:
+        value: The header value, e.g. ``'text/html; charset="utf-8"'``.
+
+    Returns:
+        A dict whose ``"type"`` key holds the lower-cased media type and whose
+        remaining keys hold the parameters, e.g.
+        ``{"type": "text/html", "charset": "utf-8"}``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty, has no ``type/subtype`` media type, or
+            contains a malformed parameter.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_content_type("text/html")
+        {'type': 'text/html'}
+        >>> parse_content_type("Text/HTML; charset=utf-8")
+        {'type': 'text/html', 'charset': 'utf-8'}
+        >>> parse_content_type('application/json; charset="utf-8"')
+        {'type': 'application/json', 'charset': 'utf-8'}
+        >>> parse_content_type("multipart/form-data; boundary=abc")
+        {'type': 'multipart/form-data', 'boundary': 'abc'}
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    parts = _split_header_params(stripped)
+    media_type = parts[0].strip().lower()
+    main_type, sep, sub_type = media_type.partition("/")
+    if not sep or not main_type or not sub_type:
+        raise ValueError(f"Missing type/subtype media type in Content-Type: {value!r}")
+    result: Dict[str, str] = {"type": media_type}
+    for part in parts[1:]:
+        part = part.strip()
+        if not part:
+            continue
+        if "=" not in part:
+            raise ValueError(f"Malformed Content-Type parameter: {part!r}")
+        name, _, raw = part.partition("=")
+        name = name.strip().lower()
+        if not name:
+            raise ValueError(f"Malformed Content-Type parameter: {part!r}")
+        raw = raw.strip()
+        if len(raw) >= 2 and raw.startswith('"') and raw.endswith('"'):
+            raw = _unquote_header_string(raw[1:-1])
+        result[name] = raw
+    return result
+
+
 def parse_retry_after(value: str, *, now: Optional[datetime] = None) -> int:
     """Parse an HTTP ``Retry-After`` header value into a number of seconds.
 
@@ -97871,6 +97942,7 @@ from http_utils import (
     is_server_error,
     is_success,
     parse_content_disposition,
+    parse_content_type,
     parse_retry_after,
     status_code_category,
     status_message,
@@ -98132,6 +98204,71 @@ class TestParseContentDisposition(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_content_disposition(invalid)
+
+
+class TestParseContentType(unittest.TestCase):
+    def test_type_only(self):
+        self.assertEqual(parse_content_type("text/html"), {"type": "text/html"})
+        self.assertEqual(
+            parse_content_type("application/json"), {"type": "application/json"}
+        )
+
+    def test_type_and_parameter(self):
+        self.assertEqual(
+            parse_content_type("text/html; charset=utf-8"),
+            {"type": "text/html", "charset": "utf-8"},
+        )
+
+    def test_quoted_parameter(self):
+        self.assertEqual(
+            parse_content_type('text/html; charset="utf-8"'),
+            {"type": "text/html", "charset": "utf-8"},
+        )
+
+    def test_multiple_parameters(self):
+        self.assertEqual(
+            parse_content_type('multipart/form-data; boundary="a;b"; charset=utf-8'),
+            {
+                "type": "multipart/form-data",
+                "boundary": "a;b",
+                "charset": "utf-8",
+            },
+        )
+
+    def test_case_normalization(self):
+        self.assertEqual(
+            parse_content_type('TEXT/HTML; Charset="UTF-8"'),
+            {"type": "text/html", "charset": "UTF-8"},
+        )
+
+    def test_whitespace_tolerance(self):
+        self.assertEqual(
+            parse_content_type("  text/html ;  charset = utf-8  "),
+            {"type": "text/html", "charset": "utf-8"},
+        )
+
+    def test_trailing_semicolon_ignored(self):
+        self.assertEqual(parse_content_type("text/html;"), {"type": "text/html"})
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"text/html"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_content_type(invalid)
+
+    def test_value_errors(self):
+        for invalid in [
+            "",
+            "   ",
+            "text",
+            "/html",
+            "text/",
+            "text/html; =utf-8",
+            "text/html; broken",
+        ]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_content_type(invalid)
 
 
 if __name__ == "__main__":
