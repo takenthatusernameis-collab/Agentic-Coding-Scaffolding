@@ -85,6 +85,7 @@ py-modules = [
     "fnmatch_utils",
     "url_utils",
     "urllib_utils",
+    "urllib_request_utils",
     "random_utils",
     "roman_utils",
     "tempfile_utils",

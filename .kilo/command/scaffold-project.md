@@ -547,6 +547,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_url_utils.py` —
    - `urllib_utils.py` —
    - `tests/test_urllib_utils.py` —
+   - `urllib_request_utils.py` —
+   - `tests/test_urllib_request_utils.py` —
    - `uu_utils.py` —
    - `tests/test_uu_utils.py` —
    - `uuid_utils.py` —

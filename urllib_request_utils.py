@@ -19,8 +19,8 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
+from urllib.error import ContentTooShortError, URLError
 from urllib.request import (
-    ContentTooShortError,
     DataHandler,
     FileHandler,
     HTTPBasicAuthHandler,
@@ -35,14 +35,17 @@ from urllib.request import (
     OpenerDirector,
     ProxyHandler,
     Request,
-    URLError,
     build_opener,
     getproxies,
-    parse_http_list as _parse_http_list,
-    parse_keqv_list as _parse_keqv_list,
     pathname2url,
     url2pathname,
     urlopen,
+)
+from urllib.request import (
+    parse_http_list as _parse_http_list,
+)
+from urllib.request import (
+    parse_keqv_list as _parse_keqv_list,
 )
 
 __all__ = [
@@ -68,9 +71,11 @@ __all__ = [
     "getproxies",
     "parse_http_list",
     "parse_keqv_list",
+    "path_to_url",
     "pathname2url",
     "request_header",
     "url2pathname",
+    "url_to_path",
     "urlopen",
 ]
 

@@ -1,3 +1,18 @@
+## This session (2026-11-30, HEAD af516093)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff. The prior session (HEAD af516093) had added `urllib_request_utils.py` and `tests/test_urllib_request_utils.py` but left the repository RED: the module was never propagated to the hand-maintained surfaces (`pyproject.toml`, the embedded `pyproject.toml` in `scaffold.sh`, `README.md` tree + paragraph, the `scaffold.sh` header comment, `.kilo/command/scaffold-project.md`, `CHANGELOG.md`, `tests/test_scaffold.py`), so `tests/test_scaffold_sync.py` failed on every surface. The new module also carried three defects of its own: ruff `I001` import-sort errors, two mypy `attr-defined` errors (`ContentTooShortError`/`URLError` imported from `urllib.request` instead of their canonical `urllib.error` home that the stubs expose), and `path_to_url`/`url_to_path` public but missing from `__all__` (caught by `audit_contracts`).
+
+This session completed the integration and fixed the module:
+
+- Propagated `urllib_request_utils` to every hand-maintained surface: `pyproject.toml` py_modules; the embedded `pyproject.toml` module list in `scaffold.sh`; `README.md` (architecture tree entry, tests-tree entry, and a new "URL Request Utilities Module" paragraph); the `scaffold.sh` header comment (module + test lines); `.kilo/command/scaffold-project.md`; `CHANGELOG.md` (prepended an Unreleased entry); and `tests/test_scaffold.py` assertions.
+- Fixed `urllib_request_utils.py`: moved `ContentTooShortError`/`URLError` to import from `urllib.error` (their true home, satisfying mypy stubs while keeping identical runtime objects); let `ruff --fix` sort the imports in the module and its test; added `path_to_url`/`url_to_path` to `__all__`.
+- Ran `make refresh-scaffold` to embed the module + test and re-embed the templated documents (the embedded `pyproject.toml` module list and the generator header comment are hand-maintained and were edited directly).
+- Verification: full suite `python -m pytest -q` — 12573 passed, 4 skipped; `tests.test_urllib_request_utils` 19 OK; doctests OK; `audit_contracts` 0 issues / 588 files; ruff clean on the module + test; mypy clean on the module + test; `refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+The `urllib.request` wrapper is complete and the repository is green (tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — wrap one of the remaining high-value stdlib submodules not yet covered (candidates: `http.cookies`, `importlib.metadata` beyond `importlib_utils`, `asyncio.subprocess`, `xml.etree.ElementTree` beyond `xml_utils`), or extend an existing module with a missing helper, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry; if a new module is added remember the hand-maintained surfaces (embedded `pyproject.toml` module list and the `scaffold.sh` header comment) in addition to `make refresh-scaffold`. Do not modify `.github/workflows/**`.
+
 ## This session (2026-11-30, HEAD dfd5acdd)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md / .kilo/handover.md handoff. The previous session completed the `http.server` wrapper (`http_server_utils`) and left the repository green. This session added a new `http.client` wrapper module:

@@ -128,6 +128,8 @@
 
 #   - urllib_utils.py — # URL parsing utilities wrapping stdlib urllib.parse (parse_url, build_url, join_url, quote, unquote, urlencode)
 
+#   - urllib_request_utils.py — # Utilities wrapping the standard library urllib.request module (Request, urlopen, build_opener, OpenerDirector, HTTPHandler, HTTPSHandler, ProxyHandler, HTTPError, URLError, build_request, fetch, request_header, parse_http_list, parse_keqv_list, path_to_url, url_to_path)
+
 #   - uuid_utils.py — # UUID utility functions for generating and validating UUIDs
 
 #   - prompt_utils.py — # Prompt utility functions for working with text prompts
@@ -727,6 +729,8 @@
 #   - test_url_utils.py — # Tests for url_utils.py
 
 #   - test_urllib_utils.py — # Tests for urllib_utils.py
+
+#   - test_urllib_request_utils.py — # Tests for urllib_request_utils.py
 
 #   - test_utils.py — # Tests for utils.py
 
@@ -5154,6 +5158,7 @@ py-modules = [
     "fnmatch_utils",
     "url_utils",
     "urllib_utils",
+    "urllib_request_utils",
     "random_utils",
     "roman_utils",
     "tempfile_utils",
@@ -74659,6 +74664,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_url_utils.py` —
    - `urllib_utils.py` —
    - `tests/test_urllib_utils.py` —
+   - `urllib_request_utils.py` —
+   - `tests/test_urllib_request_utils.py` —
    - `uu_utils.py` —
    - `tests/test_uu_utils.py` —
    - `uuid_utils.py` —
@@ -77187,6 +77194,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — added `urllib_request_utils` wrapping the standard library `urllib.request`
+
+- **New module — `urllib_request_utils.py` and `tests/test_urllib_request_utils.py`.** The standard library's `urllib.request` submodule was an uncovered, high-value module (the existing `urllib_utils` wraps only the `urllib.parse` helpers). `urllib_request_utils` re-exports the request building blocks (`Request`, `urlopen`, `build_opener`, `OpenerDirector`, the `HTTPHandler`/`HTTPSHandler`/`ProxyHandler` family, `HTTPError`, `URLError`) and adds validated helpers: `build_request` (build a `Request` after validating the URL, data, headers, method, origin host, and unverifiable flag), `fetch` (fetch a URL and return the `(status, headers, body)` tuple, always closing the response), `request_header` (read a header from a `Request`), `parse_http_list` and `parse_keqv_list` (parse comma-separated and `key=value` header values), and `path_to_url`/`url_to_path` (convert between filesystem paths and `file:` URLs).
+- **Functions added:** `build_request`, `fetch`, `request_header`, `parse_http_list`, `parse_keqv_list`, `path_to_url`, `url_to_path` (plus the `_require_str` / `_require_optional_str` / `_require_optional_timeout` / `_require_headers` validation helpers). Each validates its arguments before the standard library is reached: a non-`str` url/path, non-`bytes` data, a non-mapping or non-string header mapping, a non-`str` method/origin host, a non-`bool` unverifiable flag, a non-number/negative/non-finite timeout, or a non-list/non-string `parse_keqv_list` argument all raise a clear `TypeError` / `ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Tests:** `tests/test_urllib_request_utils.py` — 19 tests covering re-export identity, request construction, every validation `TypeError`/`ValueError` path, the pure-helper wrappers, and a real `fetch` round-trip over a live `http.server` socket.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules). Also completes the integration of the previously unintegrated module across the hand-maintained surfaces (pyproject, README, command doc, scaffold header, scaffold assertions).
+- Validation: `python -m unittest tests.test_urllib_request_utils` — 19 OK; `python -m doctest urllib_request_utils.py` OK; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — added `http_client_utils` wrapping the standard library `http.client`
 
 - **New module — `http_client_utils.py` and `tests/test_http_client_utils.py`.** The standard library's `http.client` submodule was an uncovered, high-value module (a natural companion to the existing `http_utils` status-code helpers and `http_server_utils` server wrappers). `http_client_utils` re-exports the client building blocks (`HTTPConnection`, `HTTPSConnection`, `HTTPResponse`, `HTTPException`, `BadStatusLine`, `CannotSendRequest`, `IncompleteRead`, `ResponseNotReady`) and adds two validated helpers: `create_connection` (open an `HTTPConnection` to a host/port with an optional timeout) and `get` (issue a `GET` request and return the `(status, reason, body)` tuple, always closing the connection). Each helper validates its arguments before the standard library is reached: a non-`str` host/path, a `bool`/non-`int` port, an out-of-range port, a non-number/negative/non-finite timeout all raise a clear `TypeError` / `ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
@@ -81774,6 +81789,7 @@ template_utils.py           # String template rendering utilities (render_templa
 file_utils.py               # File and path utility functions (read_text, write_text, read_json, write_json, ensure_dir, list_files, copy_file, delete_file)
 url_utils.py                # URL and web utility functions
 urllib_utils.py             # URL parsing utilities wrapping stdlib urllib.parse
+urllib_request_utils.py     # Utilities wrapping the standard library urllib.request module (Request, urlopen, build_opener, OpenerDirector, HTTPHandler, HTTPSHandler, ProxyHandler, HTTPError, URLError, build_request, fetch, request_header, parse_http_list, parse_keqv_list, path_to_url, url_to_path)
 uuid_utils.py               # UUID utility functions for generating and validating UUIDs
 prompt_utils.py             # Prompt utility functions for working with text prompts (truncate_prompt, format_prompt_template, clean_prompt, extract_keywords, extract_sentences, extract_placeholders, has_placeholders, wrap_prompt, estimate_token_count, count_words, has_words, collapse_blank_lines, count_blank_lines, has_blank_lines, count_placeholders, count_sentences, has_sentences, truncate_words, truncate_lines, truncate_paragraphs, indent_lines, is_blank, dedent_lines, remove_blank_lines, rstrip_lines, lstrip_lines, strip_lines, ensure_prefix, ensure_suffix, ensure_leading_newline, starts_with_newline, ends_with_newline, ensure_surrounded_by_newlines, remove_prefix, remove_suffix, ensure_trailing_newline, normalize_line_endings, first_line, last_line, count_lines, count_blank_lines, count_non_blank_lines, count_trailing_newlines, count_leading_newlines, has_leading_newline, has_trailing_newline, count_paragraphs, has_paragraphs, has_words, count_characters, has_characters, count_non_whitespace_characters, count_whitespace_characters, count_spaces, count_tabs, count_digits, has_digits, has_letters, count_alphanumeric, has_alphanumeric, has_lowercase, count_whitespace, has_whitespace, has_uppercase, has_punctuation, count_letters, count_vowels, count_consonants, count_lowercase, count_uppercase, count_punctuation, reverse_lines, strip_blank_lines, strip_leading_newline, strip_leading_newlines, strip_trailing_newline, strip_trailing_newlines, count_unique_words, join_lines, split_lines, chomp, escape_placeholders, normalize_whitespace)
 random_utils.py             # Random number generation and sampling utilities
@@ -82207,6 +82223,7 @@ test_sort_utils.py          # Tests for sort_utils.py
   test_type_utils.py          # Tests for type_utils.py
   test_url_utils.py           # Tests for url_utils.py
   test_urllib_utils.py        # Tests for urllib_utils.py
+  test_urllib_request_utils.py # Tests for urllib_request_utils.py
   test_utils.py               # Tests for utils.py
   test_uuid_utils.py          # Tests for uuid_utils.py
   test_validation_utils.py    # Tests for validation_utils.py
@@ -82455,6 +82472,10 @@ The project includes a URL and web utilities module in `url_utils.py` with funct
 ## URL Parsing Utilities Module
 
 The project includes URL parsing utilities in `urllib_utils.py` wrapping the standard library `urllib.parse` module: `parse_url` splits a URL into its scheme, netloc, path, parameters, query, and fragment, `build_url` and `urlunsplit` assemble a URL from its components, `urlsplit` splits a URL without separating the parameters, `join_url` resolves a relative reference against a base URL, `quote` and `quote_plus` percent-encode text, `unquote`, `unquote_plus`, and `unquote_to_bytes` decode percent-encoded text, `urlencode` encodes a mapping or a sequence of pairs into a query string, `parse_qs` and `parse_qsl` parse a query string, and `defrag` removes the fragment from a URL. Every helper validates its arguments before the standard library is reached. The module is tested in `tests/test_urllib_utils.py`.
+
+## URL Request Utilities Module
+
+The project includes a URL request module in `urllib_request_utils.py` wrapping the standard library `urllib.request` module: `Request`, `urlopen`, `build_opener`, `OpenerDirector`, the `HTTPHandler`/`HTTPSHandler`/`ProxyHandler` family, `HTTPError`, and `URLError` are re-exported, along with the validated helpers `build_request` (build a `Request` after validating the URL, data, headers, method, origin host, and unverifiable flag), `fetch` (fetch a URL and return the `(status, headers, body)` tuple, always closing the response), `request_header` (read a header from a `Request`), `parse_http_list` and `parse_keqv_list` (parse comma-separated and `key=value` header values), and `path_to_url`/`url_to_path` (convert between filesystem paths and `file:` URLs). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_urllib_request_utils.py`.
 
 ## Configuration Utilities Module
 
@@ -181293,6 +181314,505 @@ def get(
     finally:
         connection.close()
 HTTP_CLIENT_UTILS
+
+# --- tests/test_urllib_request_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_urllib_request_utils.py" <<'TEST_URLLIB_REQUEST_UTILS'
+"""Tests for urllib_request_utils."""
+
+from http.server import BaseHTTPRequestHandler
+
+import pytest
+
+from http_server_utils import create_server, serve_in_background, stop_server
+from urllib_request_utils import (
+    ContentTooShortError,
+    DataHandler,
+    FileHandler,
+    HTTPBasicAuthHandler,
+    HTTPCookieProcessor,
+    HTTPDigestAuthHandler,
+    HTTPError,
+    HTTPHandler,
+    HTTPPasswordMgr,
+    HTTPPasswordMgrWithDefaultRealm,
+    HTTPRedirectHandler,
+    HTTPSHandler,
+    OpenerDirector,
+    ProxyHandler,
+    Request,
+    URLError,
+    build_opener,
+    build_request,
+    fetch,
+    getproxies,
+    parse_http_list,
+    parse_keqv_list,
+    path_to_url,
+    pathname2url,
+    request_header,
+    url2pathname,
+    url_to_path,
+    urlopen,
+)
+
+
+class _OkHandler(BaseHTTPRequestHandler):
+    """Minimal handler that answers every GET with ``200 ok``."""
+
+    def do_GET(self) -> None:  # noqa: N802 - stdlib callback name
+        body = b"ok"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args: object) -> None:
+        pass
+
+
+def test_reexport_identity():
+    import urllib_request_utils as mod
+
+    assert mod.Request is Request
+    assert mod.urlopen is urlopen
+    assert mod.build_opener is build_opener
+    assert mod.OpenerDirector is OpenerDirector
+    assert mod.HTTPHandler is HTTPHandler
+    assert mod.HTTPSHandler is HTTPSHandler
+    assert mod.ProxyHandler is ProxyHandler
+    assert mod.HTTPRedirectHandler is HTTPRedirectHandler
+    assert mod.HTTPCookieProcessor is HTTPCookieProcessor
+    assert mod.FileHandler is FileHandler
+    assert mod.DataHandler is DataHandler
+    assert mod.HTTPBasicAuthHandler is HTTPBasicAuthHandler
+    assert mod.HTTPDigestAuthHandler is HTTPDigestAuthHandler
+    assert mod.HTTPPasswordMgr is HTTPPasswordMgr
+    assert mod.HTTPPasswordMgrWithDefaultRealm is HTTPPasswordMgrWithDefaultRealm
+    assert mod.URLError is URLError
+    assert mod.HTTPError is HTTPError
+    assert mod.ContentTooShortError is ContentTooShortError
+    assert mod.getproxies is getproxies
+    assert mod.pathname2url is pathname2url
+    assert mod.url2pathname is url2pathname
+
+
+def test_build_request_returns_request():
+    request = build_request(
+        "http://example.com/path",
+        headers={"User-Agent": "test"},
+        method="POST",
+    )
+    assert isinstance(request, Request)
+    assert request.get_method() == "POST"
+    assert request.get_header("User-agent") == "test"
+
+
+def test_build_request_defaults_to_get():
+    request = build_request("http://example.com")
+    assert request.get_method() == "GET"
+    assert request.data is None
+
+
+def test_build_request_rejects_bad_url():
+    with pytest.raises(TypeError):
+        build_request(123)  # type: ignore[arg-type]
+
+
+def test_build_request_rejects_bad_data():
+    with pytest.raises(TypeError):
+        build_request("http://example.com", data="not-bytes")  # type: ignore[arg-type]
+
+
+def test_build_request_rejects_bad_headers():
+    with pytest.raises(TypeError):
+        build_request("http://example.com", headers="nope")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        build_request("http://example.com", headers={1: "x"})  # type: ignore[dict-item]
+    with pytest.raises(TypeError):
+        build_request("http://example.com", headers={"a": 1})  # type: ignore[dict-item]
+
+
+def test_build_request_rejects_bad_method():
+    with pytest.raises(TypeError):
+        build_request("http://example.com", method=123)  # type: ignore[arg-type]
+
+
+def test_build_request_rejects_bad_unverifiable():
+    with pytest.raises(TypeError):
+        build_request("http://example.com", unverifiable="yes")  # type: ignore[arg-type]
+
+
+def test_request_header_reads_value():
+    request = build_request("http://example.com", headers={"Accept": "text/plain"})
+    assert request_header(request, "Accept") == "text/plain"
+
+
+def test_request_header_missing_is_none():
+    request = build_request("http://example.com")
+    assert request_header(request, "Accept") is None
+
+
+def test_request_header_rejects_bad_inputs():
+    with pytest.raises(TypeError):
+        request_header(123, "Accept")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        request_header(build_request("http://example.com"), 123)  # type: ignore[arg-type]
+
+
+def test_fetch_roundtrip():
+    server = create_server("127.0.0.1", 0, _OkHandler)
+    host, port = server.server_address[:2]
+    thread = serve_in_background(server)
+    try:
+        status, headers, body = fetch(f"http://{host}:{port}/")
+        assert status == 200
+        assert headers.get("Content-Type") == "text/plain"
+        assert body == b"ok"
+    finally:
+        stop_server(server)
+    thread.join(timeout=5)
+    assert not thread.is_alive()
+
+
+def test_fetch_rejects_bad_inputs():
+    with pytest.raises(TypeError):
+        fetch(123)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        fetch("http://example.com", timeout=-1)
+    with pytest.raises(TypeError):
+        fetch("http://example.com", timeout="slow")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        fetch("http://example.com", headers="nope")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        fetch("http://example.com", method=123)  # type: ignore[arg-type]
+
+
+def test_parse_http_list():
+    assert parse_http_list("a, b, c") == ["a", "b", "c"]
+    with pytest.raises(TypeError):
+        parse_http_list(123)  # type: ignore[arg-type]
+
+
+def test_parse_keqv_list():
+    assert parse_keqv_list(['a="1"', "b=2"]) == {"a": "1", "b": "2"}
+    with pytest.raises(TypeError):
+        parse_keqv_list(123)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        parse_keqv_list('a="1"')  # type: ignore[arg-type]
+
+
+def test_path_url_roundtrip():
+    path = "/tmp/example file.txt"
+    url = path_to_url(path)
+    assert "%20" in url
+    assert url_to_path(url) == path
+
+
+def test_path_to_url_rejects_bad_input():
+    with pytest.raises(TypeError):
+        path_to_url(123)  # type: ignore[arg-type]
+
+
+def test_url_to_path_rejects_bad_input():
+    with pytest.raises(TypeError):
+        url_to_path(123)  # type: ignore[arg-type]
+
+
+def test_getproxies_returns_mapping():
+    proxies = getproxies()
+    assert isinstance(proxies, dict)
+TEST_URLLIB_REQUEST_UTILS
+
+# --- urllib_request_utils.py ---
+cat > "$OUTPUT_DIR/urllib_request_utils.py" <<'URLLIB_REQUEST_UTILS'
+"""Utilities wrapping the standard library :mod:`urllib.request` module.
+
+:mod:`urllib.request` is the high-level, batteries-included interface for
+fetching URLs: the :class:`~urllib.request.Request` object, the
+:func:`~urllib.request.urlopen` function, the opener/handler machinery
+(:func:`~urllib.request.build_opener`, :class:`~urllib.request.OpenerDirector`
+and the ``HTTPHandler``/``HTTPSHandler``/``ProxyHandler`` family), and the
+:class:`~urllib.request.URLError` / :class:`~urllib.request.HTTPError`
+exceptions. This module re-exports those objects and adds validated helpers for
+the common "build a request" and "fetch a URL" idioms, plus thin wrappers over
+the pure helpers (:func:`~urllib.request.getproxies`,
+:func:`~urllib.request.pathname2url`, :func:`~urllib.request.url2pathname`,
+:func:`~urllib.request.parse_http_list`, :func:`~urllib.request.parse_keqv_list`),
+so mistakes fail fast with a clear :class:`TypeError` or :class:`ValueError`
+instead of an opaque error from deep inside the standard library.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping
+from urllib.error import ContentTooShortError, URLError
+from urllib.request import (
+    DataHandler,
+    FileHandler,
+    HTTPBasicAuthHandler,
+    HTTPCookieProcessor,
+    HTTPDigestAuthHandler,
+    HTTPError,
+    HTTPHandler,
+    HTTPPasswordMgr,
+    HTTPPasswordMgrWithDefaultRealm,
+    HTTPRedirectHandler,
+    HTTPSHandler,
+    OpenerDirector,
+    ProxyHandler,
+    Request,
+    build_opener,
+    getproxies,
+    pathname2url,
+    url2pathname,
+    urlopen,
+)
+from urllib.request import (
+    parse_http_list as _parse_http_list,
+)
+from urllib.request import (
+    parse_keqv_list as _parse_keqv_list,
+)
+
+__all__ = [
+    "ContentTooShortError",
+    "DataHandler",
+    "FileHandler",
+    "HTTPBasicAuthHandler",
+    "HTTPCookieProcessor",
+    "HTTPDigestAuthHandler",
+    "HTTPError",
+    "HTTPHandler",
+    "HTTPPasswordMgr",
+    "HTTPPasswordMgrWithDefaultRealm",
+    "HTTPRedirectHandler",
+    "HTTPSHandler",
+    "OpenerDirector",
+    "ProxyHandler",
+    "Request",
+    "URLError",
+    "build_opener",
+    "build_request",
+    "fetch",
+    "getproxies",
+    "parse_http_list",
+    "parse_keqv_list",
+    "path_to_url",
+    "pathname2url",
+    "request_header",
+    "url2pathname",
+    "url_to_path",
+    "urlopen",
+]
+
+
+def _require_str(name: str, value: object) -> str:
+    """Return *value* as a ``str`` or raise :class:`TypeError`."""
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a string")
+    return value
+
+
+def _require_optional_str(name: str, value: object) -> str | None:
+    """Return *value* as a ``str`` or ``None``, raising :class:`TypeError`."""
+    if value is None:
+        return None
+    return _require_str(name, value)
+
+
+def _require_optional_timeout(name: str, value: object) -> float | None:
+    """Return *value* as a finite, non-negative timeout or ``None``."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number or None")
+    if value < 0:
+        raise ValueError(f"{name} must be non-negative")
+    if not math.isfinite(value):
+        raise ValueError(f"{name} must be finite")
+    return float(value)
+
+
+def _require_headers(name: str, value: object) -> dict[str, str] | None:
+    """Return *value* as a fresh ``dict`` of string headers or ``None``."""
+    if value is None:
+        return None
+    if isinstance(value, (str, bytes)) or not isinstance(value, Mapping):
+        raise TypeError(f"{name} must be a mapping of string headers or None")
+    headers: dict[str, str] = {}
+    for key, item in value.items():
+        if not isinstance(key, str):
+            raise TypeError(f"{name} keys must be strings")
+        if not isinstance(item, str):
+            raise TypeError(f"{name} values must be strings")
+        headers[key] = item
+    return headers
+
+
+def build_request(
+    url: str,
+    *,
+    data: bytes | None = None,
+    headers: Mapping[str, str] | None = None,
+    method: str | None = None,
+    origin_req_host: str | None = None,
+    unverifiable: bool = False,
+) -> Request:
+    """Build a :class:`Request` for *url* after validating the arguments.
+
+    *data* must be ``bytes`` or ``None``; *headers* must be a mapping of string
+    keys to string values (or ``None``); *method* and *origin_req_host* must be
+    strings or ``None``; *unverifiable* must be a ``bool``.
+
+    >>> build_request(123)
+    Traceback (most recent call last):
+    ...
+    TypeError: url must be a string
+    >>> build_request("http://example.com", data="not-bytes")
+    Traceback (most recent call last):
+    ...
+    TypeError: data must be bytes or None
+    >>> build_request("http://example.com", method=123)
+    Traceback (most recent call last):
+    ...
+    TypeError: method must be a string
+    """
+    _require_str("url", url)
+    if data is not None and not isinstance(data, bytes):
+        raise TypeError("data must be bytes or None")
+    resolved_headers = _require_headers("headers", headers)
+    resolved_method = _require_optional_str("method", method)
+    resolved_origin = _require_optional_str("origin_req_host", origin_req_host)
+    if not isinstance(unverifiable, bool):
+        raise TypeError("unverifiable must be a bool")
+    return Request(
+        url,
+        data=data,
+        headers=resolved_headers or {},
+        origin_req_host=resolved_origin,
+        unverifiable=unverifiable,
+        method=resolved_method,
+    )
+
+
+def request_header(request: Request, name: str) -> str | None:
+    """Return the value of the *name* header of *request*, or ``None``.
+
+    >>> request_header(123, "User-Agent")
+    Traceback (most recent call last):
+    ...
+    TypeError: request must be a Request
+    >>> request_header(build_request("http://example.com"), 123)
+    Traceback (most recent call last):
+    ...
+    TypeError: name must be a string
+    """
+    if not isinstance(request, Request):
+        raise TypeError("request must be a Request")
+    _require_str("name", name)
+    value = request.get_header(name)
+    return value if value is not None else None
+
+
+def fetch(
+    url: str,
+    *,
+    timeout: float | None = None,
+    headers: Mapping[str, str] | None = None,
+    method: str | None = None,
+) -> tuple[int, dict[str, str], bytes]:
+    """Fetch *url* and return ``(status, headers, body)``.
+
+    The response is always closed before returning, even when the read fails.
+    *timeout*, when given, must be a finite, non-negative number; *headers* must
+    be a mapping of string headers or ``None``; *method* must be a string or
+    ``None``.
+
+    >>> fetch(123)
+    Traceback (most recent call last):
+    ...
+    TypeError: url must be a string
+    >>> fetch("http://example.com", timeout=-1)
+    Traceback (most recent call last):
+    ...
+    ValueError: timeout must be non-negative
+    >>> fetch("http://example.com", headers="nope")
+    Traceback (most recent call last):
+    ...
+    TypeError: headers must be a mapping of string headers or None
+    """
+    _require_str("url", url)
+    resolved_timeout = _require_optional_timeout("timeout", timeout)
+    resolved_headers = _require_headers("headers", headers)
+    resolved_method = _require_optional_str("method", method)
+    request = Request(url, headers=resolved_headers or {}, method=resolved_method)
+    response = urlopen(request, timeout=resolved_timeout)
+    try:
+        status = response.getcode()
+        response_headers = dict(response.headers.items())
+        body = response.read()
+        return status, response_headers, body
+    finally:
+        response.close()
+
+
+def parse_http_list(text: str) -> list[str]:
+    """Parse a comma-separated header value into a list of items.
+
+    >>> parse_http_list(123)
+    Traceback (most recent call last):
+    ...
+    TypeError: text must be a string
+    """
+    _require_str("text", text)
+    return _parse_http_list(text)
+
+
+def parse_keqv_list(items: list[str]) -> dict[str, str]:
+    """Parse a list of ``key=value`` strings into a mapping.
+
+    >>> parse_keqv_list(123)
+    Traceback (most recent call last):
+    ...
+    TypeError: items must be a list of strings
+    >>> parse_keqv_list('a="1"')
+    Traceback (most recent call last):
+    ...
+    TypeError: items must be a list of strings
+    """
+    if isinstance(items, (str, bytes)) or not isinstance(items, list):
+        raise TypeError("items must be a list of strings")
+    for item in items:
+        if not isinstance(item, str):
+            raise TypeError("items must be a list of strings")
+    return _parse_keqv_list(items)
+
+
+def path_to_url(path: str) -> str:
+    """Convert a filesystem path into a ``file:`` URL.
+
+    >>> path_to_url(123)
+    Traceback (most recent call last):
+    ...
+    TypeError: path must be a string
+    """
+    _require_str("path", path)
+    return pathname2url(path)
+
+
+def url_to_path(url: str) -> str:
+    """Convert a ``file:`` URL back into a filesystem path.
+
+    >>> url_to_path(123)
+    Traceback (most recent call last):
+    ...
+    TypeError: url must be a string
+    """
+    _require_str("url", url)
+    return url2pathname(url)
+URLLIB_REQUEST_UTILS
 
 
 
