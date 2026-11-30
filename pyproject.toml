@@ -150,6 +150,7 @@ py-modules = [
     "exceptions_utils",
     "email_header_utils",
     "email_mime_utils",
+    "email_parser_utils",
     "email_utils",
     "enum_utils",
     "copyreg_utils",
