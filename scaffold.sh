@@ -29381,6 +29381,7 @@ __all__ = [
     "add_days",
     "add_hours",
     "add_minutes",
+    "add_seconds",
     "add_weeks",
     "days_between",
     "format_date",
@@ -29389,6 +29390,7 @@ __all__ = [
     "is_leap_year",
     "parse_date",
     "parse_datetime",
+    "start_of_month",
 ]
 
 
@@ -29610,6 +29612,41 @@ def add_minutes(dt: DateTimeLike, minutes: int) -> datetime:
     return dt_val + timedelta(minutes=minutes)
 
 
+def add_seconds(dt: DateTimeLike, seconds: int) -> datetime:
+    """Add (or subtract, if negative) a number of seconds to a datetime.
+
+    A companion to :func:`add_minutes` that shifts *dt* forward by *seconds*
+    seconds (or backward when *seconds* is negative).
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+        seconds: The number of seconds to add. May be negative.
+
+    Returns:
+        A new datetime shifted by the given number of seconds.
+
+    Raises:
+        TypeError: If *seconds* is not an int.
+        ValueError: If a string argument cannot be parsed.
+        OverflowError: If the resulting datetime exceeds the supported range
+            (e.g. ``datetime.max`` plus a positive offset).
+            # audit-ignore: OverflowError
+
+    Examples:
+        >>> add_seconds("2024-01-01", 1)
+        datetime.datetime(2024, 1, 1, 0, 0, 1)
+        >>> add_seconds("2024-01-01", 0)
+        datetime.datetime(2024, 1, 1, 0, 0)
+        >>> add_seconds("2024-01-01", -1)
+        datetime.datetime(2023, 12, 31, 23, 59, 59)
+    """
+    if isinstance(seconds, bool) or not isinstance(seconds, int):
+        raise TypeError("seconds must be an int")
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return dt_val + timedelta(seconds=seconds)
+
+
 def add_weeks(dt: DateTimeLike, weeks: int) -> datetime:
     """Add (or subtract, if negative) a number of weeks to a datetime.
 
@@ -29684,6 +29721,29 @@ def _coerce_datetime(value: DateTimeLike, *formats: str) -> datetime:
         except ValueError:
             continue
     raise ValueError(f"Could not parse '{value}'. Expected formats: {list(formats)}")
+
+
+def start_of_month(dt: DateTimeLike) -> datetime:
+    """Return the first day of the month containing *dt* at midnight.
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        A datetime representing midnight on the first day of the month.
+
+    Raises:
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> start_of_month("2024-02-15")
+        datetime.datetime(2024, 2, 1, 0, 0)
+        >>> start_of_month("2024-01-01 12:30:00")
+        datetime.datetime(2024, 1, 1, 0, 0)
+    """
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return dt_val.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 DATETIME
 # --- tests/test_json_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_json_utils.py" <<'TESTJSONUTILS'
