@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import sys
+import tempfile
 import unittest
 from types import ModuleType
 
@@ -204,6 +206,61 @@ class TestImportlibUtils(unittest.TestCase):
     def test_path_type_errors(self)-> None:
         with self.assertRaises(TypeError):
             importlib_utils.path("os", 123)  # type: ignore[arg-type]
+
+
+    def test_files(self)-> None:
+        trav = importlib_utils.files("os")
+        self.assertEqual(trav.name, "os")
+
+    def test_files_with_module(self)-> None:
+        import os as os_module
+        trav = importlib_utils.files(os_module)
+        self.assertEqual(trav.name, "os")
+
+    def test_files_rejects_non_string_non_module(self)-> None:
+        with self.assertRaises(TypeError):
+            importlib_utils.files(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            importlib_utils.files([1, 2, 3])  # type: ignore[arg-type]
+
+    def test_files_rejects_empty_string(self)-> None:
+        with self.assertRaises(ValueError):
+            importlib_utils.files("")
+
+
+    def test_as_file_type_errors(self)-> None:
+        with self.assertRaises(TypeError):
+            with importlib_utils.as_file(123, "resource"):  # type: ignore[arg-type]
+                pass
+        with self.assertRaises(TypeError):
+            with importlib_utils.as_file("os", 123):  # type: ignore[arg-type]
+                pass
+
+    def test_as_file_rejects_empty_strings(self)-> None:
+        with self.assertRaises(ValueError):
+            with importlib_utils.as_file("", "resource"):
+                pass
+        with self.assertRaises(ValueError):
+            with importlib_utils.as_file("os", ""):
+                pass
+
+    def test_as_file_real_resource(self)-> None:
+        import shutil
+        tmpdir = tempfile.mkdtemp()
+        pkgdir = os.path.join(tmpdir, "test_asfile_pkg")
+        os.mkdir(pkgdir)
+        with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
+            fh.write("")
+        with open(os.path.join(pkgdir, "data.txt"), "w") as fh:
+            fh.write("hello")
+        sys.path.insert(0, tmpdir)
+        try:
+            with importlib_utils.as_file("test_asfile_pkg", "data.txt") as path:
+                with open(path) as fh:
+                    self.assertEqual(fh.read(), "hello")
+        finally:
+            sys.path.remove(tmpdir)
+            shutil.rmtree(tmpdir, ignore_errors=True)
 
 
 if __name__ == "__main__":

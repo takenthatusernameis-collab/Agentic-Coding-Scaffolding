@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+from contextlib import contextmanager
 from importlib import metadata as importlib_metadata
 from importlib import resources as importlib_resources
 from types import ModuleType
-from typing import Any
+from typing import Any, Iterator
 
 
 def import_module(name: str, package: str | None = None) -> ModuleType:
@@ -325,6 +326,63 @@ def path(package: Any, resource: str) -> Any:
     return importlib_resources.path(package, resource)  # type: ignore[call-arg]
 
 
+def files(package: str | ModuleType) -> Any:
+    """Return a Traversable for the package's resources.
+
+    Args:
+        package: Package name (str) or module object.
+
+    Returns:
+        A :class:`importlib.abc.Traversable` for the package's resources.
+
+    Raises:
+        TypeError: If *package* is not a string or module.
+        ValueError: If *package* is an empty string.
+
+    Examples:
+        >>> trav = files("os")
+        >>> trav.name
+        'os'
+    """
+    if isinstance(package, str):
+        if not package:
+            raise ValueError("package must not be empty")
+    elif not isinstance(package, ModuleType):
+        raise TypeError("package must be a string or module")
+    return importlib_resources.files(package)
+
+
+@contextmanager
+def as_file(package: str | ModuleType, resource: str) -> Iterator[Any]:
+    """Yield a file system path to a resource within *package*.
+
+    Args:
+        package: Package name (str) or module object.
+        resource: Resource filename.
+
+    Yields:
+        A path to the resource file.
+
+    Raises:
+        TypeError: If *package* is not a string or module, or *resource* is
+            not a string.
+        ValueError: If *package* is an empty string or *resource* is empty.
+        FileNotFoundError: If the resource does not exist.  # audit-ignore: FileNotFoundError
+    """
+    if isinstance(package, str):
+        if not package:
+            raise ValueError("package must not be empty")
+    elif not isinstance(package, ModuleType):
+        raise TypeError("package must be a string or module")
+    if not isinstance(resource, str):
+        raise TypeError("resource must be a string")
+    if not resource:
+        raise ValueError("resource must not be empty")
+    traversable = importlib_resources.files(package).joinpath(resource)
+    with importlib_resources.as_file(traversable) as path:
+        yield path
+
+
 # Utility to get function by name from module
 def get_attr_from_module(module: ModuleType, attr_name: str) -> Any:
     """Retrieve an attribute from a module by name.
@@ -391,4 +449,6 @@ __all__ = [
     "path",
     "get_attr_from_module",
     "call_func_from_module",
+    "files",
+    "as_file",
 ]

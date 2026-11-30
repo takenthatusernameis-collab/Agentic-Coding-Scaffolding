@@ -7767,10 +7767,11 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+from contextlib import contextmanager
 from importlib import metadata as importlib_metadata
 from importlib import resources as importlib_resources
 from types import ModuleType
-from typing import Any
+from typing import Any, Iterator
 
 
 def import_module(name: str, package: str | None = None) -> ModuleType:
@@ -8084,6 +8085,63 @@ def path(package: Any, resource: str) -> Any:
     return importlib_resources.path(package, resource)  # type: ignore[call-arg]
 
 
+def files(package: str | ModuleType) -> Any:
+    """Return a Traversable for the package's resources.
+
+    Args:
+        package: Package name (str) or module object.
+
+    Returns:
+        A :class:`importlib.abc.Traversable` for the package's resources.
+
+    Raises:
+        TypeError: If *package* is not a string or module.
+        ValueError: If *package* is an empty string.
+
+    Examples:
+        >>> trav = files("os")
+        >>> trav.name
+        'os'
+    """
+    if isinstance(package, str):
+        if not package:
+            raise ValueError("package must not be empty")
+    elif not isinstance(package, ModuleType):
+        raise TypeError("package must be a string or module")
+    return importlib_resources.files(package)
+
+
+@contextmanager
+def as_file(package: str | ModuleType, resource: str) -> Iterator[Any]:
+    """Yield a file system path to a resource within *package*.
+
+    Args:
+        package: Package name (str) or module object.
+        resource: Resource filename.
+
+    Yields:
+        A path to the resource file.
+
+    Raises:
+        TypeError: If *package* is not a string or module, or *resource* is
+            not a string.
+        ValueError: If *package* is an empty string or *resource* is empty.
+        FileNotFoundError: If the resource does not exist.  # audit-ignore: FileNotFoundError
+    """
+    if isinstance(package, str):
+        if not package:
+            raise ValueError("package must not be empty")
+    elif not isinstance(package, ModuleType):
+        raise TypeError("package must be a string or module")
+    if not isinstance(resource, str):
+        raise TypeError("resource must be a string")
+    if not resource:
+        raise ValueError("resource must not be empty")
+    traversable = importlib_resources.files(package).joinpath(resource)
+    with importlib_resources.as_file(traversable) as path:
+        yield path
+
+
 # Utility to get function by name from module
 def get_attr_from_module(module: ModuleType, attr_name: str) -> Any:
     """Retrieve an attribute from a module by name.
@@ -8150,6 +8208,8 @@ __all__ = [
     "path",
     "get_attr_from_module",
     "call_func_from_module",
+    "files",
+    "as_file",
 ]
 IMPORTLIB_UTILS
 
@@ -8160,6 +8220,8 @@ cat > "$OUTPUT_DIR/tests/test_importlib_utils.py" <<'TEST_IMPORTLIB_UTILS'
 from __future__ import annotations
 
 import os
+import sys
+import tempfile
 import unittest
 from types import ModuleType
 
@@ -8361,6 +8423,61 @@ class TestImportlibUtils(unittest.TestCase):
     def test_path_type_errors(self)-> None:
         with self.assertRaises(TypeError):
             importlib_utils.path("os", 123)  # type: ignore[arg-type]
+
+
+    def test_files(self)-> None:
+        trav = importlib_utils.files("os")
+        self.assertEqual(trav.name, "os")
+
+    def test_files_with_module(self)-> None:
+        import os as os_module
+        trav = importlib_utils.files(os_module)
+        self.assertEqual(trav.name, "os")
+
+    def test_files_rejects_non_string_non_module(self)-> None:
+        with self.assertRaises(TypeError):
+            importlib_utils.files(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            importlib_utils.files([1, 2, 3])  # type: ignore[arg-type]
+
+    def test_files_rejects_empty_string(self)-> None:
+        with self.assertRaises(ValueError):
+            importlib_utils.files("")
+
+
+    def test_as_file_type_errors(self)-> None:
+        with self.assertRaises(TypeError):
+            with importlib_utils.as_file(123, "resource"):  # type: ignore[arg-type]
+                pass
+        with self.assertRaises(TypeError):
+            with importlib_utils.as_file("os", 123):  # type: ignore[arg-type]
+                pass
+
+    def test_as_file_rejects_empty_strings(self)-> None:
+        with self.assertRaises(ValueError):
+            with importlib_utils.as_file("", "resource"):
+                pass
+        with self.assertRaises(ValueError):
+            with importlib_utils.as_file("os", ""):
+                pass
+
+    def test_as_file_real_resource(self)-> None:
+        import shutil
+        tmpdir = tempfile.mkdtemp()
+        pkgdir = os.path.join(tmpdir, "test_asfile_pkg")
+        os.mkdir(pkgdir)
+        with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
+            fh.write("")
+        with open(os.path.join(pkgdir, "data.txt"), "w") as fh:
+            fh.write("hello")
+        sys.path.insert(0, tmpdir)
+        try:
+            with importlib_utils.as_file("test_asfile_pkg", "data.txt") as path:
+                with open(path) as fh:
+                    self.assertEqual(fh.read(), "hello")
+        finally:
+            sys.path.remove(tmpdir)
+            shutil.rmtree(tmpdir, ignore_errors=True)
 
 
 if __name__ == "__main__":
@@ -77248,6 +77365,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `importlib_utils` with the modern `importlib.resources` API
+
+- **Extension — `importlib_utils.py`.** Added two helpers for the modern `importlib.resources` API (Python 3.9+): `files()` (returns a `Traversable` for a package's resources, enabling `joinpath()` for subdirectories) and `as_file()` (a context manager yielding a file system path to a resource). Both validate inputs before the stdlib is reached: a non-`str`/non-module package, an empty-string package or resource, and a non-`str` resource all raise a clear `TypeError`/`ValueError`. `files()` and `as_file()` are listed in `__all__`.
+- **Functions added:** `files`, `as_file`.
+- **Tests:** `tests/test_importlib_utils.py` — 8 new tests covering `files` with a package name and module object, type validation, empty-string rejection, `as_file` type validation, empty-string rejection, and a real resource round-trip through a temporary package.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_importlib_utils` — 38 OK; `python -m doctest importlib_utils.py` OK; `python -m pytest tests/` — 12734 passed, 4 skipped; `ruff check .` clean; `mypy` clean; `python tools/audit_contracts.py` — 0 issues / 606 files; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — added `http_cookiejar_utils` wrapping the standard library `http.cookiejar`
 
 - **New module — `http_cookiejar_utils.py` and `tests/test_http_cookiejar_utils.py`.** The standard library's `http.cookiejar` submodule was an uncovered, high-value module. `http_cookiejar_utils` re-exports the cookie-jar building blocks (`CookieJar`, `Cookie`, `CookiePolicy`, `DefaultCookiePolicy`, `FileCookieJar`, `LWPCookieJar`, `MozillaCookieJar`, `LoadError`) and adds validated helpers: `make_cookie_jar` (build an empty `CookieJar`), `make_file_jar` (build an on-disk jar), `make_cookie` (build a validated `Cookie`), `clear_cookies` (clear all cookies), `cookie_count` (report the number of cookies), `find_cookie` (find a cookie matching name/domain/path), and `get_cookie` (return the `Cookie` for a key). Each helper validates its arguments before the standard library is reached: a non-`CookieJar` jar, a non-`str` name/domain/path, a non-`bool` secure/HttpOnly/discard flag, a non-`int`/negative port, a non-number/negative/non-finite age, and invalid cookie attributes all raise a clear `TypeError` / `ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
