@@ -9,6 +9,7 @@ array_utils.py
 ast_utils.py
 async_utils.py
 asynchat_utils.py
+asyncio_subprocess_utils.py
 asyncio_utils.py
 asyncore_utils.py
 atexit_utils.py
@@ -74,6 +75,7 @@ doctest_utils.py
 dumbdbm_utils.py
 duration_utils.py
 either_utils.py
+email_mime_utils.py
 email_utils.py
 encodings_utils.py
 ensurepip_utils.py
@@ -109,6 +111,9 @@ hostname_utils.py
 html_entities_utils.py
 html_parser_utils.py
 html_utils.py
+http_client_utils.py
+http_cookies_utils.py
+http_server_utils.py
 http_utils.py
 id_utils.py
 imaplib_utils.py
@@ -126,6 +131,7 @@ keyword_utils.py
 linecache_utils.py
 list_utils.py
 locale_utils.py
+logging_handlers_utils.py
 logging_utils.py
 lzma_utils.py
 mailbox_utils.py
@@ -137,6 +143,7 @@ maybe_utils.py
 memoize_utils.py
 mimetypes_utils.py
 mmap_utils.py
+mock_utils.py
 modulefinder_utils.py
 multiprocessing_utils.py
 netrc_utils.py
@@ -261,6 +268,7 @@ typing_utils.py
 unicodedata_utils.py
 unittest_utils.py
 url_utils.py
+urllib_request_utils.py
 urllib_utils.py
 utils.py
 uu_utils.py
@@ -274,6 +282,8 @@ weakref_utils.py
 webbrowser_utils.py
 wsgiref_utils.py
 xdrlib_utils.py
+xml_dom_utils.py
+xml_sax_utils.py
 xml_utils.py
 xmlrpc_utils.py
 zipapp_utils.py
@@ -295,6 +305,7 @@ tests/test_array_utils.py
 tests/test_ast_utils.py
 tests/test_async_utils.py
 tests/test_asynchat_utils.py
+tests/test_asyncio_subprocess_utils.py
 tests/test_asyncio_utils.py
 tests/test_asyncore_utils.py
 tests/test_atexit_utils.py
@@ -362,6 +373,8 @@ tests/test_doctests.py
 tests/test_dumbdbm_utils.py
 tests/test_duration_utils.py
 tests/test_either_utils.py
+tests/test_email_header_utils.py
+tests/test_email_mime_utils.py
 tests/test_email_utils.py
 tests/test_encodings_utils.py
 tests/test_ensurepip_utils.py
@@ -397,6 +410,9 @@ tests/test_hostname_utils.py
 tests/test_html_entities_utils.py
 tests/test_html_parser_utils.py
 tests/test_html_utils.py
+tests/test_http_client_utils.py
+tests/test_http_cookies_utils.py
+tests/test_http_server_utils.py
 tests/test_http_utils.py
 tests/test_id_utils.py
 tests/test_imaplib_utils.py
@@ -414,6 +430,7 @@ tests/test_keyword_utils.py
 tests/test_linecache_utils.py
 tests/test_list_utils.py
 tests/test_locale_utils.py
+tests/test_logging_handlers_utils.py
 tests/test_logging_utils.py
 tests/test_lzma_utils.py
 tests/test_mailbox_utils.py
@@ -425,6 +442,7 @@ tests/test_maybe_utils.py
 tests/test_memoize_utils.py
 tests/test_mimetypes_utils.py
 tests/test_mmap_utils.py
+tests/test_mock_utils.py
 tests/test_modulefinder_utils.py
 tests/test_multiprocessing_utils.py
 tests/test_netrc_utils.py
@@ -554,6 +572,7 @@ tests/test_typing_utils.py
 tests/test_unicodedata_utils.py
 tests/test_unittest_utils.py
 tests/test_url_utils.py
+tests/test_urllib_request_utils.py
 tests/test_urllib_utils.py
 tests/test_utils.py
 tests/test_uu_utils.py
@@ -568,6 +587,8 @@ tests/test_weakref_utils.py
 tests/test_webbrowser_utils.py
 tests/test_wsgiref_utils.py
 tests/test_xdrlib_utils.py
+tests/test_xml_dom_utils.py
+tests/test_xml_sax_utils.py
 tests/test_xml_utils.py
 tests/test_xmlrpc_utils.py
 tests/test_zipapp_utils.py

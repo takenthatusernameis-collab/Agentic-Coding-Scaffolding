@@ -409,6 +409,8 @@
 
 #   - exceptions_utils.py — # Custom exception classes and error handling utilities
 
+#   - email_header_utils.py — # Utilities wrapping the standard library email.header module (Header, HeaderParseError, decode_header, make_header, decode_email_header, encode_header, is_encoded_header)
+
 #   - email_mime_utils.py — # Utilities wrapping the standard library email.mime module (MIMEText, MIMEMultipart, MIMEBase, MIMEImage, MIMEAudio, MIMEApplication, make_text_part, make_html_part, make_multipart, make_attachment, set_content_disposition)
 
 #   - email_utils.py — # Email utilities wrapping the standard library email.utils module
@@ -651,6 +653,7 @@
 #   - test_deque_utils.py — # Tests for deque_utils.py
 #   - test_difflib_utils.py — # Tests for difflib_utils.py
 #   - test_dis_utils.py — # Tests for dis_utils.py
+#   - test_email_header_utils.py — # Tests for email_header_utils.py
 #   - test_email_mime_utils.py — # Tests for email_mime_utils.py
 
 #   - test_email_utils.py — # Tests for email_utils.py
@@ -5227,6 +5230,7 @@ py-modules = [
     "ctypes_utils",
     "copy_utils",
     "exceptions_utils",
+    "email_header_utils",
     "email_mime_utils",
     "email_utils",
     "enum_utils",
@@ -74301,6 +74305,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_duration_utils.py` —
    - `either_utils.py` —
    - `tests/test_either_utils.py` —
+   - `email_header_utils.py` —
+   - `tests/test_email_header_utils.py` —
    - `email_mime_utils.py` —
    - `tests/test_email_mime_utils.py` —
    - `email_utils.py` —
@@ -77211,6 +77217,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — added `email_header_utils` wrapping the standard library `email.header`
+
+- **New module — `email_header_utils.py` and `tests/test_email_header_utils.py`.** The standard library's `email.header` submodule was an uncovered, high-value module (the existing `email_utils` wraps only the `email.utils` helper functions, and `email_mime_utils` wraps `email.mime`). `email_header_utils` re-exports the header building blocks (`Header`, `HeaderParseError`, `decode_header`, `make_header`) and adds validated helpers: `decode_email_header` (decode an encoded-word header into plain text), `encode_header` (encode a header value as an encoded-word string, leaving ASCII values unchanged), and `is_encoded_header` (detect whether a header contains an encoded word). Each helper validates its arguments before the standard library is reached: a non-`str` value or charset raises a clear `TypeError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
+- **Functions added:** `decode_email_header`, `encode_header`, `is_encoded_header` (plus the `_require_str` and `_require_optional_str` validation helpers).
+- **Tests:** `tests/test_email_header_utils.py` — 11 tests covering re-export identity, plain-text and encoded-word decoding, multi-part headers, ASCII and non-ASCII encoding with round-trip, encoded-word detection, and every validation `TypeError` path.
+- **Defect class:** additive feature (new wrapper module; no behavior change to existing modules).
+- Validation: `python -m pytest tests/test_email_header_utils.py` — 11 OK; `python -m doctest email_header_utils.py` OK; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — added `xml_sax_utils` wrapping the standard library `xml.sax`
 
 - **New module — `xml_sax_utils.py` and `tests/test_xml_sax_utils.py`.** The standard library's `xml.sax` submodule was an uncovered, high-value module (the existing `xml_utils` wraps `xml.etree.ElementTree`, and `xml_dom_utils` wraps `xml.dom.minidom`). `xml_sax_utils` re-exports the SAX building blocks (`ContentHandler`, `ErrorHandler`, `InputSource`, `SAXException`, `SAXParseException`, `make_parser`) and adds validated helpers: `create_input_source` (build an `InputSource` from a path or string), `parse_xml_string` (parse an XML string and dispatch SAX events to a `ContentHandler`), and `parse_xml_sax` (parse an XML file or path-like source). Each helper validates its arguments before the standard library is reached: a non-string/non-path-like/non-InputSource source, or a non-`ContentHandler` handler, raises a clear `TypeError`/`ValueError`. All public helpers are listed in `__all__`; re-exports are the identical stdlib objects.
@@ -82053,6 +82067,7 @@ cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module
 copy_utils.py              # Copy utilities (shallow/deep copy, dict copy, merge) wrapping stdlib copy module
 exceptions_utils.py        # Custom exception classes and error handling utilities
+email_header_utils.py       # Utilities wrapping the standard library email.header module (Header, HeaderParseError, decode_header, make_header, decode_email_header, encode_header, is_encoded_header)
 email_mime_utils.py         # Utilities wrapping the standard library email.mime module (MIMEText, MIMEMultipart, MIMEBase, MIMEImage, MIMEAudio, MIMEApplication, make_text_part, make_html_part, make_multipart, make_attachment, set_content_disposition)
 email_utils.py             # Email utilities wrapping the standard library email.utils module
 enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, names/values, as_dict/as_list)
@@ -82696,6 +82711,10 @@ The project includes custom exception types and utilities in `exceptions_utils.p
 ## Email Utilities Module
 
 The project includes email utilities in `email_utils.py` wrapping the standard library `email.utils` module: `email_formatdate` returns an RFC 2822 formatted date string, `email_parsedate` parses an RFC 2822 date string into a time tuple, `email_parsedate_to_datetime` parses into a datetime, `email_mktime_tz` converts a time tuple to a UTC timestamp, `email_parseaddr` and `email_formataddr` parse and format address headers, `email_getaddresses` parses multiple address values, `email_make_msgid` generates a Message-ID, `email_quote` and `email_unquote` quote and unquote header strings, and `email_format_datetime` formats a datetime as an RFC 2822 date string. The module is tested in `tests/test_email_utils.py`.
+
+## Email Header Utilities Module
+
+The project includes an email header module in `email_header_utils.py` wrapping the standard library `email.header` module: `Header`, `HeaderParseError`, `decode_header`, and `make_header` are re-exported, along with the validated helpers `decode_email_header` (decode an encoded-word header into plain text), `encode_header` (encode a header value as an encoded-word string, leaving ASCII values unchanged), and `is_encoded_header` (detect whether a header contains an encoded word). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_email_header_utils.py`.
 
 ## Email MIME Utilities Module
 
@@ -182945,6 +182964,207 @@ if __name__ == "__main__":
 
     doctest.testmod()
 XML_SAX_UTILS
+
+# --- tests/test_email_header_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_email_header_utils.py" <<'TEST_EMAIL_HEADER_UTILS'
+"""Tests for email_header_utils."""
+
+import pytest
+
+from email_header_utils import (
+    Header,
+    HeaderParseError,
+    decode_email_header,
+    decode_header,
+    encode_header,
+    is_encoded_header,
+    make_header,
+)
+
+
+def test_reexport_identity():
+    import email_header_utils as mod
+
+    assert mod.Header is Header
+    assert mod.HeaderParseError is HeaderParseError
+    assert mod.decode_header is decode_header
+    assert mod.make_header is make_header
+
+
+def test_decode_email_header_plain_text():
+    assert decode_email_header("Hello world") == "Hello world"
+
+
+def test_decode_email_header_encoded_words():
+    assert decode_email_header("=?utf-8?q?Hello=20world?=") == "Hello world"
+
+
+def test_decode_email_header_multiple_parts():
+    assert decode_email_header("Hello =?utf-8?q?world?=") == "Hello world"
+
+
+def test_decode_email_header_rejects_non_string():
+    with pytest.raises(TypeError):
+        decode_email_header(123)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        decode_email_header(b"bytes")  # type: ignore[arg-type]
+
+
+def test_encode_header_ascii():
+    assert encode_header("Hello world") == "Hello world"
+
+
+def test_encode_header_non_ascii():
+    encoded = encode_header("Café")
+    assert encoded.startswith("=?")
+    assert encoded.endswith("?=")
+    assert decode_email_header(encoded) == "Café"
+
+
+def test_encode_header_rejects_bad_inputs():
+    with pytest.raises(TypeError):
+        encode_header(123)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        encode_header("text", charset=123)  # type: ignore[arg-type]
+
+
+def test_is_encoded_header_false():
+    assert is_encoded_header("Hello world") is False
+    assert is_encoded_header("") is False
+
+
+def test_is_encoded_header_true():
+    assert is_encoded_header("=?utf-8?q?Hello=20world?=") is True
+    assert is_encoded_header("=?ISO-8859-1?q?=A0?=") is True
+
+
+def test_is_encoded_header_rejects_non_string():
+    with pytest.raises(TypeError):
+        is_encoded_header(123)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        is_encoded_header(None)  # type: ignore[arg-type]
+TEST_EMAIL_HEADER_UTILS
+
+# --- email_header_utils.py ---
+cat > "$OUTPUT_DIR/email_header_utils.py" <<'EMAIL_HEADER_UTILS'
+"""Utilities wrapping the standard library :mod:`email.header` module.
+
+:mod:`email.header` provides the :class:`~email.header.Header` class and the
+:func:`~email.header.decode_header` / :func:`~email.header.make_header`
+helpers for encoding and decoding RFC 2822 email headers that carry non-ASCII
+or encoded-word content (``=?charset?encoding?encoded-text?=``). This module
+re-exports those building blocks and adds validated helpers for the common
+"decode an incoming header" and "build an outgoing header" idioms, so mistakes
+fail fast with a clear :class:`TypeError` or :class:`ValueError` instead of an
+opaque error from deep inside the standard library.
+"""
+
+from __future__ import annotations
+
+from email.header import (  # type: ignore[attr-defined]
+    Header,
+    HeaderParseError,
+    decode_header,
+    make_header,
+)
+
+__all__ = [
+    "Header",
+    "HeaderParseError",
+    "decode_header",
+    "make_header",
+    "decode_email_header",
+    "encode_header",
+    "is_encoded_header",
+]
+
+
+def _require_str(name: str, value: object) -> str:
+    """Return *value* as a ``str`` or raise :class:`TypeError`."""
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a string")
+    return value
+
+
+def _require_optional_str(name: str, value: object) -> str | None:
+    """Return *value* as a ``str`` or ``None`` or raise :class:`TypeError`."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a string or None")
+    return value
+
+
+def decode_email_header(encoded: str) -> str:
+    """Decode an RFC 2822 encoded header *string* into plain text.
+
+    *encoded* must be a :class:`str`. Encoded words
+    (``=?charset?encoding?text?=``) are decoded and unencoded text is returned
+    as-is; the parts are joined into a single string.
+
+    >>> decode_email_header(123)
+    Traceback (most recent call last):
+    ...
+    TypeError: encoded must be a string
+    >>> decode_email_header("Hello world")
+    'Hello world'
+    >>> decode_email_header("=?utf-8?q?Hello=20world?=")
+    'Hello world'
+    """
+    _require_str("encoded", encoded)
+    parts = decode_header(encoded)
+    decoded_parts: list[str] = []
+    for value, charset in parts:
+        if isinstance(value, bytes):
+            resolved_charset = charset or "utf-8"
+            decoded_parts.append(value.decode(resolved_charset, errors="replace"))
+        else:
+            decoded_parts.append(value)
+    return "".join(decoded_parts)
+
+
+def encode_header(value: str, charset: str = "utf-8") -> str:
+    """Encode a header *value* as an RFC 2822 encoded-word string.
+
+    *value* must be a :class:`str` and *charset* a :class:`str` or ``None``;
+    invalid types raise :class:`TypeError`. Returns the encoded header string
+    produced by :class:`~email.header.Header`.
+
+    >>> encode_header(123)
+    Traceback (most recent call last):
+    ...
+    TypeError: value must be a string
+    >>> encode_header("Hello world")
+    'Hello world'
+    """
+    _require_str("value", value)
+    _require_optional_str("charset", charset)
+    header = Header(value, charset=charset)
+    try:
+        value.encode("ascii")
+    except UnicodeEncodeError:
+        return header.encode()
+    return str(header)
+
+
+def is_encoded_header(value: str) -> bool:
+    """Return ``True`` when *value* contains an RFC 2822 encoded word.
+
+    *value* must be a :class:`str`; non-strings raise :class:`TypeError`. An
+    encoded word has the form ``=?charset?encoding?text?=``.
+
+    >>> is_encoded_header(123)
+    Traceback (most recent call last):
+    ...
+    TypeError: value must be a string
+    >>> is_encoded_header("Hello world")
+    False
+    >>> is_encoded_header("=?utf-8?q?Hello=20world?=")
+    True
+    """
+    _require_str("value", value)
+    return "=?" in value and "?=" in value
+EMAIL_HEADER_UTILS
 
 
 

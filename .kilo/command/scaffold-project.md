@@ -173,6 +173,8 @@ This command runs the `scaffold.sh` script which generates a new project structu
    - `tests/test_duration_utils.py` —
    - `either_utils.py` —
    - `tests/test_either_utils.py` —
+   - `email_header_utils.py` —
+   - `tests/test_email_header_utils.py` —
    - `email_mime_utils.py` —
    - `tests/test_email_mime_utils.py` —
    - `email_utils.py` —

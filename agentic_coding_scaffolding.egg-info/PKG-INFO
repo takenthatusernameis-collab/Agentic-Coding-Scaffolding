@@ -78,6 +78,7 @@ utils.py                     # General utility helper functions
 stats.py                     # Statistical utility functions
 math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, is_prime, is_composite, is_square, clamp, is_even, combination, permutation)
 mmap_utils.py               # Utilities wrapping the standard library mmap module
+mock_utils.py               # Utilities wrapping the standard library unittest.mock module (Mock, MagicMock, AsyncMock, patch, sentinel, make_mock, is_mock, assert_called_once_with, call_count, reset_mocks)
 data_utils.py                # Data utility functions
 dataclasses_utils.py         # Dataclass utilities (is_dataclass, asdict/astuple, fields, replace, make_dataclass)
 datetime_utils.py           # Date and time utility functions
@@ -87,6 +88,7 @@ template_utils.py           # String template rendering utilities (render_templa
 file_utils.py               # File and path utility functions (read_text, write_text, read_json, write_json, ensure_dir, list_files, copy_file, delete_file)
 url_utils.py                # URL and web utility functions
 urllib_utils.py             # URL parsing utilities wrapping stdlib urllib.parse
+urllib_request_utils.py     # Utilities wrapping the standard library urllib.request module (Request, urlopen, build_opener, OpenerDirector, HTTPHandler, HTTPSHandler, ProxyHandler, HTTPError, URLError, build_request, fetch, request_header, parse_http_list, parse_keqv_list, path_to_url, url_to_path)
 uuid_utils.py               # UUID utility functions for generating and validating UUIDs
 prompt_utils.py             # Prompt utility functions for working with text prompts (truncate_prompt, format_prompt_template, clean_prompt, extract_keywords, extract_sentences, extract_placeholders, has_placeholders, wrap_prompt, estimate_token_count, count_words, has_words, collapse_blank_lines, count_blank_lines, has_blank_lines, count_placeholders, count_sentences, has_sentences, truncate_words, truncate_lines, truncate_paragraphs, indent_lines, is_blank, dedent_lines, remove_blank_lines, rstrip_lines, lstrip_lines, strip_lines, ensure_prefix, ensure_suffix, ensure_leading_newline, starts_with_newline, ends_with_newline, ensure_surrounded_by_newlines, remove_prefix, remove_suffix, ensure_trailing_newline, normalize_line_endings, first_line, last_line, count_lines, count_blank_lines, count_non_blank_lines, count_trailing_newlines, count_leading_newlines, has_leading_newline, has_trailing_newline, count_paragraphs, has_paragraphs, has_words, count_characters, has_characters, count_non_whitespace_characters, count_whitespace_characters, count_spaces, count_tabs, count_digits, has_digits, has_letters, count_alphanumeric, has_alphanumeric, has_lowercase, count_whitespace, has_whitespace, has_uppercase, has_punctuation, count_letters, count_vowels, count_consonants, count_lowercase, count_uppercase, count_punctuation, reverse_lines, strip_blank_lines, strip_leading_newline, strip_leading_newlines, strip_trailing_newline, strip_trailing_newlines, count_unique_words, join_lines, split_lines, chomp, escape_placeholders, normalize_whitespace)
 random_utils.py             # Random number generation and sampling utilities
@@ -109,6 +111,7 @@ list_utils.py              # Advanced list manipulation utilities (partition, gr
 locale_utils.py           # Locale utility functions for working with locale identifiers and language tags
 env_utils.py               # Environment variable handling utilities
 logging_utils.py          # Logging configuration and helper utilities
+logging_handlers_utils.py   # Utilities wrapping the standard library logging.handlers module (RotatingFileHandler, TimedRotatingFileHandler, WatchedFileHandler, MemoryHandler, QueueHandler, make_rotating_file_handler, make_timed_rotating_handler, make_watched_file_handler, make_memory_handler, make_queue_handler, set_handler_level)
 cache_utils.py            # Caching utilities for memoizing function results
 memoize_utils.py          # Memoization utilities (memoize decorator) with cache_clear
 maybe_utils.py             # Maybe/Option type utilities for functional programming patterns (Maybe, some, nothing, from_optional, map, flat_map, etc.)
@@ -122,6 +125,7 @@ timeit_utils.py           # Wrapper for stdlib timeit
 ttl_cache_utils.py          # Time-to-live cache utilities with automatic expiry
 async_utils.py            # Asynchronous utility functions
 asyncio_utils.py     # Utilities wrapping the standard library asyncio module (run, create_task, gather, sleep, to_thread, wait_for)
+asyncio_subprocess_utils.py  # Utilities wrapping the standard library asyncio.subprocess module (DEVNULL, PIPE, Process, STDOUT, run_subprocess, run_shell, read_subprocess_output, create_subprocess_exec, create_subprocess_shell)
 bit_utils.py              # Bitwise utility functions for working with binary representations (set/leading/trailing zero counts, power-of-two, shifts, rotates, bit access, parity)
 call_once_utils.py        # Call-once execution utilities (call_once)
 concurrent_utils.py       # Concurrent execution utilities (ThreadPool, ProcessPool, asyncio)
@@ -153,6 +157,8 @@ colorsys_utils.py          # Colorsys utilities wrapping the standard library co
 duration_utils.py          # Time duration utilities (parse, format, convert between units)
 temp_utils.py              # Temporary file and directory management utilities
 xml_utils.py               # XML parsing and generation utilities
+xml_dom_utils.py           # XML DOM utilities wrapping stdlib xml.dom.minidom (parse, parse_string, create_document, create_element, get_elements_by_tag_name, get_attribute, set_attribute, node_to_string, pretty_print)
+xml_sax_utils.py           # SAX event-driven XML parsing utilities wrapping stdlib xml.sax (ContentHandler, parse_xml_sax, parse_xml_string, create_input_source, make_parser) with input validation
 seq_utils.py               # Sequence utilities (first, first_or_default, last, last_or_default, nth, nth_or_default, head, tail, take, take_last, drop, drop_last, split_at, take_while, drop_while, flatten, interleave, adjacent_pairs, chunk, unique/distinct, is_sorted, count_occurrences, count_where, count_unique, has_occurrences, has_where, has_all_unique, all_where, none_where, find, find_index, find_last, find_last_index, find_all, find_all_indices, index_of, last_index_of, partition, reverse)
 number_utils.py            # Number utility functions (clamp, round_to, round_half_up, is_integer, format_number, percentage, lerp, map_range, remap, sign, is_even, is_odd, is_negative, is_positive, is_zero, is_non_negative, is_non_positive, is_between, is_close, in_range, is_finite, is_infinite, is_nan, safe_divide, is_perfect_cube, is_perfect_square, is_power_of, is_power_of_two, is_powerful_number, is_prime, is_mersenne_number, is_mersenne_prime, is_perfect_power, is_palindromic_number, gcd, lcm, ceil_div, is_divisible_by, is_multiple_of, divides,     is_coprime, aliquot_sum, digit_sum, digit_count, digit_product, digital_root, is_triangular_number, is_pentagonal_number, is_hexagonal_number, is_perfect_number, is_automorphic_number, is_happy_number, is_armstrong_number, is_harshad_number, is_kaprekar_number, is_neon_number, is_strong_number, is_fibonacci_number, is_lucas_number, is_pronic_number, is_abundant_number, is_deficient_number, is_disarium_number, is_spy_number, is_ugly_number, is_squarefree_number)
 os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup)
@@ -253,6 +259,9 @@ hmac_utils.py              # HMAC-based message authentication utilities (MD5, S
 hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2)
 platform_utils.py          # Platform utilities wrapping the standard library platform module
 signal_utils.py            # Signal utilities wrapping the standard library signal module
+http_client_utils.py       # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
+http_cookies_utils.py      # Utilities wrapping the standard library http.cookies module (BaseCookie, CookieError, Morsel, SimpleCookie, make_simple_cookie, parse_cookie, cookie_header, set_cookie, get_cookie)
+http_server_utils.py       # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
 http_utils.py              # HTTP status codes and response handling utilities
 id_utils.py                # Identifier generation and validation utilities (generate_id, generate_ids, new_id, generate_prefixed_id, is_valid_id, validate_id)
 html_utils.py              # HTML escaping, unescaping, and tag-stripping utilities
@@ -296,6 +305,7 @@ cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module
 copy_utils.py              # Copy utilities (shallow/deep copy, dict copy, merge) wrapping stdlib copy module
 exceptions_utils.py        # Custom exception classes and error handling utilities
+email_mime_utils.py         # Utilities wrapping the standard library email.mime module (MIMEText, MIMEMultipart, MIMEBase, MIMEImage, MIMEAudio, MIMEApplication, make_text_part, make_html_part, make_multipart, make_attachment, set_content_disposition)
 email_utils.py             # Email utilities wrapping the standard library email.utils module
 enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, names/values, as_dict/as_list)
 io_utils.py                # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines)
@@ -349,6 +359,7 @@ tests/                     # Python unit tests
   test_ast_utils.py          # Tests for ast_utils.py
   test_async_utils.py         # Tests for async_utils.py
   test_asyncio_utils.py   # Tests for asyncio_utils.py
+  test_asyncio_subprocess_utils.py   # Tests for asyncio_subprocess_utils.py
   test_array_utils.py        # Tests for array_utils.py
   test_base64_utils.py        # Tests for base64_utils.py
   test_binascii_utils.py      # Tests for binascii_utils.py
@@ -409,6 +420,9 @@ ftplib_utils.py            # Ftplib utilities wrapping stdlib ftplib (FTP, FTP_T
   test_linecache_utils.py     # Tests for linecache_utils.py
   test_hello.py               # Tests for hello.py
   test_html_utils.py          # Tests for html_utils.py
+  test_http_client_utils.py   # Tests for http_client_utils.py
+  test_http_cookies_utils.py  # Tests for http_cookies_utils.py
+  test_http_server_utils.py   # Tests for http_server_utils.py
   test_http_utils.py          # Tests for http_utils.py
   test_id_utils.py            # Tests for id_utils.py
   test_ini_utils.py           # Tests for ini_utils.py
@@ -418,11 +432,13 @@ ftplib_utils.py            # Ftplib utilities wrapping stdlib ftplib (FTP, FTP_T
   test_json_utils.py          # Tests for json_utils.py
   test_list_utils.py          # Tests for list_utils.py
   test_locale_utils.py        # Tests for locale_utils.py
+  test_logging_handlers_utils.py  # Tests for logging_handlers_utils.py
   test_logging_utils.py       # Tests for logging_utils.py
 test_markdown_utils.py      # Tests for markdown_utils.py
    test_marshal_utils.py       # Tests for marshal_utils.py
    test_math_utils.py          # Tests for math_utils.py
   test_mmap_utils.py   # Tests for mmap_utils.py
+  test_mock_utils.py   # Tests for mock_utils.py
   test_networking_utils.py    # Tests for networking_utils.py
   test_number_utils.py        # Tests for number_utils.py
   test_operator_utils.py      # Tests for operator_utils.py
@@ -511,6 +527,7 @@ test_sort_utils.py          # Tests for sort_utils.py
   test_type_utils.py          # Tests for type_utils.py
   test_url_utils.py           # Tests for url_utils.py
   test_urllib_utils.py        # Tests for urllib_utils.py
+  test_urllib_request_utils.py # Tests for urllib_request_utils.py
   test_utils.py               # Tests for utils.py
   test_uuid_utils.py          # Tests for uuid_utils.py
   test_validation_utils.py    # Tests for validation_utils.py
@@ -531,6 +548,8 @@ test_sort_utils.py          # Tests for sort_utils.py
     test_warnings_utils.py      # Tests for warnings_utils.py
     test_webbrowser_utils.py    # Tests for webbrowser_utils.py
     test_xml_utils.py           # Tests for xml_utils.py
+    test_xml_dom_utils.py       # Tests for xml_dom_utils.py
+    test_xml_sax_utils.py       # Tests for xml_sax_utils.py
     test_xmlrpc_utils.py        # Tests for xmlrpc_utils.py
     test_syslog_utils.py        # Tests for syslog_utils.py
     test_faulthandler_utils.py   # Tests for faulthandler_utils.py
@@ -574,6 +593,7 @@ test_lzma_utils.py          # Tests for lzma_utils.py
     test_deprecation_utils.py   # Tests for deprecation_utils.py
     test_difflib_utils.py       # Tests for difflib_utils.py
     test_dis_utils.py           # Tests for dis_utils.py
+    test_email_mime_utils.py    # Tests for email_mime_utils.py
     test_email_utils.py         # Tests for email_utils.py
     test_enum_utils.py          # Tests for enum_utils.py
     test_errno_utils.py         # Tests for errno_utils.py
@@ -758,6 +778,10 @@ The project includes a URL and web utilities module in `url_utils.py` with funct
 
 The project includes URL parsing utilities in `urllib_utils.py` wrapping the standard library `urllib.parse` module: `parse_url` splits a URL into its scheme, netloc, path, parameters, query, and fragment, `build_url` and `urlunsplit` assemble a URL from its components, `urlsplit` splits a URL without separating the parameters, `join_url` resolves a relative reference against a base URL, `quote` and `quote_plus` percent-encode text, `unquote`, `unquote_plus`, and `unquote_to_bytes` decode percent-encoded text, `urlencode` encodes a mapping or a sequence of pairs into a query string, `parse_qs` and `parse_qsl` parse a query string, and `defrag` removes the fragment from a URL. Every helper validates its arguments before the standard library is reached. The module is tested in `tests/test_urllib_utils.py`.
 
+## URL Request Utilities Module
+
+The project includes a URL request module in `urllib_request_utils.py` wrapping the standard library `urllib.request` module: `Request`, `urlopen`, `build_opener`, `OpenerDirector`, the `HTTPHandler`/`HTTPSHandler`/`ProxyHandler` family, `HTTPError`, and `URLError` are re-exported, along with the validated helpers `build_request` (build a `Request` after validating the URL, data, headers, method, origin host, and unverifiable flag), `fetch` (fetch a URL and return the `(status, headers, body)` tuple, always closing the response), `request_header` (read a header from a `Request`), `parse_http_list` and `parse_keqv_list` (parse comma-separated and `key=value` header values), and `path_to_url`/`url_to_path` (convert between filesystem paths and `file:` URLs). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_urllib_request_utils.py`.
+
 ## Configuration Utilities Module
 
 The project includes a configuration utilities module in `config_utils.py` with functions for loading, saving, and manipulating configuration files: `load_config`, `save_config`, `get_config_value`, `set_config_value`, and `merge_configs`. The module currently supports JSON format and is tested in `tests/test_config_utils.py`.
@@ -789,6 +813,8 @@ The project includes an environment variable utilities module in `env_utils.py` 
 ## Logging Utilities Module
 
 The project includes a logging utilities module in `logging_utils.py` with helpers for logging configuration and function-call tracing: `get_logger` returns a named logger (or the root logger), `configure_logging` configures the root logger with a consistent format, handlers, and level, and `log_calls` is a decorator factory that logs function entry and return values using `functools.wraps` to preserve metadata. The module is tested in `tests/test_logging_utils.py`.
+
+The project includes a logging handlers module in `logging_handlers_utils.py` wrapping the standard library `logging.handlers` module: `RotatingFileHandler`, `TimedRotatingFileHandler`, `WatchedFileHandler`, `MemoryHandler`, `BufferingHandler`, `QueueHandler`, `QueueListener`, and the network/syslog/smtp handlers are re-exported, along with the validated factory helpers `make_rotating_file_handler`, `make_timed_rotating_handler`, `make_watched_file_handler`, `make_memory_handler`, `make_queue_handler`, and `set_handler_level`, each of which validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_logging_handlers_utils.py`.
 
 ## Cache Utilities Module
 
@@ -922,6 +948,10 @@ The project includes custom exception types and utilities in `exceptions_utils.p
 ## Email Utilities Module
 
 The project includes email utilities in `email_utils.py` wrapping the standard library `email.utils` module: `email_formatdate` returns an RFC 2822 formatted date string, `email_parsedate` parses an RFC 2822 date string into a time tuple, `email_parsedate_to_datetime` parses into a datetime, `email_mktime_tz` converts a time tuple to a UTC timestamp, `email_parseaddr` and `email_formataddr` parse and format address headers, `email_getaddresses` parses multiple address values, `email_make_msgid` generates a Message-ID, `email_quote` and `email_unquote` quote and unquote header strings, and `email_format_datetime` formats a datetime as an RFC 2822 date string. The module is tested in `tests/test_email_utils.py`.
+
+## Email MIME Utilities Module
+
+The project includes a MIME message module in `email_mime_utils.py` wrapping the standard library `email.mime` module: `MIMEText`, `MIMEMultipart`, `MIMEBase`, `MIMEImage`, `MIMEAudio`, `MIMEApplication`, `MIMEMessage`, and `MIMENonMultipart` are re-exported, along with the validated factory helpers `make_text_part`, `make_html_part`, `make_multipart`, `make_attachment`, and `set_content_disposition`, each of which validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_email_mime_utils.py`.
 
 ## Enum Utilities Module
 
@@ -1067,6 +1097,18 @@ The project includes case conversion utilities in `case_utils.py`: `kebab_case` 
 
 The project includes binary struct packing and unpacking utilities in `struct_utils.py` wrapping the standard library `struct` module: `pack` and `unpack` convert between values and bytes, `pack_into` and `unpack_from` read/write at a buffer offset, `calcsize` reports the byte size of a format string, and `is_valid_format` validates a format string. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid input. The module is tested in `tests/test_struct_utils.py`.
 
+## HTTP Client Utilities Module
+
+The project includes an HTTP client module in `http_client_utils.py` wrapping the standard library `http.client` module: `HTTPConnection`, `HTTPSConnection`, `HTTPResponse`, `HTTPException`, `BadStatusLine`, `CannotSendRequest`, `IncompleteRead`, and `ResponseNotReady` are re-exported, along with the validated helpers `create_connection` (open an `HTTPConnection` to a host/port with an optional timeout) and `get` (issue a `GET` request and return the `(status, reason, body)` tuple). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_http_client_utils.py`.
+
+## HTTP Cookies Utilities Module
+
+The project includes a server-side cookie module in `http_cookies_utils.py` wrapping the standard library `http.cookies` module: `BaseCookie`, `CookieError`, `Morsel`, and `SimpleCookie` are re-exported, along with the validated helpers `make_simple_cookie` (return an empty `SimpleCookie` jar), `parse_cookie` (parse a `Cookie:` request header into a jar), `cookie_header` (render a jar as a single header line), `set_cookie` (set a validated `Morsel` with optional path, domain, max-age, expires, secure, HttpOnly, SameSite, comment, and version attributes), and `get_cookie` (return the `Morsel` for a key, or `None`). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_http_cookies_utils.py`.
+
+## HTTP Server Utilities Module
+
+The project includes an HTTP server module in `http_server_utils.py` wrapping the standard library `http.server` module: `BaseHTTPRequestHandler`, `SimpleHTTPRequestHandler`, `HTTPServer`, `ThreadingHTTPServer`, and `HTTPStatus` are re-exported, along with the validated helpers `create_server` (bind an `HTTPServer` to a host/port with an optional handler class), `serve_in_background` (run `serve_forever` on a daemon thread), `stop_server` (shut down and close a running server), `is_http_status` (test whether a value is a registered status code), `status_message` (return the reason phrase for a code), and `status_category` (classify a code as informational/success/redirection/client_error/server_error). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_http_server_utils.py`.
+
 ## HTTP Status Codes and Response Handling Module
 
 The project includes HTTP utility functions in `http_utils.py` for working with HTTP status codes and response handling: `STATUS_CODES` is a mapping of standard HTTP status codes to their reason phrases, `status_code_category` returns the leading digit (1-5) of a status code, `status_message` returns the standard reason phrase or `None` for unknown codes, and the `is_informational`, `is_success`, `is_redirection`, `is_client_error`, `is_server_error`, and `is_error` predicates classify a status code into its response category. The module is tested in `tests/test_http_utils.py`.
@@ -1087,6 +1129,10 @@ The project includes temporary file and directory utilities in `tempfile_utils.p
 ## XML Parsing and Generation Utilities Module
 
 The project includes XML parsing and generation utilities in `xml_utils.py` for parsing XML documents and strings, building XML elements, converting between elements and dictionaries, querying with XPath, and serializing elements back to strings using the standard library `xml.etree.ElementTree` module: `parse_xml`, `parse_xml_string`, `build_xml`, `add_child`, `set_attribute`, `get_attribute`, `element_to_dict`, `dict_to_element`, `find_elements`, `find_element`, `get_element_text`, `set_element_text`, `xml_to_string`, and `validate_well_formed`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_xml_utils.py`.
+
+The project includes XML DOM utilities in `xml_dom_utils.py` wrapping the standard library `xml.dom.minidom` module: `parse`, `parse_string`, `get_dom_implementation`, `create_document`, `create_element`, `create_text_node`, `create_comment`, `create_cdata_section`, `get_element_by_id`, `get_elements_by_tag_name`, `get_elements_by_tag_name_ns`, `get_attribute`, `set_attribute`, `remove_attribute`, `has_attribute`, `node_to_string`, `pretty_print`, and `normalize_document`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_xml_dom_utils.py`.
+
+The project includes SAX event-driven XML parsing utilities in `xml_sax_utils.py` wrapping the standard library `xml.sax` module: `ContentHandler`, `ErrorHandler`, `InputSource`, `SAXException`, `SAXParseException`, and `make_parser` are re-exported, along with the validated helpers `create_input_source` (build an `InputSource` from a path or string), `parse_xml_string` (parse an XML string and dispatch SAX events to a `ContentHandler`), and `parse_xml_sax` (parse an XML file or path-like source). Each helper validates its arguments before the standard library is reached and raises `TypeError` or `ValueError` on invalid input. The module is tested in `tests/test_xml_sax_utils.py`.
 
 ## Sequence Utilities Module
 
@@ -1491,9 +1537,15 @@ The project includes timeit utilities in `timeit_utils.py` wrapping the standard
 
 The project includes utilities wrapping the standard library `mmap` module in `mmap_utils.py`: `create_anonymous`, `create_file_mmap`, `access_read`, `access_write`, `access_copy`, `pagesize`, `allocation_granularity`, `constants`, `is_mmap`, `write_bytes`, `read_bytes`, `find_bytes`, and `close_mmap`. The module is tested in `tests/test_mmap_utils.py`.
 
+The project includes utilities wrapping the standard library `unittest.mock` module in `mock_utils.py`: `Mock`, `MagicMock`, `AsyncMock`, `NonCallableMock`, `PropertyMock`, `patch`, `sentinel`, `ANY`, `DEFAULT`, `call`, `create_autospec`, `mock_open`, and `seal` are re-exported, along with the validated helpers `make_mock`, `is_mock`, `assert_called_once_with`, `call_count`, and `reset_mocks`. The module is tested in `tests/test_mock_utils.py`.
+
 ## Asyncio Utilities Module
 
 The project includes utilities wrapping the standard library `asyncio` module in `asyncio_utils.py`: `run`, `create_task`, `gather`, `sleep`, `to_thread`, `wait_for`, `current_task`, `all_tasks`, `iscoroutinefunction`, `iscoroutine`, `get_event_loop`, and `get_running_loop`, along with re-exports of `Event`, `Lock`, `Queue`, and `Semaphore`. The module is tested in `tests/test_asyncio_utils.py`.
+
+## Asyncio Subprocess Utilities Module
+
+The project includes utilities wrapping the standard library `asyncio.subprocess` module in `asyncio_subprocess_utils.py`: `Process`, `PIPE`, `STDOUT`, and `DEVNULL` are re-exported, along with the synchronous helpers `run_subprocess` (run a command and return `(returncode, stdout, stderr)`), `run_shell` (run a shell command line), and `read_subprocess_output` (return stdout as text), and the asynchronous factories `create_subprocess_exec` and `create_subprocess_shell` (return a live `Process`). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_asyncio_subprocess_utils.py`.
 
 ## Trace Utilities Module
 

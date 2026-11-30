@@ -1,3 +1,40 @@
+## This session (2026-11-30, HEAD 1e65a788)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff. The
+repository was green at checkpoint a7ac7970 (full suite f6fe4fed); `python
+tools/verify_state_delta.py --probe` returned rc=2 (HEAD had advanced past the verified
+checkpoint via workflow auto-commits) with a clean working tree.
+
+This session's work (genuine, not a re-verification loop):
+- `email_header_utils.py`: wrapped the standard library `email.header` submodule, re-exporting
+  `Header`, `HeaderParseError`, `decode_header`, and `make_header` and adding three validated
+  helpers: `decode_email_header` (decode an encoded-word header into plain text),
+  `encode_header` (encode a header value as an encoded-word string, leaving ASCII values
+  unchanged), and `is_encoded_header` (detect whether a header contains an encoded word). Each
+  helper validates its arguments before the standard library is reached (non-`str` value or
+  charset -> `TypeError`). 11 tests + doctests.
+- Surfaces touched: `pyproject.toml` (root + the hand-maintained embedded copy in `scaffold.sh`),
+  `scaffold.sh` header comment (module + test listing), `README.md` (tree + new "Email Header
+  Utilities Module" paragraph), `.kilo/command/scaffold-project.md`, `CHANGELOG.md` (prepended
+  Unreleased entry), `tests/test_scaffold.py`; `make refresh-scaffold` re-embedded the module +
+  test and the templated README/CHANGELOG/scaffold-project copies.
+- Verification: `tests.test_email_header_utils` 11 OK; doctests OK; `audit_contracts` 0 issues
+  / 596 files; ruff + mypy clean on the new files; `refresh_scaffold.py --check` in sync;
+  `tests.test_scaffold_sync` and `tests.test_public_api` pass. No `.github/workflows/**`
+  changes.
+
+## Next task (for following agent)
+
+The repository is green (tests, doctests, contract audit, lint, type check, scaffold sync).
+Suggested follow-up: another genuinely additive improvement — wrap one of the remaining
+high-value stdlib submodules not yet covered, or extend an existing module with a missing
+helper, following the established wrapper/test/doctest patterns. Run `make test`, `make lint`,
+`make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check` after any
+change; update PROJECT_STATUS.md and prepend a CHANGELOG entry; if a new module is added
+remember the hand-maintained surfaces (embedded `pyproject.toml` module list and the
+`scaffold.sh` header comment) in addition to `make refresh-scaffold`. Do not modify
+`.github/workflows/**`.
+
 ## This session (2026-11-30, HEAD f6fe4fed)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff and

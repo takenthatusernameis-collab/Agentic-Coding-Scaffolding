@@ -289,6 +289,7 @@ cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module
 copy_utils.py              # Copy utilities (shallow/deep copy, dict copy, merge) wrapping stdlib copy module
 exceptions_utils.py        # Custom exception classes and error handling utilities
+email_header_utils.py       # Utilities wrapping the standard library email.header module (Header, HeaderParseError, decode_header, make_header, decode_email_header, encode_header, is_encoded_header)
 email_mime_utils.py         # Utilities wrapping the standard library email.mime module (MIMEText, MIMEMultipart, MIMEBase, MIMEImage, MIMEAudio, MIMEApplication, make_text_part, make_html_part, make_multipart, make_attachment, set_content_disposition)
 email_utils.py             # Email utilities wrapping the standard library email.utils module
 enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, names/values, as_dict/as_list)
@@ -932,6 +933,10 @@ The project includes custom exception types and utilities in `exceptions_utils.p
 ## Email Utilities Module
 
 The project includes email utilities in `email_utils.py` wrapping the standard library `email.utils` module: `email_formatdate` returns an RFC 2822 formatted date string, `email_parsedate` parses an RFC 2822 date string into a time tuple, `email_parsedate_to_datetime` parses into a datetime, `email_mktime_tz` converts a time tuple to a UTC timestamp, `email_parseaddr` and `email_formataddr` parse and format address headers, `email_getaddresses` parses multiple address values, `email_make_msgid` generates a Message-ID, `email_quote` and `email_unquote` quote and unquote header strings, and `email_format_datetime` formats a datetime as an RFC 2822 date string. The module is tested in `tests/test_email_utils.py`.
+
+## Email Header Utilities Module
+
+The project includes an email header module in `email_header_utils.py` wrapping the standard library `email.header` module: `Header`, `HeaderParseError`, `decode_header`, and `make_header` are re-exported, along with the validated helpers `decode_email_header` (decode an encoded-word header into plain text), `encode_header` (encode a header value as an encoded-word string, leaving ASCII values unchanged), and `is_encoded_header` (detect whether a header contains an encoded word). Each helper validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_email_header_utils.py`.
 
 ## Email MIME Utilities Module
 

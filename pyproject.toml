@@ -146,6 +146,7 @@ py-modules = [
     "ctypes_utils",
     "copy_utils",
     "exceptions_utils",
+    "email_header_utils",
     "email_mime_utils",
     "email_utils",
     "enum_utils",
