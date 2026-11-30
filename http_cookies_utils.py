@@ -167,7 +167,9 @@ def set_cookie(
     unset attributes keep the :mod:`http.cookies` defaults.
 
     >>> jar = make_simple_cookie()
-    >>> _ = set_cookie(jar, "session", "abc123", path="/", max_age=3600, secure=True, http_only=True, same_site="Lax")
+    >>> _ = set_cookie(
+    ...     jar, "session", "abc123", path="/", max_age=3600,
+    ...     secure=True, http_only=True, same_site="Lax")
     >>> morsel = jar["session"]
     >>> morsel.key
     'session'

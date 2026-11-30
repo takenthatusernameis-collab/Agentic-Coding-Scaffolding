@@ -3,8 +3,6 @@
 import pytest
 
 from http_cookies_utils import (
-    BaseCookie,
-    CookieError,
     Morsel,
     SimpleCookie,
     cookie_header,
@@ -17,6 +15,7 @@ from http_cookies_utils import (
 
 def test_reexport_identity():
     import http.cookies as stdlib
+
     import http_cookies_utils as mod
 
     assert mod.BaseCookie is stdlib.BaseCookie

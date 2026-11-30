@@ -1,3 +1,48 @@
+## This session (2026-11-30, HEAD f6fe4fed)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff and
+the state-delta guard. The two sessions after HEAD af516093 had added
+`http_cookies_utils.py` (wrapping `http.cookies`) and `asyncio_subprocess_utils.py`
+(wrapping `asyncio.subprocess`) and registered them on every surface **except** the
+hand-maintained embedded `pyproject.toml` inside `scaffold.sh`, so the repository was RED:
+`tests/test_scaffold_sync.py` failed because `http_cookies_utils` was absent from the
+embedded module list. The `http_cookies_utils` module/test also carried five ruff errors
+(one `E501` long doctest line, two `F401` unused imports, one `I001` import-sort, one
+`W292` missing trailing newline).
+
+This session restored green:
+
+- `scaffold.sh`: added `"http_cookies_utils"` to the embedded `pyproject.toml` `py-modules`
+  list (the hand-maintained surface that `refresh_scaffold.py` does not rewrite), matching
+  the root `pyproject.toml` ordering.
+- `http_cookies_utils.py`: wrapped the over-long `set_cookie` doctest line across
+  `...` continuation lines (E501).
+- `tests/test_http_cookies_utils.py`: dropped the unused `BaseCookie`/`CookieError`
+  imports (F401), added the missing trailing newline (W292), and let `ruff --fix` sort the
+  function-local imports (I001).
+- Ran `make refresh-scaffold` to re-embed the edited module + test; `refresh_scaffold.py
+  --check` in sync.
+- Verification: full suite `python -m pytest -q` — 12611 passed, 4 skipped; `ruff check .`
+  clean; `mypy` clean on both new modules; `audit_contracts` 0 issues / 592 files;
+  doctests OK; `verify_state_delta.py --full --record-full-suite` passed and advanced the
+  checkpoint to f6fe4fed. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+The repository is green again (tests, doctests, contract audit, lint, type check, scaffold
+sync) and the checkpoint is advanced to f6fe4fed. Suggested follow-up: another genuinely
+additive improvement — wrap one of the remaining high-value stdlib submodules not yet
+covered (candidates: `xml.etree.ElementTree` helpers beyond `xml_utils`,
+`importlib.metadata` beyond `importlib_utils`, `graphlib`, `contextvars` beyond
+`contextvars_utils`), or extend an existing module with a missing helper, following the
+established wrapper/test/doctest patterns. After any change run `make test`, `make lint`,
+`make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update
+PROJECT_STATUS.md and prepend a CHANGELOG entry; if a new module is added remember the
+hand-maintained surfaces (the embedded `pyproject.toml` module list and the `scaffold.sh`
+header comment) in addition to `make refresh-scaffold` — forgetting the embedded
+`pyproject.toml` is exactly what left the tree RED this session. Do not modify
+`.github/workflows/**`.
+
 ## This session (2026-11-30, HEAD af516093)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff. The prior session (HEAD af516093) had added `urllib_request_utils.py` and `tests/test_urllib_request_utils.py` but left the repository RED: the module was never propagated to the hand-maintained surfaces (`pyproject.toml`, the embedded `pyproject.toml` in `scaffold.sh`, `README.md` tree + paragraph, the `scaffold.sh` header comment, `.kilo/command/scaffold-project.md`, `CHANGELOG.md`, `tests/test_scaffold.py`), so `tests/test_scaffold_sync.py` failed on every surface. The new module also carried three defects of its own: ruff `I001` import-sort errors, two mypy `attr-defined` errors (`ContentTooShortError`/`URLError` imported from `urllib.request` instead of their canonical `urllib.error` home that the stubs expose), and `path_to_url`/`url_to_path` public but missing from `__all__` (caught by `audit_contracts`).
