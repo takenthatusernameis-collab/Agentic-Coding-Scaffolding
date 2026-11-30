@@ -1492,3 +1492,7 @@ Read-only bug hunt across `pyexpat_utils`, `queue_utils`, `quopri_utils`,
   5 files; `scan_untested` clean; ruff and mypy clean on all 5 modules + tests;
   doctests pass (11 via pytest --doctest-modules).
 - No source files modified; no commits manufactured (workflow auto-commits).
+
+## This session (2026-11-30)
+
+- `http_utils.py`: added `parse_accept_ranges` and `parse_content_encoding`.

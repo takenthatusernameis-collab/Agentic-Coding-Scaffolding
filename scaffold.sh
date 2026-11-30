@@ -77471,6 +77471,10 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## 2026-11-30
+
+- `http_utils.py`: added `parse_accept_ranges` and `parse_content_encoding`.
+
 ## Unreleased — extended `xml_utils` with `iterparse` and `tostringlist`
 
 - **Extension — `xml_utils.py`.** Added two helpers around the standard library `xml.etree.ElementTree` streaming/serialization API. `iterparse(source, events=None)` is a validated wrapper around `xml.etree.ElementTree.iterparse` that streams `(event, element)` pairs from a file path, path-like object, or open file-like object instead of building the whole tree up front; `events` selects which events to emit (drawn from `start`, `end`, `comment`, `pi`, `start-ns`, `end-ns`) and defaults to the standard library default when `None`. `tostringlist(element, encoding=None)` is a validated wrapper around `xml.etree.ElementTree.tostringlist` that serializes an element to a list of chunks that concatenate to the full document (`str` chunks with `encoding="unicode"`, otherwise `bytes`). Inputs are validated before the standard library is reached: a non-string/non-path-like/non-file-like `source`, a non-sequence or bare-string `events`, a non-string event member, or an unknown event name raises `TypeError`/`ValueError`; a non-`Element` `element` or a non-string/non-`None` `encoding` raises `TypeError`. Both helpers are listed in `__all__`.
@@ -97658,7 +97662,9 @@ __all__ = [
     "is_redirection",
     "is_server_error",
     "is_success",
+    "parse_accept_ranges",
     "parse_content_disposition",
+    "parse_content_encoding",
     "parse_content_language",
     "parse_content_type",
     "parse_forwarded",
@@ -97951,6 +97957,83 @@ def parse_content_type(value: str) -> Dict[str, str]:
             raw = _unquote_header_string(raw[1:-1])
         result[name] = raw
     return result
+
+
+def parse_accept_ranges(value: str) -> Optional[str]:
+    """Parse an ``Accept-Ranges`` header value.
+
+    The ``Accept-Ranges`` header (RFC 9110 section 14.2) indicates which
+    range units the server supports. A value of ``"none"`` means ranges are
+    not supported. Other values name a range unit (typically ``"bytes"``).
+
+    Args:
+        value: The header value, e.g. ``"bytes"`` or ``"none"``.
+
+    Returns:
+        The (lower-cased) range unit, or ``None`` when the value is ``"none"``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_accept_ranges("bytes")
+        'bytes'
+        >>> parse_accept_ranges("none")
+        >>> parse_accept_ranges("  Bytes  ")
+        'bytes'
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip().lower()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    if stripped == "none":
+        return None
+    return stripped
+
+
+def parse_content_encoding(value: str) -> list[str]:
+    """Parse a ``Content-Encoding`` header value into a list of codings.
+
+    The ``Content-Encoding`` header (RFC 9110 section 8.4) is a
+    comma-separated list of codings applied to the representation, e.g.
+    ``"gzip, br"``. Each coding is stripped of surrounding whitespace and
+    empty elements (from stray or trailing commas) are dropped. The original
+    casing of each coding is preserved.
+
+    Args:
+        value: The header value, e.g. ``"gzip, br"``.
+
+    Returns:
+        A list of codings, e.g. ``["gzip", "br"]``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or contains no codings.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_content_encoding("gzip")
+        ['gzip']
+        >>> parse_content_encoding("gzip, br")
+        ['gzip', 'br']
+        >>> parse_content_encoding("gzip,,br")
+        ['gzip', 'br']
+        >>> parse_content_encoding("  gzip ,  br  ")
+        ['gzip', 'br']
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    codings = [c.strip() for c in stripped.split(",")]
+    codings = [c for c in codings if c]
+    if not codings:
+        raise ValueError("value must contain at least one coding")
+    return codings
 
 
 def parse_content_language(value: str) -> list[str]:
