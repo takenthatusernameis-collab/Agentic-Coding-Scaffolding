@@ -9,6 +9,7 @@ from file_utils import (
     delete_file,
     ensure_dir,
     file_exists,
+    get_file_mtime,
     get_file_size,
     list_files,
     move_file,
@@ -110,6 +111,18 @@ class TestFileUtils(unittest.TestCase):
         empty = Path(self.temp_dir) / "empty.txt"
         empty.write_text("")
         self.assertEqual(get_file_size(empty), 0)
+
+    def test_get_file_mtime(self) -> None:
+        import time
+
+        file_path = Path(self.temp_dir) / "mtime.txt"
+        file_path.write_text("hello")
+        mtime = get_file_mtime(file_path)
+        self.assertIsInstance(mtime, float)
+        # A freshly written file's mtime is within a minute of now.
+        self.assertLess(abs(mtime - time.time()), 60)
+        # Accepts str paths too.
+        self.assertEqual(get_file_mtime(str(file_path)), mtime)
 
 
 class TestFileUtilsBoundary(unittest.TestCase):
@@ -316,6 +329,30 @@ class TestFileUtilsBoundary(unittest.TestCase):
             get_file_size(None)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             get_file_size({})  # type: ignore[arg-type]
+
+    def test_get_file_mtime_missing_file(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            get_file_mtime(Path(self.temp_dir) / "missing.txt")
+
+    def test_get_file_mtime_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            get_file_mtime(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_file_mtime(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_file_mtime([])  # type: ignore[arg-type]
+
+    def test_get_file_mtime_reflects_rewrite(self) -> None:
+        import time
+
+        file_path = Path(self.temp_dir) / "rewrite.txt"
+        file_path.write_text("first")
+        first = get_file_mtime(file_path)
+        # Force a distinct mtime on filesystems with coarse timestamp resolution.
+        time.sleep(0.01)
+        file_path.write_text("second")
+        second = get_file_mtime(file_path)
+        self.assertGreaterEqual(second, first)
 
     def test_delete_file_directory_is_noop(self) -> None:
         # delete_file only unlinks regular files; directories are left alone.
