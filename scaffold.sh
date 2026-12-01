@@ -29841,6 +29841,7 @@ import tempfile
 import unittest
 
 from json_utils import (
+    compact_json,
     dump_json_string,
     is_valid_json,
     load_json_string,
@@ -29953,6 +29954,22 @@ class TestPrettyPrintJson(unittest.TestCase):
         data = {"a": 1}
         result = pretty_print_json(data, indent=2)
         self.assertTrue(is_valid_json(result))
+
+
+class TestCompactJson(unittest.TestCase):
+    def test_compact_json_basic(self) -> None:
+        data = {"a": 1, "b": [2, 3]}
+        result = compact_json(data)
+        self.assertTrue(is_valid_json(result))
+        self.assertNotIn("\n", result)
+        self.assertNotIn(" ", result)
+        self.assertEqual(load_json_string(result), data)
+
+    def test_compact_json_ensure_ascii(self) -> None:
+        data = {"text": "café"}
+        result = compact_json(data, ensure_ascii=True)
+        self.assertTrue(is_valid_json(result))
+        self.assertIn("\\u", result)
 TESTJSONUTILS
 # --- tests/test_csv_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_csv_utils.py" <<'TESTCSVUTILS'
@@ -46410,6 +46427,7 @@ import json
 from typing import Any
 
 __all__ = [
+    "compact_json",
     "dump_json_string",
     "is_valid_json",
     "load_json_string",
@@ -46453,6 +46471,11 @@ def is_valid_json(s: str) -> bool:
 def pretty_print_json(data: Any, indent: int = 4) -> str:
     """Return a pretty-printed JSON string."""
     return json.dumps(data, indent=indent, ensure_ascii=False, sort_keys=False)
+
+
+def compact_json(data: Any, ensure_ascii: bool = False) -> str:
+    """Return a compact, single-line JSON string with no whitespace separators."""
+    return json.dumps(data, separators=(",", ":"), ensure_ascii=ensure_ascii)
 JSONUTILS
 # --- csv_utils.py ---
 cat > "$OUTPUT_DIR/csv_utils.py" <<'CSVUTILS'

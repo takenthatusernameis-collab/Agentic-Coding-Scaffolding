@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 __all__ = [
+    "compact_json",
     "dump_json_string",
     "is_valid_json",
     "load_json_string",
@@ -47,3 +48,8 @@ def is_valid_json(s: str) -> bool:
 def pretty_print_json(data: Any, indent: int = 4) -> str:
     """Return a pretty-printed JSON string."""
     return json.dumps(data, indent=indent, ensure_ascii=False, sort_keys=False)
+
+
+def compact_json(data: Any, ensure_ascii: bool = False) -> str:
+    """Return a compact, single-line JSON string with no whitespace separators."""
+    return json.dumps(data, separators=(",", ":"), ensure_ascii=ensure_ascii)

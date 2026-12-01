@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 from json_utils import (
+    compact_json,
     dump_json_string,
     is_valid_json,
     load_json_string,
@@ -118,3 +119,19 @@ class TestPrettyPrintJson(unittest.TestCase):
         data = {"a": 1}
         result = pretty_print_json(data, indent=2)
         self.assertTrue(is_valid_json(result))
+
+
+class TestCompactJson(unittest.TestCase):
+    def test_compact_json_basic(self) -> None:
+        data = {"a": 1, "b": [2, 3]}
+        result = compact_json(data)
+        self.assertTrue(is_valid_json(result))
+        self.assertNotIn("\n", result)
+        self.assertNotIn(" ", result)
+        self.assertEqual(load_json_string(result), data)
+
+    def test_compact_json_ensure_ascii(self) -> None:
+        data = {"text": "café"}
+        result = compact_json(data, ensure_ascii=True)
+        self.assertTrue(is_valid_json(result))
+        self.assertIn("\\u", result)
