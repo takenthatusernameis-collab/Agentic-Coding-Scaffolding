@@ -1,3 +1,11 @@
+## Unreleased — extended `shutil_utils` with `copyfileobj` and `chown`
+
+- **Extension — `shutil_utils.py`.** Added `copyfileobj(src, dst, length=0)` copying the contents of one binary file object into another in chunks (mirroring `shutil.copyfileobj`, closing neither object), and `chown(path, user=None, group=None)` changing a file's owner and/or group (a validated wrapper around `shutil.chown`). `copyfileobj` validates that both arguments are file-like and that `length` is a non-negative `int` (`TypeError`/`ValueError`); `chown` validates its path and user/group arguments (`TypeError`), propagates `FileNotFoundError` for a missing path and `ValueError` when both `user` and `group` are `None`. Both names are listed in `__all__`.
+- **Functions added:** `copyfileobj`, `chown`.
+- **Tests:** `tests/test_shutil_utils.py` — `test_copyfileobj` (whole buffer), `test_copyfileobj_with_length` (chunked), `test_copyfileobj_type_errors`, `test_copyfileobj_negative_length`, `test_chown_noop_raises` (both-None `ValueError`), `test_chown_type_errors`, `test_chown_missing_path`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_shutil_utils.py` — 22 passed; `python -m doctest shutil_utils.py` — 21 passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `file_utils` with `get_file_atime` and `get_file_ctime`
 
 - **Extension — `file_utils.py`.** Added `get_file_atime(path)` returning a file's last access time as a POSIX timestamp and `get_file_ctime(path)` returning a file's metadata change time (creation time on Windows) as a POSIX timestamp, both wrapping the corresponding `pathlib.Path.stat` fields. Both validate their argument with the existing `_require_path` helper (raising `TypeError` for non-`str`/non-`Path` values) and propagate `FileNotFoundError` for a missing path. Both names are listed in `__all__`.

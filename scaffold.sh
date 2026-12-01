@@ -77067,7 +77067,7 @@ from __future__ import annotations
 import os
 import shutil
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any, BinaryIO, Optional, Union
 
 __all__: list[str] = [
     "copy_file",
@@ -77082,6 +77082,8 @@ __all__: list[str] = [
     "samefile",
     "get_archive_formats",
     "get_unpack_formats",
+    "copyfileobj",
+    "chown",
 ]
 
 
@@ -77230,20 +77232,103 @@ def get_unpack_formats() -> list[tuple[str, list[str], str]]:
         True
     """
     return shutil.get_unpack_formats()
+
+
+def copyfileobj(src: BinaryIO, dst: BinaryIO, length: int = 0) -> None:
+    """Copy the contents of the binary file object ``src`` into ``dst``.
+
+    This mirrors :func:`shutil.copyfileobj`: data is read from *src* and written
+    to *dst* in chunks of *length* bytes (``0`` meaning the whole buffer at
+    once). Neither file object is closed by this function.
+
+    Args:
+        src: Source binary file object opened for reading.
+        dst: Destination binary file object opened for writing.
+        length: Maximum number of bytes to copy per chunk; ``0`` copies the
+            entire buffer in a single call.
+
+    Raises:
+        TypeError: If *src* or *dst* is not a binary file object, or if
+            *length* is not an ``int``.
+        ValueError: If *length* is negative.
+
+    Examples:
+        >>> import io
+        >>> src = io.BytesIO(b"hello world")
+        >>> dst = io.BytesIO()
+        >>> copyfileobj(src, dst)
+        >>> dst.getvalue()
+        b'hello world'
+    """
+    if not hasattr(src, "read") or not hasattr(dst, "write"):
+        raise TypeError("src and dst must be binary file objects")
+    if not isinstance(length, int) or isinstance(length, bool):
+        raise TypeError("length must be an int")
+    if length < 0:
+        raise ValueError("length must be non-negative")
+    shutil.copyfileobj(src, dst, length)
+
+
+def chown(
+    path: Union[str, Path],
+    user: Optional[Union[str, int]] = None,
+    group: Optional[Union[str, int]] = None,
+) -> None:
+    """Change the owner and/or group of the file at ``path``.
+
+    A thin, validated wrapper around :func:`shutil.chown`. Either *user* or
+    *group* (or both) may be supplied; ``None`` leaves that attribute
+    unchanged. Both accept either a name (``str``) or a numeric id (``int``).
+
+    Args:
+        path: Path of the file whose ownership is changed.
+        user: New owner name or uid; ``None`` leaves the owner unchanged.
+        group: New group name or gid; ``None`` leaves the group unchanged.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`, or if *user*
+            or *group* is neither ``str``, ``int``, nor ``None``.
+        FileNotFoundError: If *path* does not exist.  # audit-ignore: FileNotFoundError
+        LookupError: If *user* or *group* does not name a known account/group.
+            # audit-ignore: LookupError
+        ValueError: If both *user* and *group* are ``None``.
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "owned.txt")
+        ...     _ = open(f, "w").write("x")
+        ...     chown(f)  # doctest: +SKIP
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    if user is not None and not isinstance(user, (str, int)):
+        raise TypeError("user must be a str, int, or None")
+    if group is not None and not isinstance(group, (str, int)):
+        raise TypeError("group must be a str, int, or None")
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"Path not found: {path}")
+    if user is None and group is None:
+        raise ValueError("user and/or group must be set")
+    shutil.chown(path, user=user, group=group)  # type: ignore[arg-type]
 SHUTIL_UTILS
 
 # --- tests/test_shutil_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_shutil_utils.py" <<'TEST_SHUTIL_UTILS'
 """Tests for shutil_utils module."""
 
+import io
 import stat
 import tempfile
 import unittest
 from pathlib import Path
 
 from shutil_utils import (
+    chown,
     copy_file,
     copy_tree,
+    copyfileobj,
     copystat,
     disk_usage,
     get_archive_formats,
@@ -77374,6 +77459,56 @@ class TestShutilUtils(unittest.TestCase):
     def test_copystat_missing_source(self) -> None:
         with self.assertRaises(FileNotFoundError):
             copystat(self.src / "missing.txt", self.dst / "dst.txt")
+
+    def test_copyfileobj(self) -> None:
+        src = io.BytesIO(b"hello world")
+        dst = io.BytesIO()
+        copyfileobj(src, dst)
+        self.assertEqual(dst.getvalue(), b"hello world")
+
+    def test_copyfileobj_with_length(self) -> None:
+        src = io.BytesIO(b"0123456789")
+        dst = io.BytesIO()
+        copyfileobj(src, dst, length=3)
+        self.assertEqual(dst.getvalue(), b"0123456789")
+
+    def test_copyfileobj_type_errors(self) -> None:
+        src = io.BytesIO(b"x")
+        dst = io.BytesIO()
+        with self.assertRaises(TypeError):
+            copyfileobj(object(), dst)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            copyfileobj(src, object())  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            copyfileobj(src, dst, length="3")  # type: ignore[arg-type]
+
+    def test_copyfileobj_negative_length(self) -> None:
+        src = io.BytesIO(b"x")
+        dst = io.BytesIO()
+        with self.assertRaises(ValueError):
+            copyfileobj(src, dst, length=-1)
+
+    def test_chown_noop_raises(self) -> None:
+        f = self.src / "owned.txt"
+        f.write_text("x")
+        # shutil.chown requires at least one of user/group to be set.
+        with self.assertRaises(ValueError):
+            chown(f)
+        self.assertTrue(f.exists())
+
+    def test_chown_type_errors(self) -> None:
+        f = self.src / "owned.txt"
+        f.write_text("x")
+        with self.assertRaises(TypeError):
+            chown(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chown(f, user=1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chown(f, group=1.5)  # type: ignore[arg-type]
+
+    def test_chown_missing_path(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            chown(self.src / "missing.txt")
 TEST_SHUTIL_UTILS
 
 # --- interval_utils.py ---
@@ -78581,6 +78716,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `shutil_utils` with `copyfileobj` and `chown`
+
+- **Extension — `shutil_utils.py`.** Added `copyfileobj(src, dst, length=0)` copying the contents of one binary file object into another in chunks (mirroring `shutil.copyfileobj`, closing neither object), and `chown(path, user=None, group=None)` changing a file's owner and/or group (a validated wrapper around `shutil.chown`). `copyfileobj` validates that both arguments are file-like and that `length` is a non-negative `int` (`TypeError`/`ValueError`); `chown` validates its path and user/group arguments (`TypeError`), propagates `FileNotFoundError` for a missing path and `ValueError` when both `user` and `group` are `None`. Both names are listed in `__all__`.
+- **Functions added:** `copyfileobj`, `chown`.
+- **Tests:** `tests/test_shutil_utils.py` — `test_copyfileobj` (whole buffer), `test_copyfileobj_with_length` (chunked), `test_copyfileobj_type_errors`, `test_copyfileobj_negative_length`, `test_chown_noop_raises` (both-None `ValueError`), `test_chown_type_errors`, `test_chown_missing_path`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_shutil_utils.py` — 22 passed; `python -m doctest shutil_utils.py` — 21 passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `file_utils` with `get_file_atime` and `get_file_ctime`
 
 - **Extension — `file_utils.py`.** Added `get_file_atime(path)` returning a file's last access time as a POSIX timestamp and `get_file_ctime(path)` returning a file's metadata change time (creation time on Windows) as a POSIX timestamp, both wrapping the corresponding `pathlib.Path.stat` fields. Both validate their argument with the existing `_require_path` helper (raising `TypeError` for non-`str`/non-`Path` values) and propagate `FileNotFoundError` for a missing path. Both names are listed in `__all__`.

@@ -1,3 +1,46 @@
+## This session (2026-12-01, HEAD 62f258b4)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified
+checkpoint via workflow auto-commits) with a clean working tree, and the tree was GREEN:
+`refresh_scaffold.py --check` in sync, `scan_untested.py` clean, full suite 12967 passed
+(4 skipped), lint/typecheck/audit clean. The last commit (62f258b4) was a lint-fix/refresh
+that did not update PROJECT_STATUS.md, so this session recorded it and then did genuine work.
+
+This session's work (genuine, not a re-verification loop):
+
+- `shutil_utils.py`: extended the module with two genuinely missing `shutil` wrappers —
+  `copyfileobj(src, dst, length=0)` (copy between binary file objects in chunks, closing
+  neither; validates file-like args and a non-negative `int` length -> `TypeError`/`ValueError`)
+  and `chown(path, user=None, group=None)` (change a file's owner/group; validates path and
+  user/group types -> `TypeError`, propagates `FileNotFoundError` for a missing path, and
+  raises `ValueError` when both `user` and `group` are `None`, matching `shutil.chown`). Both
+  names added to `__all__` with doctests.
+- `tests/test_shutil_utils.py`: added `test_copyfileobj`, `test_copyfileobj_with_length`,
+  `test_copyfileobj_type_errors`, `test_copyfileobj_negative_length`, `test_chown_noop_raises`,
+  `test_chown_type_errors`, `test_chown_missing_path`; imported the new helpers.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `shutil_utils.py`, `tests/test_shutil_utils.py`, and
+  the templated `CHANGELOG.md`.
+- Verification: `tests/test_shutil_utils.py` 22 passed; doctests 21 passed; `make lint` clean;
+  `make typecheck` clean (608 files); `audit_contracts` 0 issues; `scan_untested` clean;
+  `refresh_scaffold.py --check` in sync; full suite `python -m pytest tests/` — 12974 passed
+  (4 skipped). No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (tests, doctests, contract audit, lint, type check, scaffold sync; full-suite
+checkpoint to be recorded). Suggested follow-up: another genuinely additive improvement — extend
+an existing module with a missing helper, or wrap a remaining high-value stdlib submodule,
+following the established wrapper/test/doctest patterns. After any change run `make test`,
+`make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`;
+update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold`
+because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's
+`__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify
+`.github/workflows/**`.
+
+---
+
 ## This session (2026-12-01, HEAD d3c298f6)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.

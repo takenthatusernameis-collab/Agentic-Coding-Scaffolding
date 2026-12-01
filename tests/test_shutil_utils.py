@@ -1,13 +1,16 @@
 """Tests for shutil_utils module."""
 
+import io
 import stat
 import tempfile
 import unittest
 from pathlib import Path
 
 from shutil_utils import (
+    chown,
     copy_file,
     copy_tree,
+    copyfileobj,
     copystat,
     disk_usage,
     get_archive_formats,
@@ -138,3 +141,53 @@ class TestShutilUtils(unittest.TestCase):
     def test_copystat_missing_source(self) -> None:
         with self.assertRaises(FileNotFoundError):
             copystat(self.src / "missing.txt", self.dst / "dst.txt")
+
+    def test_copyfileobj(self) -> None:
+        src = io.BytesIO(b"hello world")
+        dst = io.BytesIO()
+        copyfileobj(src, dst)
+        self.assertEqual(dst.getvalue(), b"hello world")
+
+    def test_copyfileobj_with_length(self) -> None:
+        src = io.BytesIO(b"0123456789")
+        dst = io.BytesIO()
+        copyfileobj(src, dst, length=3)
+        self.assertEqual(dst.getvalue(), b"0123456789")
+
+    def test_copyfileobj_type_errors(self) -> None:
+        src = io.BytesIO(b"x")
+        dst = io.BytesIO()
+        with self.assertRaises(TypeError):
+            copyfileobj(object(), dst)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            copyfileobj(src, object())  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            copyfileobj(src, dst, length="3")  # type: ignore[arg-type]
+
+    def test_copyfileobj_negative_length(self) -> None:
+        src = io.BytesIO(b"x")
+        dst = io.BytesIO()
+        with self.assertRaises(ValueError):
+            copyfileobj(src, dst, length=-1)
+
+    def test_chown_noop_raises(self) -> None:
+        f = self.src / "owned.txt"
+        f.write_text("x")
+        # shutil.chown requires at least one of user/group to be set.
+        with self.assertRaises(ValueError):
+            chown(f)
+        self.assertTrue(f.exists())
+
+    def test_chown_type_errors(self) -> None:
+        f = self.src / "owned.txt"
+        f.write_text("x")
+        with self.assertRaises(TypeError):
+            chown(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chown(f, user=1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chown(f, group=1.5)  # type: ignore[arg-type]
+
+    def test_chown_missing_path(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            chown(self.src / "missing.txt")
