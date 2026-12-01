@@ -10,6 +10,8 @@ from file_utils import (
     delete_file,
     ensure_dir,
     file_exists,
+    get_file_atime,
+    get_file_ctime,
     get_file_mtime,
     get_file_size,
     list_files,
@@ -141,6 +143,30 @@ class TestFileUtils(unittest.TestCase):
         self.assertLess(abs(mtime - time.time()), 60)
         # Accepts str paths too.
         self.assertEqual(get_file_mtime(str(file_path)), mtime)
+
+    def test_get_file_atime(self) -> None:
+        import time
+
+        file_path = Path(self.temp_dir) / "atime.txt"
+        file_path.write_text("hello")
+        atime = get_file_atime(file_path)
+        self.assertIsInstance(atime, float)
+        # A freshly written file's atime is within a minute of now.
+        self.assertLess(abs(atime - time.time()), 60)
+        # Accepts str paths too.
+        self.assertEqual(get_file_atime(str(file_path)), atime)
+
+    def test_get_file_ctime(self) -> None:
+        import time
+
+        file_path = Path(self.temp_dir) / "ctime.txt"
+        file_path.write_text("hello")
+        ctime = get_file_ctime(file_path)
+        self.assertIsInstance(ctime, float)
+        # A freshly written file's ctime is within a minute of now.
+        self.assertLess(abs(ctime - time.time()), 60)
+        # Accepts str paths too.
+        self.assertEqual(get_file_ctime(str(file_path)), ctime)
 
 
 class TestFileUtilsBoundary(unittest.TestCase):
@@ -379,6 +405,30 @@ class TestFileUtilsBoundary(unittest.TestCase):
         file_path.write_text("second")
         second = get_file_mtime(file_path)
         self.assertGreaterEqual(second, first)
+
+    def test_get_file_atime_missing_file(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            get_file_atime(Path(self.temp_dir) / "missing.txt")
+
+    def test_get_file_ctime_missing_file(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            get_file_ctime(Path(self.temp_dir) / "missing.txt")
+
+    def test_get_file_atime_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            get_file_atime(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_file_atime(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_file_atime([])  # type: ignore[arg-type]
+
+    def test_get_file_ctime_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            get_file_ctime(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_file_ctime(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_file_ctime({})  # type: ignore[arg-type]
 
     def test_delete_file_directory_is_noop(self) -> None:
         # delete_file only unlinks regular files; directories are left alone.

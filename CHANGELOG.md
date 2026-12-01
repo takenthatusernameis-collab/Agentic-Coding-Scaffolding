@@ -1,3 +1,11 @@
+## Unreleased — extended `file_utils` with `get_file_atime` and `get_file_ctime`
+
+- **Extension — `file_utils.py`.** Added `get_file_atime(path)` returning a file's last access time as a POSIX timestamp and `get_file_ctime(path)` returning a file's metadata change time (creation time on Windows) as a POSIX timestamp, both wrapping the corresponding `pathlib.Path.stat` fields. Both validate their argument with the existing `_require_path` helper (raising `TypeError` for non-`str`/non-`Path` values) and propagate `FileNotFoundError` for a missing path. Both names are listed in `__all__`.
+- **Functions added:** `get_file_atime`, `get_file_ctime`.
+- **Tests:** `tests/test_file_utils.py` — `test_get_file_atime` (float, within a minute of now, str path), `test_get_file_ctime` (float, within a minute of now, str path), `test_get_file_atime_missing_file`, `test_get_file_ctime_missing_file`, `test_get_file_atime_non_string_raises_typeerror`, `test_get_file_ctime_non_string_raises_typeerror`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_file_utils.py` — 53 passed; `python -m doctest file_utils.py` — 61 passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `file_utils` with `append_text`
 
 - **Extension — `file_utils.py`.** Added `append_text(path, content, encoding="utf-8")`, which appends text to a file, creating the file (and any parent directories) if it does not exist while preserving existing content. It validates its path argument with the existing `_require_path` helper (raising `TypeError` for non-`str`/non-`Path` values). `append_text` is listed in `__all__`.

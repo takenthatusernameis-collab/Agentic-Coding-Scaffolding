@@ -11,6 +11,8 @@ __all__ = [
     "delete_file",
     "ensure_dir",
     "file_exists",
+    "get_file_atime",
+    "get_file_ctime",
     "get_file_mtime",
     "get_file_size",
     "list_files",
@@ -361,6 +363,72 @@ def get_file_mtime(path: Union[str, Path]) -> float:
     """
     path = _require_path(path)
     return Path(path).stat().st_mtime
+
+
+def get_file_atime(path: Union[str, Path]) -> float:
+    """Return a file's last access time as a POSIX timestamp.
+
+    The value is the number of seconds since the epoch (as returned by
+    :meth:`pathlib.Path.stat`), so it can be compared against
+    :func:`time.time` or passed to :func:`time.ctime`.
+
+    Args:
+        path: File path as str or Path.
+
+    Returns:
+        The last access time as a floating-point POSIX timestamp.
+
+    Raises:
+        TypeError: if *path* is not a str or Path.
+        FileNotFoundError: if *path* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os, time
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_atime.txt")
+        >>> _ = open(path, "w").write("x")
+        >>> atime = get_file_atime(path)
+        >>> isinstance(atime, float)
+        True
+        >>> abs(atime - time.time()) < 60
+        True
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    return Path(path).stat().st_atime
+
+
+def get_file_ctime(path: Union[str, Path]) -> float:
+    """Return a file's metadata change time as a POSIX timestamp.
+
+    On Unix this is the time of the most recent metadata change; on Windows it
+    is the file's creation time. The value is the number of seconds since the
+    epoch (as returned by :meth:`pathlib.Path.stat`).
+
+    Args:
+        path: File path as str or Path.
+
+    Returns:
+        The metadata change time as a floating-point POSIX timestamp.
+
+    Raises:
+        TypeError: if *path* is not a str or Path.
+        FileNotFoundError: if *path* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os, time
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_ctime.txt")
+        >>> _ = open(path, "w").write("x")
+        >>> ctime = get_file_ctime(path)
+        >>> isinstance(ctime, float)
+        True
+        >>> abs(ctime - time.time()) < 60
+        True
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    return Path(path).stat().st_ctime
 
 
 def delete_file(path: Union[str, Path]) -> None:
