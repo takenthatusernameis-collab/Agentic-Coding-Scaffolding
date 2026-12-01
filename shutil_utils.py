@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
 from pathlib import Path
 from typing import Any, Optional, Union
 
 __all__: list[str] = [
     "copy_file",
+    "copystat",
     "copy_tree",
     "move",
     "remove_tree",
@@ -33,6 +35,43 @@ def copy_file(src: Union[str, Path], dst: Union[str, Path]) -> str:
     dst = Path(dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     return str(shutil.copy2(src, dst))
+
+
+def copystat(src: Union[str, Path], dst: Union[str, Path]) -> None:
+    """Copy file status (permission bits, access/modification times, flags) from ``src`` to ``dst``.
+
+    Unlike :func:`copy_file`, only the metadata is copied — the file contents
+    are left untouched. This mirrors :func:`shutil.copystat`.
+
+    Args:
+        src: Source path whose status is copied.
+        dst: Destination path whose status is updated.
+
+    Raises:
+        TypeError: If *src* or *dst* is not a str or Path.
+        FileNotFoundError: If *src* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os, stat
+        >>> src = os.path.join(tempfile.gettempdir(), "kilo_copystat_src.txt")
+        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_copystat_dst.txt")
+        >>> _ = open(src, "w").write("x")
+        >>> _ = open(dst, "w").write("y")
+        >>> copystat(src, dst)
+        >>> stat.S_IMODE(os.stat(src).st_mode) == stat.S_IMODE(os.stat(dst).st_mode)
+        True
+        >>> os.remove(src); os.remove(dst)
+    """
+    if not isinstance(src, (str, Path)):
+        raise TypeError("src must be a str or Path")
+    if not isinstance(dst, (str, Path)):
+        raise TypeError("dst must be a str or Path")
+    src = Path(src)
+    dst = Path(dst)
+    if not src.exists():
+        raise FileNotFoundError(f"Source path not found: {src}")
+    shutil.copystat(src, dst)
 
 
 def copy_tree(src: Union[str, Path], dst: Union[str, Path]) -> str:

@@ -1,10 +1,12 @@
 """Tests for shutil_utils module."""
 
+import stat
 import tempfile
 import unittest
 from pathlib import Path
 
 from shutil_utils import (
+    copystat,
     copy_file,
     copy_tree,
     disk_usage,
@@ -25,6 +27,7 @@ class TestShutilUtils(unittest.TestCase):
         self.src = Path(self.temp_dir) / "src"
         self.dst = Path(self.temp_dir) / "dst"
         self.src.mkdir()
+        self.dst.mkdir()
 
     def tearDown(self) -> None:
         import shutil
@@ -112,3 +115,26 @@ class TestShutilUtils(unittest.TestCase):
             self.assertIsInstance(name, str)
             self.assertIsInstance(extensions, list)
             self.assertIsInstance(description, str)
+
+    def test_copystat(self) -> None:
+        src = self.src / "src.txt"
+        dst = self.dst / "dst.txt"
+        src.write_text("source")
+        dst.write_text("destination")
+        src.chmod(0o600)
+        copystat(src, dst)
+        self.assertEqual(stat.S_IMODE(src.stat().st_mode), stat.S_IMODE(dst.stat().st_mode))
+        # Contents are left untouched.
+        self.assertEqual(dst.read_text(), "destination")
+
+    def test_copystat_type_errors(self) -> None:
+        src = self.src / "src.txt"
+        src.write_text("x")
+        with self.assertRaises(TypeError):
+            copystat(123, self.dst / "dst.txt")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            copystat(src, 123)  # type: ignore[arg-type]
+
+    def test_copystat_missing_source(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            copystat(self.src / "missing.txt", self.dst / "dst.txt")
