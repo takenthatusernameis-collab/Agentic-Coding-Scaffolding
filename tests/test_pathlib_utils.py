@@ -18,6 +18,9 @@ from pathlib_utils import (
     suffix,
     touch,
     unlink,
+    with_name,
+    with_suffix,
+    with_stem,
     write_bytes,
     write_text,
 )
@@ -98,3 +101,41 @@ def test_iterdir(tmp_path):
     entries = iterdir(tmp_path)
     names = sorted(p.name for p in entries)
     assert names == ["a.txt", "b.txt", "subdir"]
+
+
+def test_with_name(tmp_path):
+    p = tmp_path / "original.txt"
+    p.write_text("content")
+    new_p = with_name(p, "renamed.txt")
+    assert new_p == tmp_path / "renamed.txt"
+    # with_name returns a new path; it does not copy the file
+    assert not new_p.exists()
+    # with_name works on directories too
+    d = tmp_path / "subdir"
+    d.mkdir()
+    new_d = with_name(d, "otherdir")
+    assert new_d == tmp_path / "otherdir"
+
+
+def test_with_suffix(tmp_path):
+    p = tmp_path / "file.txt"
+    p.write_text("content")
+    new_p = with_suffix(p, ".json")
+    assert new_p == tmp_path / "file.json"
+    # empty suffix removes it
+    no_suffix = with_suffix(p, "")
+    assert no_suffix == tmp_path / "file"
+    # suffix must start with a dot
+    with_dot = with_suffix(p, ".md")
+    assert with_dot == tmp_path / "file.md"
+
+
+def test_with_stem(tmp_path):
+    p = tmp_path / "file.txt"
+    p.write_text("content")
+    new_p = with_stem(p, "renamed")
+    assert new_p == tmp_path / "renamed.txt"
+    # stem change preserves suffix; for "archive.tar.gz", stem is "archive.tar", suffix is ".gz"
+    multi = tmp_path / "archive.tar.gz"
+    new_multi = with_stem(multi, "backup")
+    assert new_multi == tmp_path / "backup.gz"

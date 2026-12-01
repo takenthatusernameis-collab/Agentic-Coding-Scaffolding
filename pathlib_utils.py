@@ -25,6 +25,9 @@ __all__ = [
     "unlink",
     "resolve",
     "iterdir",
+    "with_name",
+    "with_suffix",
+    "with_stem",
 ]
 
 
@@ -204,3 +207,70 @@ def iterdir(path: Union[str, Path]) -> List[Path]:
         ['a.txt', 'b.txt']
     """
     return sorted(Path(path).iterdir())
+
+
+def with_name(path: Union[str, Path], name: str) -> Path:
+    """Return a new path with the file name changed.
+
+    Args:
+        path: The original path.
+        name: The new file name.
+
+    Returns:
+        A new :class:`Path` with the same parent directory but the given name.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> p = with_name(Path("/home/user/file.txt"), "newfile.txt")
+        >>> str(p)
+        '/home/user/newfile.txt'
+    """
+    return Path(path).with_name(name)
+
+
+def with_suffix(path: Union[str, Path], suffix: str) -> Path:
+    """Return a new path with the file suffix changed.
+
+    If *suffix* is an empty string, the original suffix is removed. If it does
+    not start with a dot, one is added.
+
+    Args:
+        path: The original path.
+        suffix: The new file suffix (e.g. ``.txt``, ``.json``).
+
+    Returns:
+        A new :class:`Path` with the same parent directory and stem but the
+        given suffix.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> p = with_suffix(Path("/home/user/file.txt"), ".json")
+        >>> str(p)
+        '/home/user/file.json'
+        >>> p = with_suffix(Path("/home/user/file.txt"), "")
+        >>> str(p)
+        '/home/user/file'
+    """
+    return Path(path).with_suffix(suffix)
+
+
+def with_stem(path: Union[str, Path], stem: str) -> Path:
+    """Return a new path with the file stem changed.
+
+    The stem is the final path component without its suffix.
+
+    Args:
+        path: The original path.
+        stem: The new file stem.
+
+    Returns:
+        A new :class:`Path` with the same parent directory and suffix but the
+        given stem.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> p = with_stem(Path("/home/user/file.txt"), "renamed")
+        >>> str(p)
+        '/home/user/renamed.txt'
+    """
+    return Path(path).with_stem(stem)
