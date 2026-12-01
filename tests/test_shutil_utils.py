@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 
 from shutil_utils import (
-    copystat,
     copy_file,
     copy_tree,
+    copystat,
     disk_usage,
     get_archive_formats,
     get_unpack_formats,

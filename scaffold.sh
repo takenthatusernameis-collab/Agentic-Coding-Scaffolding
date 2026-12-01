@@ -77071,6 +77071,7 @@ from typing import Any, Optional, Union
 
 __all__: list[str] = [
     "copy_file",
+    "copystat",
     "copy_tree",
     "move",
     "remove_tree",
@@ -77090,6 +77091,43 @@ def copy_file(src: Union[str, Path], dst: Union[str, Path]) -> str:
     dst = Path(dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     return str(shutil.copy2(src, dst))
+
+
+def copystat(src: Union[str, Path], dst: Union[str, Path]) -> None:
+    """Copy file status (permission bits, access/modification times, flags) from ``src`` to ``dst``.
+
+    Unlike :func:`copy_file`, only the metadata is copied — the file contents
+    are left untouched. This mirrors :func:`shutil.copystat`.
+
+    Args:
+        src: Source path whose status is copied.
+        dst: Destination path whose status is updated.
+
+    Raises:
+        TypeError: If *src* or *dst* is not a str or Path.
+        FileNotFoundError: If *src* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os, stat
+        >>> src = os.path.join(tempfile.gettempdir(), "kilo_copystat_src.txt")
+        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_copystat_dst.txt")
+        >>> _ = open(src, "w").write("x")
+        >>> _ = open(dst, "w").write("y")
+        >>> copystat(src, dst)
+        >>> stat.S_IMODE(os.stat(src).st_mode) == stat.S_IMODE(os.stat(dst).st_mode)
+        True
+        >>> os.remove(src); os.remove(dst)
+    """
+    if not isinstance(src, (str, Path)):
+        raise TypeError("src must be a str or Path")
+    if not isinstance(dst, (str, Path)):
+        raise TypeError("dst must be a str or Path")
+    src = Path(src)
+    dst = Path(dst)
+    if not src.exists():
+        raise FileNotFoundError(f"Source path not found: {src}")
+    shutil.copystat(src, dst)
 
 
 def copy_tree(src: Union[str, Path], dst: Union[str, Path]) -> str:
@@ -77198,6 +77236,7 @@ SHUTIL_UTILS
 cat > "$OUTPUT_DIR/tests/test_shutil_utils.py" <<'TEST_SHUTIL_UTILS'
 """Tests for shutil_utils module."""
 
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -77205,6 +77244,7 @@ from pathlib import Path
 from shutil_utils import (
     copy_file,
     copy_tree,
+    copystat,
     disk_usage,
     get_archive_formats,
     get_unpack_formats,
@@ -77223,6 +77263,7 @@ class TestShutilUtils(unittest.TestCase):
         self.src = Path(self.temp_dir) / "src"
         self.dst = Path(self.temp_dir) / "dst"
         self.src.mkdir()
+        self.dst.mkdir()
 
     def tearDown(self) -> None:
         import shutil
@@ -77310,6 +77351,29 @@ class TestShutilUtils(unittest.TestCase):
             self.assertIsInstance(name, str)
             self.assertIsInstance(extensions, list)
             self.assertIsInstance(description, str)
+
+    def test_copystat(self) -> None:
+        src = self.src / "src.txt"
+        dst = self.dst / "dst.txt"
+        src.write_text("source")
+        dst.write_text("destination")
+        src.chmod(0o600)
+        copystat(src, dst)
+        self.assertEqual(stat.S_IMODE(src.stat().st_mode), stat.S_IMODE(dst.stat().st_mode))
+        # Contents are left untouched.
+        self.assertEqual(dst.read_text(), "destination")
+
+    def test_copystat_type_errors(self) -> None:
+        src = self.src / "src.txt"
+        src.write_text("x")
+        with self.assertRaises(TypeError):
+            copystat(123, self.dst / "dst.txt")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            copystat(src, 123)  # type: ignore[arg-type]
+
+    def test_copystat_missing_source(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            copystat(self.src / "missing.txt", self.dst / "dst.txt")
 TEST_SHUTIL_UTILS
 
 # --- interval_utils.py ---
