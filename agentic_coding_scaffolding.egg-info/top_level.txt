@@ -7,6 +7,7 @@ array_utils
 ast_utils
 async_utils
 asynchat_utils
+asyncio_streams_utils
 asyncio_subprocess_utils
 asyncio_utils
 asyncore_utils
@@ -73,7 +74,9 @@ doctest_utils
 dumbdbm_utils
 duration_utils
 either_utils
+email_header_utils
 email_mime_utils
+email_parser_utils
 email_utils
 encodings_utils
 ensurepip_utils
@@ -110,12 +113,14 @@ html_entities_utils
 html_parser_utils
 html_utils
 http_client_utils
+http_cookiejar_utils
 http_cookies_utils
 http_server_utils
 http_utils
 id_utils
 imaplib_utils
 imghdr_utils
+importlib_metadata_utils
 importlib_utils
 ini_utils
 inspect_utils
@@ -129,6 +134,7 @@ keyword_utils
 linecache_utils
 list_utils
 locale_utils
+logging_config_utils
 logging_handlers_utils
 logging_utils
 lzma_utils
@@ -266,6 +272,7 @@ unicodedata_utils
 unittest_utils
 url_utils
 urllib_request_utils
+urllib_robotparser_utils
 urllib_utils
 utils
 uu_utils
