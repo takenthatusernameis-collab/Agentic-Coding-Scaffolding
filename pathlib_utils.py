@@ -13,6 +13,8 @@ __all__ = [
     "is_dir",
     "read_text",
     "write_text",
+    "read_bytes",
+    "write_bytes",
     "glob",
     "rglob",
     "suffix",
@@ -61,6 +63,16 @@ def write_text(path: Union[str, Path], content: str, encoding: str = "utf-8") ->
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     return p.write_text(content, encoding=encoding)
+
+
+def read_bytes(path: Union[str, Path]) -> bytes:
+    return Path(path).read_bytes()
+
+
+def write_bytes(path: Union[str, Path], content: bytes) -> int:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    return p.write_bytes(content)
 
 
 def glob(path: Union[str, Path], pattern: str) -> list[Path]:

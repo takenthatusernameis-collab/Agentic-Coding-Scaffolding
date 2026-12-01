@@ -77967,6 +77967,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `pathlib_utils` with `read_bytes` and `write_bytes`
+
+- **Extension — `pathlib_utils.py`.** Added `read_bytes(path)` returning the file contents as `bytes` and `write_bytes(path, content)` writing bytes (creating parent directories as needed) and returning the number of bytes written. Both listed in `__all__`.
+- **Functions added:** `read_bytes`, `write_bytes`.
+- **Tests:** `tests/test_pathlib_utils.py` — `test_write_read_bytes`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_pathlib_utils.py` passed; `python -m doctest pathlib_utils.py` passed; `make lint` clean; `make typecheck` clean; `python tools/audit_contracts.py` 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `pathlib_utils` with `mkdir`, `touch`, `unlink`, `resolve`, `iterdir`
 
 - **Extension — `pathlib_utils.py`.** Added five helpers wrapping the corresponding `pathlib.Path` methods with input validation and convenience flags matching `pathlib` semantics. `mkdir(path, parents=True, exist_ok=True)` creates a directory and returns it; `touch(path, exist_ok=True)` creates an empty file (or updates its mtime) and returns it; `unlink(path, missing_ok=True)` deletes a file; `resolve(path)` returns the absolute, symlink-resolved path; `iterdir(path)` returns a sorted list of directory entries. All five functions are listed in `__all__`.
@@ -116539,6 +116547,8 @@ __all__ = [
     "is_dir",
     "read_text",
     "write_text",
+    "read_bytes",
+    "write_bytes",
     "glob",
     "rglob",
     "suffix",
@@ -116587,6 +116597,16 @@ def write_text(path: Union[str, Path], content: str, encoding: str = "utf-8") ->
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     return p.write_text(content, encoding=encoding)
+
+
+def read_bytes(path: Union[str, Path]) -> bytes:
+    return Path(path).read_bytes()
+
+
+def write_bytes(path: Union[str, Path], content: bytes) -> int:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    return p.write_bytes(content)
 
 
 def glob(path: Union[str, Path], pattern: str) -> list[Path]:
@@ -116734,6 +116754,7 @@ from pathlib_utils import (
     join,
     mkdir,
     parent,
+    read_bytes,
     read_text,
     resolve,
     rglob,
@@ -116741,8 +116762,16 @@ from pathlib_utils import (
     suffix,
     touch,
     unlink,
+    write_bytes,
     write_text,
 )
+
+
+def test_write_read_bytes(tmp_path):
+    p = tmp_path / "f.bin"
+    n = write_bytes(p, b"hello")
+    assert n == 5
+    assert read_bytes(p) == b"hello"
 
 
 def test_join(tmp_path):

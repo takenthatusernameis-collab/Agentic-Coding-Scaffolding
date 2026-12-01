@@ -10,6 +10,7 @@ from pathlib_utils import (
     join,
     mkdir,
     parent,
+    read_bytes,
     read_text,
     resolve,
     rglob,
@@ -17,8 +18,16 @@ from pathlib_utils import (
     suffix,
     touch,
     unlink,
+    write_bytes,
     write_text,
 )
+
+
+def test_write_read_bytes(tmp_path):
+    p = tmp_path / "f.bin"
+    n = write_bytes(p, b"hello")
+    assert n == 5
+    assert read_bytes(p) == b"hello"
 
 
 def test_join(tmp_path):

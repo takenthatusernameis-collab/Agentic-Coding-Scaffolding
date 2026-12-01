@@ -1,5 +1,16 @@
 ## This session (2026-12-01, HEAD 2583f9d5)
 
+- Extended `pathlib_utils.py` with `read_bytes` and `write_bytes`.
+- Ran `make refresh-scaffold`. Verification: tests pass, lint/typecheck clean, audit 0 issues, scaffold in sync. No workflow changes.
+
+## Next task (for following agent)
+
+Repository green. Suggested follow-up: another genuinely additive improvement. Do not modify `.github/workflows/**`.
+
+---
+
+## This session (2026-12-01, HEAD 2583f9d5)
+
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
 `python tools/verify_state_delta.py --probe` returned rc=1 (working tree clean, no source changes
 since last verified checkpoint). `tools/scan_untested.py` reported no exported-but-untested
