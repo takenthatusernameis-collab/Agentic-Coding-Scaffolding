@@ -14,6 +14,7 @@ from typing import Any, BinaryIO, Optional, Union
 
 __all__: list[str] = [
     "copy_file",
+    "copymode",
     "copystat",
     "copy_tree",
     "move",
@@ -73,6 +74,46 @@ def copystat(src: Union[str, Path], dst: Union[str, Path]) -> None:
     if not src.exists():
         raise FileNotFoundError(f"Source path not found: {src}")
     shutil.copystat(src, dst)
+
+
+def copymode(src: Union[str, Path], dst: Union[str, Path]) -> None:
+    """Copy only the permission bits (mode) from ``src`` to ``dst``.
+
+    Unlike :func:`copystat`, which copies the permission bits, access/modification
+    times, and file flags, this mirrors :func:`shutil.copymode` and copies only
+    the mode. The file contents are left untouched.
+
+    Args:
+        src: Source path whose permission bits are copied.
+        dst: Destination path whose permission bits are updated.
+
+    Raises:
+        TypeError: If *src* or *dst* is not a str or Path.
+        FileNotFoundError: If *src* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import os, stat, tempfile
+        >>> src = os.path.join(tempfile.gettempdir(), "kilo_copymode_src.txt")
+        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_copymode_dst.txt")
+        >>> _ = open(src, "w").write("x")
+        >>> _ = open(dst, "w").write("y")
+        >>> os.chmod(src, 0o600)
+        >>> os.chmod(dst, 0o644)
+        >>> copymode(src, dst)
+        >>> stat.S_IMODE(os.stat(dst).st_mode) == stat.S_IMODE(os.stat(src).st_mode)
+        True
+        >>> os.remove(src); os.remove(dst)
+    """
+    if not isinstance(src, (str, Path)):
+        raise TypeError("src must be a str or Path")
+    if not isinstance(dst, (str, Path)):
+        raise TypeError("dst must be a str or Path")
+    src = Path(src)
+    dst = Path(dst)
+    if not src.exists():
+        raise FileNotFoundError(f"Source path not found: {src}")
+    shutil.copymode(src, dst)
 
 
 def copy_tree(src: Union[str, Path], dst: Union[str, Path]) -> str:

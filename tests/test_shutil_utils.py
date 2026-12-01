@@ -11,6 +11,7 @@ from shutil_utils import (
     copy_file,
     copy_tree,
     copyfileobj,
+    copymode,
     copystat,
     disk_usage,
     get_archive_formats,
@@ -141,6 +142,30 @@ class TestShutilUtils(unittest.TestCase):
     def test_copystat_missing_source(self) -> None:
         with self.assertRaises(FileNotFoundError):
             copystat(self.src / "missing.txt", self.dst / "dst.txt")
+
+    def test_copymode(self) -> None:
+        src = self.src / "src.txt"
+        dst = self.dst / "dst.txt"
+        src.write_text("source")
+        dst.write_text("destination")
+        src.chmod(0o600)
+        dst.chmod(0o644)
+        copymode(src, dst)
+        # Only the permission bits are copied; contents are left untouched.
+        self.assertEqual(stat.S_IMODE(dst.stat().st_mode), stat.S_IMODE(src.stat().st_mode))
+        self.assertEqual(dst.read_text(), "destination")
+
+    def test_copymode_type_errors(self) -> None:
+        src = self.src / "src.txt"
+        src.write_text("x")
+        with self.assertRaises(TypeError):
+            copymode(123, self.dst / "dst.txt")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            copymode(src, 123)  # type: ignore[arg-type]
+
+    def test_copymode_missing_source(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            copymode(self.src / "missing.txt", self.dst / "dst.txt")
 
     def test_copyfileobj(self) -> None:
         src = io.BytesIO(b"hello world")
