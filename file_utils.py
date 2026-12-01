@@ -9,6 +9,8 @@ __all__ = [
     "copy_file",
     "delete_file",
     "ensure_dir",
+    "file_exists",
+    "get_file_size",
     "list_files",
     "move_file",
     "read_json",
@@ -242,6 +244,58 @@ def move_file(src: Union[str, Path], dst: Union[str, Path]) -> None:
         raise FileNotFoundError(f"Source file not found: {src}")
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(src), str(dst))
+
+
+def file_exists(path: Union[str, Path]) -> bool:
+    """Return True if *path* exists on the filesystem.
+
+    Args:
+        path: File path as str or Path.
+
+    Returns:
+        True if *path* exists (file, directory, or symlink target), else False.
+
+    Raises:
+        TypeError: if *path* is not a str or Path.
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_exists.txt")
+        >>> file_exists(path)
+        False
+        >>> _ = open(path, "w").write("x")
+        >>> file_exists(path)
+        True
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    return Path(path).exists()
+
+
+def get_file_size(path: Union[str, Path]) -> int:
+    """Return the size of a file in bytes.
+
+    Args:
+        path: File path as str or Path.
+
+    Returns:
+        The file size in bytes.
+
+    Raises:
+        TypeError: if *path* is not a str or Path.
+        FileNotFoundError: if *path* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_size.txt")
+        >>> _ = open(path, "w").write("12345")
+        >>> get_file_size(path)
+        5
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    return Path(path).stat().st_size
 
 
 def delete_file(path: Union[str, Path]) -> None:

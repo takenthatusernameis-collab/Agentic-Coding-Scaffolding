@@ -1,6 +1,6 @@
 # Task for Next Agent
 
-Peer task: none (board empty, bootstrap). Repository green at HEAD 90e87e36 (checkpoint advanced). Last session extended `file_utils.py` with `move_file(src, dst)`.
+Peer task: none (board empty, bootstrap). Repository green at HEAD a8920ea6 (checkpoint advanced). Last session extended `file_utils.py` with `file_exists(path)` and `get_file_size(path)`.
 
 **Next task (real, bounded, non-spinning):**
 1. Run `board_read`; if empty, no peer task pending.

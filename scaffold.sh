@@ -38166,6 +38166,8 @@ __all__ = [
     "copy_file",
     "delete_file",
     "ensure_dir",
+    "file_exists",
+    "get_file_size",
     "list_files",
     "move_file",
     "read_json",
@@ -38401,6 +38403,58 @@ def move_file(src: Union[str, Path], dst: Union[str, Path]) -> None:
     shutil.move(str(src), str(dst))
 
 
+def file_exists(path: Union[str, Path]) -> bool:
+    """Return True if *path* exists on the filesystem.
+
+    Args:
+        path: File path as str or Path.
+
+    Returns:
+        True if *path* exists (file, directory, or symlink target), else False.
+
+    Raises:
+        TypeError: if *path* is not a str or Path.
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_exists.txt")
+        >>> file_exists(path)
+        False
+        >>> _ = open(path, "w").write("x")
+        >>> file_exists(path)
+        True
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    return Path(path).exists()
+
+
+def get_file_size(path: Union[str, Path]) -> int:
+    """Return the size of a file in bytes.
+
+    Args:
+        path: File path as str or Path.
+
+    Returns:
+        The file size in bytes.
+
+    Raises:
+        TypeError: if *path* is not a str or Path.
+        FileNotFoundError: if *path* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_size.txt")
+        >>> _ = open(path, "w").write("12345")
+        >>> get_file_size(path)
+        5
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    return Path(path).stat().st_size
+
+
 def delete_file(path: Union[str, Path]) -> None:
     """Delete a file if it exists; no-op for missing files.
 
@@ -38428,6 +38482,8 @@ from file_utils import (
     copy_file,
     delete_file,
     ensure_dir,
+    file_exists,
+    get_file_size,
     list_files,
     move_file,
     read_json,
@@ -38509,6 +38565,25 @@ class TestFileUtils(unittest.TestCase):
         self.assertFalse(file_path.exists())
         # Should not raise when deleting non-existent file
         delete_file(file_path)
+
+    def test_file_exists(self) -> None:
+        file_path = Path(self.temp_dir) / "exists.txt"
+        self.assertFalse(file_exists(file_path))
+        file_path.write_text("x")
+        self.assertTrue(file_exists(file_path))
+        # Accepts str paths too
+        self.assertTrue(file_exists(str(file_path)))
+        # Directories report as existing
+        self.assertTrue(file_exists(self.temp_dir))
+
+    def test_get_file_size(self) -> None:
+        file_path = Path(self.temp_dir) / "sized.txt"
+        file_path.write_text("12345")
+        self.assertEqual(get_file_size(file_path), 5)
+        # Empty file has size 0
+        empty = Path(self.temp_dir) / "empty.txt"
+        empty.write_text("")
+        self.assertEqual(get_file_size(empty), 0)
 
 
 class TestFileUtilsBoundary(unittest.TestCase):
@@ -38695,6 +38770,26 @@ class TestFileUtilsBoundary(unittest.TestCase):
             delete_file(123)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             delete_file(None)  # type: ignore[arg-type]
+
+    def test_file_exists_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            file_exists(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            file_exists(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            file_exists([])  # type: ignore[arg-type]
+
+    def test_get_file_size_missing_file(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            get_file_size(Path(self.temp_dir) / "missing.txt")
+
+    def test_get_file_size_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            get_file_size(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_file_size(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_file_size({})  # type: ignore[arg-type]
 
     def test_delete_file_directory_is_noop(self) -> None:
         # delete_file only unlinks regular files; directories are left alone.
@@ -78026,6 +78121,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `file_utils` with `file_exists` and `get_file_size`
+
+- **Extension — `file_utils.py`.** Added `file_exists(path)` returning whether a path exists on the filesystem and `get_file_size(path)` returning a file's size in bytes via `Path.stat().st_size`. Both validate their argument with the existing `_require_path` helper (raising `TypeError` for non-`str`/non-`Path` values); `get_file_size` propagates `FileNotFoundError` for a missing path. Both names are listed in `__all__`.
+- **Functions added:** `file_exists`, `get_file_size`.
+- **Tests:** `tests/test_file_utils.py` — `test_file_exists` (missing/present file, str path, directory), `test_get_file_size` (sized and empty files), `test_file_exists_non_string_raises_typeerror`, `test_get_file_size_missing_file`, `test_get_file_size_non_string_raises_typeerror`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_file_utils.py` — 40 passed; `python -m doctest file_utils.py` — OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `file_utils` with `move_file`
 
 - **Extension — `file_utils.py`.** Added `move_file(src, dst)`, a helper that moves a file from *src* to *dst*, creating parent directories as needed. It validates both paths (raising `TypeError` for non-`str`/non-`Path` values), raises `FileNotFoundError` when the source is missing, and delegates to `shutil.move`. `move_file` is listed in `__all__`.

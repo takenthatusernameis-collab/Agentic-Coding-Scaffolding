@@ -8,6 +8,8 @@ from file_utils import (
     copy_file,
     delete_file,
     ensure_dir,
+    file_exists,
+    get_file_size,
     list_files,
     move_file,
     read_json,
@@ -89,6 +91,25 @@ class TestFileUtils(unittest.TestCase):
         self.assertFalse(file_path.exists())
         # Should not raise when deleting non-existent file
         delete_file(file_path)
+
+    def test_file_exists(self) -> None:
+        file_path = Path(self.temp_dir) / "exists.txt"
+        self.assertFalse(file_exists(file_path))
+        file_path.write_text("x")
+        self.assertTrue(file_exists(file_path))
+        # Accepts str paths too
+        self.assertTrue(file_exists(str(file_path)))
+        # Directories report as existing
+        self.assertTrue(file_exists(self.temp_dir))
+
+    def test_get_file_size(self) -> None:
+        file_path = Path(self.temp_dir) / "sized.txt"
+        file_path.write_text("12345")
+        self.assertEqual(get_file_size(file_path), 5)
+        # Empty file has size 0
+        empty = Path(self.temp_dir) / "empty.txt"
+        empty.write_text("")
+        self.assertEqual(get_file_size(empty), 0)
 
 
 class TestFileUtilsBoundary(unittest.TestCase):
@@ -275,6 +296,26 @@ class TestFileUtilsBoundary(unittest.TestCase):
             delete_file(123)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             delete_file(None)  # type: ignore[arg-type]
+
+    def test_file_exists_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            file_exists(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            file_exists(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            file_exists([])  # type: ignore[arg-type]
+
+    def test_get_file_size_missing_file(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            get_file_size(Path(self.temp_dir) / "missing.txt")
+
+    def test_get_file_size_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            get_file_size(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_file_size(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_file_size({})  # type: ignore[arg-type]
 
     def test_delete_file_directory_is_noop(self) -> None:
         # delete_file only unlinks regular files; directories are left alone.

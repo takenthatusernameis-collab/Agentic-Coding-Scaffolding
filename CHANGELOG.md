@@ -1,3 +1,11 @@
+## Unreleased — extended `file_utils` with `file_exists` and `get_file_size`
+
+- **Extension — `file_utils.py`.** Added `file_exists(path)` returning whether a path exists on the filesystem and `get_file_size(path)` returning a file's size in bytes via `Path.stat().st_size`. Both validate their argument with the existing `_require_path` helper (raising `TypeError` for non-`str`/non-`Path` values); `get_file_size` propagates `FileNotFoundError` for a missing path. Both names are listed in `__all__`.
+- **Functions added:** `file_exists`, `get_file_size`.
+- **Tests:** `tests/test_file_utils.py` — `test_file_exists` (missing/present file, str path, directory), `test_get_file_size` (sized and empty files), `test_file_exists_non_string_raises_typeerror`, `test_get_file_size_missing_file`, `test_get_file_size_non_string_raises_typeerror`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_file_utils.py` — 40 passed; `python -m doctest file_utils.py` — OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `file_utils` with `move_file`
 
 - **Extension — `file_utils.py`.** Added `move_file(src, dst)`, a helper that moves a file from *src* to *dst*, creating parent directories as needed. It validates both paths (raising `TypeError` for non-`str`/non-`Path` values), raises `FileNotFoundError` when the source is missing, and delegates to `shutil.move`. `move_file` is listed in `__all__`.
