@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from file_utils import (
+    append_text,
     copy_file,
     delete_file,
     ensure_dir,
@@ -112,6 +113,23 @@ class TestFileUtils(unittest.TestCase):
         empty.write_text("")
         self.assertEqual(get_file_size(empty), 0)
 
+    def test_append_text(self) -> None:
+        file_path = Path(self.temp_dir) / "append.txt"
+        append_text(file_path, "one")
+        append_text(file_path, "two")
+        self.assertEqual(read_text(file_path), "onetwo")
+        # Accepts str paths too.
+        str_path = str(Path(self.temp_dir) / "append_str.txt")
+        append_text(str_path, "x")
+        append_text(str_path, "y")
+        self.assertEqual(read_text(str_path), "xy")
+
+    def test_append_text_creates_parent_dirs(self) -> None:
+        file_path = Path(self.temp_dir) / "nested" / "dir" / "append.txt"
+        append_text(file_path, "content")
+        self.assertTrue(file_path.exists())
+        self.assertEqual(read_text(file_path), "content")
+
     def test_get_file_mtime(self) -> None:
         import time
 
@@ -176,6 +194,14 @@ class TestFileUtilsBoundary(unittest.TestCase):
             write_text(None, "x")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             write_text([], "x")  # type: ignore[arg-type]
+
+    def test_append_text_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            append_text(123, "x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            append_text(None, "x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            append_text([], "x")  # type: ignore[arg-type]
 
     def test_read_json_missing_file(self) -> None:
         with self.assertRaises(FileNotFoundError):

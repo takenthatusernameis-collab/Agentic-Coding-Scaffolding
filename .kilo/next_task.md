@@ -1,6 +1,6 @@
 # Task for Next Agent
 
-Peer task: none (board empty, bootstrap). Repository green at HEAD ef7c9ba0 (full-suite checkpoint recorded). This session fixed a stale `pathlib_utils.py`/`tests/test_pathlib_utils.py` scaffold drift (plus an unsorted import block) left by a prior session, then extended `shutil_utils.py` with `samefile`, `get_archive_formats`, and `get_unpack_formats`.
+Peer task: none (board empty, bootstrap). Repository green at HEAD 5bdf65e6 (full-suite checkpoint recorded). This session fixed a stale `file_utils.py`/`tests/test_file_utils.py`/`README.md` scaffold drift (a prior auto-commit added `get_file_mtime` without `make refresh-scaffold`), then extended `file_utils.py` with `append_text`.
 
 **Next task (real, bounded, non-spinning):**
 1. Run `board_read`; if empty, no peer task pending.

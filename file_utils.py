@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, List, Union
 
 __all__ = [
+    "append_text",
     "copy_file",
     "delete_file",
     "ensure_dir",
@@ -74,6 +75,36 @@ def write_text(path: Union[str, Path], content: str, encoding: str = "utf-8") ->
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding=encoding) as f:
+        f.write(content)
+
+
+def append_text(path: Union[str, Path], content: str, encoding: str = "utf-8") -> None:
+    """Append text content to a file, creating it (and parents) as needed.
+
+    Unlike :func:`write_text`, existing content is preserved: the text is
+    written at the end of the file.  If the file does not exist it is created.
+
+    Args:
+        path: File path as str or Path.
+        content: Text to append.
+        encoding: Character encoding to use.
+
+    Raises:
+        TypeError: if *path* is not a str or Path.
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_append_text.txt")
+        >>> append_text(path, "one")
+        >>> append_text(path, "two")
+        >>> read_text(path)
+        'onetwo'
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding=encoding) as f:
         f.write(content)
 
 

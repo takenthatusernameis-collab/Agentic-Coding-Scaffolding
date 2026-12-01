@@ -38179,10 +38179,12 @@ from pathlib import Path
 from typing import Any, List, Union
 
 __all__ = [
+    "append_text",
     "copy_file",
     "delete_file",
     "ensure_dir",
     "file_exists",
+    "get_file_mtime",
     "get_file_size",
     "list_files",
     "move_file",
@@ -38246,6 +38248,36 @@ def write_text(path: Union[str, Path], content: str, encoding: str = "utf-8") ->
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding=encoding) as f:
+        f.write(content)
+
+
+def append_text(path: Union[str, Path], content: str, encoding: str = "utf-8") -> None:
+    """Append text content to a file, creating it (and parents) as needed.
+
+    Unlike :func:`write_text`, existing content is preserved: the text is
+    written at the end of the file.  If the file does not exist it is created.
+
+    Args:
+        path: File path as str or Path.
+        content: Text to append.
+        encoding: Character encoding to use.
+
+    Raises:
+        TypeError: if *path* is not a str or Path.
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_append_text.txt")
+        >>> append_text(path, "one")
+        >>> append_text(path, "two")
+        >>> read_text(path)
+        'onetwo'
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding=encoding) as f:
         f.write(content)
 
 
@@ -38471,6 +38503,39 @@ def get_file_size(path: Union[str, Path]) -> int:
     return Path(path).stat().st_size
 
 
+def get_file_mtime(path: Union[str, Path]) -> float:
+    """Return a file's last modification time as a POSIX timestamp.
+
+    The value is the number of seconds since the epoch (as returned by
+    :meth:`pathlib.Path.stat`), so it can be compared against
+    :func:`time.time` or passed to :func:`time.ctime`.
+
+    Args:
+        path: File path as str or Path.
+
+    Returns:
+        The last modification time as a floating-point POSIX timestamp.
+
+    Raises:
+        TypeError: if *path* is not a str or Path.
+        FileNotFoundError: if *path* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os, time
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_mtime.txt")
+        >>> _ = open(path, "w").write("x")
+        >>> mtime = get_file_mtime(path)
+        >>> isinstance(mtime, float)
+        True
+        >>> abs(mtime - time.time()) < 60
+        True
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    return Path(path).stat().st_mtime
+
+
 def delete_file(path: Union[str, Path]) -> None:
     """Delete a file if it exists; no-op for missing files.
 
@@ -38495,10 +38560,12 @@ import unittest
 from pathlib import Path
 
 from file_utils import (
+    append_text,
     copy_file,
     delete_file,
     ensure_dir,
     file_exists,
+    get_file_mtime,
     get_file_size,
     list_files,
     move_file,
@@ -38601,6 +38668,35 @@ class TestFileUtils(unittest.TestCase):
         empty.write_text("")
         self.assertEqual(get_file_size(empty), 0)
 
+    def test_append_text(self) -> None:
+        file_path = Path(self.temp_dir) / "append.txt"
+        append_text(file_path, "one")
+        append_text(file_path, "two")
+        self.assertEqual(read_text(file_path), "onetwo")
+        # Accepts str paths too.
+        str_path = str(Path(self.temp_dir) / "append_str.txt")
+        append_text(str_path, "x")
+        append_text(str_path, "y")
+        self.assertEqual(read_text(str_path), "xy")
+
+    def test_append_text_creates_parent_dirs(self) -> None:
+        file_path = Path(self.temp_dir) / "nested" / "dir" / "append.txt"
+        append_text(file_path, "content")
+        self.assertTrue(file_path.exists())
+        self.assertEqual(read_text(file_path), "content")
+
+    def test_get_file_mtime(self) -> None:
+        import time
+
+        file_path = Path(self.temp_dir) / "mtime.txt"
+        file_path.write_text("hello")
+        mtime = get_file_mtime(file_path)
+        self.assertIsInstance(mtime, float)
+        # A freshly written file's mtime is within a minute of now.
+        self.assertLess(abs(mtime - time.time()), 60)
+        # Accepts str paths too.
+        self.assertEqual(get_file_mtime(str(file_path)), mtime)
+
 
 class TestFileUtilsBoundary(unittest.TestCase):
     """Boundary and TypeError coverage for file_utils."""
@@ -38653,6 +38749,14 @@ class TestFileUtilsBoundary(unittest.TestCase):
             write_text(None, "x")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             write_text([], "x")  # type: ignore[arg-type]
+
+    def test_append_text_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            append_text(123, "x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            append_text(None, "x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            append_text([], "x")  # type: ignore[arg-type]
 
     def test_read_json_missing_file(self) -> None:
         with self.assertRaises(FileNotFoundError):
@@ -38806,6 +38910,30 @@ class TestFileUtilsBoundary(unittest.TestCase):
             get_file_size(None)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             get_file_size({})  # type: ignore[arg-type]
+
+    def test_get_file_mtime_missing_file(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            get_file_mtime(Path(self.temp_dir) / "missing.txt")
+
+    def test_get_file_mtime_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            get_file_mtime(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_file_mtime(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_file_mtime([])  # type: ignore[arg-type]
+
+    def test_get_file_mtime_reflects_rewrite(self) -> None:
+        import time
+
+        file_path = Path(self.temp_dir) / "rewrite.txt"
+        file_path.write_text("first")
+        first = get_file_mtime(file_path)
+        # Force a distinct mtime on filesystems with coarse timestamp resolution.
+        time.sleep(0.01)
+        file_path.write_text("second")
+        second = get_file_mtime(file_path)
+        self.assertGreaterEqual(second, first)
 
     def test_delete_file_directory_is_noop(self) -> None:
         # delete_file only unlinks regular files; directories are left alone.
@@ -78271,6 +78399,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `file_utils` with `append_text`
+
+- **Extension — `file_utils.py`.** Added `append_text(path, content, encoding="utf-8")`, which appends text to a file, creating the file (and any parent directories) if it does not exist while preserving existing content. It validates its path argument with the existing `_require_path` helper (raising `TypeError` for non-`str`/non-`Path` values). `append_text` is listed in `__all__`.
+- **Functions added:** `append_text`.
+- **Tests:** `tests/test_file_utils.py` — `test_append_text` (repeated appends, str paths), `test_append_text_creates_parent_dirs`, `test_append_text_non_string_raises_typeerror`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers). Also refreshed the stale `file_utils.py` / `tests/test_file_utils.py` / `README.md` scaffold embeddings (a prior auto-commit added `get_file_mtime` without running `make refresh-scaffold`).
+- Validation: `python -m pytest tests/test_file_utils.py` — 47 passed; `python -m doctest file_utils.py` — OK; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `shutil_utils` with `samefile`, `get_archive_formats`, and `get_unpack_formats`
 
 - **Extension — `shutil_utils.py`.** Added `samefile(path1, path2)` returning whether two paths refer to the same underlying file (via `os.path.samefile`, resolving symlinks and relative components); `get_archive_formats()` returning the `(name, description)` formats supported by `make_archive`; and `get_unpack_formats()` returning the `(name, extensions, description)` formats supported by `unpack_archive`. `samefile` validates both arguments (raising `TypeError` for non-`str`/non-`Path` values) and propagates `FileNotFoundError` when a path is missing. All three names are listed in `__all__`.
@@ -83079,7 +83215,7 @@ datetime_utils.py           # Date and time utility functions
 dbm_utils.py                 # Database utilities wrapping stdlib dbm (open/close, read/write/delete records, key listing)
 dumbdbm_utils.py             # Database utilities wrapping stdlib dbm.dumb (open/close, read/write/delete records, key listing)
 template_utils.py           # String template rendering utilities (render_template, substitute, safe_substitute, render_from_dict, count_placeholders, has_placeholders, extract_placeholders)
-file_utils.py               # File and path utility functions (read_text, write_text, read_json, write_json, ensure_dir, list_files, copy_file, delete_file)
+file_utils.py               # File and path utility functions (read_text, write_text, append_text, read_json, write_json, ensure_dir, list_files, copy_file, move_file, delete_file, file_exists, get_file_size, get_file_mtime)
 url_utils.py                # URL and web utility functions
 urllib_utils.py             # URL parsing utilities wrapping stdlib urllib.parse
 urllib_request_utils.py     # Utilities wrapping the standard library urllib.request module (Request, urlopen, build_opener, OpenerDirector, HTTPHandler, HTTPSHandler, ProxyHandler, HTTPError, URLError, build_request, fetch, request_header, parse_http_list, parse_keqv_list, path_to_url, url_to_path)
@@ -83770,7 +83906,7 @@ The project includes dumbdbm utilities in `dumbdbm_utils.py` wrapping the standa
 
 ## File Utilities Module
 
-The project includes a file utilities module in `file_utils.py` with functions for file and path operations: `read_text` reads text content from a file, `write_text` writes text content to a file (creating parent directories as needed), `read_json` parses JSON content from a file, `write_json` serializes JSON content to a file (creating parent directories as needed), `ensure_dir` ensures a directory exists and returns its Path, `list_files` lists files in a directory with optional glob pattern and recursive search, `copy_file` copies a file from source to destination (creating parent directories as needed), and `delete_file` deletes a file if it exists (no-op for missing files). All functions validate their path arguments and raise `TypeError` on non-str/non-Path inputs, and `read_text`/`read_json` raise `FileNotFoundError` for missing files while `list_files` raises `FileNotFoundError` for missing directories and `ValueError` for non-directory paths. The module is tested in `tests/test_file_utils.py`.
+The project includes a file utilities module in `file_utils.py` with functions for file and path operations: `read_text` reads text content from a file, `write_text` writes text content to a file (creating parent directories as needed), `append_text` appends text content to a file (creating it and parent directories as needed, preserving existing content), `read_json` parses JSON content from a file, `write_json` serializes JSON content to a file (creating parent directories as needed), `ensure_dir` ensures a directory exists and returns its Path, `list_files` lists files in a directory with optional glob pattern and recursive search, `copy_file` copies a file from source to destination (creating parent directories as needed), `move_file` moves a file from source to destination (creating parent directories as needed), `delete_file` deletes a file if it exists (no-op for missing files), `file_exists` reports whether a path exists, `get_file_size` returns a file's size in bytes, and `get_file_mtime` returns a file's last modification time as a POSIX timestamp. All functions validate their path arguments and raise `TypeError` on non-str/non-Path inputs, and `read_text`/`read_json` raise `FileNotFoundError` for missing files while `list_files` raises `FileNotFoundError` for missing directories and `ValueError` for non-directory paths. The module is tested in `tests/test_file_utils.py`.
 
 ## File Input Utilities Module
 

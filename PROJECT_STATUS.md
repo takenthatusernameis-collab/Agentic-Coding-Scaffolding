@@ -1,3 +1,42 @@
+## This session (2026-12-01, HEAD 5bdf65e6)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified
+checkpoint ef7c9ba0 via workflow auto-commits) with a clean working tree, but the tree was RED:
+`python tools/refresh_scaffold.py --check` reported stale embedded copies of `file_utils.py`,
+`tests/test_file_utils.py`, and `README.md` because a prior auto-commit (5bdf65e6) added
+`get_file_mtime` to `file_utils.py`/its test/README without running `make refresh-scaffold`.
+
+This session's work (genuine, not a re-verification loop):
+
+- Restored green: ran `make refresh-scaffold` to re-embed `file_utils.py`,
+  `tests/test_file_utils.py`, and `README.md` (the `get_file_mtime` drift).
+- `file_utils.py`: extended the module with `append_text(path, content, encoding="utf-8")`,
+  which appends text to a file, creating the file (and parent directories) if missing while
+  preserving existing content. It validates its path argument with the existing `_require_path`
+  helper (`TypeError` for non-str/Path). `append_text` added to `__all__` with doctests.
+- `tests/test_file_utils.py`: added `test_append_text`, `test_append_text_creates_parent_dirs`,
+  and `test_append_text_non_string_raises_typeerror`; imported the new helper.
+- Ran `make refresh-scaffold` to re-embed `file_utils.py`, its test, `README.md`, and the
+  templated `CHANGELOG.md`.
+- Verification: `tests/test_file_utils.py` 47 passed; doctests OK; full suite
+  `python -m unittest discover tests/` — 12463 passed (4 skipped); `make lint` clean;
+  `make typecheck` clean (608 files); `audit_contracts` 0 issues; `scan_untested` clean;
+  `refresh_scaffold.py --check` in sync; full-suite checkpoint recorded at 5bdf65e6. No
+  `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (tests, doctests, contract audit, lint, type check, scaffold sync; full-suite
+checkpoint at 5bdf65e6). Suggested follow-up: another genuinely additive improvement — extend an
+existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following
+the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`,
+`make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update
+PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because
+CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__`
+must be referenced by a whole word in `tests/test_<module>.py`. Do not modify
+`.github/workflows/**`.
+
 ## This session (2026-12-01, HEAD ef7c9ba0)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.

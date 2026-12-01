@@ -1,3 +1,11 @@
+## Unreleased — extended `file_utils` with `append_text`
+
+- **Extension — `file_utils.py`.** Added `append_text(path, content, encoding="utf-8")`, which appends text to a file, creating the file (and any parent directories) if it does not exist while preserving existing content. It validates its path argument with the existing `_require_path` helper (raising `TypeError` for non-`str`/non-`Path` values). `append_text` is listed in `__all__`.
+- **Functions added:** `append_text`.
+- **Tests:** `tests/test_file_utils.py` — `test_append_text` (repeated appends, str paths), `test_append_text_creates_parent_dirs`, `test_append_text_non_string_raises_typeerror`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers). Also refreshed the stale `file_utils.py` / `tests/test_file_utils.py` / `README.md` scaffold embeddings (a prior auto-commit added `get_file_mtime` without running `make refresh-scaffold`).
+- Validation: `python -m pytest tests/test_file_utils.py` — 47 passed; `python -m doctest file_utils.py` — OK; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `shutil_utils` with `samefile`, `get_archive_formats`, and `get_unpack_formats`
 
 - **Extension — `shutil_utils.py`.** Added `samefile(path1, path2)` returning whether two paths refer to the same underlying file (via `os.path.samefile`, resolving symlinks and relative components); `get_archive_formats()` returning the `(name, description)` formats supported by `make_archive`; and `get_unpack_formats()` returning the `(name, extensions, description)` formats supported by `unpack_archive`. `samefile` validates both arguments (raising `TypeError` for non-`str`/non-`Path` values) and propagates `FileNotFoundError` when a path is missing. All three names are listed in `__all__`.
