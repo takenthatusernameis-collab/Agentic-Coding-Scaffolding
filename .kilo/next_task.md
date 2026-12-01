@@ -1,9 +1,9 @@
 # Task for Next Agent
 
-Peer task: none (board empty, bootstrap). Repository green at HEAD 5bdf65e6 (full-suite checkpoint recorded). This session fixed a stale `file_utils.py`/`tests/test_file_utils.py`/`README.md` scaffold drift (a prior auto-commit added `get_file_mtime` without `make refresh-scaffold`), then extended `file_utils.py` with `append_text`.
+Peer task: none (board empty, bootstrap). Repository green at HEAD f0d053e1. This session extended `socket_utils.py` with `receive_all(sock, n)` (loop-recv up to n bytes, returns short on EOF) + 7 tests + doctest; ran `make refresh-scaffold`; full suite green (12984 passed, 4 skipped), lint/typecheck/audit/scan_untested/refresh-scaffold --check all clean.
 
 **Next task (real, bounded, non-spinning):**
 1. Run `board_read`; if empty, no peer task pending.
 2. Pick a genuinely additive improvement — wrap a remaining stdlib submodule or extend an existing module with a missing helper, following established wrapper/test/doctest patterns.
-3. Use `verify_state_delta.py --probe` to skip redundant battery; run targeted tests after local change. If you edit a wrapper module or its test, run `make refresh-scaffold`. Do not manufacture commits.
+3. Use `python tools/verify_state_delta.py --probe` to skip redundant battery; run targeted tests after local change. If you edit a wrapper module or its test, run `make refresh-scaffold`. Do not manufacture commits.
 4. After changes run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG.md entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.

@@ -37,6 +37,7 @@ __all__ = [
     "send_to",
     "receive_bytes",
     "receive_from",
+    "receive_all",
     "set_timeout",
     "get_timeout",
     "set_nonblocking",
@@ -455,6 +456,52 @@ def receive_from(sock: socket.socket, bufsize: int = DEFAULT_BUFFER_SIZE) -> Tup
         raise ValueError(f"bufsize must be positive, got {size}")
     data, address = connection.recvfrom(size)
     return bytes(data), address
+
+
+def receive_all(sock: socket.socket, n: int) -> bytes:
+    """Receive up to ``n`` bytes from ``sock``.
+
+    Reads from *sock* in a loop until *n* bytes have been accumulated or the
+    peer closes the connection. Returns the bytes received, which may be
+    shorter than *n* when the connection ends early.
+
+    Args:
+        sock: The connected socket.
+        n: The maximum number of bytes to receive.
+
+    Returns:
+        The received bytes, at most *n* bytes long.
+
+    Raises:
+        TypeError: If *sock* is not a socket or *n* is not an int.
+        ValueError: If *n* is negative.
+        OSError: If the data cannot be received.  # audit-ignore: OSError
+
+    Examples:
+        >>> import socket
+        >>> left, right = socket.socketpair()
+        >>> send_all(left, b"hello world")
+        11
+        >>> receive_all(right, 5)
+        b'hello'
+        >>> left.shutdown(socket.SHUT_WR)
+        >>> receive_all(right, 100)
+        b' world'
+        >>> left.close(); right.close()
+    """
+    connection = _require_socket(sock)
+    count = _require_int(n, "n")
+    if count < 0:
+        raise ValueError(f"n must be non-negative, got {count}")
+    chunks: list[bytes] = []
+    remaining = count
+    while remaining > 0:
+        chunk = connection.recv(min(remaining, DEFAULT_BUFFER_SIZE))
+        if not chunk:
+            break
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b"".join(chunks)
 
 
 def set_timeout(sock: socket.socket, timeout: Optional[float]) -> socket.socket:

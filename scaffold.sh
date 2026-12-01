@@ -78782,6 +78782,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `socket_utils` with `receive_all`
+
+- **Extension — `socket_utils.py`.** Added `receive_all(sock, n)`, a validated wrapper that reads up to ``n`` bytes from a connected socket in a loop, accumulating chunks until the requested count is reached or the peer closes the connection. It validates *sock* (raising ``TypeError`` for a non-socket) and *n* (raising ``TypeError`` for a non-``int`` and ``ValueError`` for a negative count), and propagates ``OSError`` on I/O errors. `receive_all` is listed in `__all__`.
+- **Functions added:** `receive_all`.
+- **Tests:** `tests/test_socket_utils.py` — `test_receive_all_reads_exact_bytes`, `test_receive_all_returns_all_when_n_exceeds_available`, `test_receive_all_accumulates_across_multiple_reads`, `test_receive_all_empty_on_closed_connection`, `test_receive_all_requires_socket`, `test_receive_all_requires_int_n`, `test_receive_all_rejects_negative_n`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_socket_utils.py` — passed; `python -m doctest socket_utils.py` — passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `shutil_utils` with `copyfileobj` and `chown`
 
 - **Extension — `shutil_utils.py`.** Added `copyfileobj(src, dst, length=0)` copying the contents of one binary file object into another in chunks (mirroring `shutil.copyfileobj`, closing neither object), and `chown(path, user=None, group=None)` changing a file's owner and/or group (a validated wrapper around `shutil.chown`). `copyfileobj` validates that both arguments are file-like and that `length` is a non-negative `int` (`TypeError`/`ValueError`); `chown` validates its path and user/group arguments (`TypeError`), propagates `FileNotFoundError` for a missing path and `ValueError` when both `user` and `group` are `None`. Both names are listed in `__all__`.
@@ -133681,6 +133689,7 @@ __all__ = [
     "send_to",
     "receive_bytes",
     "receive_from",
+    "receive_all",
     "set_timeout",
     "get_timeout",
     "set_nonblocking",
@@ -134099,6 +134108,52 @@ def receive_from(sock: socket.socket, bufsize: int = DEFAULT_BUFFER_SIZE) -> Tup
         raise ValueError(f"bufsize must be positive, got {size}")
     data, address = connection.recvfrom(size)
     return bytes(data), address
+
+
+def receive_all(sock: socket.socket, n: int) -> bytes:
+    """Receive up to ``n`` bytes from ``sock``.
+
+    Reads from *sock* in a loop until *n* bytes have been accumulated or the
+    peer closes the connection. Returns the bytes received, which may be
+    shorter than *n* when the connection ends early.
+
+    Args:
+        sock: The connected socket.
+        n: The maximum number of bytes to receive.
+
+    Returns:
+        The received bytes, at most *n* bytes long.
+
+    Raises:
+        TypeError: If *sock* is not a socket or *n* is not an int.
+        ValueError: If *n* is negative.
+        OSError: If the data cannot be received.  # audit-ignore: OSError
+
+    Examples:
+        >>> import socket
+        >>> left, right = socket.socketpair()
+        >>> send_all(left, b"hello world")
+        11
+        >>> receive_all(right, 5)
+        b'hello'
+        >>> left.shutdown(socket.SHUT_WR)
+        >>> receive_all(right, 100)
+        b' world'
+        >>> left.close(); right.close()
+    """
+    connection = _require_socket(sock)
+    count = _require_int(n, "n")
+    if count < 0:
+        raise ValueError(f"n must be non-negative, got {count}")
+    chunks: list[bytes] = []
+    remaining = count
+    while remaining > 0:
+        chunk = connection.recv(min(remaining, DEFAULT_BUFFER_SIZE))
+        if not chunk:
+            break
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b"".join(chunks)
 
 
 def set_timeout(sock: socket.socket, timeout: Optional[float]) -> socket.socket:
@@ -134633,6 +134688,35 @@ class TestDataTransfer(unittest.TestCase):
         finally:
             left.close()
             right.close()
+
+    def test_receive_all_reads_exact_bytes(self):
+        socket_utils.send_all(self.left, b"hello world")
+        self.assertEqual(socket_utils.receive_all(self.right, 5), b"hello")
+
+    def test_receive_all_returns_all_when_n_exceeds_available(self):
+        socket_utils.send_all(self.left, b"ping")
+        self.left.close()
+        self.assertEqual(socket_utils.receive_all(self.right, 100), b"ping")
+
+    def test_receive_all_accumulates_across_multiple_reads(self):
+        socket_utils.send_all(self.left, b"x" * 5000)
+        self.assertEqual(socket_utils.receive_all(self.right, 5000), b"x" * 5000)
+
+    def test_receive_all_empty_on_closed_connection(self):
+        self.left.close()
+        self.assertEqual(socket_utils.receive_all(self.right, 10), b"")
+
+    def test_receive_all_requires_socket(self):
+        with self.assertRaises(TypeError):
+            socket_utils.receive_all(None, 4)  # type: ignore[arg-type]
+
+    def test_receive_all_requires_int_n(self):
+        with self.assertRaises(TypeError):
+            socket_utils.receive_all(self.left, "4")  # type: ignore[arg-type]
+
+    def test_receive_all_rejects_negative_n(self):
+        with self.assertRaises(ValueError):
+            socket_utils.receive_all(self.left, -1)
 
 
 class TestSocketOptions(unittest.TestCase):

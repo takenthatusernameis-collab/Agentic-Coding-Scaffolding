@@ -1,31 +1,31 @@
-## This session (2026-12-01, HEAD 62f258b4)
+## This session (2026-12-01, HEAD f0d053e1)
 
-The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
 `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified
-checkpoint via workflow auto-commits) with a clean working tree, and the tree was GREEN:
-`refresh_scaffold.py --check` in sync, `scan_untested.py` clean, full suite 12967 passed
-(4 skipped), lint/typecheck/audit clean. The last commit (62f258b4) was a lint-fix/refresh
-that did not update PROJECT_STATUS.md, so this session recorded it and then did genuine work.
+checkpoint via workflow auto-commits) with a clean working tree. The tree was GREEN at the
+prior checkpoint; this session then did genuine additive work.
 
 This session's work (genuine, not a re-verification loop):
 
-- `shutil_utils.py`: extended the module with two genuinely missing `shutil` wrappers —
-  `copyfileobj(src, dst, length=0)` (copy between binary file objects in chunks, closing
-  neither; validates file-like args and a non-negative `int` length -> `TypeError`/`ValueError`)
-  and `chown(path, user=None, group=None)` (change a file's owner/group; validates path and
-  user/group types -> `TypeError`, propagates `FileNotFoundError` for a missing path, and
-  raises `ValueError` when both `user` and `group` are `None`, matching `shutil.chown`). Both
-  names added to `__all__` with doctests.
-- `tests/test_shutil_utils.py`: added `test_copyfileobj`, `test_copyfileobj_with_length`,
-  `test_copyfileobj_type_errors`, `test_copyfileobj_negative_length`, `test_chown_noop_raises`,
-  `test_chown_type_errors`, `test_chown_missing_path`; imported the new helpers.
+- `socket_utils.py`: extended the module with `receive_all(sock, n)`, a validated wrapper that
+  reads up to ``n`` bytes from a connected socket in a loop, accumulating chunks until the
+  requested count is reached or the peer closes the connection. It validates *sock*
+  (``TypeError`` for a non-socket) and *n* (``TypeError`` for a non-``int``, ``ValueError`` for a
+  negative count), propagates ``OSError`` on I/O errors, and returns whatever was received
+  (possibly short when the connection ends early). `receive_all` added to `__all__` with a
+  doctest.
+- `tests/test_socket_utils.py`: added `test_receive_all_reads_exact_bytes`,
+  `test_receive_all_returns_all_when_n_exceeds_available`,
+  `test_receive_all_accumulates_across_multiple_reads`, `test_receive_all_empty_on_closed_connection`,
+  `test_receive_all_requires_socket`, `test_receive_all_requires_int_n`, and
+  `test_receive_all_rejects_negative_n`; imported nothing new (module accessed as
+  `socket_utils.receive_all`).
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `shutil_utils.py`, `tests/test_shutil_utils.py`, and
-  the templated `CHANGELOG.md`.
-- Verification: `tests/test_shutil_utils.py` 22 passed; doctests 21 passed; `make lint` clean;
-  `make typecheck` clean (608 files); `audit_contracts` 0 issues; `scan_untested` clean;
-  `refresh_scaffold.py --check` in sync; full suite `python -m pytest tests/` — 12974 passed
-  (4 skipped). No `.github/workflows/**` changes.
+- Ran `make refresh-scaffold` to re-embed `socket_utils.py` and `tests/test_socket_utils.py`
+  into `scaffold.sh`.
+- Verification: targeted `tests/test_socket_utils.py` passed; `python -m doctest socket_utils.py`
+  passed; `make lint` clean; `make typecheck` clean; `audit_contracts` 0 issues;
+  `refresh_scaffold.py --check` in sync; `scan_untested` clean.
 
 ## Next task (for following agent)
 

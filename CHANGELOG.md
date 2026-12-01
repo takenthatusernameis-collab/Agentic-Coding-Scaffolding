@@ -1,3 +1,11 @@
+## Unreleased — extended `socket_utils` with `receive_all`
+
+- **Extension — `socket_utils.py`.** Added `receive_all(sock, n)`, a validated wrapper that reads up to ``n`` bytes from a connected socket in a loop, accumulating chunks until the requested count is reached or the peer closes the connection. It validates *sock* (raising ``TypeError`` for a non-socket) and *n* (raising ``TypeError`` for a non-``int`` and ``ValueError`` for a negative count), and propagates ``OSError`` on I/O errors. `receive_all` is listed in `__all__`.
+- **Functions added:** `receive_all`.
+- **Tests:** `tests/test_socket_utils.py` — `test_receive_all_reads_exact_bytes`, `test_receive_all_returns_all_when_n_exceeds_available`, `test_receive_all_accumulates_across_multiple_reads`, `test_receive_all_empty_on_closed_connection`, `test_receive_all_requires_socket`, `test_receive_all_requires_int_n`, `test_receive_all_rejects_negative_n`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_socket_utils.py` — passed; `python -m doctest socket_utils.py` — passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `shutil_utils` with `copyfileobj` and `chown`
 
 - **Extension — `shutil_utils.py`.** Added `copyfileobj(src, dst, length=0)` copying the contents of one binary file object into another in chunks (mirroring `shutil.copyfileobj`, closing neither object), and `chown(path, user=None, group=None)` changing a file's owner and/or group (a validated wrapper around `shutil.chown`). `copyfileobj` validates that both arguments are file-like and that `length` is a non-negative `int` (`TypeError`/`ValueError`); `chown` validates its path and user/group arguments (`TypeError`), propagates `FileNotFoundError` for a missing path and `ValueError` when both `user` and `group` are `None`. Both names are listed in `__all__`.

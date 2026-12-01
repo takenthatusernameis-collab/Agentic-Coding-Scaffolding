@@ -266,6 +266,35 @@ class TestDataTransfer(unittest.TestCase):
             left.close()
             right.close()
 
+    def test_receive_all_reads_exact_bytes(self):
+        socket_utils.send_all(self.left, b"hello world")
+        self.assertEqual(socket_utils.receive_all(self.right, 5), b"hello")
+
+    def test_receive_all_returns_all_when_n_exceeds_available(self):
+        socket_utils.send_all(self.left, b"ping")
+        self.left.close()
+        self.assertEqual(socket_utils.receive_all(self.right, 100), b"ping")
+
+    def test_receive_all_accumulates_across_multiple_reads(self):
+        socket_utils.send_all(self.left, b"x" * 5000)
+        self.assertEqual(socket_utils.receive_all(self.right, 5000), b"x" * 5000)
+
+    def test_receive_all_empty_on_closed_connection(self):
+        self.left.close()
+        self.assertEqual(socket_utils.receive_all(self.right, 10), b"")
+
+    def test_receive_all_requires_socket(self):
+        with self.assertRaises(TypeError):
+            socket_utils.receive_all(None, 4)  # type: ignore[arg-type]
+
+    def test_receive_all_requires_int_n(self):
+        with self.assertRaises(TypeError):
+            socket_utils.receive_all(self.left, "4")  # type: ignore[arg-type]
+
+    def test_receive_all_rejects_negative_n(self):
+        with self.assertRaises(ValueError):
+            socket_utils.receive_all(self.left, -1)
+
 
 class TestSocketOptions(unittest.TestCase):
     """Verify timeout, blocking and socket option helpers."""
