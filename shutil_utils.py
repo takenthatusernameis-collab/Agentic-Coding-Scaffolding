@@ -7,6 +7,7 @@ directory trees.
 
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 from typing import Any, Optional, Union
@@ -20,6 +21,9 @@ __all__: list[str] = [
     "make_archive",
     "unpack_archive",
     "which",
+    "samefile",
+    "get_archive_formats",
+    "get_unpack_formats",
 ]
 
 
@@ -68,3 +72,66 @@ def unpack_archive(
 def which(cmd: str) -> Optional[str]:
     """Return the path to an executable, or ``None`` if not found."""
     return shutil.which(cmd)
+
+
+def samefile(path1: Union[str, Path], path2: Union[str, Path]) -> bool:
+    """Return ``True`` if both paths refer to the same file.
+
+    Symlinks and relative components are resolved before comparison, so two
+    different paths that point at the same underlying file compare equal.
+
+    Args:
+        path1: First path.
+        path2: Second path.
+
+    Returns:
+        ``True`` when both paths refer to the same file.
+
+    Raises:
+        TypeError: If either argument is not a ``str`` or :class:`Path`.
+        FileNotFoundError: if either path does not exist.  # audit-ignore: FileNotFoundError
+
+    Examples:
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = Path(tmp) / "a.txt"
+        ...     _ = f.write_text("x")
+        ...     samefile(f, Path(tmp) / "a.txt")
+        True
+    """
+    if not isinstance(path1, (str, Path)):
+        raise TypeError("path1 must be a str or Path")
+    if not isinstance(path2, (str, Path)):
+        raise TypeError("path2 must be a str or Path")
+    return os.path.samefile(path1, path2)
+
+
+def get_archive_formats() -> list[tuple[str, str]]:
+    """Return the archive formats supported by :func:`make_archive`.
+
+    Returns:
+        A list of ``(name, description)`` tuples describing each registered
+        archive format.
+
+    Examples:
+        >>> formats = get_archive_formats()
+        >>> any(name == "zip" for name, _ in formats)
+        True
+    """
+    return shutil.get_archive_formats()
+
+
+def get_unpack_formats() -> list[tuple[str, list[str], str]]:
+    """Return the archive formats supported by :func:`unpack_archive`.
+
+    Returns:
+        A list of ``(name, extensions, description)`` tuples describing each
+        registered unpack format.
+
+    Examples:
+        >>> formats = get_unpack_formats()
+        >>> any(name == "zip" for name, _, _ in formats)
+        True
+    """
+    return shutil.get_unpack_formats()

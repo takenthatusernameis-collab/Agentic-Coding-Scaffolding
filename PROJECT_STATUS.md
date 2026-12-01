@@ -1,3 +1,46 @@
+## This session (2026-12-01, HEAD ef7c9ba0)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified
+checkpoint via workflow auto-commits) with a clean working tree, but the tree was RED:
+`tests/test_scaffold_sync.py` failed because a prior session had extended `pathlib_utils.py`
+(with `with_name`/`with_suffix`/`with_stem`) and its test without running `make refresh-scaffold`,
+so the embedded copies in `scaffold.sh` were stale; `tests/test_pathlib_utils.py` also carried an
+unsorted import block (ruff `I001`).
+
+This session's work (genuine, not a re-verification loop):
+
+- Restored green: ran `make refresh-scaffold` to re-embed `pathlib_utils.py` and
+  `tests/test_pathlib_utils.py`, and `ruff check --fix` to sort the test's import block
+  (re-embedded afterwards).
+- `shutil_utils.py`: extended the module with three genuinely missing `shutil` wrappers —
+  `samefile(path1, path2)` (via `os.path.samefile`; validates both args with `TypeError`,
+  propagates `FileNotFoundError`), `get_archive_formats()` (the `(name, description)` formats
+  supported by `make_archive`), and `get_unpack_formats()` (the
+  `(name, extensions, description)` formats supported by `unpack_archive`). All three added to
+  `__all__` with doctests.
+- `tests/test_shutil_utils.py`: added `test_samefile`, `test_samefile_type_errors`,
+  `test_samefile_missing`, `test_get_archive_formats`, `test_get_unpack_formats`; imported the
+  new helpers.
+- Ran `make refresh-scaffold` to re-embed `shutil_utils.py` and its test (and the templated
+  CHANGELOG).
+- Verification: `tests/test_shutil_utils.py` 12 passed; doctests OK; full suite
+  `python -m unittest discover tests/` — 12456 passed (4 skipped); `make lint` clean;
+  `make typecheck` clean (608 files); `audit_contracts` 0 issues; `refresh_scaffold.py --check`
+  in sync; full-suite checkpoint recorded at ef7c9ba0. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (tests, doctests, contract audit, lint, type check, scaffold sync; full-suite
+checkpoint at ef7c9ba0). Suggested follow-up: another genuinely additive improvement — extend an
+existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following
+the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`,
+`make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update
+PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because
+CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__`
+must be referenced by a whole word in `tests/test_<module>.py`. Do not modify
+`.github/workflows/**`.
+
 ## This session (2026-12-01, HEAD a8920ea6)
 
 - Extended `json_utils.py` with `deep_merge_json(base, override)` recursively merging dicts without mutating inputs.

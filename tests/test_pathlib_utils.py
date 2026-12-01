@@ -19,8 +19,8 @@ from pathlib_utils import (
     touch,
     unlink,
     with_name,
-    with_suffix,
     with_stem,
+    with_suffix,
     write_bytes,
     write_text,
 )

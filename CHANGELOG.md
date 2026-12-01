@@ -1,3 +1,11 @@
+## Unreleased — extended `shutil_utils` with `samefile`, `get_archive_formats`, and `get_unpack_formats`
+
+- **Extension — `shutil_utils.py`.** Added `samefile(path1, path2)` returning whether two paths refer to the same underlying file (via `os.path.samefile`, resolving symlinks and relative components); `get_archive_formats()` returning the `(name, description)` formats supported by `make_archive`; and `get_unpack_formats()` returning the `(name, extensions, description)` formats supported by `unpack_archive`. `samefile` validates both arguments (raising `TypeError` for non-`str`/non-`Path` values) and propagates `FileNotFoundError` when a path is missing. All three names are listed in `__all__`.
+- **Functions added:** `samefile`, `get_archive_formats`, `get_unpack_formats`.
+- **Tests:** `tests/test_shutil_utils.py` — `test_samefile` (same file via two paths, distinct files), `test_samefile_type_errors`, `test_samefile_missing`, `test_get_archive_formats` (zip present, tuple shape), `test_get_unpack_formats` (zip present, tuple shape).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers). Also refreshed the stale `pathlib_utils.py` / `tests/test_pathlib_utils.py` scaffold embeddings left by a prior session and fixed their unsorted import block.
+- Validation: `python -m pytest tests/test_shutil_utils.py` — 12 passed; `python -m doctest shutil_utils.py` — OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; full suite `python -m unittest discover tests/` — 12456 passed (4 skipped); `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `file_utils` with `file_exists` and `get_file_size`
 
 - **Extension — `file_utils.py`.** Added `file_exists(path)` returning whether a path exists on the filesystem and `get_file_size(path)` returning a file's size in bytes via `Path.stat().st_size`. Both validate their argument with the existing `_require_path` helper (raising `TypeError` for non-`str`/non-`Path` values); `get_file_size` propagates `FileNotFoundError` for a missing path. Both names are listed in `__all__`.

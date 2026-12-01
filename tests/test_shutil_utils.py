@@ -8,9 +8,12 @@ from shutil_utils import (
     copy_file,
     copy_tree,
     disk_usage,
+    get_archive_formats,
+    get_unpack_formats,
     make_archive,
     move,
     remove_tree,
+    samefile,
     unpack_archive,
     which,
 )
@@ -70,3 +73,42 @@ class TestShutilUtils(unittest.TestCase):
     def test_which(self) -> None:
         self.assertIsNotNone(which("python3"))
         self.assertIsNone(which("definitely-not-a-command-xyz"))
+
+    def test_samefile(self) -> None:
+        f = self.src / "a.txt"
+        f.write_text("hello")
+        self.assertTrue(samefile(f, self.src / "a.txt"))
+        other = self.src / "b.txt"
+        other.write_text("world")
+        self.assertFalse(samefile(f, other))
+
+    def test_samefile_type_errors(self) -> None:
+        f = self.src / "a.txt"
+        f.write_text("hello")
+        with self.assertRaises(TypeError):
+            samefile(123, f)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            samefile(f, 123)  # type: ignore[arg-type]
+
+    def test_samefile_missing(self) -> None:
+        f = self.src / "a.txt"
+        f.write_text("hello")
+        with self.assertRaises(FileNotFoundError):
+            samefile(f, self.src / "missing.txt")
+
+    def test_get_archive_formats(self) -> None:
+        formats = get_archive_formats()
+        names = [name for name, _ in formats]
+        self.assertIn("zip", names)
+        for name, description in formats:
+            self.assertIsInstance(name, str)
+            self.assertIsInstance(description, str)
+
+    def test_get_unpack_formats(self) -> None:
+        formats = get_unpack_formats()
+        names = [name for name, _, _ in formats]
+        self.assertIn("zip", names)
+        for name, extensions, description in formats:
+            self.assertIsInstance(name, str)
+            self.assertIsInstance(extensions, list)
+            self.assertIsInstance(description, str)

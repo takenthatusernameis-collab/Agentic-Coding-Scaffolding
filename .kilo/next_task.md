@@ -1,9 +1,9 @@
 # Task for Next Agent
 
-Peer task: none (board empty, bootstrap). Repository green at HEAD a8920ea6 (checkpoint advanced). Last session extended `file_utils.py` with `file_exists(path)` and `get_file_size(path)`.
+Peer task: none (board empty, bootstrap). Repository green at HEAD ef7c9ba0 (full-suite checkpoint recorded). This session fixed a stale `pathlib_utils.py`/`tests/test_pathlib_utils.py` scaffold drift (plus an unsorted import block) left by a prior session, then extended `shutil_utils.py` with `samefile`, `get_archive_formats`, and `get_unpack_formats`.
 
 **Next task (real, bounded, non-spinning):**
 1. Run `board_read`; if empty, no peer task pending.
 2. Pick a genuinely additive improvement — wrap a remaining stdlib submodule or extend an existing module with a missing helper, following established wrapper/test/doctest patterns.
 3. Use `verify_state_delta.py --probe` to skip redundant battery; run targeted tests after local change. If you edit a wrapper module or its test, run `make refresh-scaffold`. Do not manufacture commits.
-4. After changes run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG.md entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Do not modify `.github/workflows/**`.
+4. After changes run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG.md entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
