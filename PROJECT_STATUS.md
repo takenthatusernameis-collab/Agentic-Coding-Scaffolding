@@ -1,5 +1,14 @@
 ## This session (2026-12-01, HEAD a8920ea6)
 
+- Extended `json_utils.py` with `deep_merge_json(base, override)` recursively merging dicts without mutating inputs.
+- Added tests in `tests/test_json_utils.py` (TestDeepMergeJson). Ran `make refresh-scaffold`. Verification: 18 passed, lint/typecheck clean, scaffold in sync. No workflow changes.
+
+## Next task (for following agent)
+
+Repository green. Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. Do not modify `.github/workflows/**`.
+
+## This session (2026-12-01, HEAD a8920ea6)
+
 - Extended `file_utils.py` with `file_exists(path)` (returns whether a path exists) and `get_file_size(path)` (returns a file's size in bytes via `Path.stat().st_size`). Both validate input with the existing `_require_path` helper (`TypeError` for non-str/Path) and are listed in `__all__`.
 - Added tests in `tests/test_file_utils.py` (`test_file_exists`, `test_get_file_size`, plus boundary/type-error cases). Ran `make refresh-scaffold`. Verification: `test_file_utils` 40 passed, doctests OK, lint/typecheck clean (608 files), audit 0 issues, scaffold in sync. No workflow changes.
 

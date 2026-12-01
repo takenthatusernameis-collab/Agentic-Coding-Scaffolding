@@ -7,6 +7,7 @@ import unittest
 
 from json_utils import (
     compact_json,
+    deep_merge_json,
     dump_json_string,
     is_valid_json,
     load_json_string,
@@ -135,3 +136,18 @@ class TestCompactJson(unittest.TestCase):
         result = compact_json(data, ensure_ascii=True)
         self.assertTrue(is_valid_json(result))
         self.assertIn("\\u", result)
+
+
+class TestDeepMergeJson(unittest.TestCase):
+    def test_deep_merge_basic(self) -> None:
+        base = {"a": 1, "b": {"x": 10, "y": 20}}
+        override = {"b": {"y": 99}, "c": 3}
+        result = deep_merge_json(base, override)
+        self.assertEqual(result, {"a": 1, "b": {"x": 10, "y": 99}, "c": 3})
+        self.assertEqual(base, {"a": 1, "b": {"x": 10, "y": 20}})
+
+    def test_deep_merge_override_scalar(self) -> None:
+        self.assertEqual(deep_merge_json({"a": 1}, {"a": 2}), {"a": 2})
+
+    def test_deep_merge_lists_replace(self) -> None:
+        self.assertEqual(deep_merge_json({"a": [1, 2]}, {"a": [3]}), {"a": [3]})

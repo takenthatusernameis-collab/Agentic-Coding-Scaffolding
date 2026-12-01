@@ -5,6 +5,7 @@ from typing import Any
 
 __all__ = [
     "compact_json",
+    "deep_merge_json",
     "dump_json_string",
     "is_valid_json",
     "load_json_string",
@@ -53,3 +54,27 @@ def pretty_print_json(data: Any, indent: int = 4) -> str:
 def compact_json(data: Any, ensure_ascii: bool = False) -> str:
     """Return a compact, single-line JSON string with no whitespace separators."""
     return json.dumps(data, separators=(",", ":"), ensure_ascii=ensure_ascii)
+
+
+def deep_merge_json(base: Any, override: Any) -> Any:
+    """Recursively merge ``override`` into a copy of ``base`` and return the result.
+
+    Dicts are merged key-by-key; non-dict values from ``override`` replace those
+    in ``base``. Neither input is mutated.
+    """
+    if isinstance(base, dict) and isinstance(override, dict):
+        result = dict(base)
+        for key, value in override.items():
+            if key in result:
+                result[key] = deep_merge_json(result[key], value)
+            else:
+                if isinstance(value, dict):
+                    result[key] = deep_merge_json({}, value)
+                elif isinstance(value, list):
+                    result[key] = list(value)
+                else:
+                    result[key] = value
+        return result
+    if isinstance(override, list):
+        return list(override)
+    return override
