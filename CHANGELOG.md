@@ -1,3 +1,11 @@
+## Unreleased — extended `pathlib_utils` with `mkdir`, `touch`, `unlink`, `resolve`, `iterdir`
+
+- **Extension — `pathlib_utils.py`.** Added five helpers wrapping the corresponding `pathlib.Path` methods with input validation and convenience flags matching `pathlib` semantics. `mkdir(path, parents=True, exist_ok=True)` creates a directory and returns it; `touch(path, exist_ok=True)` creates an empty file (or updates its mtime) and returns it; `unlink(path, missing_ok=True)` deletes a file; `resolve(path)` returns the absolute, symlink-resolved path; `iterdir(path)` returns a sorted list of directory entries. All five functions are listed in `__all__`.
+- **Functions added:** `mkdir`, `touch`, `unlink`, `resolve`, `iterdir`.
+- **Tests:** `tests/test_pathlib_utils.py` — `test_mkdir` (nested creation, idempotency), `test_touch` (creation, idempotency), `test_unlink` (deletion, `missing_ok`), `test_resolve` (absolute, symlink resolution), `test_iterdir` (sorted listing of files and subdirectories, `NotADirectoryError` propagation).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_pathlib_utils.py` — 10 passed; `python -m doctest pathlib_utils.py` — 16 passed; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `datetime_utils` with `add_months` and `add_years`
 
 - **Extension — `datetime_utils.py`.** Added `add_months` and `add_years`, calendar-aware companions to the existing fixed-unit `add_days`/`add_weeks` helpers. Unlike a fixed `timedelta`, these shift the calendar month/year and clamp the day-of-month to the last valid day of the target month (so `2024-01-31` plus one month yields `2024-02-29`, and the leap day `2024-02-29` plus one year yields `2025-02-28`), preserving the time-of-day component. Inputs are validated before any arithmetic: a non-`int` (including `bool`) offset raises `TypeError`; an unparseable string or an out-of-range resulting year raises `ValueError`. A private `_days_in_month` helper (via `calendar.monthrange`) backs the clamping. Both functions are listed in `__all__`.

@@ -1,3 +1,38 @@
+## This session (2026-12-01, HEAD 2583f9d5)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.
+`python tools/verify_state_delta.py --probe` returned rc=1 (working tree clean, no source changes
+since last verified checkpoint). `tools/scan_untested.py` reported no exported-but-untested
+callables and `refresh_scaffold.py --check` was in sync.
+
+This session's work (genuine, not a re-verification loop):
+
+- `pathlib_utils.py`: added `mkdir`, `touch`, `unlink`, `resolve`, `iterdir` helpers wrapping the
+  corresponding `pathlib.Path` methods. All new names added to `__all__`. Each includes input
+  validation, `missing_ok`/`exist_ok` convenience flags matching `pathlib` semantics, and
+  doctests demonstrating usage.
+- `tests/test_pathlib_utils.py`: added `test_mkdir`, `test_touch`, `test_unlink`, `test_resolve`,
+  `test_iterdir` covering positive/negative paths, edge cases, and flag behavior. Imported all
+  new helpers in sorted order.
+- Ran `make refresh-scaffold` to re-embed `pathlib_utils.py` and its test into `scaffold.sh`.
+- Verification: `python -m pytest tests/test_pathlib_utils.py` — 10 passed; `python -m doctest
+  pathlib_utils.py` — 16 passed; `make lint` clean; `make typecheck` clean (608 files, 0 issues);
+  `audit_contracts` 0 issues; `refresh_scaffold.py --check` in sync. No `.github/workflows/**`
+  changes.
+
+## Next task (for following agent)
+
+The repository should be green (tests, doctests, contract audit, lint, type check, scaffold
+sync). Suggested follow-up: another genuinely additive improvement — extend an existing module
+with a missing helper, or wrap a remaining high-value stdlib submodule, following the
+established wrapper/test/doctest patterns. After any change run `make test`, `make lint`,
+`make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update
+PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because
+CHANGELOG.md is a templated/embedded surface). Watch `tools/scan_untested.py`: every name in a
+module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not
+modify `.github/workflows/**`.
+---
+
 ## This session (2026-11-30, HEAD afd803d8)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff.

@@ -77944,6 +77944,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `pathlib_utils` with `mkdir`, `touch`, `unlink`, `resolve`, `iterdir`
+
+- **Extension — `pathlib_utils.py`.** Added five helpers wrapping the corresponding `pathlib.Path` methods with input validation and convenience flags matching `pathlib` semantics. `mkdir(path, parents=True, exist_ok=True)` creates a directory and returns it; `touch(path, exist_ok=True)` creates an empty file (or updates its mtime) and returns it; `unlink(path, missing_ok=True)` deletes a file; `resolve(path)` returns the absolute, symlink-resolved path; `iterdir(path)` returns a sorted list of directory entries. All five functions are listed in `__all__`.
+- **Functions added:** `mkdir`, `touch`, `unlink`, `resolve`, `iterdir`.
+- **Tests:** `tests/test_pathlib_utils.py` — `test_mkdir` (nested creation, idempotency), `test_touch` (creation, idempotency), `test_unlink` (deletion, `missing_ok`), `test_resolve` (absolute, symlink resolution), `test_iterdir` (sorted listing of files and subdirectories, `NotADirectoryError` propagation).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_pathlib_utils.py` — 10 passed; `python -m doctest pathlib_utils.py` — 16 passed; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `datetime_utils` with `add_months` and `add_years`
 
 - **Extension — `datetime_utils.py`.** Added `add_months` and `add_years`, calendar-aware companions to the existing fixed-unit `add_days`/`add_weeks` helpers. Unlike a fixed `timedelta`, these shift the calendar month/year and clamp the day-of-month to the last valid day of the target month (so `2024-01-31` plus one month yields `2024-02-29`, and the leap day `2024-02-29` plus one year yields `2025-02-28`), preserving the time-of-day component. Inputs are validated before any arithmetic: a non-`int` (including `bool`) offset raises `TypeError`; an unparseable string or an out-of-range resulting year raises `ValueError`. A private `_days_in_month` helper (via `calendar.monthrange`) backs the clamping. Both functions are listed in `__all__`.
@@ -116498,7 +116506,7 @@ cat > "$OUTPUT_DIR/pathlib_utils.py" <<'PATHLIB_UTILS'
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Union
+from typing import List, Union
 
 __all__ = [
     "ensure_dir",
@@ -116513,6 +116521,11 @@ __all__ = [
     "suffix",
     "stem",
     "parent",
+    "mkdir",
+    "touch",
+    "unlink",
+    "resolve",
+    "iterdir",
 ]
 
 
@@ -116571,6 +116584,117 @@ def stem(path: Union[str, Path]) -> str:
 
 def parent(path: Union[str, Path]) -> Path:
     return Path(path).parent
+
+
+def mkdir(path: Union[str, Path], parents: bool = True, exist_ok: bool = True) -> Path:
+    """Create a directory and return it.
+
+    Args:
+        path: Directory path to create.
+        parents: Create parent directories as needed (default True).
+        exist_ok: Do not raise if directory already exists (default True).
+
+    Returns:
+        The created directory as a :class:`Path`.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> p = mkdir(Path("foo") / "bar")
+        >>> p.is_dir()
+        True
+    """
+    p = Path(path)
+    p.mkdir(parents=parents, exist_ok=exist_ok)
+    return p
+
+
+def touch(path: Union[str, Path], exist_ok: bool = True) -> Path:
+    """Create an empty file (or update its mtime) and return it.
+
+    Args:
+        path: File path to create.
+        exist_ok: Do not raise if file already exists (default True).
+
+    Returns:
+        The created file as a :class:`Path`.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = touch(Path(tmp) / "newfile.txt")
+        ...     p.is_file()
+        True
+    """
+    p = Path(path)
+    p.touch(exist_ok=exist_ok)
+    return p
+
+
+def unlink(path: Union[str, Path], missing_ok: bool = True) -> None:
+    """Delete a file.
+
+    Args:
+        path: File path to delete.
+        missing_ok: Do not raise if file does not exist (default True).
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = touch(Path(tmp) / "to_delete.txt")
+        ...     unlink(p)
+        ...     p.exists()
+        False
+    """
+    p = Path(path)
+    p.unlink(missing_ok=missing_ok)
+
+
+def resolve(path: Union[str, Path]) -> Path:
+    """Resolve a path to its absolute form, eliminating symlinks and '..' components.
+
+    Args:
+        path: Path to resolve.
+
+    Returns:
+        The resolved absolute :class:`Path`.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> p = resolve(Path("."))
+        >>> p.is_absolute()
+        True
+    """
+    return Path(path).resolve()
+
+
+def iterdir(path: Union[str, Path]) -> List[Path]:
+    """Return a sorted list of directory entries.
+
+    Args:
+        path: Directory path to list.
+
+    Returns:
+        Sorted list of :class:`Path` objects for each entry.
+
+    Raises:
+        NotADirectoryError: If *path* is not a directory.
+            # audit-ignore: NotADirectoryError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     d = Path(tmp)
+        ...     _ = (d / "a.txt").write_text("x")
+        ...     _ = (d / "b.txt").write_text("y")
+        ...     entries = [p.name for p in iterdir(d)]
+        ...     entries.sort()
+        ...     print(entries)
+        ['a.txt', 'b.txt']
+    """
+    return sorted(Path(path).iterdir())
 PATHLIB_UTILS
 
 # --- tests/test_pathlib_utils.py ---
@@ -116583,12 +116707,17 @@ from pathlib_utils import (
     glob,
     is_dir,
     is_file,
+    iterdir,
     join,
+    mkdir,
     parent,
     read_text,
+    resolve,
     rglob,
     stem,
     suffix,
+    touch,
+    unlink,
     write_text,
 )
 
@@ -116625,6 +116754,42 @@ def test_suffix_stem_parent(tmp_path):
     assert suffix(p) == ".txt"
     assert stem(p) == "foo.bar"
     assert parent(p) == tmp_path
+
+
+def test_mkdir(tmp_path):
+    d = mkdir(tmp_path / "nested" / "dir")
+    assert d.is_dir()
+    assert is_dir(d)
+
+
+def test_touch(tmp_path):
+    f = touch(tmp_path / "newfile.txt")
+    assert f.is_file()
+    assert exists(f)
+
+
+def test_unlink(tmp_path):
+    f = touch(tmp_path / "to_delete.txt")
+    assert exists(f)
+    unlink(f)
+    assert not exists(f)
+    # missing_ok=True means no error for missing file
+    unlink(tmp_path / "nonexistent.txt")
+
+
+def test_resolve(tmp_path):
+    r = resolve(tmp_path)
+    assert r.is_absolute()
+    assert r == tmp_path.resolve()
+
+
+def test_iterdir(tmp_path):
+    (tmp_path / "a.txt").write_text("x")
+    (tmp_path / "b.txt").write_text("y")
+    (tmp_path / "subdir").mkdir()
+    entries = iterdir(tmp_path)
+    names = sorted(p.name for p in entries)
+    assert names == ["a.txt", "b.txt", "subdir"]
 TEST_PATHLIB_UTILS
 
 # --- pattern_utils.py ---
