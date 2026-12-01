@@ -1,3 +1,14 @@
+## This session (2026-12-01, HEAD 90e87e36)
+
+- Extended `file_utils.py` with `move_file(src, dst)`, moving a file to a destination (creating parent directories as needed) with path validation and `FileNotFoundError` for a missing source.
+- Ran `make refresh-scaffold`. Verification: tests pass (35 in `test_file_utils`), doctests pass (23), lint/typecheck clean, audit 0 issues, scaffold in sync. No workflow changes.
+
+## Next task (for following agent)
+
+Repository green. Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-01, HEAD 2583f9d5)
 
 - Extended `pathlib_utils.py` with `read_bytes` and `write_bytes`.

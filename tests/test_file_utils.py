@@ -9,6 +9,7 @@ from file_utils import (
     delete_file,
     ensure_dir,
     list_files,
+    move_file,
     read_json,
     read_text,
     write_json,
@@ -70,6 +71,15 @@ class TestFileUtils(unittest.TestCase):
         copy_file(src, dst)
         self.assertTrue(dst.exists())
         self.assertEqual(dst.read_text(), "hello")
+
+    def test_move_file(self) -> None:
+        src = Path(self.temp_dir) / "src.txt"
+        dst = Path(self.temp_dir) / "move" / "dst.txt"
+        src.write_text("moved content")
+        move_file(src, dst)
+        self.assertTrue(dst.exists())
+        self.assertEqual(dst.read_text(), "moved content")
+        self.assertFalse(src.exists())
 
     def test_delete_file(self) -> None:
         file_path = Path(self.temp_dir) / "to_delete.txt"
@@ -245,6 +255,20 @@ class TestFileUtilsBoundary(unittest.TestCase):
         dst.write_text("changed")
         copy_file(src, dst)
         self.assertEqual(dst.read_text(), "original")
+
+    def test_move_file_missing_src(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            move_file(Path(self.temp_dir) / "missing.txt", "dst.txt")
+
+    def test_move_file_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            move_file(123, "x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            move_file("x", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            move_file(None, "x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            move_file("x", None)  # type: ignore[arg-type]
 
     def test_delete_file_non_string_raises_typeerror(self) -> None:
         with self.assertRaises(TypeError):

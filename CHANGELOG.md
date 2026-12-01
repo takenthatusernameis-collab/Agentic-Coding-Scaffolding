@@ -1,3 +1,11 @@
+## Unreleased — extended `file_utils` with `move_file`
+
+- **Extension — `file_utils.py`.** Added `move_file(src, dst)`, a helper that moves a file from *src* to *dst*, creating parent directories as needed. It validates both paths (raising `TypeError` for non-`str`/non-`Path` values), raises `FileNotFoundError` when the source is missing, and delegates to `shutil.move`. `move_file` is listed in `__all__`.
+- **Functions added:** `move_file`.
+- **Tests:** `tests/test_file_utils.py` — `test_move_file` (move into a nested destination, source removed), `test_move_file_missing_src`, `test_move_file_non_string_raises_typeerror`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_file_utils` — 35 passed; `python -m doctest file_utils.py` — 23 passed; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `pathlib_utils` with `read_bytes` and `write_bytes`
 
 - **Extension — `pathlib_utils.py`.** Added `read_bytes(path)` returning the file contents as `bytes` and `write_bytes(path, content)` writing bytes (creating parent directories as needed) and returning the number of bytes written. Both listed in `__all__`.

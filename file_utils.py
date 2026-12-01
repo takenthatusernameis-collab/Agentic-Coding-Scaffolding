@@ -10,6 +10,7 @@ __all__ = [
     "delete_file",
     "ensure_dir",
     "list_files",
+    "move_file",
     "read_json",
     "read_text",
     "write_json",
@@ -207,6 +208,40 @@ def copy_file(src: Union[str, Path], dst: Union[str, Path]) -> None:
     dst = Path(dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dst)
+
+
+def move_file(src: Union[str, Path], dst: Union[str, Path]) -> None:
+    """Move a file from *src* to *dst*, creating parent directories as needed.
+
+    Args:
+        src: Source file path as str or Path.
+        dst: Destination file path as str or Path.
+
+    Raises:
+        TypeError: if *src* or *dst* is not a str or Path.
+        FileNotFoundError: if *src* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> src = os.path.join(tempfile.gettempdir(), "kilo_move_src.txt")
+        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_move_dst.txt")
+        >>> _ = open(src, "w").write("moved")
+        >>> move_file(src, dst)
+        >>> read_text(dst)
+        'moved'
+        >>> os.path.exists(src)
+        False
+        >>> os.remove(dst)
+    """
+    src = _require_path(src, "src")
+    dst = _require_path(dst, "dst")
+    src = Path(src)
+    dst = Path(dst)
+    if not src.exists():
+        raise FileNotFoundError(f"Source file not found: {src}")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(src), str(dst))
 
 
 def delete_file(path: Union[str, Path]) -> None:

@@ -38167,6 +38167,7 @@ __all__ = [
     "delete_file",
     "ensure_dir",
     "list_files",
+    "move_file",
     "read_json",
     "read_text",
     "write_json",
@@ -38366,6 +38367,40 @@ def copy_file(src: Union[str, Path], dst: Union[str, Path]) -> None:
     shutil.copy2(src, dst)
 
 
+def move_file(src: Union[str, Path], dst: Union[str, Path]) -> None:
+    """Move a file from *src* to *dst*, creating parent directories as needed.
+
+    Args:
+        src: Source file path as str or Path.
+        dst: Destination file path as str or Path.
+
+    Raises:
+        TypeError: if *src* or *dst* is not a str or Path.
+        FileNotFoundError: if *src* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> src = os.path.join(tempfile.gettempdir(), "kilo_move_src.txt")
+        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_move_dst.txt")
+        >>> _ = open(src, "w").write("moved")
+        >>> move_file(src, dst)
+        >>> read_text(dst)
+        'moved'
+        >>> os.path.exists(src)
+        False
+        >>> os.remove(dst)
+    """
+    src = _require_path(src, "src")
+    dst = _require_path(dst, "dst")
+    src = Path(src)
+    dst = Path(dst)
+    if not src.exists():
+        raise FileNotFoundError(f"Source file not found: {src}")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(src), str(dst))
+
+
 def delete_file(path: Union[str, Path]) -> None:
     """Delete a file if it exists; no-op for missing files.
 
@@ -38394,6 +38429,7 @@ from file_utils import (
     delete_file,
     ensure_dir,
     list_files,
+    move_file,
     read_json,
     read_text,
     write_json,
@@ -38455,6 +38491,15 @@ class TestFileUtils(unittest.TestCase):
         copy_file(src, dst)
         self.assertTrue(dst.exists())
         self.assertEqual(dst.read_text(), "hello")
+
+    def test_move_file(self) -> None:
+        src = Path(self.temp_dir) / "src.txt"
+        dst = Path(self.temp_dir) / "move" / "dst.txt"
+        src.write_text("moved content")
+        move_file(src, dst)
+        self.assertTrue(dst.exists())
+        self.assertEqual(dst.read_text(), "moved content")
+        self.assertFalse(src.exists())
 
     def test_delete_file(self) -> None:
         file_path = Path(self.temp_dir) / "to_delete.txt"
@@ -38630,6 +38675,20 @@ class TestFileUtilsBoundary(unittest.TestCase):
         dst.write_text("changed")
         copy_file(src, dst)
         self.assertEqual(dst.read_text(), "original")
+
+    def test_move_file_missing_src(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            move_file(Path(self.temp_dir) / "missing.txt", "dst.txt")
+
+    def test_move_file_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            move_file(123, "x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            move_file("x", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            move_file(None, "x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            move_file("x", None)  # type: ignore[arg-type]
 
     def test_delete_file_non_string_raises_typeerror(self) -> None:
         with self.assertRaises(TypeError):
@@ -77967,6 +78026,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `file_utils` with `move_file`
+
+- **Extension — `file_utils.py`.** Added `move_file(src, dst)`, a helper that moves a file from *src* to *dst*, creating parent directories as needed. It validates both paths (raising `TypeError` for non-`str`/non-`Path` values), raises `FileNotFoundError` when the source is missing, and delegates to `shutil.move`. `move_file` is listed in `__all__`.
+- **Functions added:** `move_file`.
+- **Tests:** `tests/test_file_utils.py` — `test_move_file` (move into a nested destination, source removed), `test_move_file_missing_src`, `test_move_file_non_string_raises_typeerror`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_file_utils` — 35 passed; `python -m doctest file_utils.py` — 23 passed; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `pathlib_utils` with `read_bytes` and `write_bytes`
 
 - **Extension — `pathlib_utils.py`.** Added `read_bytes(path)` returning the file contents as `bytes` and `write_bytes(path, content)` writing bytes (creating parent directories as needed) and returning the number of bytes written. Both listed in `__all__`.
