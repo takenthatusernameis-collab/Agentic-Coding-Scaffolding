@@ -1,11 +1,13 @@
 """Tests for pathlib_utils."""
 
+from pathlib import Path
 from pathlib_utils import (
     ensure_dir,
     exists,
     glob,
     is_dir,
     is_file,
+    is_relative_to,
     iterdir,
     join,
     mkdir,
@@ -13,6 +15,7 @@ from pathlib_utils import (
     read_bytes,
     read_text,
     resolve,
+    relative_to,
     rglob,
     stem,
     suffix,
@@ -139,3 +142,55 @@ def test_with_stem(tmp_path):
     multi = tmp_path / "archive.tar.gz"
     new_multi = with_stem(multi, "backup")
     assert new_multi == tmp_path / "backup.gz"
+
+
+def test_relative_to(tmp_path):
+    p = tmp_path / "docs" / "file.txt"
+    p.parent.mkdir()
+    p.write_text("content")
+    # Single base
+    rel = relative_to(p, tmp_path)
+    assert rel == Path("docs/file.txt")
+    # Multiple bases - matches first
+    rel = relative_to(p, "/nonexistent", tmp_path)
+    assert rel == Path("docs/file.txt")
+    # ValueError when not relative to any base
+    try:
+        relative_to(p, "/nonexistent1", "/nonexistent2")
+        assert False, "Expected ValueError"
+    except ValueError:
+        pass
+    # TypeError for invalid types
+    try:
+        relative_to(123, tmp_path)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        relative_to(p, 123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_is_relative_to(tmp_path):
+    p = tmp_path / "docs" / "file.txt"
+    p.parent.mkdir()
+    p.write_text("content")
+    # True when relative
+    assert is_relative_to(p, tmp_path) is True
+    # False when not relative
+    assert is_relative_to(p, "/nonexistent") is False
+    # True if any base matches
+    assert is_relative_to(p, "/nonexistent", tmp_path) is True
+    # TypeError for invalid types
+    try:
+        is_relative_to(123, tmp_path)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        is_relative_to(p, 123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass

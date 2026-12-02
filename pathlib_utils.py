@@ -28,6 +28,8 @@ __all__ = [
     "with_name",
     "with_suffix",
     "with_stem",
+    "relative_to",
+    "is_relative_to",
 ]
 
 
@@ -274,3 +276,70 @@ def with_stem(path: Union[str, Path], stem: str) -> Path:
         '/home/user/renamed.txt'
     """
     return Path(path).with_stem(stem)
+
+
+def relative_to(path: Union[str, Path], *other: Union[str, Path]) -> Path:
+    """Return a new path with the prefix *other* removed.
+
+    Args:
+        path: The target path.
+        *other: One or more base paths to make relative to.
+
+    Returns:
+        A new :class:`Path` relative to the first matching base path.
+
+    Raises:
+        TypeError: If *path* or any *other* is not a str or Path.
+        ValueError: If *path* is not relative to any of the *other* paths.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> p = relative_to(Path("/home/user/docs/file.txt"), "/home/user")
+        >>> str(p)
+        'docs/file.txt'
+        >>> p = relative_to(Path("/home/user/docs/file.txt"), "/home", "/home/user")
+        >>> str(p)
+        'user/docs/file.txt'
+    """
+    p = Path(path)
+    bases = [Path(o) for o in other]
+    if not bases:
+        raise TypeError("at least one base path must be provided")
+    for base in bases:
+        try:
+            return p.relative_to(base)
+        except ValueError:
+            continue
+    raise ValueError(f"{p!r} is not relative to any of the provided base paths")
+
+
+def is_relative_to(path: Union[str, Path], *other: Union[str, Path]) -> bool:
+    """Return ``True`` if *path* is relative to any of the *other* paths.
+
+    This is a non-raising alternative to :func:`relative_to` that returns a
+    boolean instead of raising :class:`ValueError`.
+
+    Args:
+        path: The target path.
+        *other: One or more base paths to check against.
+
+    Returns:
+        ``True`` if *path* is relative to any of the *other* paths, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *path* or any *other* is not a str or Path.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> is_relative_to(Path("/home/user/docs/file.txt"), "/home/user")
+        True
+        >>> is_relative_to(Path("/home/user/docs/file.txt"), "/etc")
+        False
+        >>> is_relative_to(Path("/home/user/docs/file.txt"), "/home", "/etc")
+        True
+    """
+    p = Path(path)
+    bases = [Path(o) for o in other]
+    if not bases:
+        raise TypeError("at least one base path must be provided")
+    return any(p.is_relative_to(base) for base in bases)
