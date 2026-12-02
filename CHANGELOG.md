@@ -1,3 +1,11 @@
+## Unreleased — extended `pprint_utils` with `pp`
+
+- **Extension — `pprint_utils.py`.** Added `pp(obj, *args, sort_dicts=False, **kwargs)`, a thin wrapper around `pprint.pp` (the standard library's compact "pretty print" shortcut). Unlike `pprint`, dictionaries are not sorted by default and the formatted representation is written to `sys.stdout` unless a `stream` keyword argument is supplied. `pp` is listed in `__all__` with a doctest.
+- **Functions added:** `pp`.
+- **Tests:** `tests/test_pprint_utils.py` — `test_pp_returns_none_and_writes`, `test_pp_sorts_dicts_when_requested`, `test_pp_returns_none`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_pprint_utils.py` — 8 passed; `python -m doctest pprint_utils.py` — passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `os_utils` with platform checks, process info, and env var helpers
 
 - **Extension — `os_utils.py`.** Added eight new helpers:

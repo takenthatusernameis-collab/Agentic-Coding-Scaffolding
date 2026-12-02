@@ -1,3 +1,41 @@
+## This session (2026-12-02, HEAD 4c5abbec)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified
+checkpoint via workflow auto-commits) with a clean working tree, and the tree was GREEN:
+`python tools/refresh_scaffold.py --check` reported all embedded copies in sync.
+
+This session's work (genuine, not a re-verification loop):
+
+- `pprint_utils.py`: extended the module with `pp(obj, *args, sort_dicts=False, **kwargs)`, a thin
+  wrapper around `pprint.pp` (the standard library's compact "pretty print" shortcut). Unlike
+  `pprint`, dictionaries are not sorted by default and the formatted representation is written to
+  `sys.stdout` unless a `stream` keyword argument is supplied. `pp` added to `__all__` with a
+  doctest.
+- `tests/test_pprint_utils.py`: added `test_pp_returns_none_and_writes`,
+  `test_pp_sorts_dicts_when_requested`, and `test_pp_returns_none`; imported the new helper.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `pprint_utils.py`, `tests/test_pprint_utils.py`, and
+  `CHANGELOG.md` into `scaffold.sh`.
+- Verification: targeted `tests/test_pprint_utils.py` 8 passed; `python -m doctest pprint_utils.py`
+  passed; full suite `python -m unittest discover tests/` — 12507 passed (4 skipped); `make lint`
+  clean; `make typecheck` clean (608 files); `audit_contracts` 0 issues; `refresh_scaffold.py --check`
+  in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (tests, doctests, contract audit, lint, type check, scaffold sync; full-suite
+checkpoint to be recorded). Suggested follow-up: another genuinely additive improvement — extend
+an existing module with a missing helper, or wrap a remaining high-value stdlib submodule,
+following the established wrapper/test/doctest patterns. After any change run `make test`,
+`make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`;
+update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold`
+because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's
+`__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify
+`.github/workflows/**`.
+
+---
+
 ## This session (2026-12-01, HEAD f0d053e1)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).

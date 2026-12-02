@@ -78782,6 +78782,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `pprint_utils` with `pp`
+
+- **Extension — `pprint_utils.py`.** Added `pp(obj, *args, sort_dicts=False, **kwargs)`, a thin wrapper around `pprint.pp` (the standard library's compact "pretty print" shortcut). Unlike `pprint`, dictionaries are not sorted by default and the formatted representation is written to `sys.stdout` unless a `stream` keyword argument is supplied. `pp` is listed in `__all__` with a doctest.
+- **Functions added:** `pp`.
+- **Tests:** `tests/test_pprint_utils.py` — `test_pp_returns_none_and_writes`, `test_pp_sorts_dicts_when_requested`, `test_pp_returns_none`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_pprint_utils.py` — 8 passed; `python -m doctest pprint_utils.py` — passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `os_utils` with platform checks, process info, and env var helpers
 
 - **Extension — `os_utils.py`.** Added eight new helpers:
@@ -119623,6 +119631,7 @@ __all__ = [
     "isreadable",
     "isrecursive",
     "pformat",
+    "pp",
     "pprint",
     "saferepr",
 ]
@@ -119646,6 +119655,37 @@ def pprint(obj, stream=None, indent=1, width=80, depth=None, compact=False, sort
     )
 
 
+def pp(obj, *args, sort_dicts=False, **kwargs):
+    """Pretty-print *obj* to a stream using a compact default representation.
+
+    A thin wrapper around :func:`pprint.pp` that mirrors the standard
+    library's "pretty print" shortcut. Unlike :func:`pprint`, dictionaries
+    are not sorted by default and the output is written to ``sys.stdout``
+    unless a ``stream`` keyword argument is supplied.
+
+    Args:
+        obj: The object to pretty-print.
+        *args: Additional positional arguments forwarded to
+            :func:`pprint.pformat` (for example ``indent`` or ``width``).
+        sort_dicts: When ``True``, dictionary keys are sorted in the output.
+            Defaults to ``False`` to match :func:`pprint.pp`.
+        **kwargs: Additional keyword arguments forwarded to
+            :func:`pprint.pformat` (for example ``stream``).
+
+    Returns:
+        ``None``. The formatted representation is written to the target
+        stream as a side effect.
+
+    Example:
+        >>> import io
+        >>> buf = io.StringIO()
+        >>> _ = pp({"b": 1, "a": 2}, stream=buf)
+        >>> buf.getvalue()
+        "{'b': 1, 'a': 2}\\n"
+    """
+    return _pprint.pp(obj, *args, sort_dicts=sort_dicts, **kwargs)
+
+
 def isreadable(obj):
     return _pprint.isreadable(obj)
 
@@ -119662,7 +119702,7 @@ PPRINT_UTILS
 cat > "$OUTPUT_DIR/tests/test_pprint_utils.py" <<'TEST_PPRINT_UTILS'
 import unittest
 
-from pprint_utils import isreadable, isrecursive, pformat, pprint, saferepr
+from pprint_utils import isreadable, isrecursive, pformat, pp, pprint, saferepr
 
 
 class TestPprintUtils(unittest.TestCase):
@@ -119674,6 +119714,26 @@ class TestPprintUtils(unittest.TestCase):
 
         buf = io.StringIO()
         self.assertIsNone(pprint({"a": 1}, stream=buf))
+
+    def test_pp_returns_none_and_writes(self):
+        import io
+
+        buf = io.StringIO()
+        self.assertIsNone(pp({"b": 1, "a": 2}, stream=buf))
+        self.assertEqual(buf.getvalue(), "{'b': 1, 'a': 2}\n")
+
+    def test_pp_sorts_dicts_when_requested(self):
+        import io
+
+        buf = io.StringIO()
+        pp({"b": 1, "a": 2}, stream=buf, sort_dicts=True)
+        self.assertEqual(buf.getvalue(), "{'a': 2, 'b': 1}\n")
+
+    def test_pp_returns_none(self):
+        import io
+
+        buf = io.StringIO()
+        self.assertIsNone(pp([1, 2, 3], stream=buf))
 
     def test_isreadable(self):
         self.assertTrue(isreadable([1, 2, 3]))
