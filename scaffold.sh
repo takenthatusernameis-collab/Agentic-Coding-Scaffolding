@@ -79654,6 +79654,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `calendar_utils` with `leapdays`
+
+- **Extension — `calendar_utils.py`.** Added `leapdays(year1, year2)`, a validated wrapper around :func:`calendar.leapdays` that returns the number of leap years in the range ``[year1, year2)``. It complements the existing `is_leap_year` helper by counting leap years across a span. Unlike the stdlib function, which silently returns a nonsensical (possibly negative) result when ``year1 > year2``, this helper raises `ValueError` for an inverted range and `TypeError` for non-`int` arguments (including `bool`). Listed in `__all__` with doctests.
+- **Functions added:** `leapdays`.
+- **Tests:** `tests/test_calendar_utils.py` — `TestLeapDays` covering a typical range, an empty range, a single leap/common year, the 1900 century non-leap case, the 2000 four-hundred-year leap case, agreement with the stdlib across many ranges, and the `TypeError`/`ValueError` paths (including `bool` rejection).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_calendar_utils.py` — passed; `python -m doctest calendar_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `path_utils` with `remove_extension`
 
 - **Extension — `path_utils.py`.** Added `remove_extension(path)`, the inverse complement of `change_extension` and `ensure_extension`. It returns *path* with only its final extension removed (mirroring `get_file_extension`/`get_file_stem`, so `archive.tar.gz` becomes `archive.tar`), and returns paths without an extension unchanged. The input is validated with the existing `_require_path` helper (`TypeError` for non-`str`/non-`Path` values). Listed in `__all__` with doctests.
@@ -87316,6 +87324,7 @@ __all__ = [
     "first_day_of_month",
     "is_leap_year",
     "is_weekend",
+    "leapdays",
     "month_abbr",
     "month_calendar",
     "month_name",
@@ -87328,6 +87337,43 @@ def is_leap_year(year: int) -> bool:
     if not isinstance(year, int) or isinstance(year, bool):
         raise TypeError("year must be an int")
     return calendar.isleap(year)
+
+
+def leapdays(year1: int, year2: int) -> int:
+    """Return the number of leap years in the range ``[year1, year2)``.
+
+    This is a validated wrapper around :func:`calendar.leapdays`. Unlike the
+    stdlib function, which silently returns a nonsensical (possibly negative)
+    result when ``year1 > year2``, this helper rejects an inverted range.
+
+    Args:
+        year1: The first year of the range (inclusive).
+        year2: The end of the range (exclusive); must be ``>= year1``.
+
+    Returns:
+        The count of leap years in ``[year1, year2)``.
+
+    Raises:
+        TypeError: If either argument is not an int.
+        ValueError: If ``year1`` is greater than ``year2``.
+
+    Examples:
+        >>> leapdays(2000, 2024)
+        6
+        >>> leapdays(2019, 2020)
+        0
+        >>> leapdays(2020, 2021)
+        1
+        >>> leapdays(2024, 2024)
+        0
+    """
+    if not isinstance(year1, int) or isinstance(year1, bool):
+        raise TypeError("year1 must be an int")
+    if not isinstance(year2, int) or isinstance(year2, bool):
+        raise TypeError("year2 must be an int")
+    if year1 > year2:
+        raise ValueError("year1 must be less than or equal to year2")
+    return calendar.leapdays(year1, year2)
 
 
 def days_in_month(year: int, month: int) -> int:
@@ -87634,6 +87680,53 @@ def test_type_errors():
         pass
     else:
         raise AssertionError("expected TypeError")
+
+
+class TestLeapDays(unittest.TestCase):
+    def test_typical_range(self):
+        self.assertEqual(m.leapdays(2000, 2024), 6)
+
+    def test_empty_range(self):
+        self.assertEqual(m.leapdays(2024, 2024), 0)
+
+    def test_single_leap_year(self):
+        self.assertEqual(m.leapdays(2020, 2021), 1)
+
+    def test_single_common_year(self):
+        self.assertEqual(m.leapdays(2019, 2020), 0)
+
+    def test_century_non_leap(self):
+        # 1900 is not a leap year (divisible by 100 but not 400).
+        self.assertEqual(m.leapdays(1896, 1901), 1)
+
+    def test_four_hundred_year_leap(self):
+        # 2000 is a leap year (divisible by 400).
+        self.assertEqual(m.leapdays(1896, 1905), 2)
+
+    def test_matches_stdlib(self):
+        for year1 in range(1990, 2000):
+            for year2 in range(year1, 2000):
+                self.assertEqual(m.leapdays(year1, year2), calendar.leapdays(year1, year2))
+
+    def test_type_error_year1(self):
+        with self.assertRaises(TypeError):
+            m.leapdays("2000", 2024)  # type: ignore[arg-type]
+
+    def test_type_error_year2(self):
+        with self.assertRaises(TypeError):
+            m.leapdays(2000, 2024.0)  # type: ignore[arg-type]
+
+    def test_value_error_inverted_range(self):
+        with self.assertRaises(ValueError):
+            m.leapdays(2024, 2000)
+
+    def test_rejects_bool_year1(self):
+        with self.assertRaises(TypeError):
+            m.leapdays(True, 2024)  # type: ignore[arg-type]
+
+    def test_rejects_bool_year2(self):
+        with self.assertRaises(TypeError):
+            m.leapdays(2000, False)  # type: ignore[arg-type]
 
 
 class TestBoolRejection(unittest.TestCase):

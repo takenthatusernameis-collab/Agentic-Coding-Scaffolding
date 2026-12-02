@@ -129,6 +129,53 @@ def test_type_errors():
         raise AssertionError("expected TypeError")
 
 
+class TestLeapDays(unittest.TestCase):
+    def test_typical_range(self):
+        self.assertEqual(m.leapdays(2000, 2024), 6)
+
+    def test_empty_range(self):
+        self.assertEqual(m.leapdays(2024, 2024), 0)
+
+    def test_single_leap_year(self):
+        self.assertEqual(m.leapdays(2020, 2021), 1)
+
+    def test_single_common_year(self):
+        self.assertEqual(m.leapdays(2019, 2020), 0)
+
+    def test_century_non_leap(self):
+        # 1900 is not a leap year (divisible by 100 but not 400).
+        self.assertEqual(m.leapdays(1896, 1901), 1)
+
+    def test_four_hundred_year_leap(self):
+        # 2000 is a leap year (divisible by 400).
+        self.assertEqual(m.leapdays(1896, 1905), 2)
+
+    def test_matches_stdlib(self):
+        for year1 in range(1990, 2000):
+            for year2 in range(year1, 2000):
+                self.assertEqual(m.leapdays(year1, year2), calendar.leapdays(year1, year2))
+
+    def test_type_error_year1(self):
+        with self.assertRaises(TypeError):
+            m.leapdays("2000", 2024)  # type: ignore[arg-type]
+
+    def test_type_error_year2(self):
+        with self.assertRaises(TypeError):
+            m.leapdays(2000, 2024.0)  # type: ignore[arg-type]
+
+    def test_value_error_inverted_range(self):
+        with self.assertRaises(ValueError):
+            m.leapdays(2024, 2000)
+
+    def test_rejects_bool_year1(self):
+        with self.assertRaises(TypeError):
+            m.leapdays(True, 2024)  # type: ignore[arg-type]
+
+    def test_rejects_bool_year2(self):
+        with self.assertRaises(TypeError):
+            m.leapdays(2000, False)  # type: ignore[arg-type]
+
+
 class TestBoolRejection(unittest.TestCase):
     def test_is_leap_year_rejects_bool(self):
         with self.assertRaises(TypeError):

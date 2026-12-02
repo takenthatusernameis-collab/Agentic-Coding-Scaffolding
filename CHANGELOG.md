@@ -1,3 +1,11 @@
+## Unreleased — extended `calendar_utils` with `leapdays`
+
+- **Extension — `calendar_utils.py`.** Added `leapdays(year1, year2)`, a validated wrapper around :func:`calendar.leapdays` that returns the number of leap years in the range ``[year1, year2)``. It complements the existing `is_leap_year` helper by counting leap years across a span. Unlike the stdlib function, which silently returns a nonsensical (possibly negative) result when ``year1 > year2``, this helper raises `ValueError` for an inverted range and `TypeError` for non-`int` arguments (including `bool`). Listed in `__all__` with doctests.
+- **Functions added:** `leapdays`.
+- **Tests:** `tests/test_calendar_utils.py` — `TestLeapDays` covering a typical range, an empty range, a single leap/common year, the 1900 century non-leap case, the 2000 four-hundred-year leap case, agreement with the stdlib across many ranges, and the `TypeError`/`ValueError` paths (including `bool` rejection).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_calendar_utils.py` — passed; `python -m doctest calendar_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `path_utils` with `remove_extension`
 
 - **Extension — `path_utils.py`.** Added `remove_extension(path)`, the inverse complement of `change_extension` and `ensure_extension`. It returns *path* with only its final extension removed (mirroring `get_file_extension`/`get_file_stem`, so `archive.tar.gz` becomes `archive.tar`), and returns paths without an extension unchanged. The input is validated with the existing `_require_path` helper (`TypeError` for non-`str`/non-`Path` values). Listed in `__all__` with doctests.

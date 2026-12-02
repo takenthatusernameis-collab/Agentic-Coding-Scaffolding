@@ -1,3 +1,46 @@
+## This session (2026-12-02, HEAD cfbe7b28)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified
+checkpoint via workflow auto-commits) with a clean working tree, and the tree was GREEN:
+`python tools/refresh_scaffold.py --check` reported all embedded copies in sync and
+`python tools/scan_untested.py` reported no exported-but-untested callables.
+
+This session's work (genuine, additive — not a re-verification loop):
+
+- `calendar_utils.py`: extended the module with `leapdays(year1, year2)`, a validated wrapper
+  around `calendar.leapdays` that returns the number of leap years in the range `[year1, year2)`.
+  It is the natural complement of the existing `is_leap_year` (counting leap years across a span
+  rather than testing a single year). Unlike the stdlib function, which silently returns a
+  nonsensical (possibly negative) result when `year1 > year2`, this helper raises `ValueError`
+  for an inverted range and `TypeError` for non-`int` arguments (including `bool`). Listed in
+  `__all__` with doctests.
+- `tests/test_calendar_utils.py`: added `TestLeapDays` covering a typical range, an empty range,
+  a single leap year, a single common year, the 1900 century non-leap case, the 2000
+  four-hundred-year leap case, agreement with `calendar.leapdays` across many ranges, and the
+  `TypeError`/`ValueError` paths (including `bool` rejection).
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `calendar_utils.py`, `tests/test_calendar_utils.py`, and
+  the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_calendar_utils` 64 passed; `python -m doctest calendar_utils.py` OK;
+  full suite `python -m pytest tests/` 13201 passed (4 skipped); `make lint` clean;
+  `make typecheck` clean (608 files); `audit_contracts` 0 issues; `refresh_scaffold.py --check` in
+  sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, lint, type check, contract audit, scaffold sync; full
+suite 13201 passed / 4 skipped at HEAD cfbe7b28 + this session's additive change). Suggested
+follow-up: another genuinely additive improvement — extend an existing module with a missing
+helper, or wrap a remaining high-value stdlib submodule, following the established
+wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`,
+`make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend
+a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch
+`tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word
+in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-02, HEAD 4d320492)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).

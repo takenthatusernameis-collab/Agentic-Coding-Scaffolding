@@ -15,6 +15,7 @@ __all__ = [
     "first_day_of_month",
     "is_leap_year",
     "is_weekend",
+    "leapdays",
     "month_abbr",
     "month_calendar",
     "month_name",
@@ -27,6 +28,43 @@ def is_leap_year(year: int) -> bool:
     if not isinstance(year, int) or isinstance(year, bool):
         raise TypeError("year must be an int")
     return calendar.isleap(year)
+
+
+def leapdays(year1: int, year2: int) -> int:
+    """Return the number of leap years in the range ``[year1, year2)``.
+
+    This is a validated wrapper around :func:`calendar.leapdays`. Unlike the
+    stdlib function, which silently returns a nonsensical (possibly negative)
+    result when ``year1 > year2``, this helper rejects an inverted range.
+
+    Args:
+        year1: The first year of the range (inclusive).
+        year2: The end of the range (exclusive); must be ``>= year1``.
+
+    Returns:
+        The count of leap years in ``[year1, year2)``.
+
+    Raises:
+        TypeError: If either argument is not an int.
+        ValueError: If ``year1`` is greater than ``year2``.
+
+    Examples:
+        >>> leapdays(2000, 2024)
+        6
+        >>> leapdays(2019, 2020)
+        0
+        >>> leapdays(2020, 2021)
+        1
+        >>> leapdays(2024, 2024)
+        0
+    """
+    if not isinstance(year1, int) or isinstance(year1, bool):
+        raise TypeError("year1 must be an int")
+    if not isinstance(year2, int) or isinstance(year2, bool):
+        raise TypeError("year2 must be an int")
+    if year1 > year2:
+        raise ValueError("year1 must be less than or equal to year2")
+    return calendar.leapdays(year1, year2)
 
 
 def days_in_month(year: int, month: int) -> int:
