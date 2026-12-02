@@ -1,3 +1,15 @@
+## Unreleased — extended `os_utils` with `get_ppid`, `get_uid`, `get_gid`
+
+- **Extension — `os_utils.py`.** Added three process-identity helpers:
+  - `get_ppid()` — returns the parent process ID (cross-platform wrapper around :func:`os.getppid`).
+  - `get_uid()` — returns the effective user ID on Unix (wrapper around :func:`os.geteuid`); raises :class:`NotImplementedError` on Windows where the concept does not exist.
+  - `get_gid()` — returns the effective group ID on Unix (wrapper around :func:`os.getegid`); raises :class:`NotImplementedError` on Windows.
+  All three are listed in ``__all__`` with doctests.
+- **Functions added:** `get_ppid`, `get_uid`, `get_gid`.
+- **Tests:** `tests/test_os_utils.py` — `TestGetPpid` verifying parity with :func:`os.getppid`; `TestGetUid` and `TestGetGid` verifying parity with :func:`os.geteuid`/:func:`os.getegid` on Unix and skipping on Windows.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_os_utils` — passed; `python -m doctest os_utils.py` — passed; `ruff check` — clean; `mypy os_utils.py` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `os_utils` with `get_terminal_size`
 
 - **Extension — `os_utils.py`.** Added `get_terminal_size(fallback=None)`, a validated wrapper around :func:`shutil.get_terminal_size` that returns the terminal dimensions as a ``{"columns", "lines"}`` dictionary of positive ints. ``fallback`` defaults to ``(80, 24)`` and must be an ``(int, int)`` pair (``TypeError`` otherwise, including ``bool`` members). Listed in ``__all__`` with doctests.

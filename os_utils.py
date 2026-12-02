@@ -18,9 +18,12 @@ __all__: list[str] = [
     "get_cwd",
     "get_disk_usage",
     "get_env_var",
+    "get_gid",
     "get_pid",
     "get_platform_info",
+    "get_ppid",
     "get_terminal_size",
+    "get_uid",
     "get_user_home",
     "get_username",
     "is_executable",
@@ -254,6 +257,70 @@ def get_pid() -> int:
         True
     """
     return os.getpid()
+
+
+def get_ppid() -> int:
+    """Return the parent process ID.
+
+    Returns:
+        The process ID of the parent process.
+
+    Examples:
+        >>> import os
+        >>> get_ppid() == os.getppid()
+        True
+    """
+    return os.getppid()
+
+
+def get_uid() -> int:
+    """Return the effective user ID of the current process.
+
+    On Unix this corresponds to :func:`os.geteuid`; on Windows the concept
+    of a user ID does not exist and this function raises
+    :class:`NotImplementedError`.
+
+    Returns:
+        The effective user ID.
+
+    Raises:
+        NotImplementedError: If the platform does not support user IDs.
+
+    Examples:
+        >>> import os
+        >>> import sys
+        >>> if sys.platform != "win32":
+        ...     get_uid() == os.geteuid()
+        True
+    """
+    if not hasattr(os, "geteuid"):
+        raise NotImplementedError("get_uid is not available on this platform")
+    return os.geteuid()
+
+
+def get_gid() -> int:
+    """Return the effective group ID of the current process.
+
+    On Unix this corresponds to :func:`os.getegid`; on Windows the concept
+    of a group ID does not exist and this function raises
+    :class:`NotImplementedError`.
+
+    Returns:
+        The effective group ID.
+
+    Raises:
+        NotImplementedError: If the platform does not support group IDs.
+
+    Examples:
+        >>> import os
+        >>> import sys
+        >>> if sys.platform != "win32":
+        ...     get_gid() == os.getegid()
+        True
+    """
+    if not hasattr(os, "getegid"):
+        raise NotImplementedError("get_gid is not available on this platform")
+    return os.getegid()
 
 
 def get_env_var(name: str, default: Optional[str] = None) -> Optional[str]:

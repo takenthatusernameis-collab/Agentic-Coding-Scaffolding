@@ -11,9 +11,12 @@ from os_utils import (
     get_cwd,
     get_disk_usage,
     get_env_var,
+    get_gid,
     get_pid,
     get_platform_info,
+    get_ppid,
     get_terminal_size,
+    get_uid,
     get_user_home,
     get_username,
     is_executable,
@@ -198,6 +201,36 @@ class TestGetPid(unittest.TestCase):
         self.assertIsInstance(result, int)
         self.assertGreater(result, 0)
         self.assertEqual(result, os.getpid())
+
+
+class TestGetPpid(unittest.TestCase):
+    def test_get_ppid(self):
+        result = get_ppid()
+        self.assertIsInstance(result, int)
+        self.assertGreater(result, 0)
+        self.assertEqual(result, os.getppid())
+
+
+class TestGetUid(unittest.TestCase):
+    def test_get_uid_unix(self):
+        import sys
+        if sys.platform == "win32":
+            self.skipTest("UID not available on Windows")
+        result = get_uid()
+        self.assertIsInstance(result, int)
+        self.assertGreaterEqual(result, 0)
+        self.assertEqual(result, os.geteuid())
+
+
+class TestGetGid(unittest.TestCase):
+    def test_get_gid_unix(self):
+        import sys
+        if sys.platform == "win32":
+            self.skipTest("GID not available on Windows")
+        result = get_gid()
+        self.assertIsInstance(result, int)
+        self.assertGreaterEqual(result, 0)
+        self.assertEqual(result, os.getegid())
 
 
 class TestGetEnvVar(unittest.TestCase):

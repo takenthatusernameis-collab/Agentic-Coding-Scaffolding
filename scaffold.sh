@@ -79521,6 +79521,18 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `os_utils` with `get_ppid`, `get_uid`, `get_gid`
+
+- **Extension — `os_utils.py`.** Added three process-identity helpers:
+  - `get_ppid()` — returns the parent process ID (cross-platform wrapper around :func:`os.getppid`).
+  - `get_uid()` — returns the effective user ID on Unix (wrapper around :func:`os.geteuid`); raises :class:`NotImplementedError` on Windows where the concept does not exist.
+  - `get_gid()` — returns the effective group ID on Unix (wrapper around :func:`os.getegid`); raises :class:`NotImplementedError` on Windows.
+  All three are listed in ``__all__`` with doctests.
+- **Functions added:** `get_ppid`, `get_uid`, `get_gid`.
+- **Tests:** `tests/test_os_utils.py` — `TestGetPpid` verifying parity with :func:`os.getppid`; `TestGetUid` and `TestGetGid` verifying parity with :func:`os.geteuid`/:func:`os.getegid` on Unix and skipping on Windows.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_os_utils` — passed; `python -m doctest os_utils.py` — passed; `ruff check` — clean; `mypy os_utils.py` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `os_utils` with `get_terminal_size`
 
 - **Extension — `os_utils.py`.** Added `get_terminal_size(fallback=None)`, a validated wrapper around :func:`shutil.get_terminal_size` that returns the terminal dimensions as a ``{"columns", "lines"}`` dictionary of positive ints. ``fallback`` defaults to ``(80, 24)`` and must be an ``(int, int)`` pair (``TypeError`` otherwise, including ``bool`` members). Listed in ``__all__`` with doctests.
@@ -118214,9 +118226,12 @@ __all__: list[str] = [
     "get_cwd",
     "get_disk_usage",
     "get_env_var",
+    "get_gid",
     "get_pid",
     "get_platform_info",
+    "get_ppid",
     "get_terminal_size",
+    "get_uid",
     "get_user_home",
     "get_username",
     "is_executable",
@@ -118452,6 +118467,70 @@ def get_pid() -> int:
     return os.getpid()
 
 
+def get_ppid() -> int:
+    """Return the parent process ID.
+
+    Returns:
+        The process ID of the parent process.
+
+    Examples:
+        >>> import os
+        >>> get_ppid() == os.getppid()
+        True
+    """
+    return os.getppid()
+
+
+def get_uid() -> int:
+    """Return the effective user ID of the current process.
+
+    On Unix this corresponds to :func:`os.geteuid`; on Windows the concept
+    of a user ID does not exist and this function raises
+    :class:`NotImplementedError`.
+
+    Returns:
+        The effective user ID.
+
+    Raises:
+        NotImplementedError: If the platform does not support user IDs.
+
+    Examples:
+        >>> import os
+        >>> import sys
+        >>> if sys.platform != "win32":
+        ...     get_uid() == os.geteuid()
+        True
+    """
+    if not hasattr(os, "geteuid"):
+        raise NotImplementedError("get_uid is not available on this platform")
+    return os.geteuid()
+
+
+def get_gid() -> int:
+    """Return the effective group ID of the current process.
+
+    On Unix this corresponds to :func:`os.getegid`; on Windows the concept
+    of a group ID does not exist and this function raises
+    :class:`NotImplementedError`.
+
+    Returns:
+        The effective group ID.
+
+    Raises:
+        NotImplementedError: If the platform does not support group IDs.
+
+    Examples:
+        >>> import os
+        >>> import sys
+        >>> if sys.platform != "win32":
+        ...     get_gid() == os.getegid()
+        True
+    """
+    if not hasattr(os, "getegid"):
+        raise NotImplementedError("get_gid is not available on this platform")
+    return os.getegid()
+
+
 def get_env_var(name: str, default: Optional[str] = None) -> Optional[str]:
     """Return the value of an environment variable, or a default.
 
@@ -118543,9 +118622,12 @@ from os_utils import (
     get_cwd,
     get_disk_usage,
     get_env_var,
+    get_gid,
     get_pid,
     get_platform_info,
+    get_ppid,
     get_terminal_size,
+    get_uid,
     get_user_home,
     get_username,
     is_executable,
@@ -118730,6 +118812,36 @@ class TestGetPid(unittest.TestCase):
         self.assertIsInstance(result, int)
         self.assertGreater(result, 0)
         self.assertEqual(result, os.getpid())
+
+
+class TestGetPpid(unittest.TestCase):
+    def test_get_ppid(self):
+        result = get_ppid()
+        self.assertIsInstance(result, int)
+        self.assertGreater(result, 0)
+        self.assertEqual(result, os.getppid())
+
+
+class TestGetUid(unittest.TestCase):
+    def test_get_uid_unix(self):
+        import sys
+        if sys.platform == "win32":
+            self.skipTest("UID not available on Windows")
+        result = get_uid()
+        self.assertIsInstance(result, int)
+        self.assertGreaterEqual(result, 0)
+        self.assertEqual(result, os.geteuid())
+
+
+class TestGetGid(unittest.TestCase):
+    def test_get_gid_unix(self):
+        import sys
+        if sys.platform == "win32":
+            self.skipTest("GID not available on Windows")
+        result = get_gid()
+        self.assertIsInstance(result, int)
+        self.assertGreaterEqual(result, 0)
+        self.assertEqual(result, os.getegid())
 
 
 class TestGetEnvVar(unittest.TestCase):
