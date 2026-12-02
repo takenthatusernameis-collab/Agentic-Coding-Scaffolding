@@ -20,6 +20,7 @@ __all__: List[str] = [
     "get_path_components",
     "get_common_path",
     "ensure_extension",
+    "remove_extension",
 ]
 
 
@@ -389,3 +390,37 @@ def ensure_extension(path: Union[str, Path], extension: str) -> str:
     if current == extension:
         return str(path)
     return str(Path(path).with_name(Path(path).name + extension))
+
+
+def remove_extension(path: Union[str, Path]) -> str:
+    """Return *path* with its final extension removed.
+
+    Only the last extension is removed, mirroring :func:`get_file_extension`
+    and :func:`get_file_stem` (so ``archive.tar.gz`` becomes ``archive.tar``).
+    Paths that have no extension are returned unchanged. This is the inverse
+    of :func:`change_extension` and complements :func:`ensure_extension`.
+
+    Args:
+        path: The file path.
+
+    Returns:
+        The path without its final extension as a string.
+
+    Raises:
+        TypeError: if *path* is not a str or Path.
+
+    Examples:
+        >>> remove_extension("script.py")
+        'script'
+        >>> remove_extension("/a/b/archive.tar.gz")
+        '/a/b/archive.tar'
+        >>> remove_extension("Makefile")
+        'Makefile'
+        >>> remove_extension("dir/.bashrc")
+        'dir/.bashrc'
+    """
+    path = _require_path(path)
+    parsed = Path(path)
+    if not parsed.suffix:
+        return str(path)
+    return str(parsed.with_suffix(""))

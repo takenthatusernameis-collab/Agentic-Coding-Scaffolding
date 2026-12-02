@@ -18,6 +18,7 @@ from path_utils import (
     is_absolute,
     join_path,
     normalize_path,
+    remove_extension,
 )
 
 
@@ -307,6 +308,34 @@ class TestPathUtilsBoundary(unittest.TestCase):
         self.assertEqual(get_file_name(Path("/usr/local/bin/python")), "python")
         self.assertEqual(get_parent_dir(Path("file.txt")), ".")
         self.assertTrue(is_absolute(Path("/usr/local/bin")))
+
+
+class TestRemoveExtension(unittest.TestCase):
+    def test_removes_simple_extension(self) -> None:
+        self.assertEqual(remove_extension("script.py"), "script")
+
+    def test_removes_only_final_extension(self) -> None:
+        self.assertEqual(remove_extension("/a/b/archive.tar.gz"), "/a/b/archive.tar")
+
+    def test_no_extension_unchanged(self) -> None:
+        self.assertEqual(remove_extension("Makefile"), "Makefile")
+
+    def test_hidden_file_unchanged(self) -> None:
+        self.assertEqual(remove_extension("dir/.bashrc"), "dir/.bashrc")
+
+    def test_accepts_path_object(self) -> None:
+        self.assertEqual(
+            remove_extension(Path("/usr/local/script.py")), "/usr/local/script"
+        )
+
+    def test_round_trips_with_change_extension(self) -> None:
+        self.assertEqual(remove_extension(change_extension("a.txt", ".py")), "a")
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            remove_extension(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            remove_extension(123)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
