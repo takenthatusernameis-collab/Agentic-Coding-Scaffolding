@@ -10764,6 +10764,7 @@ __all__ = [
     "mod_pow",
     "sign",
     "is_perfect_square",
+    "is_perfect_cube",
     "is_power_of_two",
     "is_coprime",
     "hypotenuse",
@@ -11507,6 +11508,51 @@ def is_perfect_square(n: int) -> bool:
     return root * root == n
 
 
+def is_perfect_cube(n: int) -> bool:
+    """Return True if n is a perfect cube.
+
+    A perfect cube is an integer that is the cube of an integer (e.g. 0, 1,
+    8, 27, 64). Negative integers are supported: ``-8`` is a perfect cube
+    because ``(-2)**3 == -8``.
+
+    Args:
+        n: The integer to test.
+
+    Returns:
+        True if n is a perfect cube, False otherwise.
+
+    Raises:
+        TypeError: If n is not an int.
+
+    Examples:
+        >>> is_perfect_cube(0)
+        True
+        >>> is_perfect_cube(1)
+        True
+        >>> is_perfect_cube(27)
+        True
+        >>> is_perfect_cube(26)
+        False
+        >>> is_perfect_cube(-8)
+        True
+    """
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise TypeError("n must be an int")
+    magnitude = abs(n)
+    if magnitude < 2:
+        return True
+    # Exact integer cube root via Newton's method. A float ``n ** (1/3)``
+    # estimate loses precision for large integers and overflows for values too
+    # large to convert to float.
+    root = 1 << ((magnitude.bit_length() + 2) // 3)
+    while True:
+        nxt = (2 * root + magnitude // (root * root)) // 3
+        if nxt >= root:
+            break
+        root = nxt
+    return root**3 == magnitude
+
+
 def is_coprime(a: int, b: int) -> bool:
     """Return True if a and b are coprime (gcd is 1).
 
@@ -11621,6 +11667,7 @@ from calculator import (
     is_coprime,
     is_even,
     is_odd,
+    is_perfect_cube,
     is_perfect_square,
     is_power_of_two,
     is_prime,
@@ -12256,6 +12303,61 @@ class TestIsPerfectSquare(unittest.TestCase):
         # float; the exact integer check must handle arbitrarily large ints.
         self.assertTrue(is_perfect_square(10**400))
         self.assertFalse(is_perfect_square(10**400 + 1))
+
+
+class TestIsPerfectCube(unittest.TestCase):
+    def test_is_perfect_cube_basic(self):
+        self.assertTrue(is_perfect_cube(0))
+        self.assertTrue(is_perfect_cube(1))
+        self.assertTrue(is_perfect_cube(8))
+        self.assertTrue(is_perfect_cube(27))
+        self.assertTrue(is_perfect_cube(64))
+        self.assertTrue(is_perfect_cube(125))
+        self.assertFalse(is_perfect_cube(2))
+        self.assertFalse(is_perfect_cube(3))
+        self.assertFalse(is_perfect_cube(9))
+        self.assertFalse(is_perfect_cube(26))
+        self.assertFalse(is_perfect_cube(28))
+        self.assertFalse(is_perfect_cube(50))
+
+    def test_is_perfect_cube_negative_cubes(self):
+        self.assertTrue(is_perfect_cube(-1))
+        self.assertTrue(is_perfect_cube(-8))
+        self.assertTrue(is_perfect_cube(-27))
+        self.assertTrue(is_perfect_cube(-64))
+        self.assertFalse(is_perfect_cube(-2))
+        self.assertFalse(is_perfect_cube(-9))
+        self.assertFalse(is_perfect_cube(-26))
+        self.assertFalse(is_perfect_cube(-28))
+
+    def test_is_perfect_cube_rejects_non_int(self):
+        with self.assertRaises(TypeError):
+            is_perfect_cube(8.0)
+        with self.assertRaises(TypeError):
+            is_perfect_cube("8")
+
+    def test_is_perfect_cube_rejects_bool(self):
+        with self.assertRaises(TypeError):
+            is_perfect_cube(True)
+        with self.assertRaises(TypeError):
+            is_perfect_cube(False)
+
+    def test_is_perfect_cube_large_perfect_cube(self):
+        # A large perfect cube must be recognised. Float-based ``n**(1/3)``
+        # loses precision here, so the exact integer check is required.
+        self.assertTrue(is_perfect_cube(10**60))
+        self.assertTrue(is_perfect_cube((10**20) ** 3))
+        self.assertTrue(is_perfect_cube((2**200) ** 3))
+
+    def test_is_perfect_cube_large_non_cube(self):
+        # A large non-cube must not be misreported as a cube.
+        self.assertFalse(is_perfect_cube(10**60 + 1))
+
+    def test_is_perfect_cube_does_not_overflow(self):
+        # ``n**(1/3)`` raises OverflowError for integers too large to convert
+        # to float; the exact integer check must handle arbitrarily large ints.
+        self.assertTrue(is_perfect_cube(10**399))
+        self.assertFalse(is_perfect_cube(10**400 + 1))
 
 
 class TestIsCoprime(unittest.TestCase):
@@ -79944,6 +80046,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `calculator` with `is_perfect_cube`
+
+- **Extension — `calculator.py`.** Added `is_perfect_cube(n)`, the natural complement of the existing `is_perfect_square`. It returns `True` when *n* is a perfect cube (the cube of an integer), supporting negative integers (e.g. ``-8`` is a cube because ``(-2)**3 == -8``). The cube root is computed with an exact integer Newton's-method estimate rather than a float ``n ** (1/3)`` approximation, which loses precision for large integers and overflows for values too large to convert to float. Listed in `__all__` with doctests.
+- **Functions added:** `is_perfect_cube`.
+- **Tests:** `tests/test_calculator.py` — `TestIsPerfectCube` covering zero/one, positive and negative cubes, non-cubes, large values (``10**399`` and its neighbour), and the `TypeError` paths (including `bool` rejection); the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_calculator` — 175 passed; `python -m doctest calculator.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `math_utils` with `gcd_many` and `lcm_many`
 
 - **Extension — `math_utils.py`.** Added `gcd_many(*numbers)` and `lcm_many(*numbers)`, the variadic complements of the existing binary `gcd` and `lcm`. Each reduces all supplied integers to a single GCD or LCM, so `gcd_many(a, b) == gcd(a, b)` and `lcm_many(a, b) == lcm(a, b)`. At least one integer is required (`ValueError` otherwise), every argument is validated (`TypeError` for a non-`int`, including `bool`), and `lcm_many` returns zero when any input is zero. Listed in `__all__` with doctests.

@@ -17,6 +17,7 @@ from calculator import (
     is_coprime,
     is_even,
     is_odd,
+    is_perfect_cube,
     is_perfect_square,
     is_power_of_two,
     is_prime,
@@ -652,6 +653,61 @@ class TestIsPerfectSquare(unittest.TestCase):
         # float; the exact integer check must handle arbitrarily large ints.
         self.assertTrue(is_perfect_square(10**400))
         self.assertFalse(is_perfect_square(10**400 + 1))
+
+
+class TestIsPerfectCube(unittest.TestCase):
+    def test_is_perfect_cube_basic(self):
+        self.assertTrue(is_perfect_cube(0))
+        self.assertTrue(is_perfect_cube(1))
+        self.assertTrue(is_perfect_cube(8))
+        self.assertTrue(is_perfect_cube(27))
+        self.assertTrue(is_perfect_cube(64))
+        self.assertTrue(is_perfect_cube(125))
+        self.assertFalse(is_perfect_cube(2))
+        self.assertFalse(is_perfect_cube(3))
+        self.assertFalse(is_perfect_cube(9))
+        self.assertFalse(is_perfect_cube(26))
+        self.assertFalse(is_perfect_cube(28))
+        self.assertFalse(is_perfect_cube(50))
+
+    def test_is_perfect_cube_negative_cubes(self):
+        self.assertTrue(is_perfect_cube(-1))
+        self.assertTrue(is_perfect_cube(-8))
+        self.assertTrue(is_perfect_cube(-27))
+        self.assertTrue(is_perfect_cube(-64))
+        self.assertFalse(is_perfect_cube(-2))
+        self.assertFalse(is_perfect_cube(-9))
+        self.assertFalse(is_perfect_cube(-26))
+        self.assertFalse(is_perfect_cube(-28))
+
+    def test_is_perfect_cube_rejects_non_int(self):
+        with self.assertRaises(TypeError):
+            is_perfect_cube(8.0)
+        with self.assertRaises(TypeError):
+            is_perfect_cube("8")
+
+    def test_is_perfect_cube_rejects_bool(self):
+        with self.assertRaises(TypeError):
+            is_perfect_cube(True)
+        with self.assertRaises(TypeError):
+            is_perfect_cube(False)
+
+    def test_is_perfect_cube_large_perfect_cube(self):
+        # A large perfect cube must be recognised. Float-based ``n**(1/3)``
+        # loses precision here, so the exact integer check is required.
+        self.assertTrue(is_perfect_cube(10**60))
+        self.assertTrue(is_perfect_cube((10**20) ** 3))
+        self.assertTrue(is_perfect_cube((2**200) ** 3))
+
+    def test_is_perfect_cube_large_non_cube(self):
+        # A large non-cube must not be misreported as a cube.
+        self.assertFalse(is_perfect_cube(10**60 + 1))
+
+    def test_is_perfect_cube_does_not_overflow(self):
+        # ``n**(1/3)`` raises OverflowError for integers too large to convert
+        # to float; the exact integer check must handle arbitrarily large ints.
+        self.assertTrue(is_perfect_cube(10**399))
+        self.assertFalse(is_perfect_cube(10**400 + 1))
 
 
 class TestIsCoprime(unittest.TestCase):

@@ -1,3 +1,42 @@
+## This session (2026-12-02, HEAD a39b2a5a)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint
+via workflow auto-commits) with a clean working tree, and the tree was GREEN:
+`python tools/refresh_scaffold.py --check` reported all embedded copies in sync and
+`python tools/scan_untested.py` reported no exported-but-untested callables.
+
+This session's work (genuine, additive — not a re-verification loop):
+
+- `calculator.py`: extended the module with `is_perfect_cube(n)`, the genuine complement of the
+  existing `is_perfect_square`. It returns `True` when *n* is a perfect cube (the cube of an
+  integer), supporting negative integers (e.g. `-8` is a cube because `(-2)**3 == -8`). The cube
+  root is computed with an exact integer Newton's-method estimate rather than a float
+  `n ** (1/3)` approximation, which loses precision for large integers and overflows for values too
+  large to convert to float. It raises `TypeError` for non-int arguments (including `bool`) and
+  is listed in `__all__` with doctests.
+- `tests/test_calculator.py`: added `TestIsPerfectCube` covering zero/one, positive and negative
+  cubes, non-cubes, large values (`10**399` and its neighbour), and the `TypeError` paths
+  (including `bool` rejection); imported the new helper.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `calculator.py`, `tests/test_calculator.py`, `README.md`,
+  and `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_calculator` 175 passed; `python -m doctest calculator.py` OK;
+  `make lint` clean; `make typecheck` clean (608 files); `audit_contracts` 0 issues;
+  `refresh_scaffold.py --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync).
+Suggested follow-up: another genuinely additive improvement — extend an existing module with a
+missing helper, or wrap a remaining high-value stdlib submodule, following the established
+wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`,
+`make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend
+a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch
+`tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word
+in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
 ## This session (2026-12-02, HEAD 5a0ad566)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).

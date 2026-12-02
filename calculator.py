@@ -29,6 +29,7 @@ __all__ = [
     "mod_pow",
     "sign",
     "is_perfect_square",
+    "is_perfect_cube",
     "is_power_of_two",
     "is_coprime",
     "hypotenuse",
@@ -770,6 +771,51 @@ def is_perfect_square(n: int) -> bool:
         raise ValueError("n must be non-negative")
     root = math.isqrt(n)
     return root * root == n
+
+
+def is_perfect_cube(n: int) -> bool:
+    """Return True if n is a perfect cube.
+
+    A perfect cube is an integer that is the cube of an integer (e.g. 0, 1,
+    8, 27, 64). Negative integers are supported: ``-8`` is a perfect cube
+    because ``(-2)**3 == -8``.
+
+    Args:
+        n: The integer to test.
+
+    Returns:
+        True if n is a perfect cube, False otherwise.
+
+    Raises:
+        TypeError: If n is not an int.
+
+    Examples:
+        >>> is_perfect_cube(0)
+        True
+        >>> is_perfect_cube(1)
+        True
+        >>> is_perfect_cube(27)
+        True
+        >>> is_perfect_cube(26)
+        False
+        >>> is_perfect_cube(-8)
+        True
+    """
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise TypeError("n must be an int")
+    magnitude = abs(n)
+    if magnitude < 2:
+        return True
+    # Exact integer cube root via Newton's method. A float ``n ** (1/3)``
+    # estimate loses precision for large integers and overflows for values too
+    # large to convert to float.
+    root = 1 << ((magnitude.bit_length() + 2) // 3)
+    while True:
+        nxt = (2 * root + magnitude // (root * root)) // 3
+        if nxt >= root:
+            break
+        root = nxt
+    return root**3 == magnitude
 
 
 def is_coprime(a: int, b: int) -> bool:

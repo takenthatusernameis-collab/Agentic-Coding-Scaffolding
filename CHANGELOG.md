@@ -1,3 +1,11 @@
+## Unreleased — extended `calculator` with `is_perfect_cube`
+
+- **Extension — `calculator.py`.** Added `is_perfect_cube(n)`, the natural complement of the existing `is_perfect_square`. It returns `True` when *n* is a perfect cube (the cube of an integer), supporting negative integers (e.g. ``-8`` is a cube because ``(-2)**3 == -8``). The cube root is computed with an exact integer Newton's-method estimate rather than a float ``n ** (1/3)`` approximation, which loses precision for large integers and overflows for values too large to convert to float. Listed in `__all__` with doctests.
+- **Functions added:** `is_perfect_cube`.
+- **Tests:** `tests/test_calculator.py` — `TestIsPerfectCube` covering zero/one, positive and negative cubes, non-cubes, large values (``10**399`` and its neighbour), and the `TypeError` paths (including `bool` rejection); the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_calculator` — 175 passed; `python -m doctest calculator.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `math_utils` with `gcd_many` and `lcm_many`
 
 - **Extension — `math_utils.py`.** Added `gcd_many(*numbers)` and `lcm_many(*numbers)`, the variadic complements of the existing binary `gcd` and `lcm`. Each reduces all supplied integers to a single GCD or LCM, so `gcd_many(a, b) == gcd(a, b)` and `lcm_many(a, b) == lcm(a, b)`. At least one integer is required (`ValueError` otherwise), every argument is validated (`TypeError` for a non-`int`, including `bool`), and `lcm_many` returns zero when any input is zero. Listed in `__all__` with doctests.
