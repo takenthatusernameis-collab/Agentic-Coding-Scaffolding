@@ -18,9 +18,15 @@ __all__: list[str] = [
     "base64_decode",
     "base64_encode_bytes",
     "base64_decode_bytes",
+    "base32_encode",
+    "base32_decode",
+    "base85_encode",
+    "base85_decode",
     "hex_encode",
     "hex_decode",
     "is_valid_base64",
+    "is_valid_base32",
+    "is_valid_base85",
     "is_valid_hex",
 ]
 
@@ -139,6 +145,107 @@ def base64_decode_bytes(encoded: Union[str, bytes]) -> bytes:
         raise ValueError(f"invalid base64 data: {exc}") from exc
 
 
+def base32_encode(data: Union[str, bytes]) -> str:
+    """Encode ``data`` as a Base32 string.
+
+    Args:
+        data: The string or bytes to encode.
+
+    Returns:
+        The Base32-encoded ASCII string (uppercase, ``=``-padded).
+
+    Raises:
+        TypeError: If ``data`` is not a string or bytes.
+
+    Examples:
+        >>> base32_encode("hello")
+        'NBSWY3DP'
+        >>> base32_encode("")
+        ''
+    """
+    return base64.b32encode(_to_bytes(data)).decode("ascii")
+
+
+def base32_decode(encoded: str) -> str:
+    """Decode a Base32-encoded string back to a UTF-8 string.
+
+    Args:
+        encoded: The Base32-encoded string to decode.
+
+    Returns:
+        The decoded UTF-8 string.
+
+    Raises:
+        TypeError: If ``encoded`` is not a string.
+        ValueError: If ``encoded`` is not valid Base32.
+        UnicodeDecodeError: If the decoded bytes are not valid UTF-8.
+        # audit-ignore: UnicodeDecodeError
+    Examples:
+        >>> base32_decode("NBSWY3DP")
+        'hello'
+    """
+    if not isinstance(encoded, str):
+        raise TypeError("encoded must be a string")
+    encoded_bytes = encoded.encode("ascii")
+    try:
+        decoded = base64.b32decode(encoded_bytes)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError(f"invalid base32 data: {exc}") from exc
+    return decoded.decode("utf-8")
+
+
+def base85_encode(data: Union[str, bytes]) -> str:
+    """Encode ``data`` as a Base85 (Ascii85) string.
+
+    Args:
+        data: The string or bytes to encode.
+
+    Returns:
+        The Base85-encoded ASCII string.
+
+    Raises:
+        TypeError: If ``data`` is not a string or bytes.
+
+    Examples:
+        >>> base85_encode("hello")
+        'Xk~0{Zv'
+        >>> base85_encode("")
+        ''
+    """
+    return base64.b85encode(_to_bytes(data)).decode("ascii")
+
+
+def base85_decode(encoded: Union[str, bytes]) -> str:
+    """Decode a Base85 (Ascii85) string back to a UTF-8 string.
+
+    Args:
+        encoded: The Base85-encoded string or bytes to decode.
+
+    Returns:
+        The decoded UTF-8 string.
+
+    Raises:
+        TypeError: If ``encoded`` is not a string or bytes.
+        ValueError: If ``encoded`` is not valid Base85.
+        UnicodeDecodeError: If the decoded bytes are not valid UTF-8.
+        # audit-ignore: UnicodeDecodeError
+    Examples:
+        >>> base85_decode("Xk~0{Zv")
+        'hello'
+    """
+    if isinstance(encoded, str):
+        encoded_bytes = encoded.encode("ascii")
+    elif isinstance(encoded, bytes):
+        encoded_bytes = encoded
+    else:
+        raise TypeError("encoded must be a string or bytes")
+    try:
+        decoded = base64.b85decode(encoded_bytes)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError(f"invalid base85 data: {exc}") from exc
+    return decoded.decode("utf-8")
+
+
 def hex_encode(data: Union[str, bytes]) -> str:
     """Encode ``data`` as a lowercase hexadecimal string.
 
@@ -223,6 +330,70 @@ def is_valid_base64(encoded: str, urlsafe: bool = False) -> bool:
     altchars = b"-_" if urlsafe else None
     try:
         base64.b64decode(encoded_bytes, altchars=altchars, validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    return True
+
+
+def is_valid_base32(encoded: str) -> bool:
+    """Return True if ``encoded`` is valid Base32 data.
+
+    Args:
+        encoded: The string to validate.
+
+    Returns:
+        True if ``encoded`` is valid Base32, False otherwise.
+
+    Validation is strict: only characters from the Base32 alphabet are
+    accepted (no whitespace or other stray characters) and the padding must be
+    well-formed. The check is purely structural, so a string whose decoded
+    bytes are not valid UTF-8 is still reported as valid Base32.
+
+    Examples:
+        >>> is_valid_base32("NBSWY3DP")
+        True
+        >>> is_valid_base32("not valid base32!!!")
+        False
+    """
+    if not isinstance(encoded, str):
+        return False
+    try:
+        encoded_bytes = encoded.encode("ascii")
+    except UnicodeEncodeError:
+        return False
+    try:
+        base64.b32decode(encoded_bytes)
+    except (binascii.Error, ValueError):
+        return False
+    return True
+
+
+def is_valid_base85(encoded: str) -> bool:
+    """Return True if ``encoded`` is valid Base85 (Ascii85) data.
+
+    Args:
+        encoded: The string to validate.
+
+    Returns:
+        True if ``encoded`` is valid Base85, False otherwise.
+
+    The check is purely structural, so a string whose decoded bytes are not
+    valid UTF-8 is still reported as valid Base85.
+
+    Examples:
+        >>> is_valid_base85("Xk~0{Zv")
+        True
+        >>> is_valid_base85("not valid base85!!!")
+        False
+    """
+    if not isinstance(encoded, str):
+        return False
+    try:
+        encoded_bytes = encoded.encode("ascii")
+    except UnicodeEncodeError:
+        return False
+    try:
+        base64.b85decode(encoded_bytes)
     except (binascii.Error, ValueError):
         return False
     return True

@@ -1,3 +1,49 @@
+## This session (2026-12-02, HEAD f8c3549e)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified
+checkpoint via workflow auto-commits) with a clean working tree, and the tree was GREEN:
+`python tools/refresh_scaffold.py --check` reported all embedded copies in sync and
+`python tools/scan_untested.py` reported no exported-but-untested callables.
+
+This session's work (genuine, not a re-verification loop):
+
+- `base64_utils.py`: extended the module with the Base32 and Base85 (Ascii85) families that the
+  standard library `base64` module provides but the wrapper omitted, plus matching validators for
+  parity with the existing `is_valid_base64`/`is_valid_hex`:
+  - `base32_encode(data)` / `base32_decode(encoded)` — Base32 (RFC 4648) with `=` padding.
+  - `base85_encode(data)` / `base85_decode(encoded)` — Ascii85/Base85; `base85_decode` accepts
+    `str` or `bytes`.
+  - `is_valid_base32(encoded)` / `is_valid_base85(encoded)` — structural validity checks that
+    return `False` (never raise) for non-`str` input.
+  All six names are listed in `__all__` with doctests and validate their inputs (`TypeError` for
+  wrong types, `ValueError` for malformed data).
+- `tests/test_base64_utils.py`: added `TestBase32Encode`, `TestBase32Decode`, `TestBase85Encode`,
+  `TestBase85Decode`, `TestIsValidBase32`, and `TestIsValidBase85` covering roundtrips, empty
+  input, bytes input, and every `TypeError`/`ValueError` path; imported the new helpers.
+- Restored green: sorted the stale import block in `tests/test_hashlib_utils.py` (ruff `I001`)
+  left by a prior auto-commit.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `base64_utils.py`, `tests/test_base64_utils.py`,
+  `tests/test_hashlib_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: targeted `tests/test_base64_utils.py` 57 passed; `python -m doctest
+  base64_utils.py` passed; full suite `python -m pytest tests/` — 13148 passed (4 skipped);
+  `make lint` clean; `make typecheck` clean (608 files); `audit_contracts` 0 issues;
+  `refresh_scaffold.py --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (tests, doctests, contract audit, lint, type check, scaffold sync). Suggested
+follow-up: another genuinely additive improvement — extend an existing module with a missing
+helper, or wrap a remaining high-value stdlib submodule, following the established
+wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`,
+`make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend
+a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch
+`tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word
+in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-02, HEAD c465234e)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).

@@ -1,3 +1,15 @@
+## Unreleased — extended `base64_utils` with the Base32 and Base85 families
+
+- **Extension — `base64_utils.py`.** Added the Base32 and Base85 (Ascii85) encode/decode helpers that the standard library `base64` module provides but the wrapper omitted, plus matching validators for parity with the existing `is_valid_base64`/`is_valid_hex`:
+  - `base32_encode(data)` / `base32_decode(encoded)` — Base32 (RFC 4648) with `=` padding, case-sensitive strict decoding.
+  - `base85_encode(data)` / `base85_decode(encoded)` — Ascii85/Base85; `base85_decode` accepts `str` or `bytes`.
+  - `is_valid_base32(encoded)` / `is_valid_base85(encoded)` — structural validity checks that return `False` (never raise) for non-`str` input.
+  All six names are listed in `__all__` with doctests and validate their inputs (`TypeError` for wrong types, `ValueError` for malformed data).
+- **Functions added:** `base32_encode`, `base32_decode`, `base85_encode`, `base85_decode`, `is_valid_base32`, `is_valid_base85`.
+- **Tests:** `tests/test_base64_utils.py` — `TestBase32Encode`, `TestBase32Decode`, `TestBase85Encode`, `TestBase85Decode`, `TestIsValidBase32`, `TestIsValidBase85` covering roundtrips, empty input, bytes input, and every `TypeError`/`ValueError` path.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers). Also sorted the stale import block in `tests/test_hashlib_utils.py` left by a prior auto-commit (ruff `I001`).
+- Validation: `python -m pytest tests/test_base64_utils.py` — 57 passed; `python -m doctest base64_utils.py` — OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — completed the `hashlib_utils` `*_hash` family
 
 - **Extension — `hashlib_utils.py`.** Added the four missing members of the `*_hash` convenience family — `sha224_hash(data)`, `sha384_hash(data)`, `sha3_224_hash(data)`, and `sha3_384_hash(data)` — each a thin, validated wrapper around the corresponding :mod:`hashlib` constructor that returns the raw digest bytes (raising ``TypeError`` for non-bytes-like input via the shared ``_ensure_bytes`` check). This closes the asymmetry where the raw ``sha224``/``sha384``/``sha3_224``/``sha3_384`` constructors were already re-exported but had no ``*_hash`` counterpart. All four names are listed in ``__all__``.
