@@ -79521,6 +79521,22 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `os_utils` with `get_terminal_size`
+
+- **Extension — `os_utils.py`.** Added `get_terminal_size(fallback=None)`, a validated wrapper around :func:`shutil.get_terminal_size` that returns the terminal dimensions as a ``{"columns", "lines"}`` dictionary of positive ints. ``fallback`` defaults to ``(80, 24)`` and must be an ``(int, int)`` pair (``TypeError`` otherwise, including ``bool`` members). Listed in ``__all__`` with doctests.
+- **Functions added:** `get_terminal_size`.
+- **Tests:** `tests/test_os_utils.py` — `TestGetTerminalSize` covering the positive-int contract, the non-tty fallback path, explicit-fallback pass-through (asserting the ``shutil`` call), and the ``TypeError`` paths for a non-tuple, short, and ``bool``-member fallback.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_os_utils` — 37 passed; `python -m doctest os_utils.py` — 22 passed; `ruff check` — All checks passed; `mypy os_utils.py` — Success, no issues; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased — extended `calendar_utils` with `month_abbr` and `day_abbr`
+
+- **Extension — `calendar_utils.py`.** Added `month_abbr(month)` and `day_abbr(weekday)`, the abbreviated-name parallels of the existing `month_name`/`day_name` helpers, wrapping the standard library `calendar.month_abbr`/`calendar.day_abbr` sequences. Both validate their argument (`TypeError` for a non-int including `bool`, `ValueError` for out-of-range values) and are listed in `__all__` with doctests.
+- **Functions added:** `month_abbr`, `day_abbr`.
+- **Tests:** `tests/test_calendar_utils.py` — `test_month_abbr`, `test_month_abbr_matches_stdlib`, `test_month_abbr_type_error`, `test_month_abbr_value_error`, `test_day_abbr`, `test_day_abbr_matches_stdlib`, `test_day_abbr_type_error`, `test_day_abbr_value_error`, plus `test_month_abbr_rejects_bool` and `test_day_abbr_rejects_bool` in `TestBoolRejection`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_calendar_utils.py` — 52 passed; `python -m doctest calendar_utils.py` — OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `base64_utils` with the Base32 and Base85 families
 
 - **Extension — `base64_utils.py`.** Added the Base32 and Base85 (Ascii85) encode/decode helpers that the standard library `base64` module provides but the wrapper omitted, plus matching validators for parity with the existing `is_valid_base64`/`is_valid_hex`:
@@ -87124,12 +87140,14 @@ from typing import List
 
 __all__ = [
     "add_months",
+    "day_abbr",
     "day_name",
     "days_between",
     "days_in_month",
     "first_day_of_month",
     "is_leap_year",
     "is_weekend",
+    "month_abbr",
     "month_calendar",
     "month_name",
     "weekdays_in_month",
@@ -87169,12 +87187,64 @@ def month_name(month: int) -> str:
     return calendar.month_name[month]
 
 
+def month_abbr(month: int) -> str:
+    """Return the abbreviated name of a month.
+
+    Args:
+        month: The month number (1 = January through 12 = December).
+
+    Returns:
+        The abbreviated month name, e.g. ``"Jan"`` for ``1``.
+
+    Raises:
+        TypeError: If ``month`` is not an int.
+        ValueError: If ``month`` is not between 1 and 12.
+
+    Examples:
+        >>> month_abbr(1)
+        'Jan'
+        >>> month_abbr(12)
+        'Dec'
+    """
+    if not isinstance(month, int) or isinstance(month, bool):
+        raise TypeError("month must be an int")
+    if month < 1 or month > 12:
+        raise ValueError("month must be between 1 and 12")
+    return calendar.month_abbr[month]
+
+
 def day_name(weekday: int) -> str:
     if not isinstance(weekday, int) or isinstance(weekday, bool):
         raise TypeError("weekday must be an int")
     if weekday < 0 or weekday > 6:
         raise ValueError("weekday must be between 0 and 6")
     return calendar.day_name[weekday]
+
+
+def day_abbr(weekday: int) -> str:
+    """Return the abbreviated name of a weekday.
+
+    Args:
+        weekday: The weekday number (0 = Monday through 6 = Sunday).
+
+    Returns:
+        The abbreviated weekday name, e.g. ``"Mon"`` for ``0``.
+
+    Raises:
+        TypeError: If ``weekday`` is not an int.
+        ValueError: If ``weekday`` is not between 0 and 6.
+
+    Examples:
+        >>> day_abbr(0)
+        'Mon'
+        >>> day_abbr(6)
+        'Sun'
+    """
+    if not isinstance(weekday, int) or isinstance(weekday, bool):
+        raise TypeError("weekday must be an int")
+    if weekday < 0 or weekday > 6:
+        raise ValueError("weekday must be between 0 and 6")
+    return calendar.day_abbr[weekday]
 
 
 def month_calendar(year: int, month: int) -> List[List[int]]:
@@ -87320,8 +87390,64 @@ def test_month_name():
     assert m.month_name(1) == "January"
 
 
+def test_month_abbr():
+    assert m.month_abbr(1) == "Jan"
+    assert m.month_abbr(12) == "Dec"
+
+
+def test_month_abbr_matches_stdlib():
+    for month in range(1, 13):
+        assert m.month_abbr(month) == calendar.month_abbr[month]
+
+
+def test_month_abbr_type_error():
+    try:
+        m.month_abbr("1")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_month_abbr_value_error():
+    try:
+        m.month_abbr(13)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
+
+
 def test_day_name():
     assert m.day_name(0) == "Monday"
+
+
+def test_day_abbr():
+    assert m.day_abbr(0) == "Mon"
+    assert m.day_abbr(6) == "Sun"
+
+
+def test_day_abbr_matches_stdlib():
+    for weekday in range(0, 7):
+        assert m.day_abbr(weekday) == calendar.day_abbr[weekday]
+
+
+def test_day_abbr_type_error():
+    try:
+        m.day_abbr("0")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_day_abbr_value_error():
+    try:
+        m.day_abbr(7)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
 
 
 def test_weekend():
@@ -87368,9 +87494,17 @@ class TestBoolRejection(unittest.TestCase):
         with self.assertRaises(TypeError):
             m.month_name(True)  # type: ignore[arg-type]
 
+    def test_month_abbr_rejects_bool(self):
+        with self.assertRaises(TypeError):
+            m.month_abbr(True)  # type: ignore[arg-type]
+
     def test_day_name_rejects_bool(self):
         with self.assertRaises(TypeError):
             m.day_name(True)  # type: ignore[arg-type]
+
+    def test_day_abbr_rejects_bool(self):
+        with self.assertRaises(TypeError):
+            m.day_abbr(True)  # type: ignore[arg-type]
 
     def test_month_calendar_rejects_bool_year(self):
         with self.assertRaises(TypeError):
@@ -118082,6 +118216,7 @@ __all__: list[str] = [
     "get_env_var",
     "get_pid",
     "get_platform_info",
+    "get_terminal_size",
     "get_user_home",
     "get_username",
     "is_executable",
@@ -118150,6 +118285,38 @@ def get_disk_usage(path: str = "/") -> Dict[str, int]:
         "free": free,
         "percent": percent,
     }
+
+
+def get_terminal_size(fallback: Optional[tuple[int, int]] = None) -> Dict[str, int]:
+    """Return the terminal size as a ``{"columns", "lines"}`` dictionary.
+
+    Args:
+        fallback: A ``(columns, lines)`` pair used when the terminal size
+            cannot be determined. Defaults to ``(80, 24)``.
+
+    Returns:
+        Dictionary with integer keys ``columns`` and ``lines``, both positive.
+
+    Raises:
+        TypeError: If ``fallback`` is not a ``(int, int)`` pair.
+
+    Examples:
+        >>> size = get_terminal_size()
+        >>> isinstance(size["columns"], int) and isinstance(size["lines"], int)
+        True
+        >>> size["columns"] > 0 and size["lines"] > 0
+        True
+        >>> get_terminal_size((100, 40))["columns"]
+        100
+    """
+    if fallback is None:
+        fallback = (80, 24)
+    if (not isinstance(fallback, tuple) or len(fallback) != 2
+            or not isinstance(fallback[0], int) or isinstance(fallback[0], bool)
+            or not isinstance(fallback[1], int) or isinstance(fallback[1], bool)):
+        raise TypeError("fallback must be an (int, int) pair")
+    size = shutil.get_terminal_size(fallback=fallback)
+    return {"columns": int(size.columns), "lines": int(size.lines)}
 
 
 def get_user_home() -> str:
@@ -118378,6 +118545,7 @@ from os_utils import (
     get_env_var,
     get_pid,
     get_platform_info,
+    get_terminal_size,
     get_user_home,
     get_username,
     is_executable,
@@ -118432,6 +118600,42 @@ class TestGetDiskUsage(unittest.TestCase):
     def test_get_disk_usage_not_found(self):
         with self.assertRaises(FileNotFoundError):
             get_disk_usage("/nonexistent/os_utils/path/xyz")
+
+
+class TestGetTerminalSize(unittest.TestCase):
+    def test_returns_positive_ints(self):
+        size = get_terminal_size()
+        self.assertIsInstance(size, dict)
+        self.assertIsInstance(size["columns"], int)
+        self.assertIsInstance(size["lines"], int)
+        self.assertGreater(size["columns"], 0)
+        self.assertGreater(size["lines"], 0)
+
+    def test_uses_fallback_when_not_a_tty(self):
+        with mock.patch("shutil.get_terminal_size", return_value=os.terminal_size((100, 40))):
+            size = get_terminal_size()
+            self.assertEqual(size, {"columns": 100, "lines": 40})
+
+    def test_explicit_fallback_passed_through(self):
+        with mock.patch(
+            "shutil.get_terminal_size",
+            return_value=os.terminal_size((132, 50)),
+        ) as mocked:
+            size = get_terminal_size((132, 50))
+            mocked.assert_called_once_with(fallback=(132, 50))
+            self.assertEqual(size, {"columns": 132, "lines": 50})
+
+    def test_type_error_bad_fallback(self):
+        with self.assertRaises(TypeError):
+            get_terminal_size("80x24")  # type: ignore[arg-type]
+
+    def test_type_error_short_fallback(self):
+        with self.assertRaises(TypeError):
+            get_terminal_size((80,))  # type: ignore[arg-type]
+
+    def test_type_error_bool_fallback(self):
+        with self.assertRaises(TypeError):
+            get_terminal_size((True, 24))  # type: ignore[arg-type]
 
 
 class TestGetUserHome(unittest.TestCase):

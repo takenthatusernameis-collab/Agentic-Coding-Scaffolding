@@ -13,6 +13,7 @@ from os_utils import (
     get_env_var,
     get_pid,
     get_platform_info,
+    get_terminal_size,
     get_user_home,
     get_username,
     is_executable,
@@ -67,6 +68,42 @@ class TestGetDiskUsage(unittest.TestCase):
     def test_get_disk_usage_not_found(self):
         with self.assertRaises(FileNotFoundError):
             get_disk_usage("/nonexistent/os_utils/path/xyz")
+
+
+class TestGetTerminalSize(unittest.TestCase):
+    def test_returns_positive_ints(self):
+        size = get_terminal_size()
+        self.assertIsInstance(size, dict)
+        self.assertIsInstance(size["columns"], int)
+        self.assertIsInstance(size["lines"], int)
+        self.assertGreater(size["columns"], 0)
+        self.assertGreater(size["lines"], 0)
+
+    def test_uses_fallback_when_not_a_tty(self):
+        with mock.patch("shutil.get_terminal_size", return_value=os.terminal_size((100, 40))):
+            size = get_terminal_size()
+            self.assertEqual(size, {"columns": 100, "lines": 40})
+
+    def test_explicit_fallback_passed_through(self):
+        with mock.patch(
+            "shutil.get_terminal_size",
+            return_value=os.terminal_size((132, 50)),
+        ) as mocked:
+            size = get_terminal_size((132, 50))
+            mocked.assert_called_once_with(fallback=(132, 50))
+            self.assertEqual(size, {"columns": 132, "lines": 50})
+
+    def test_type_error_bad_fallback(self):
+        with self.assertRaises(TypeError):
+            get_terminal_size("80x24")  # type: ignore[arg-type]
+
+    def test_type_error_short_fallback(self):
+        with self.assertRaises(TypeError):
+            get_terminal_size((80,))  # type: ignore[arg-type]
+
+    def test_type_error_bool_fallback(self):
+        with self.assertRaises(TypeError):
+            get_terminal_size((True, 24))  # type: ignore[arg-type]
 
 
 class TestGetUserHome(unittest.TestCase):

@@ -1,3 +1,38 @@
+## This session (2026-12-02, HEAD 1d966fb2)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
+The tree was GREEN at HEAD 1d966fb2 (last commit added `calendar_utils.py` + tests).
+
+This session's work (genuine, additive — not a re-verification loop):
+
+- `os_utils.py`: extended the module with `get_terminal_size(fallback=None)`, a validated wrapper
+  around `shutil.get_terminal_size` returning a `{"columns", "lines"}` dict of positive ints.
+  `fallback` defaults to `(80, 24)` and must be an `(int, int)` pair (`TypeError` otherwise,
+  including `bool` members). Listed in `__all__` with doctests.
+- `tests/test_os_utils.py`: added `TestGetTerminalSize` covering the positive-int contract, the
+  non-tty fallback path, explicit-fallback pass-through (asserting the `shutil` call), and the
+  `TypeError` paths for a non-tuple, short, and `bool`-member fallback; imported the new helper.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, and the templated
+  `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_os_utils` 37 passed; `python -m doctest os_utils.py` 22 passed;
+  `ruff check` clean; `mypy os_utils.py` clean; `tools/audit_contracts.py` 0 issues;
+  `refresh_scaffold.py --check` in sync; `scan_untested.py` no exported-but-untested callables.
+  No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, lint, type check, contract audit, scaffold sync).
+Suggested follow-up: another genuinely additive improvement — extend an existing module with a
+missing helper, or wrap a remaining high-value stdlib submodule, following the established
+wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`,
+`make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a
+CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch
+`tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in
+`tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-02, HEAD f8c3549e)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).

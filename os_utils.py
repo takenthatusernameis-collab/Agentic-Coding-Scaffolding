@@ -20,6 +20,7 @@ __all__: list[str] = [
     "get_env_var",
     "get_pid",
     "get_platform_info",
+    "get_terminal_size",
     "get_user_home",
     "get_username",
     "is_executable",
@@ -88,6 +89,38 @@ def get_disk_usage(path: str = "/") -> Dict[str, int]:
         "free": free,
         "percent": percent,
     }
+
+
+def get_terminal_size(fallback: Optional[tuple[int, int]] = None) -> Dict[str, int]:
+    """Return the terminal size as a ``{"columns", "lines"}`` dictionary.
+
+    Args:
+        fallback: A ``(columns, lines)`` pair used when the terminal size
+            cannot be determined. Defaults to ``(80, 24)``.
+
+    Returns:
+        Dictionary with integer keys ``columns`` and ``lines``, both positive.
+
+    Raises:
+        TypeError: If ``fallback`` is not a ``(int, int)`` pair.
+
+    Examples:
+        >>> size = get_terminal_size()
+        >>> isinstance(size["columns"], int) and isinstance(size["lines"], int)
+        True
+        >>> size["columns"] > 0 and size["lines"] > 0
+        True
+        >>> get_terminal_size((100, 40))["columns"]
+        100
+    """
+    if fallback is None:
+        fallback = (80, 24)
+    if (not isinstance(fallback, tuple) or len(fallback) != 2
+            or not isinstance(fallback[0], int) or isinstance(fallback[0], bool)
+            or not isinstance(fallback[1], int) or isinstance(fallback[1], bool)):
+        raise TypeError("fallback must be an (int, int) pair")
+    size = shutil.get_terminal_size(fallback=fallback)
+    return {"columns": int(size.columns), "lines": int(size.lines)}
 
 
 def get_user_home() -> str:

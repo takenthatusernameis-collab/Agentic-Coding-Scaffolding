@@ -1,3 +1,11 @@
+## Unreleased — extended `os_utils` with `get_terminal_size`
+
+- **Extension — `os_utils.py`.** Added `get_terminal_size(fallback=None)`, a validated wrapper around :func:`shutil.get_terminal_size` that returns the terminal dimensions as a ``{"columns", "lines"}`` dictionary of positive ints. ``fallback`` defaults to ``(80, 24)`` and must be an ``(int, int)`` pair (``TypeError`` otherwise, including ``bool`` members). Listed in ``__all__`` with doctests.
+- **Functions added:** `get_terminal_size`.
+- **Tests:** `tests/test_os_utils.py` — `TestGetTerminalSize` covering the positive-int contract, the non-tty fallback path, explicit-fallback pass-through (asserting the ``shutil`` call), and the ``TypeError`` paths for a non-tuple, short, and ``bool``-member fallback.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_os_utils` — 37 passed; `python -m doctest os_utils.py` — 22 passed; `ruff check` — All checks passed; `mypy os_utils.py` — Success, no issues; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `calendar_utils` with `month_abbr` and `day_abbr`
 
 - **Extension — `calendar_utils.py`.** Added `month_abbr(month)` and `day_abbr(weekday)`, the abbreviated-name parallels of the existing `month_name`/`day_name` helpers, wrapping the standard library `calendar.month_abbr`/`calendar.day_abbr` sequences. Both validate their argument (`TypeError` for a non-int including `bool`, `ValueError` for out-of-range values) and are listed in `__all__` with doctests.
