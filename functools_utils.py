@@ -17,10 +17,13 @@ __all__ = [
     "R",
     "T",
     "apply",
+    "cache",
+    "cached_property",
     "compose",
     "const",
     "curry",
     "flip",
+    "lru_cache",
     "partial",
     "pipe",
     "reduce",
@@ -289,3 +292,106 @@ def reduce(
     if initializer is _MISSING:
         return cast(R, _functools.reduce(function, iterable))
     return cast(R, _functools.reduce(function, iterable, initializer))
+
+
+def lru_cache(
+    maxsize: int | None = 128, typed: bool = False
+) -> Callable[[Callable[..., R]], Callable[..., R]]:
+    """Return a decorator that caches function calls using LRU eviction.
+
+    A thin wrapper around :func:`functools.lru_cache` with input validation.
+
+    Args:
+        maxsize: Maximum number of cached calls. ``None`` disables eviction.
+        typed: If ``True``, arguments of different types are cached separately.
+
+    Returns:
+        A decorator that wraps a function with an LRU cache.
+
+    Raises:
+        TypeError: If ``maxsize`` is not an int or ``None``, or if ``typed``
+            is not a bool.
+        ValueError: If ``maxsize`` is negative.
+
+    Examples:
+        >>> @lru_cache(maxsize=32)
+        ... def fib(n: int) -> int:
+        ...     if n < 2:
+        ...         return n
+        ...     return fib(n - 1) + fib(n - 2)
+        >>> fib(10)
+        55
+        >>> fib.cache_info()
+        CacheInfo(hits=8, misses=11, maxsize=32, currsize=11)
+    """
+    if maxsize is not None and (isinstance(maxsize, bool) or not isinstance(maxsize, int)):
+        raise TypeError(f"maxsize must be an int or None, got {type(maxsize).__name__}")
+    if maxsize is not None and maxsize < 0:
+        raise ValueError("maxsize must be non-negative")
+    if isinstance(typed, bool) is False:
+        raise TypeError(f"typed must be a bool, got {type(typed).__name__}")
+    return _functools.lru_cache(maxsize=maxsize, typed=typed)
+
+
+def cache(func: Callable[..., R]) -> Callable[..., R]:
+    """Return a decorator that caches function calls with no size limit.
+
+    A thin wrapper around :func:`functools.cache` (Python 3.9+), which is
+    equivalent to ``lru_cache(maxsize=None)``.
+
+    Args:
+        func: The function to cache.
+
+    Returns:
+        The cached function.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> @cache
+        ... def expensive_computation(x: int) -> int:
+        ...     return x ** 2
+        >>> expensive_computation(5)
+        25
+        >>> expensive_computation(5)  # cached
+        25
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.cache(func)
+
+
+def cached_property(func: Callable[..., R]) -> Any:
+    """Transform a method into a cached property.
+
+    A thin wrapper around :func:`functools.cached_property`. The result is
+    stored on the instance after the first call, so subsequent accesses return
+    the cached value without re-computation.
+
+    Args:
+        func: The method to convert into a cached property.
+
+    Returns:
+        A property object that caches the method's return value.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> class Data:
+        ...     def __init__(self, value: int):
+        ...         self.value = value
+        ...
+        ...     @cached_property
+        ...     def squared(self) -> int:
+        ...         return self.value ** 2
+        >>> d = Data(5)
+        >>> d.squared
+        25
+        >>> d.squared  # cached
+        25
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.cached_property(func)

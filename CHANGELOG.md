@@ -1,3 +1,11 @@
+## Unreleased — extended `functools_utils` with `lru_cache`, `cache`, and `cached_property`
+
+- **Extension — `functools_utils.py`.** Added `lru_cache(maxsize=128, typed=False)`, `cache(func)`, and `cached_property(func)`, thin validated wrappers around the corresponding :mod:`functools` decorators. `lru_cache` provides an LRU-evicting cache with configurable size and optional per-type separation; `cache` is an unbounded cache (equivalent to `lru_cache(maxsize=None)`); `cached_property` transforms a method into a property whose value is computed once per instance and then cached. All three validate their arguments (`TypeError`/`ValueError` for invalid `maxsize` or `typed`, `TypeError` for non-callable `func`) and are listed in `__all__` with doctests.
+- **Functions added:** `lru_cache`, `cache`, `cached_property`.
+- **Tests:** `tests/test_functools_utils.py` — `TestLruCache` (basic caching, `maxsize=None`, `typed=True`, `cache_info`, `cache_clear`, error paths), `TestCache` (basic caching, unbounded growth, error path), `TestCachedProperty` (basic caching, per-instance caching, error path); all helpers imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_functools_utils.py` — 45 passed; `python -m doctest functools_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `socket_utils` with `receive_line`
 
 - **Extension — `socket_utils.py`.** Added `receive_line(sock)`, a validated wrapper that reads from a connected socket one byte at a time until a newline (``\n``) is encountered or the peer closes the connection. It returns the accumulated line, including the trailing newline when one was read and returning the partial line (possibly empty) when the connection closes first. It complements the existing `receive_bytes`/`receive_all` helpers for line-oriented protocols. *sock* is validated with the existing `_require_socket` helper (`TypeError` for a non-socket) and `OSError` propagates on I/O errors. Listed in `__all__` with doctests.

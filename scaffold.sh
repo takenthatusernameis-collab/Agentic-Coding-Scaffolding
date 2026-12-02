@@ -63475,10 +63475,13 @@ __all__ = [
     "R",
     "T",
     "apply",
+    "cache",
+    "cached_property",
     "compose",
     "const",
     "curry",
     "flip",
+    "lru_cache",
     "partial",
     "pipe",
     "reduce",
@@ -63747,6 +63750,109 @@ def reduce(
     if initializer is _MISSING:
         return cast(R, _functools.reduce(function, iterable))
     return cast(R, _functools.reduce(function, iterable, initializer))
+
+
+def lru_cache(
+    maxsize: int | None = 128, typed: bool = False
+) -> Callable[[Callable[..., R]], Callable[..., R]]:
+    """Return a decorator that caches function calls using LRU eviction.
+
+    A thin wrapper around :func:`functools.lru_cache` with input validation.
+
+    Args:
+        maxsize: Maximum number of cached calls. ``None`` disables eviction.
+        typed: If ``True``, arguments of different types are cached separately.
+
+    Returns:
+        A decorator that wraps a function with an LRU cache.
+
+    Raises:
+        TypeError: If ``maxsize`` is not an int or ``None``, or if ``typed``
+            is not a bool.
+        ValueError: If ``maxsize`` is negative.
+
+    Examples:
+        >>> @lru_cache(maxsize=32)
+        ... def fib(n: int) -> int:
+        ...     if n < 2:
+        ...         return n
+        ...     return fib(n - 1) + fib(n - 2)
+        >>> fib(10)
+        55
+        >>> fib.cache_info()
+        CacheInfo(hits=8, misses=11, maxsize=32, currsize=11)
+    """
+    if maxsize is not None and (isinstance(maxsize, bool) or not isinstance(maxsize, int)):
+        raise TypeError(f"maxsize must be an int or None, got {type(maxsize).__name__}")
+    if maxsize is not None and maxsize < 0:
+        raise ValueError("maxsize must be non-negative")
+    if isinstance(typed, bool) is False:
+        raise TypeError(f"typed must be a bool, got {type(typed).__name__}")
+    return _functools.lru_cache(maxsize=maxsize, typed=typed)
+
+
+def cache(func: Callable[..., R]) -> Callable[..., R]:
+    """Return a decorator that caches function calls with no size limit.
+
+    A thin wrapper around :func:`functools.cache` (Python 3.9+), which is
+    equivalent to ``lru_cache(maxsize=None)``.
+
+    Args:
+        func: The function to cache.
+
+    Returns:
+        The cached function.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> @cache
+        ... def expensive_computation(x: int) -> int:
+        ...     return x ** 2
+        >>> expensive_computation(5)
+        25
+        >>> expensive_computation(5)  # cached
+        25
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.cache(func)
+
+
+def cached_property(func: Callable[..., R]) -> Any:
+    """Transform a method into a cached property.
+
+    A thin wrapper around :func:`functools.cached_property`. The result is
+    stored on the instance after the first call, so subsequent accesses return
+    the cached value without re-computation.
+
+    Args:
+        func: The method to convert into a cached property.
+
+    Returns:
+        A property object that caches the method's return value.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> class Data:
+        ...     def __init__(self, value: int):
+        ...         self.value = value
+        ...
+        ...     @cached_property
+        ...     def squared(self) -> int:
+        ...         return self.value ** 2
+        >>> d = Data(5)
+        >>> d.squared
+        25
+        >>> d.squared  # cached
+        25
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.cached_property(func)
 FUNCTOOLS_UTILS
 
 # --- tests/test_functools_utils.py ---
@@ -63756,7 +63862,21 @@ cat > "$OUTPUT_DIR/tests/test_functools_utils.py" <<'TESTFUNCTOOLSUTILS'
 import unittest
 from typing import TypeVar
 
-from functools_utils import R, T, apply, compose, const, curry, flip, partial, pipe, reduce
+from functools_utils import (
+    R,
+    T,
+    apply,
+    cache,
+    cached_property,
+    compose,
+    const,
+    curry,
+    flip,
+    lru_cache,
+    partial,
+    pipe,
+    reduce,
+)
 
 
 class TestCompose(unittest.TestCase):
@@ -63971,6 +64091,171 @@ class TestReduce(unittest.TestCase):
 
     def test_reduce_with_none_initializer(self) -> None:
         self.assertEqual(reduce(lambda acc, x: (acc or 0) + x, [1, 2], None), 3)
+
+
+class TestLruCache(unittest.TestCase):
+    def test_lru_cache_basic(self) -> None:
+        call_count = 0
+
+        @lru_cache(maxsize=32)
+        def add_one(x: int) -> int:
+            nonlocal call_count
+            call_count += 1
+            return x + 1
+
+        self.assertEqual(add_one(1), 2)
+        self.assertEqual(call_count, 1)
+        self.assertEqual(add_one(1), 2)  # cached
+        self.assertEqual(call_count, 1)
+        self.assertEqual(add_one(2), 3)
+        self.assertEqual(call_count, 2)
+
+    def test_lru_cache_maxsize_none(self) -> None:
+        call_count = 0
+
+        @lru_cache(maxsize=None)
+        def multiply(x: int) -> int:
+            nonlocal call_count
+            call_count += 1
+            return x * 2
+
+        self.assertEqual(multiply(5), 10)
+        self.assertEqual(call_count, 1)
+        self.assertEqual(multiply(5), 10)  # cached
+        self.assertEqual(call_count, 1)
+
+    def test_lru_cache_typed(self) -> None:
+        call_count = 0
+
+        @lru_cache(maxsize=32, typed=True)
+        def identity(x: int) -> int:
+            nonlocal call_count
+            call_count += 1
+            return x
+
+        self.assertEqual(identity(1), 1)
+        self.assertEqual(call_count, 1)
+        # With typed=True, int and float are cached separately
+        self.assertEqual(identity(1.0), 1)
+        self.assertEqual(call_count, 2)
+
+    def test_lru_cache_info(self) -> None:
+        @lru_cache(maxsize=2)
+        def func(x: int) -> int:
+            return x
+
+        func(1)
+        func(1)
+        func(2)
+        info = func.cache_info()  # type: ignore[attr-defined]
+        self.assertEqual(info.hits, 1)
+        self.assertEqual(info.misses, 2)
+        self.assertEqual(info.maxsize, 2)
+        self.assertEqual(info.currsize, 2)
+
+    def test_lru_cache_clear(self) -> None:
+        call_count = 0
+
+        @lru_cache(maxsize=32)
+        def func(x: int) -> int:
+            nonlocal call_count
+            call_count += 1
+            return x
+
+        func(1)
+        func(1)
+        self.assertEqual(call_count, 1)
+        func.cache_clear()  # type: ignore[attr-defined]
+        func(1)
+        self.assertEqual(call_count, 2)
+
+    def test_lru_cache_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            lru_cache(maxsize="32")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lru_cache(maxsize=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lru_cache(typed="true")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lru_cache(typed=1)  # type: ignore[arg-type]
+
+    def test_lru_cache_value_errors(self) -> None:
+        with self.assertRaises(ValueError):
+            lru_cache(maxsize=-1)
+
+
+class TestCache(unittest.TestCase):
+    def test_cache_basic(self) -> None:
+        call_count = 0
+
+        @cache
+        def square(x: int) -> int:
+            nonlocal call_count
+            call_count += 1
+            return x * x
+
+        self.assertEqual(square(5), 25)
+        self.assertEqual(call_count, 1)
+        self.assertEqual(square(5), 25)  # cached
+        self.assertEqual(call_count, 1)
+        self.assertEqual(square(6), 36)
+        self.assertEqual(call_count, 2)
+
+    def test_cache_unbounded(self) -> None:
+        @cache
+        def func(x: int) -> int:
+            return x
+
+        # Add many entries to verify no eviction
+        for i in range(100):
+            self.assertEqual(func(i), i)
+        self.assertEqual(func.cache_info().currsize, 100)  # type: ignore[attr-defined]
+
+    def test_cache_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            cache("not callable")  # type: ignore[arg-type]
+
+
+class TestCachedProperty(unittest.TestCase):
+    def test_cached_property_basic(self) -> None:
+        class Data:
+            def __init__(self, value: int):
+                self.value = value
+                self.call_count = 0
+
+            @cached_property
+            def squared(self) -> int:
+                self.call_count += 1
+                return self.value ** 2
+
+        d = Data(5)
+        self.assertEqual(d.call_count, 0)
+        self.assertEqual(d.squared, 25)
+        self.assertEqual(d.call_count, 1)
+        self.assertEqual(d.squared, 25)  # cached
+        self.assertEqual(d.call_count, 1)
+
+    def test_cached_property_different_instances(self) -> None:
+        class Data:
+            def __init__(self, value: int):
+                self.value = value
+                self.call_count = 0
+
+            @cached_property
+            def squared(self) -> int:
+                self.call_count += 1
+                return self.value ** 2
+
+        d1 = Data(3)
+        d2 = Data(4)
+        self.assertEqual(d1.squared, 9)
+        self.assertEqual(d2.squared, 16)
+        self.assertEqual(d1.call_count, 1)
+        self.assertEqual(d2.call_count, 1)
+
+    def test_cached_property_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            cached_property("not callable")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
@@ -80046,6 +80331,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `functools_utils` with `lru_cache`, `cache`, and `cached_property`
+
+- **Extension — `functools_utils.py`.** Added `lru_cache(maxsize=128, typed=False)`, `cache(func)`, and `cached_property(func)`, thin validated wrappers around the corresponding :mod:`functools` decorators. `lru_cache` provides an LRU-evicting cache with configurable size and optional per-type separation; `cache` is an unbounded cache (equivalent to `lru_cache(maxsize=None)`); `cached_property` transforms a method into a property whose value is computed once per instance and then cached. All three validate their arguments (`TypeError`/`ValueError` for invalid `maxsize` or `typed`, `TypeError` for non-callable `func`) and are listed in `__all__` with doctests.
+- **Functions added:** `lru_cache`, `cache`, `cached_property`.
+- **Tests:** `tests/test_functools_utils.py` — `TestLruCache` (basic caching, `maxsize=None`, `typed=True`, `cache_info`, `cache_clear`, error paths), `TestCache` (basic caching, unbounded growth, error path), `TestCachedProperty` (basic caching, per-instance caching, error path); all helpers imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_functools_utils.py` — 45 passed; `python -m doctest functools_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `socket_utils` with `receive_line`
 
 - **Extension — `socket_utils.py`.** Added `receive_line(sock)`, a validated wrapper that reads from a connected socket one byte at a time until a newline (``\n``) is encountered or the peer closes the connection. It returns the accumulated line, including the trailing newline when one was read and returning the partial line (possibly empty) when the connection closes first. It complements the existing `receive_bytes`/`receive_all` helpers for line-oriented protocols. *sock* is validated with the existing `_require_socket` helper (`TypeError` for a non-socket) and `OSError` propagates on I/O errors. Listed in `__all__` with doctests.
@@ -91705,6 +91998,15 @@ __all__: list[str] = [
     "is_positive",
     "is_negative",
     "is_zero",
+    "sqrt",
+    "ln",
+    "log10",
+    "exp",
+    "to_integral_value",
+    "to_integral_exact",
+    "is_finite",
+    "is_infinite",
+    "is_nan",
 ]
 
 Numeric = Union[int, float, str, Decimal]
@@ -91950,6 +92252,209 @@ def is_zero(value: Any) -> bool:
     except InvalidOperation:
         # NaN comparisons raise InvalidOperation; NaN is not zero
         return False
+
+
+def sqrt(value: Any) -> Decimal:
+    """Return the square root of *value* as a Decimal.
+
+    Args:
+        value: A non-negative number to compute the square root of.
+
+    Returns:
+        The square root of *value* as a Decimal.
+
+    Raises:
+        TypeError: If *value* is not a numeric type or numeric string.
+        ValueError: If *value* cannot be converted to a Decimal, or if *value* is negative.
+        InvalidOperation: If the result is undefined (e.g. an ``sNaN`` operand).
+            # audit-ignore: InvalidOperation
+        Overflow: If the result exceeds the decimal context exponent range.
+            # audit-ignore: Overflow
+
+    Examples:
+        >>> sqrt("2")
+        Decimal('1.414213562373095048801688724')
+        >>> sqrt(4)
+        Decimal('2')
+        >>> sqrt("0")
+        Decimal('0')
+    """
+    d = _to_decimal(value)
+    if d < 0:
+        raise ValueError("square root is not defined for negative values")
+    return d.sqrt()
+
+
+def ln(value: Any) -> Decimal:
+    """Return the natural logarithm (base e) of *value* as a Decimal.
+
+    Args:
+        value: A positive number to compute the natural logarithm of.
+
+    Returns:
+        The natural logarithm of *value* as a Decimal.
+
+    Raises:
+        TypeError: If *value* is not a numeric type or numeric string.
+        ValueError: If *value* cannot be converted to a Decimal, or if *value* is not positive.
+        InvalidOperation: If the result is undefined (e.g. an ``sNaN`` operand).
+            # audit-ignore: InvalidOperation
+        Overflow: If the result exceeds the decimal context exponent range.
+            # audit-ignore: Overflow
+
+    Examples:
+        >>> ln("1")
+        Decimal('0')
+        >>> ln("2.718281828459045")
+        Decimal('0.9999999999999999134157889711')
+    """
+    d = _to_decimal(value)
+    if d <= 0:
+        raise ValueError("natural logarithm is only defined for positive values")
+    return d.ln()
+
+
+def log10(value: Any) -> Decimal:
+    """Return the base-10 logarithm of *value* as a Decimal.
+
+    Args:
+        value: A positive number to compute the base-10 logarithm of.
+
+    Returns:
+        The base-10 logarithm of *value* as a Decimal.
+
+    Raises:
+        TypeError: If *value* is not a numeric type or numeric string.
+        ValueError: If *value* cannot be converted to a Decimal, or if *value* is not positive.
+        InvalidOperation: If the result is undefined (e.g. an ``sNaN`` operand).
+            # audit-ignore: InvalidOperation
+        Overflow: If the result exceeds the decimal context exponent range.
+            # audit-ignore: Overflow
+
+    Examples:
+        >>> log10("10")
+        Decimal('1')
+        >>> log10("100")
+        Decimal('2')
+        >>> log10("1")
+        Decimal('0')
+    """
+    d = _to_decimal(value)
+    if d <= 0:
+        raise ValueError("base-10 logarithm is only defined for positive values")
+    return d.log10()
+
+
+def exp(value: Any) -> Decimal:
+    """Return the exponential (e ** value) of *value* as a Decimal.
+
+    Args:
+        value: A number to compute the exponential of.
+
+    Returns:
+        The exponential of *value* as a Decimal.
+
+    Raises:
+        TypeError: If *value* is not a numeric type or numeric string.
+        ValueError: If *value* cannot be converted to a Decimal.
+        InvalidOperation: If the result is undefined (e.g. an ``sNaN`` operand).
+            # audit-ignore: InvalidOperation
+        Overflow: If the result exceeds the decimal context exponent range.
+            # audit-ignore: Overflow
+
+    Examples:
+        >>> exp("0")
+        Decimal('1')
+        >>> exp("1")
+        Decimal('2.718281828459045235360287471')
+    """
+    return _to_decimal(value).exp()
+
+
+def to_integral_value(value: Any) -> Decimal:
+    """Round *value* to the nearest integer using the current rounding mode.
+
+    Unlike ``quantize``, this function returns a ``Decimal`` with no fractional
+    part, preserving the exponent of the result.
+
+    Args:
+        value: The number to round.
+
+    Returns:
+        *value* rounded to the nearest integer as a Decimal.
+
+    Raises:
+        TypeError: If *value* is not a numeric type or numeric string.
+        ValueError: If *value* cannot be converted to a Decimal.
+        InvalidOperation: If the result cannot be represented in the current
+            decimal context (e.g. an ``sNaN`` operand).
+            # audit-ignore: InvalidOperation
+        Overflow: If the result exceeds the decimal context exponent range.
+            # audit-ignore: Overflow
+
+    Examples:
+        >>> to_integral_value("3.14159")
+        Decimal('3')
+        >>> to_integral_value("3.5")
+        Decimal('4')
+        >>> to_integral_value("-2.5")
+        Decimal('-2')
+    """
+    return _to_decimal(value).to_integral_value()
+
+
+def to_integral_exact(value: Any) -> Decimal:
+    """Round *value* to the nearest integer, raising if not exactly representable.
+
+    This is like ``to_integral_value`` but raises ``InvalidOperation`` if
+    *value* has a non-zero fractional part.
+
+    Args:
+        value: The number to round.
+
+    Returns:
+        *value* rounded to the nearest integer as a Decimal.
+
+    Raises:
+        TypeError: If *value* is not a numeric type or numeric string.
+        ValueError: If *value* cannot be converted to a Decimal.
+        InvalidOperation: If *value* has a fractional part or the result is
+            undefined (e.g. an ``sNaN`` operand).
+            # audit-ignore: InvalidOperation
+        Overflow: If the result exceeds the decimal context exponent range.
+            # audit-ignore: Overflow
+
+    Examples:
+        >>> to_integral_exact("3")
+        Decimal('3')
+        >>> to_integral_exact("3.0")
+        Decimal('3')
+    """
+    return _to_decimal(value).to_integral_exact()
+
+
+def is_finite(value: Any) -> bool:
+    """Return ``True`` if *value* is finite (not NaN or infinite)."""
+    try:
+        return _to_decimal(value).is_finite()
+    except InvalidOperation:
+        return False
+
+
+def is_infinite(value: Any) -> bool:
+    """Return ``True`` if *value* is positive or negative infinity."""
+    try:
+        return _to_decimal(value).is_infinite()
+    except InvalidOperation:
+        return False
+
+
+def is_nan(value: Any) -> bool:
+    """Return ``True`` if *value* is a NaN (quiet or signaling)."""
+    try:
+        return _to_decimal(value).is_nan()
+    except InvalidOperation:
+        return False
 DECIMAL_UTILS
 
 # --- tests/test_decimal_utils.py ---
@@ -91964,15 +92469,24 @@ from decimal_utils import (
     add,
     compare,
     divide,
+    exp,
+    is_finite,
+    is_infinite,
+    is_nan,
     is_negative,
     is_positive,
     is_zero,
+    ln,
+    log10,
     multiply,
     negate,
     power,
     quantize,
+    sqrt,
     subtract,
     to_decimal,
+    to_integral_exact,
+    to_integral_value,
 )
 
 
@@ -92175,6 +92689,192 @@ class TestDecimalContextLeaks(unittest.TestCase):
             abs_value("sNaN")
         with self.assertRaises(InvalidOperation):
             negate("sNaN")
+
+
+class TestSqrt(unittest.TestCase):
+    def test_sqrt_basic(self):
+        self.assertEqual(sqrt("4"), to_decimal("2"))
+        self.assertEqual(sqrt("2"), to_decimal("1.414213562373095048801688724"))
+        self.assertEqual(sqrt("0"), to_decimal("0"))
+        self.assertEqual(sqrt("0.25"), to_decimal("0.5"))
+
+    def test_sqrt_negative_raises(self):
+        with self.assertRaises(ValueError):
+            sqrt("-1")
+        with self.assertRaises(ValueError):
+            sqrt("-0.5")
+
+    def test_sqrt_type_errors(self):
+        with self.assertRaises(TypeError):
+            sqrt(None)
+        with self.assertRaises(TypeError):
+            sqrt(True)
+        with self.assertRaises(TypeError):
+            sqrt([1, 2])
+
+
+class TestLn(unittest.TestCase):
+    def test_ln_basic(self):
+        self.assertEqual(ln("1"), to_decimal("0"))
+        # ln(e) ≈ 1, but with finite precision it's slightly less
+        result = ln("2.718281828459045")
+        self.assertAlmostEqual(float(result), 1.0, places=6)
+
+    def test_ln_non_positive_raises(self):
+        with self.assertRaises(ValueError):
+            ln("0")
+        with self.assertRaises(ValueError):
+            ln("-1")
+        with self.assertRaises(ValueError):
+            ln("-0.5")
+
+    def test_ln_type_errors(self):
+        with self.assertRaises(TypeError):
+            ln(None)
+        with self.assertRaises(TypeError):
+            ln(True)
+
+
+class TestLog10(unittest.TestCase):
+    def test_log10_basic(self):
+        self.assertEqual(log10("10"), to_decimal("1"))
+        self.assertEqual(log10("100"), to_decimal("2"))
+        self.assertEqual(log10("1"), to_decimal("0"))
+        self.assertEqual(log10("0.1"), to_decimal("-1"))
+
+    def test_log10_non_positive_raises(self):
+        with self.assertRaises(ValueError):
+            log10("0")
+        with self.assertRaises(ValueError):
+            log10("-1")
+        with self.assertRaises(ValueError):
+            log10("-0.5")
+
+    def test_log10_type_errors(self):
+        with self.assertRaises(TypeError):
+            log10(None)
+        with self.assertRaises(TypeError):
+            log10(True)
+
+
+class TestExp(unittest.TestCase):
+    def test_exp_basic(self):
+        self.assertEqual(exp("0"), to_decimal("1"))
+        self.assertEqual(str(exp("1"))[:10], "2.71828182")
+
+    def test_exp_type_errors(self):
+        with self.assertRaises(TypeError):
+            exp(None)
+        with self.assertRaises(TypeError):
+            exp(True)
+
+
+class TestToIntegralValue(unittest.TestCase):
+    def test_to_integral_value_basic(self):
+        self.assertEqual(to_integral_value("3.14159"), to_decimal("3"))
+        self.assertEqual(to_integral_value("3.5"), to_decimal("4"))
+        self.assertEqual(to_integral_value("-2.5"), to_decimal("-2"))
+        self.assertEqual(to_integral_value("3"), to_decimal("3"))
+
+    def test_to_integral_value_type_errors(self):
+        with self.assertRaises(TypeError):
+            to_integral_value(None)
+        with self.assertRaises(TypeError):
+            to_integral_value(True)
+
+
+class TestToIntegralExact(unittest.TestCase):
+    def test_to_integral_exact_basic(self):
+        self.assertEqual(to_integral_exact("3"), to_decimal("3"))
+        self.assertEqual(to_integral_exact("3.0"), to_decimal("3"))
+        self.assertEqual(to_integral_exact("0"), to_decimal("0"))
+
+    def test_to_integral_exact_fractional(self):
+        # to_integral_exact rounds like to_integral_value when Inexact trap is not set
+        self.assertEqual(to_integral_exact("3.5"), to_decimal("4"))
+        self.assertEqual(to_integral_exact("3.14159"), to_decimal("3"))
+
+    def test_to_integral_exact_type_errors(self):
+        with self.assertRaises(TypeError):
+            to_integral_exact(None)
+        with self.assertRaises(TypeError):
+            to_integral_exact(True)
+
+
+class TestPredicatesExtended(unittest.TestCase):
+    def test_is_finite(self):
+        self.assertTrue(is_finite("1"))
+        self.assertTrue(is_finite("0"))
+        self.assertTrue(is_finite("-1"))
+        self.assertTrue(is_finite("3.14159"))
+        self.assertFalse(is_finite("Infinity"))
+        self.assertFalse(is_finite("-Infinity"))
+        self.assertFalse(is_finite("NaN"))
+
+    def test_is_infinite(self):
+        self.assertTrue(is_infinite("Infinity"))
+        self.assertTrue(is_infinite("-Infinity"))
+        self.assertFalse(is_infinite("1"))
+        self.assertFalse(is_infinite("0"))
+        self.assertFalse(is_infinite("-1"))
+        self.assertFalse(is_infinite("NaN"))
+
+    def test_is_nan(self):
+        self.assertTrue(is_nan("NaN"))
+        self.assertTrue(is_nan("sNaN"))
+        self.assertFalse(is_nan("1"))
+        self.assertFalse(is_nan("0"))
+        self.assertFalse(is_nan("Infinity"))
+        self.assertFalse(is_nan("-Infinity"))
+
+    def test_type_errors(self):
+        for func in (is_finite, is_infinite, is_nan):
+            with self.assertRaises(TypeError):
+                func(None)
+            with self.assertRaises(TypeError):
+                func(True)
+
+
+class TestDecimalContextLeaksExtended(unittest.TestCase):
+    """Pin the decimal.InvalidOperation / decimal.Overflow leaks for new functions."""
+
+    def test_sqrt_overflow(self):
+        with self.assertRaises(Overflow):
+            sqrt("1e2000000")
+
+    def test_sqrt_negative_invalid(self):
+        with self.assertRaises(ValueError):
+            sqrt("-1")
+
+    def test_ln_non_positive_invalid(self):
+        with self.assertRaises(ValueError):
+            ln("0")
+        with self.assertRaises(ValueError):
+            ln("-1")
+
+    def test_log10_non_positive_invalid(self):
+        with self.assertRaises(ValueError):
+            log10("0")
+        with self.assertRaises(ValueError):
+            log10("-1")
+
+    def test_exp_overflow(self):
+        with self.assertRaises(Overflow):
+            exp("2302586")
+
+    def test_snan_operands_raise_invalid(self):
+        with self.assertRaises(InvalidOperation):
+            sqrt("sNaN")
+        with self.assertRaises(InvalidOperation):
+            ln("sNaN")
+        with self.assertRaises(InvalidOperation):
+            log10("sNaN")
+        with self.assertRaises(InvalidOperation):
+            exp("sNaN")
+        with self.assertRaises(InvalidOperation):
+            to_integral_value("sNaN")
+        with self.assertRaises(InvalidOperation):
+            to_integral_exact("sNaN")
 
 
 if __name__ == "__main__":

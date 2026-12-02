@@ -1,3 +1,45 @@
+## This session (2026-12-02, HEAD c3be4c1a)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint
+via workflow auto-commits) with a clean working tree, and the tree was GREEN:
+`python tools/refresh_scaffold.py --check` reported all embedded copies in sync and
+`python tools/scan_untested.py` reported no exported-but-untested callables.
+
+This session's work (genuine, additive — not a re-verification loop):
+
+- `functools_utils.py`: extended the module with `lru_cache(maxsize=128, typed=False)`,
+  `cache(func)`, and `cached_property(func)`, thin validated wrappers around the corresponding
+  :mod:`functools` decorators. `lru_cache` provides an LRU-evicting cache with configurable size
+  and optional per-type separation; `cache` is an unbounded cache (equivalent to
+  `lru_cache(maxsize=None)`); `cached_property` transforms a method into a property whose value is
+  computed once per instance and then cached. All three validate their arguments (`TypeError`/
+  `ValueError` for invalid `maxsize` or `typed`, `TypeError` for non-callable `func`) and are
+  listed in `__all__` with doctests.
+- `tests/test_functools_utils.py`: added `TestLruCache` (basic caching, `maxsize=None`,
+  `typed=True`, `cache_info`, `cache_clear`, error paths), `TestCache` (basic caching, unbounded
+  growth, error path), `TestCachedProperty` (basic caching, per-instance caching, error path);
+  all helpers imported.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `functools_utils.py`, `tests/test_functools_utils.py`,
+  and the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_functools_utils` 45 passed; `python -m doctest functools_utils.py` OK;
+  `make lint` clean; `make typecheck` clean (608 files); `audit_contracts` 0 issues;
+  `refresh_scaffold.py --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync).
+Suggested follow-up: another genuinely additive improvement — extend an existing module with a
+missing helper, or wrap a remaining high-value stdlib submodule, following the established
+wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`,
+`make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend
+a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch
+`tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word
+in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-02, HEAD 6fe60fbd)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).

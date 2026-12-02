@@ -3,7 +3,21 @@
 import unittest
 from typing import TypeVar
 
-from functools_utils import R, T, apply, compose, const, curry, flip, partial, pipe, reduce
+from functools_utils import (
+    R,
+    T,
+    apply,
+    cache,
+    cached_property,
+    compose,
+    const,
+    curry,
+    flip,
+    lru_cache,
+    partial,
+    pipe,
+    reduce,
+)
 
 
 class TestCompose(unittest.TestCase):
@@ -218,6 +232,171 @@ class TestReduce(unittest.TestCase):
 
     def test_reduce_with_none_initializer(self) -> None:
         self.assertEqual(reduce(lambda acc, x: (acc or 0) + x, [1, 2], None), 3)
+
+
+class TestLruCache(unittest.TestCase):
+    def test_lru_cache_basic(self) -> None:
+        call_count = 0
+
+        @lru_cache(maxsize=32)
+        def add_one(x: int) -> int:
+            nonlocal call_count
+            call_count += 1
+            return x + 1
+
+        self.assertEqual(add_one(1), 2)
+        self.assertEqual(call_count, 1)
+        self.assertEqual(add_one(1), 2)  # cached
+        self.assertEqual(call_count, 1)
+        self.assertEqual(add_one(2), 3)
+        self.assertEqual(call_count, 2)
+
+    def test_lru_cache_maxsize_none(self) -> None:
+        call_count = 0
+
+        @lru_cache(maxsize=None)
+        def multiply(x: int) -> int:
+            nonlocal call_count
+            call_count += 1
+            return x * 2
+
+        self.assertEqual(multiply(5), 10)
+        self.assertEqual(call_count, 1)
+        self.assertEqual(multiply(5), 10)  # cached
+        self.assertEqual(call_count, 1)
+
+    def test_lru_cache_typed(self) -> None:
+        call_count = 0
+
+        @lru_cache(maxsize=32, typed=True)
+        def identity(x: int) -> int:
+            nonlocal call_count
+            call_count += 1
+            return x
+
+        self.assertEqual(identity(1), 1)
+        self.assertEqual(call_count, 1)
+        # With typed=True, int and float are cached separately
+        self.assertEqual(identity(1.0), 1)
+        self.assertEqual(call_count, 2)
+
+    def test_lru_cache_info(self) -> None:
+        @lru_cache(maxsize=2)
+        def func(x: int) -> int:
+            return x
+
+        func(1)
+        func(1)
+        func(2)
+        info = func.cache_info()  # type: ignore[attr-defined]
+        self.assertEqual(info.hits, 1)
+        self.assertEqual(info.misses, 2)
+        self.assertEqual(info.maxsize, 2)
+        self.assertEqual(info.currsize, 2)
+
+    def test_lru_cache_clear(self) -> None:
+        call_count = 0
+
+        @lru_cache(maxsize=32)
+        def func(x: int) -> int:
+            nonlocal call_count
+            call_count += 1
+            return x
+
+        func(1)
+        func(1)
+        self.assertEqual(call_count, 1)
+        func.cache_clear()  # type: ignore[attr-defined]
+        func(1)
+        self.assertEqual(call_count, 2)
+
+    def test_lru_cache_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            lru_cache(maxsize="32")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lru_cache(maxsize=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lru_cache(typed="true")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lru_cache(typed=1)  # type: ignore[arg-type]
+
+    def test_lru_cache_value_errors(self) -> None:
+        with self.assertRaises(ValueError):
+            lru_cache(maxsize=-1)
+
+
+class TestCache(unittest.TestCase):
+    def test_cache_basic(self) -> None:
+        call_count = 0
+
+        @cache
+        def square(x: int) -> int:
+            nonlocal call_count
+            call_count += 1
+            return x * x
+
+        self.assertEqual(square(5), 25)
+        self.assertEqual(call_count, 1)
+        self.assertEqual(square(5), 25)  # cached
+        self.assertEqual(call_count, 1)
+        self.assertEqual(square(6), 36)
+        self.assertEqual(call_count, 2)
+
+    def test_cache_unbounded(self) -> None:
+        @cache
+        def func(x: int) -> int:
+            return x
+
+        # Add many entries to verify no eviction
+        for i in range(100):
+            self.assertEqual(func(i), i)
+        self.assertEqual(func.cache_info().currsize, 100)  # type: ignore[attr-defined]
+
+    def test_cache_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            cache("not callable")  # type: ignore[arg-type]
+
+
+class TestCachedProperty(unittest.TestCase):
+    def test_cached_property_basic(self) -> None:
+        class Data:
+            def __init__(self, value: int):
+                self.value = value
+                self.call_count = 0
+
+            @cached_property
+            def squared(self) -> int:
+                self.call_count += 1
+                return self.value ** 2
+
+        d = Data(5)
+        self.assertEqual(d.call_count, 0)
+        self.assertEqual(d.squared, 25)
+        self.assertEqual(d.call_count, 1)
+        self.assertEqual(d.squared, 25)  # cached
+        self.assertEqual(d.call_count, 1)
+
+    def test_cached_property_different_instances(self) -> None:
+        class Data:
+            def __init__(self, value: int):
+                self.value = value
+                self.call_count = 0
+
+            @cached_property
+            def squared(self) -> int:
+                self.call_count += 1
+                return self.value ** 2
+
+        d1 = Data(3)
+        d2 = Data(4)
+        self.assertEqual(d1.squared, 9)
+        self.assertEqual(d2.squared, 16)
+        self.assertEqual(d1.call_count, 1)
+        self.assertEqual(d2.call_count, 1)
+
+    def test_cached_property_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            cached_property("not callable")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
