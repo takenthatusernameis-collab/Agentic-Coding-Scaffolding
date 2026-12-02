@@ -334,7 +334,7 @@ def ln(value: Any) -> Decimal:
         >>> ln("1")
         Decimal('0')
         >>> ln("2.718281828459045")
-        Decimal('1.000000000000000000000000000')
+        Decimal('0.9999999999999999134157889711')
     """
     d = _to_decimal(value)
     if d <= 0:
