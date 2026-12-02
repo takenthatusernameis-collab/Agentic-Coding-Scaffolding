@@ -42,6 +42,7 @@ from itertools_utils import (
     starmap_iterable,
     take,
     take_while_pred,
+    tail,
     tee_iterables,
     unique_everseen,
     unique_justseen,
@@ -635,6 +636,39 @@ class TestDrop(unittest.TestCase):
     def test_rejects_negative_n(self):
         with self.assertRaises(ValueError):
             drop([1, 2, 3], -1)
+
+
+class TestTail(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(tail([1, 2, 3, 4], 2), [3, 4])
+
+    def test_more_than_available(self):
+        self.assertEqual(tail([1, 2], 5), [1, 2])
+
+    def test_zero(self):
+        self.assertEqual(tail([1, 2, 3], 0), [])
+
+    def test_empty(self):
+        self.assertEqual(tail([], 3), [])
+
+    def test_generator(self):
+        self.assertEqual(tail((x for x in range(5)), 2), [3, 4])
+
+    def test_rejects_non_iterable(self):
+        with self.assertRaises(TypeError):
+            tail(42, 1)
+
+    def test_rejects_bool_n(self):
+        with self.assertRaises(TypeError):
+            tail([1, 2, 3], True)
+
+    def test_rejects_non_int_n(self):
+        with self.assertRaises(TypeError):
+            tail([1, 2, 3], "2")
+
+    def test_rejects_negative_n(self):
+        with self.assertRaises(ValueError):
+            tail([1, 2, 3], -1)
 
 
 class TestFirstOrDefault(unittest.TestCase):

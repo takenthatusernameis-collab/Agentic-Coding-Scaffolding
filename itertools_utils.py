@@ -588,6 +588,46 @@ def drop(iterable: Iterable[Any], n: int) -> List[Any]:
     return list(islice(iterable, n, None))
 
 
+def tail(iterable: Iterable[Any], n: int) -> List[Any]:
+    """Return the last n items from an iterable.
+
+    Uses a deque with a fixed maximum length to efficiently keep only the
+    last n elements as the iterable is consumed. This is the classic
+    ``itertools`` recipe ``tail``.
+
+    Args:
+        iterable: The iterable to process.
+        n: Number of items to return from the end.
+
+    Returns:
+        A list containing the last n items (or all items if fewer than n).
+
+    Raises:
+        TypeError: If iterable is not iterable, or n is not an int.
+        ValueError: If n is negative.
+
+    Examples:
+        >>> tail([1, 2, 3, 4], 2)
+        [3, 4]
+        >>> tail([1, 2], 5)
+        [1, 2]
+        >>> tail([1, 2, 3], 0)
+        []
+        >>> tail([], 3)
+        []
+    """
+    _ensure_iterable(iterable, "iterable")
+    if not isinstance(n, int) or isinstance(n, bool):
+        raise TypeError("n must be an int")
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    if n == 0:
+        return []
+    from collections import deque
+
+    return list(deque(iterable, maxlen=n))
+
+
 def islice_iterable(iterable: Iterable[Any], *args: Any) -> List[Any]:
     """Slice an iterable."""
     _ensure_iterable(iterable, "iterable")
@@ -1005,6 +1045,7 @@ __all__ = [
     "drop_while_pred",
     "take",
     "drop",
+    "tail",
     "tee_iterables",
     "starmap_iterable",
     "count_from",
