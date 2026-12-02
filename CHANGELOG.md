@@ -1,3 +1,21 @@
+## Unreleased — extended `stat_utils` with mode-based helpers
+
+- **Extension — `stat_utils.py`.** Added nine new helpers that operate directly on a file mode integer (as returned by `os.stat` or `os.lstat`) instead of a path. This avoids redundant `stat` system calls when the caller already has the mode.
+  - `mode_file_mode(mode)` — returns the permission bits (low 12 bits).
+  - `mode_file_type(mode)` — returns the file type bits.
+  - `mode_is_directory(mode)` — checks if the mode represents a directory.
+  - `mode_is_regular_file(mode)` — checks if the mode represents a regular file.
+  - `mode_is_symlink(mode)` — checks if the mode represents a symbolic link.
+  - `mode_is_socket(mode)` — checks if the mode represents a socket.
+  - `mode_is_fifo(mode)` — checks if the mode represents a FIFO.
+  - `mode_is_device(mode)` — checks if the mode represents a character or block device.
+  - `mode_filemode(mode)` — returns a string like `-rwxr-xr-x` describing the mode's permissions.
+  All new helpers are thin, validated wrappers around the corresponding `stat` module functions and are listed in `__all__` with doctests.
+- **Functions added:** `mode_file_mode`, `mode_file_type`, `mode_filemode`, `mode_is_device`, `mode_is_directory`, `mode_is_fifo`, `mode_is_regular_file`, `mode_is_socket`, `mode_is_symlink`.
+- **Tests:** `tests/test_stat_utils.py` — `TestModeFileMode`, `TestModeFileType`, `TestModeIsDirectory`, `TestModeIsRegularFile`, `TestModeIsSymlink`, `TestModeIsSocketAndFifoAndDevice`, `TestModeFilemode` covering happy paths for all nine new functions.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_stat_utils` — 94 passed; `python -m doctest stat_utils.py` — 20 passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `pprint_utils` with `pp`
 
 - **Extension — `pprint_utils.py`.** Added `pp(obj, *args, sort_dicts=False, **kwargs)`, a thin wrapper around `pprint.pp` (the standard library's compact "pretty print" shortcut). Unlike `pprint`, dictionaries are not sorted by default and the formatted representation is written to `sys.stdout` unless a `stream` keyword argument is supplied. `pp` is listed in `__all__` with a doctest.

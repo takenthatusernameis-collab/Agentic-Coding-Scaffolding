@@ -13,6 +13,15 @@ from stat_utils import (
     is_regular_file,
     is_socket,
     is_symlink,
+    mode_file_mode,
+    mode_file_type,
+    mode_filemode,
+    mode_is_device,
+    mode_is_directory,
+    mode_is_fifo,
+    mode_is_regular_file,
+    mode_is_socket,
+    mode_is_symlink,
     stat_info,
 )
 
@@ -101,6 +110,86 @@ class TestStatUtils(unittest.TestCase):
         self.assertEqual(info["mode"], direct.st_mode)
         self.assertEqual(info["size"], direct.st_size)
         self.assertEqual(info["mtime"], direct.st_mtime)
+
+
+class TestModeFileMode(TestStatUtils):
+    def test_mode_file_mode_regular_file(self):
+        st = os.stat(self.file_path)
+        self.assertEqual(mode_file_mode(st.st_mode), _stat.S_IMODE(st.st_mode))
+
+    def test_mode_file_mode_directory(self):
+        st = os.stat(self.dir_path)
+        self.assertEqual(mode_file_mode(st.st_mode), _stat.S_IMODE(st.st_mode))
+
+
+class TestModeFileType(TestStatUtils):
+    def test_mode_file_type_regular_file(self):
+        st = os.stat(self.file_path)
+        self.assertEqual(mode_file_type(st.st_mode), _stat.S_IFMT(st.st_mode))
+        self.assertEqual(mode_file_type(st.st_mode), _stat.S_IFREG)
+
+    def test_mode_file_type_directory(self):
+        st = os.stat(self.dir_path)
+        self.assertEqual(mode_file_type(st.st_mode), _stat.S_IFMT(st.st_mode))
+        self.assertEqual(mode_file_type(st.st_mode), _stat.S_IFDIR)
+
+
+class TestModeIsDirectory(TestStatUtils):
+    def test_mode_is_directory_true(self):
+        st = os.stat(self.dir_path)
+        self.assertTrue(mode_is_directory(st.st_mode))
+
+    def test_mode_is_directory_false(self):
+        st = os.stat(self.file_path)
+        self.assertFalse(mode_is_directory(st.st_mode))
+
+
+class TestModeIsRegularFile(TestStatUtils):
+    def test_mode_is_regular_file_true(self):
+        st = os.stat(self.file_path)
+        self.assertTrue(mode_is_regular_file(st.st_mode))
+
+    def test_mode_is_regular_file_false(self):
+        st = os.stat(self.dir_path)
+        self.assertFalse(mode_is_regular_file(st.st_mode))
+
+
+class TestModeIsSymlink(TestStatUtils):
+    def test_mode_is_symlink_true(self):
+        link_path = os.path.join(self.tmpdir, "link.txt")
+        os.symlink(self.file_path, link_path)
+        try:
+            st = os.lstat(link_path)
+            self.assertTrue(mode_is_symlink(st.st_mode))
+        finally:
+            os.remove(link_path)
+
+    def test_mode_is_symlink_false(self):
+        st = os.stat(self.file_path)
+        self.assertFalse(mode_is_symlink(st.st_mode))
+
+
+class TestModeIsSocketAndFifoAndDevice(TestStatUtils):
+    def test_mode_is_socket_false(self):
+        st = os.stat(self.file_path)
+        self.assertFalse(mode_is_socket(st.st_mode))
+
+    def test_mode_is_fifo_false(self):
+        st = os.stat(self.file_path)
+        self.assertFalse(mode_is_fifo(st.st_mode))
+
+    def test_mode_is_device_false(self):
+        st = os.stat(self.file_path)
+        self.assertFalse(mode_is_device(st.st_mode))
+
+
+class TestModeFilemode(TestStatUtils):
+    def test_mode_filemode_string(self):
+        st = os.stat(self.file_path)
+        result = mode_filemode(st.st_mode)
+        self.assertIsInstance(result, str)
+        self.assertEqual(len(result), 10)
+        self.assertTrue(result.startswith("-"))
 
 
 if __name__ == "__main__":

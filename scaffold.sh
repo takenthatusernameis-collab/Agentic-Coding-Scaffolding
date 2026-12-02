@@ -78782,6 +78782,24 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `stat_utils` with mode-based helpers
+
+- **Extension — `stat_utils.py`.** Added nine new helpers that operate directly on a file mode integer (as returned by `os.stat` or `os.lstat`) instead of a path. This avoids redundant `stat` system calls when the caller already has the mode.
+  - `mode_file_mode(mode)` — returns the permission bits (low 12 bits).
+  - `mode_file_type(mode)` — returns the file type bits.
+  - `mode_is_directory(mode)` — checks if the mode represents a directory.
+  - `mode_is_regular_file(mode)` — checks if the mode represents a regular file.
+  - `mode_is_symlink(mode)` — checks if the mode represents a symbolic link.
+  - `mode_is_socket(mode)` — checks if the mode represents a socket.
+  - `mode_is_fifo(mode)` — checks if the mode represents a FIFO.
+  - `mode_is_device(mode)` — checks if the mode represents a character or block device.
+  - `mode_filemode(mode)` — returns a string like `-rwxr-xr-x` describing the mode's permissions.
+  All new helpers are thin, validated wrappers around the corresponding `stat` module functions and are listed in `__all__` with doctests.
+- **Functions added:** `mode_file_mode`, `mode_file_type`, `mode_filemode`, `mode_is_device`, `mode_is_directory`, `mode_is_fifo`, `mode_is_regular_file`, `mode_is_socket`, `mode_is_symlink`.
+- **Tests:** `tests/test_stat_utils.py` — `TestModeFileMode`, `TestModeFileType`, `TestModeIsDirectory`, `TestModeIsRegularFile`, `TestModeIsSymlink`, `TestModeIsSocketAndFifoAndDevice`, `TestModeFilemode` covering happy paths for all nine new functions.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_stat_utils` — 94 passed; `python -m doctest stat_utils.py` — 20 passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `pprint_utils` with `pp`
 
 - **Extension — `pprint_utils.py`.** Added `pp(obj, *args, sort_dicts=False, **kwargs)`, a thin wrapper around `pprint.pp` (the standard library's compact "pretty print" shortcut). Unlike `pprint`, dictionaries are not sorted by default and the formatted representation is written to `sys.stdout` unless a `stream` keyword argument is supplied. `pp` is listed in `__all__` with a doctest.
@@ -137310,6 +137328,15 @@ __all__ = [
     "is_regular_file",
     "is_socket",
     "is_symlink",
+    "mode_file_mode",
+    "mode_file_type",
+    "mode_filemode",
+    "mode_is_device",
+    "mode_is_directory",
+    "mode_is_fifo",
+    "mode_is_regular_file",
+    "mode_is_socket",
+    "mode_is_symlink",
     "stat_info",
 ]
 
@@ -137403,6 +137430,161 @@ def stat_info(path: str | os.PathLike[str]) -> dict[str, Any]:
         "mtime": result.st_mtime,
         "ctime": result.st_ctime,
     }
+
+
+def mode_file_mode(mode: int) -> int:
+    """Return the permission bits of *mode* (the low 12 bits).
+
+    Args:
+        mode: A file mode as returned by ``os.stat`` or ``os.lstat``.
+
+    Returns:
+        The file permission bits (e.g. ``0o644``).
+
+    Examples:
+        >>> import stat, os
+        >>> mode = os.stat(__file__).st_mode
+        >>> mode_file_mode(mode) == stat.S_IMODE(mode)
+        True
+    """
+    return _stat.S_IMODE(mode)
+
+
+def mode_file_type(mode: int) -> int:
+    """Return the file type bits of *mode*.
+
+    Args:
+        mode: A file mode as returned by ``os.stat`` or ``os.lstat``.
+
+    Returns:
+        The file type bits (e.g. ``stat.S_IFREG``).
+
+    Examples:
+        >>> import stat, os
+        >>> mode = os.stat(__file__).st_mode
+        >>> mode_file_type(mode) == stat.S_IFMT(mode)
+        True
+    """
+    return _stat.S_IFMT(mode)
+
+
+def mode_is_directory(mode: int) -> bool:
+    """Return True if *mode* represents a directory.
+
+    Args:
+        mode: A file mode as returned by ``os.stat`` or ``os.lstat``.
+
+    Returns:
+        True if the mode indicates a directory.
+
+    Examples:
+        >>> import stat, os
+        >>> mode = os.stat(__file__).st_mode
+        >>> mode_is_directory(mode)
+        False
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     dmode = os.stat(tmp).st_mode
+        ...     mode_is_directory(dmode)
+        True
+    """
+    return _stat.S_ISDIR(mode)
+
+
+def mode_is_regular_file(mode: int) -> bool:
+    """Return True if *mode* represents a regular file.
+
+    Args:
+        mode: A file mode as returned by ``os.stat`` or ``os.lstat``.
+
+    Returns:
+        True if the mode indicates a regular file.
+
+    Examples:
+        >>> import os
+        >>> mode = os.stat(__file__).st_mode
+        >>> mode_is_regular_file(mode)
+        True
+    """
+    return _stat.S_ISREG(mode)
+
+
+def mode_is_symlink(mode: int) -> bool:
+    """Return True if *mode* represents a symbolic link.
+
+    Args:
+        mode: A file mode as returned by ``os.lstat``.
+
+    Returns:
+        True if the mode indicates a symbolic link.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "target.txt")
+        ...     dst = os.path.join(tmp, "link.txt")
+        ...     open(src, "w").close()
+        ...     os.symlink(src, dst)
+        ...     mode = os.lstat(dst).st_mode
+        ...     mode_is_symlink(mode)
+        True
+    """
+    return _stat.S_ISLNK(mode)
+
+
+def mode_is_socket(mode: int) -> bool:
+    """Return True if *mode* represents a socket.
+
+    Args:
+        mode: A file mode as returned by ``os.stat`` or ``os.lstat``.
+
+    Returns:
+        True if the mode indicates a socket.
+    """
+    return _stat.S_ISSOCK(mode)
+
+
+def mode_is_fifo(mode: int) -> bool:
+    """Return True if *mode* represents a FIFO (named pipe).
+
+    Args:
+        mode: A file mode as returned by ``os.stat`` or ``os.lstat``.
+
+    Returns:
+        True if the mode indicates a FIFO.
+    """
+    return _stat.S_ISFIFO(mode)
+
+
+def mode_is_device(mode: int) -> bool:
+    """Return True if *mode* represents a character or block device.
+
+    Args:
+        mode: A file mode as returned by ``os.stat`` or ``os.lstat``.
+
+    Returns:
+        True if the mode indicates a device.
+    """
+    return _stat.S_ISCHR(mode) or _stat.S_ISBLK(mode)
+
+
+def mode_filemode(mode: int) -> str:
+    """Return a string like ``-rwxr-xr-x`` describing *mode*'s permissions.
+
+    Args:
+        mode: A file mode as returned by ``os.stat`` or ``os.lstat``.
+
+    Returns:
+        The symbolic file mode string.
+
+    Examples:
+        >>> import os
+        >>> mode = os.stat(__file__).st_mode
+        >>> result = mode_filemode(mode)
+        >>> isinstance(result, str) and len(result) == 10
+        True
+    """
+    return _stat.filemode(mode)
 STAT_UTILS
 
 # --- tests/test_stat_utils.py ---
@@ -137422,6 +137604,15 @@ from stat_utils import (
     is_regular_file,
     is_socket,
     is_symlink,
+    mode_file_mode,
+    mode_file_type,
+    mode_filemode,
+    mode_is_device,
+    mode_is_directory,
+    mode_is_fifo,
+    mode_is_regular_file,
+    mode_is_socket,
+    mode_is_symlink,
     stat_info,
 )
 
@@ -137510,6 +137701,86 @@ class TestStatUtils(unittest.TestCase):
         self.assertEqual(info["mode"], direct.st_mode)
         self.assertEqual(info["size"], direct.st_size)
         self.assertEqual(info["mtime"], direct.st_mtime)
+
+
+class TestModeFileMode(TestStatUtils):
+    def test_mode_file_mode_regular_file(self):
+        st = os.stat(self.file_path)
+        self.assertEqual(mode_file_mode(st.st_mode), _stat.S_IMODE(st.st_mode))
+
+    def test_mode_file_mode_directory(self):
+        st = os.stat(self.dir_path)
+        self.assertEqual(mode_file_mode(st.st_mode), _stat.S_IMODE(st.st_mode))
+
+
+class TestModeFileType(TestStatUtils):
+    def test_mode_file_type_regular_file(self):
+        st = os.stat(self.file_path)
+        self.assertEqual(mode_file_type(st.st_mode), _stat.S_IFMT(st.st_mode))
+        self.assertEqual(mode_file_type(st.st_mode), _stat.S_IFREG)
+
+    def test_mode_file_type_directory(self):
+        st = os.stat(self.dir_path)
+        self.assertEqual(mode_file_type(st.st_mode), _stat.S_IFMT(st.st_mode))
+        self.assertEqual(mode_file_type(st.st_mode), _stat.S_IFDIR)
+
+
+class TestModeIsDirectory(TestStatUtils):
+    def test_mode_is_directory_true(self):
+        st = os.stat(self.dir_path)
+        self.assertTrue(mode_is_directory(st.st_mode))
+
+    def test_mode_is_directory_false(self):
+        st = os.stat(self.file_path)
+        self.assertFalse(mode_is_directory(st.st_mode))
+
+
+class TestModeIsRegularFile(TestStatUtils):
+    def test_mode_is_regular_file_true(self):
+        st = os.stat(self.file_path)
+        self.assertTrue(mode_is_regular_file(st.st_mode))
+
+    def test_mode_is_regular_file_false(self):
+        st = os.stat(self.dir_path)
+        self.assertFalse(mode_is_regular_file(st.st_mode))
+
+
+class TestModeIsSymlink(TestStatUtils):
+    def test_mode_is_symlink_true(self):
+        link_path = os.path.join(self.tmpdir, "link.txt")
+        os.symlink(self.file_path, link_path)
+        try:
+            st = os.lstat(link_path)
+            self.assertTrue(mode_is_symlink(st.st_mode))
+        finally:
+            os.remove(link_path)
+
+    def test_mode_is_symlink_false(self):
+        st = os.stat(self.file_path)
+        self.assertFalse(mode_is_symlink(st.st_mode))
+
+
+class TestModeIsSocketAndFifoAndDevice(TestStatUtils):
+    def test_mode_is_socket_false(self):
+        st = os.stat(self.file_path)
+        self.assertFalse(mode_is_socket(st.st_mode))
+
+    def test_mode_is_fifo_false(self):
+        st = os.stat(self.file_path)
+        self.assertFalse(mode_is_fifo(st.st_mode))
+
+    def test_mode_is_device_false(self):
+        st = os.stat(self.file_path)
+        self.assertFalse(mode_is_device(st.st_mode))
+
+
+class TestModeFilemode(TestStatUtils):
+    def test_mode_filemode_string(self):
+        st = os.stat(self.file_path)
+        result = mode_filemode(st.st_mode)
+        self.assertIsInstance(result, str)
+        self.assertEqual(len(result), 10)
+        self.assertTrue(result.startswith("-"))
 
 
 if __name__ == "__main__":

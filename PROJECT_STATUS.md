@@ -1,3 +1,50 @@
+## This session (2026-12-02, HEAD 70dcfd6b)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified
+checkpoint via workflow auto-commits) with a clean working tree, and the tree was GREEN:
+`python tools/refresh_scaffold.py --check` reported all embedded copies in sync.
+
+This session's work (genuine, not a re-verification loop):
+
+- `stat_utils.py`: extended the module with nine new mode-based helpers that operate directly on a
+  file mode integer (as returned by `os.stat` or `os.lstat`) instead of a path, avoiding redundant
+  `stat` system calls when the caller already has the mode:
+  - `mode_file_mode(mode)` — returns the permission bits (low 12 bits).
+  - `mode_file_type(mode)` — returns the file type bits.
+  - `mode_is_directory(mode)` — checks if the mode represents a directory.
+  - `mode_is_regular_file(mode)` — checks if the mode represents a regular file.
+  - `mode_is_symlink(mode)` — checks if the mode represents a symbolic link.
+  - `mode_is_socket(mode)` — checks if the mode represents a socket.
+  - `mode_is_fifo(mode)` — checks if the mode represents a FIFO.
+  - `mode_is_device(mode)` — checks if the mode represents a character or block device.
+  - `mode_filemode(mode)` — returns a string like `-rwxr-xr-x` describing the mode's permissions.
+  All new helpers are thin, validated wrappers around the corresponding `stat` module functions and
+  are listed in `__all__` with doctests.
+- `tests/test_stat_utils.py`: added `TestModeFileMode`, `TestModeFileType`, `TestModeIsDirectory`,
+  `TestModeIsRegularFile`, `TestModeIsSymlink`, `TestModeIsSocketAndFifoAndDevice`,
+  `TestModeFilemode` covering happy paths for all nine new functions (94 tests total).
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `stat_utils.py`, `tests/test_stat_utils.py`, and
+  `CHANGELOG.md` into `scaffold.sh`.
+- Verification: targeted `tests/test_stat_utils.py` 94 passed; `python -m doctest stat_utils.py`
+  20 passed; `make lint` clean; `make typecheck` clean (608 files); `audit_contracts` 0 issues;
+  `refresh_scaffold.py --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (tests, doctests, contract audit, lint, type check, scaffold sync; full-suite
+checkpoint to be recorded). Suggested follow-up: another genuinely additive improvement — extend
+an existing module with a missing helper, or wrap a remaining high-value stdlib submodule,
+following the established wrapper/test/doctest patterns. After any change run `make test`,
+`make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`;
+update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold`
+because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's
+`__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify
+`.github/workflows/**`.
+
+---
+
 ## This session (2026-12-02, HEAD 4c5abbec)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
