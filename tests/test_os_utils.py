@@ -8,11 +8,19 @@ from os_utils import (
     expand_path,
     find_executable,
     get_cpu_count,
+    get_cwd,
     get_disk_usage,
+    get_env_var,
+    get_pid,
     get_platform_info,
     get_user_home,
     get_username,
     is_executable,
+    is_linux,
+    is_macos,
+    is_windows,
+    set_env_var,
+    unset_env_var,
 )
 
 
@@ -116,6 +124,95 @@ class TestIsExecutable(unittest.TestCase):
     def test_is_executable_type_error(self):
         with self.assertRaises(TypeError):
             is_executable(123)  # type: ignore[arg-type]
+
+
+class TestIsWindows(unittest.TestCase):
+    def test_is_windows(self):
+        result = is_windows()
+        self.assertIsInstance(result, bool)
+        self.assertEqual(result, os.name == "nt")
+
+
+class TestIsLinux(unittest.TestCase):
+    def test_is_linux(self):
+        result = is_linux()
+        self.assertIsInstance(result, bool)
+        self.assertEqual(result, os.uname().sysname == "Linux")
+
+
+class TestIsMacOS(unittest.TestCase):
+    def test_is_macos(self):
+        result = is_macos()
+        self.assertIsInstance(result, bool)
+        self.assertEqual(result, os.uname().sysname == "Darwin")
+
+
+class TestGetCwd(unittest.TestCase):
+    def test_get_cwd(self):
+        result = get_cwd()
+        self.assertIsInstance(result, str)
+        self.assertTrue(os.path.isabs(result))
+        self.assertEqual(result, os.path.abspath(os.getcwd()))
+
+
+class TestGetPid(unittest.TestCase):
+    def test_get_pid(self):
+        result = get_pid()
+        self.assertIsInstance(result, int)
+        self.assertGreater(result, 0)
+        self.assertEqual(result, os.getpid())
+
+
+class TestGetEnvVar(unittest.TestCase):
+    def test_get_env_var_existing(self):
+        os.environ["TEST_OS_UTILS_GET_VAR"] = "test_value"
+        try:
+            self.assertEqual(get_env_var("TEST_OS_UTILS_GET_VAR"), "test_value")
+        finally:
+            del os.environ["TEST_OS_UTILS_GET_VAR"]
+
+    def test_get_env_var_missing_with_default(self):
+        self.assertEqual(get_env_var("NONEXISTENT_OS_UTILS_VAR_XYZ", "default"), "default")
+
+    def test_get_env_var_missing_no_default(self):
+        self.assertIsNone(get_env_var("NONEXISTENT_OS_UTILS_VAR_XYZ"))
+
+    def test_get_env_var_type_error(self):
+        with self.assertRaises(TypeError):
+            get_env_var(123)  # type: ignore[arg-type]
+
+
+class TestSetEnvVar(unittest.TestCase):
+    def test_set_env_var(self):
+        set_env_var("TEST_OS_UTILS_SET_VAR", "test_value")
+        try:
+            self.assertEqual(os.environ["TEST_OS_UTILS_SET_VAR"], "test_value")
+            self.assertEqual(get_env_var("TEST_OS_UTILS_SET_VAR"), "test_value")
+        finally:
+            del os.environ["TEST_OS_UTILS_SET_VAR"]
+
+    def test_set_env_var_type_error_name(self):
+        with self.assertRaises(TypeError):
+            set_env_var(123, "value")  # type: ignore[arg-type]
+
+    def test_set_env_var_type_error_value(self):
+        with self.assertRaises(TypeError):
+            set_env_var("TEST", 123)  # type: ignore[arg-type]
+
+
+class TestUnsetEnvVar(unittest.TestCase):
+    def test_unset_env_var_existing(self):
+        os.environ["TEST_OS_UTILS_UNSET_VAR"] = "test_value"
+        unset_env_var("TEST_OS_UTILS_UNSET_VAR")
+        self.assertNotIn("TEST_OS_UTILS_UNSET_VAR", os.environ)
+
+    def test_unset_env_var_missing(self):
+        unset_env_var("NONEXISTENT_OS_UTILS_UNSET_VAR")
+        self.assertNotIn("NONEXISTENT_OS_UTILS_UNSET_VAR", os.environ)
+
+    def test_unset_env_var_type_error(self):
+        with self.assertRaises(TypeError):
+            unset_env_var(123)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

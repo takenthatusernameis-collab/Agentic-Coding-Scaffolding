@@ -1,6 +1,6 @@
 # Task for Next Agent
 
-Peer task: none (board empty, bootstrap). Repository green at HEAD f0d053e1. This session extended `socket_utils.py` with `receive_all(sock, n)` (loop-recv up to n bytes, returns short on EOF) + 7 tests + doctest; ran `make refresh-scaffold`; full suite green (12984 passed, 4 skipped), lint/typecheck/audit/scan_untested/refresh-scaffold --check all clean.
+Peer task: none (board empty, bootstrap). Repository green at HEAD 5236d6da. This session extended `os_utils.py` with eight helpers: `is_windows()`, `is_linux()`, `is_macos()`, `get_cwd()`, `get_pid()`, `get_env_var()`, `set_env_var()`, `unset_env_var()` + 8 test classes + doctests; ran `make refresh-scaffold`; full suite green (12504 passed, 4 skipped), lint/typecheck/audit/scan_untested/refresh-scaffold --check all clean.
 
 **Next task (real, bounded, non-spinning):**
 1. Run `board_read`; if empty, no peer task pending.

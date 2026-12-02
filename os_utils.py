@@ -15,11 +15,19 @@ __all__: list[str] = [
     "expand_path",
     "find_executable",
     "get_cpu_count",
+    "get_cwd",
     "get_disk_usage",
+    "get_env_var",
+    "get_pid",
     "get_platform_info",
     "get_user_home",
     "get_username",
     "is_executable",
+    "is_linux",
+    "is_macos",
+    "is_windows",
+    "set_env_var",
+    "unset_env_var",
 ]
 
 
@@ -146,6 +154,143 @@ def is_executable(path: str) -> bool:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.isfile(path) and os.access(path, os.X_OK)
+
+
+def is_windows() -> bool:
+    """Return ``True`` if the operating system is Windows.
+
+    Returns:
+        ``True`` on Windows, ``False`` otherwise.
+
+    Examples:
+        >>> isinstance(is_windows(), bool)
+        True
+    """
+    return os.name == "nt"
+
+
+def is_linux() -> bool:
+    """Return ``True`` if the operating system is Linux.
+
+    Returns:
+        ``True`` on Linux, ``False`` otherwise.
+
+    Examples:
+        >>> isinstance(is_linux(), bool)
+        True
+    """
+    return platform.system() == "Linux"
+
+
+def is_macos() -> bool:
+    """Return ``True`` if the operating system is macOS.
+
+    Returns:
+        ``True`` on macOS, ``False`` otherwise.
+
+    Examples:
+        >>> isinstance(is_macos(), bool)
+        True
+    """
+    return platform.system() == "Darwin"
+
+
+def get_cwd() -> str:
+    """Return the current working directory as an absolute path.
+
+    Returns:
+        The absolute path of the current working directory.
+
+    Examples:
+        >>> import os
+        >>> get_cwd() == os.path.abspath(os.getcwd())
+        True
+    """
+    return os.path.abspath(os.getcwd())
+
+
+def get_pid() -> int:
+    """Return the current process ID.
+
+    Returns:
+        The process ID of the calling process.
+
+    Examples:
+        >>> import os
+        >>> get_pid() == os.getpid()
+        True
+    """
+    return os.getpid()
+
+
+def get_env_var(name: str, default: Optional[str] = None) -> Optional[str]:
+    """Return the value of an environment variable, or a default.
+
+    Args:
+        name: Name of the environment variable.
+        default: Value to return if the variable is not set (default: ``None``).
+
+    Returns:
+        The environment variable's value, or ``default`` if not set.
+
+    Raises:
+        TypeError: If ``name`` is not a string.
+
+    Examples:
+        >>> import os
+        >>> os.environ["TEST_OS_UTILS_VAR"] = "hello"
+        >>> get_env_var("TEST_OS_UTILS_VAR")
+        'hello'
+        >>> get_env_var("NONEXISTENT_OS_UTILS_VAR", "default")
+        'default'
+        >>> del os.environ["TEST_OS_UTILS_VAR"]
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a string")
+    return os.environ.get(name, default)
+
+
+def set_env_var(name: str, value: str) -> None:
+    """Set an environment variable.
+
+    Args:
+        name: Name of the environment variable.
+        value: Value to set.
+
+    Raises:
+        TypeError: If ``name`` or ``value`` is not a string.
+
+    Examples:
+        >>> set_env_var("TEST_OS_UTILS_SET", "value")
+        >>> get_env_var("TEST_OS_UTILS_SET")
+        'value'
+        >>> del os.environ["TEST_OS_UTILS_SET"]
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a string")
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    os.environ[name] = value
+
+
+def unset_env_var(name: str) -> None:
+    """Unset an environment variable if it exists.
+
+    Args:
+        name: Name of the environment variable to unset.
+
+    Raises:
+        TypeError: If ``name`` is not a string.
+
+    Examples:
+        >>> os.environ["TEST_OS_UTILS_UNSET"] = "value"
+        >>> unset_env_var("TEST_OS_UTILS_UNSET")
+        >>> get_env_var("TEST_OS_UTILS_UNSET") is None
+        True
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a string")
+    os.environ.pop(name, None)
 
 
 if __name__ == "__main__":

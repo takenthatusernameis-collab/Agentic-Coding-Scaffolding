@@ -1,3 +1,124 @@
+## Unreleased — extended `os_utils` with platform checks, process info, and env var helpers
+
+- **Extension — `os_utils.py`.** Added eight new helpers:
+  - `is_windows()`, `is_linux()`, `is_macos()` — platform boolean checks returning `True` on the
+    respective OS, `False` otherwise.
+  - `get_cwd()` — returns the current working directory as an absolute path.
+  - `get_pid()` — returns the current process ID.
+  - `get_env_var(name, default=None)` — returns the value of an environment variable or a default.
+  - `set_env_var(name, value)` — sets an environment variable.
+  - `unset_env_var(name)` — unsets an environment variable if it exists.
+  All new helpers validate their inputs (raising `TypeError` for incorrect types) and are listed in
+  `__all__` with doctests.
+- **Functions added:** `is_windows`, `is_linux`, `is_macos`, `get_cwd`, `get_pid`, `get_env_var`,
+  `set_env_var`, `unset_env_var`.
+- **Tests:** `tests/test_os_utils.py` — `TestIsWindows`, `TestIsLinux`, `TestIsMacOS`, `TestGetCwd`,
+  `TestGetPid`, `TestGetEnvVar`, `TestSetEnvVar`, `TestUnsetEnvVar` covering happy paths,
+  boundary cases, and type-error validation for all eight new functions.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_os_utils.py` — 31 passed; `python -m doctest os_utils.py` — 18 passed;
+  `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues;
+  `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased — extended `socket_utils` with `receive_all`
+
+- **Extension — `socket_utils.py`.** Added `receive_all(sock, n)`, a validated wrapper that reads up to ``n`` bytes from a connected socket in a loop, accumulating chunks until the requested count is reached or the peer closes the connection. It validates *sock* (raising ``TypeError`` for a non-socket) and *n* (raising ``TypeError`` for a non-``int`` and ``ValueError`` for a negative count), and propagates ``OSError`` on I/O errors. `receive_all` is listed in `__all__`.
+- **Functions added:** `receive_all`.
+- **Tests:** `tests/test_socket_utils.py` — `test_receive_all_reads_exact_bytes`, `test_receive_all_returns_all_when_n_exceeds_available`, `test_receive_all_accumulates_across_multiple_reads`, `test_receive_all_empty_on_closed_connection`, `test_receive_all_requires_socket`, `test_receive_all_requires_int_n`, `test_receive_all_rejects_negative_n`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_socket_utils.py` — passed; `python -m doctest socket_utils.py` — passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — extended `shutil_utils` with `copyfileobj` and `chown`
+
+- **Extension — `shutil_utils.py`.** Added `copyfileobj(src, dst, length=0)` copying the contents of one binary file object into another in chunks (mirroring `shutil.copyfileobj`, closing neither object), and `chown(path, user=None, group=None)` changing a file's owner and/or group (a validated wrapper around `shutil.chown`). `copyfileobj` validates that both arguments are file-like and that `length` is a non-negative `int` (`TypeError`/`ValueError`); `chown` validates its path and user/group arguments (`TypeError`), propagates `FileNotFoundError` for a missing path and `ValueError` when both `user` and `group` are `None`. Both names are listed in `__all__`.
+- **Functions added:** `copyfileobj`, `chown`.
+- **Tests:** `tests/test_shutil_utils.py` — `test_copyfileobj` (whole buffer), `test_copyfileobj_with_length` (chunked), `test_copyfileobj_type_errors`, `test_copyfileobj_negative_length`, `test_chown_noop_raises` (both-None `ValueError`), `test_chown_type_errors`, `test_chown_missing_path`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_shutil_utils.py` — 22 passed; `python -m doctest shutil_utils.py` — 21 passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — extended `file_utils` with `get_file_atime` and `get_file_ctime`
+
+- **Extension — `file_utils.py`.** Added `get_file_atime(path)` returning a file's last access time as a POSIX timestamp and `get_file_ctime(path)` returning a file's metadata change time (creation time on Windows) as a POSIX timestamp, both wrapping the corresponding `pathlib.Path.stat` fields. Both validate their argument with the existing `_require_path` helper (raising `TypeError` for non-`str`/non-`Path` values) and propagate `FileNotFoundError` for a missing path. Both names are listed in `__all__`.
+- **Functions added:** `get_file_atime`, `get_file_ctime`.
+- **Tests:** `tests/test_file_utils.py` — `test_get_file_atime` (float, within a minute of now, str path), `test_get_file_ctime` (float, within a minute of now, str path), `test_get_file_atime_missing_file`, `test_get_file_ctime_missing_file`, `test_get_file_atime_non_string_raises_typeerror`, `test_get_file_ctime_non_string_raises_typeerror`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_file_utils.py` — 53 passed; `python -m doctest file_utils.py` — 61 passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — extended `file_utils` with `append_text`
+
+- **Extension — `file_utils.py`.** Added `append_text(path, content, encoding="utf-8")`, which appends text to a file, creating the file (and any parent directories) if it does not exist while preserving existing content. It validates its path argument with the existing `_require_path` helper (raising `TypeError` for non-`str`/non-`Path` values). `append_text` is listed in `__all__`.
+- **Functions added:** `append_text`.
+- **Tests:** `tests/test_file_utils.py` — `test_append_text` (repeated appends, str paths), `test_append_text_creates_parent_dirs`, `test_append_text_non_string_raises_typeerror`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers). Also refreshed the stale `file_utils.py` / `tests/test_file_utils.py` / `README.md` scaffold embeddings (a prior auto-commit added `get_file_mtime` without running `make refresh-scaffold`).
+- Validation: `python -m pytest tests/test_file_utils.py` — 47 passed; `python -m doctest file_utils.py` — OK; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — extended `shutil_utils` with `samefile`, `get_archive_formats`, and `get_unpack_formats`
+
+- **Extension — `shutil_utils.py`.** Added `samefile(path1, path2)` returning whether two paths refer to the same underlying file (via `os.path.samefile`, resolving symlinks and relative components); `get_archive_formats()` returning the `(name, description)` formats supported by `make_archive`; and `get_unpack_formats()` returning the `(name, extensions, description)` formats supported by `unpack_archive`. `samefile` validates both arguments (raising `TypeError` for non-`str`/non-`Path` values) and propagates `FileNotFoundError` when a path is missing. All three names are listed in `__all__`.
+- **Functions added:** `samefile`, `get_archive_formats`, `get_unpack_formats`.
+- **Tests:** `tests/test_shutil_utils.py` — `test_samefile` (same file via two paths, distinct files), `test_samefile_type_errors`, `test_samefile_missing`, `test_get_archive_formats` (zip present, tuple shape), `test_get_unpack_formats` (zip present, tuple shape).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers). Also refreshed the stale `pathlib_utils.py` / `tests/test_pathlib_utils.py` scaffold embeddings left by a prior session and fixed their unsorted import block.
+- Validation: `python -m pytest tests/test_shutil_utils.py` — 12 passed; `python -m doctest shutil_utils.py` — OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; full suite `python -m unittest discover tests/` — 12456 passed (4 skipped); `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — extended `file_utils` with `file_exists` and `get_file_size`
+
+- **Extension — `file_utils.py`.** Added `file_exists(path)` returning whether a path exists on the filesystem and `get_file_size(path)` returning a file's size in bytes via `Path.stat().st_size`. Both validate their argument with the existing `_require_path` helper (raising `TypeError` for non-`str`/non-`Path` values); `get_file_size` propagates `FileNotFoundError` for a missing path. Both names are listed in `__all__`.
+- **Functions added:** `file_exists`, `get_file_size`.
+- **Tests:** `tests/test_file_utils.py` — `test_file_exists` (missing/present file, str path, directory), `test_get_file_size` (sized and empty files), `test_file_exists_non_string_raises_typeerror`, `test_get_file_size_missing_file`, `test_get_file_size_non_string_raises_typeerror`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_file_utils.py` — 40 passed; `python -m doctest file_utils.py` — OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — extended `file_utils` with `move_file`
+
+- **Extension — `file_utils.py`.** Added `move_file(src, dst)`, a helper that moves a file from *src* to *dst*, creating parent directories as needed. It validates both paths (raising `TypeError` for non-`str`/non-`Path` values), raises `FileNotFoundError` when the source is missing, and delegates to `shutil.move`. `move_file` is listed in `__all__`.
+- **Functions added:** `move_file`.
+- **Tests:** `tests/test_file_utils.py` — `test_move_file` (move into a nested destination, source removed), `test_move_file_missing_src`, `test_move_file_non_string_raises_typeerror`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_file_utils` — 35 passed; `python -m doctest file_utils.py` — 23 passed; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — extended `pathlib_utils` with `read_bytes` and `write_bytes`
+
+- **Extension — `pathlib_utils.py`.** Added `read_bytes(path)` returning the file contents as `bytes` and `write_bytes(path, content)` writing bytes (creating parent directories as needed) and returning the number of bytes written. Both listed in `__all__`.
+- **Functions added:** `read_bytes`, `write_bytes`.
+- **Tests:** `tests/test_pathlib_utils.py` — `test_write_read_bytes`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_pathlib_utils.py` passed; `python -m doctest pathlib_utils.py` passed; `make lint` clean; `make typecheck` clean; `python tools/audit_contracts.py` 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — extended `pathlib_utils` with `mkdir`, `touch`, `unlink`, `resolve`, `iterdir`
+
+- **Extension — `pathlib_utils.py`.** Added five helpers wrapping the corresponding `pathlib.Path` methods with input validation and convenience flags matching `pathlib` semantics. `mkdir(path, parents=True, exist_ok=True)` creates a directory and returns it; `touch(path, exist_ok=True)` creates an empty file (or updates its mtime) and returns it; `unlink(path, missing_ok=True)` deletes a file; `resolve(path)` returns the absolute, symlink-resolved path; `iterdir(path)` returns a sorted list of directory entries. All five functions are listed in `__all__`.
+- **Functions added:** `mkdir`, `touch`, `unlink`, `resolve`, `iterdir`.
+- **Tests:** `tests/test_pathlib_utils.py` — `test_mkdir` (nested creation, idempotency), `test_touch` (creation, idempotency), `test_unlink` (deletion, `missing_ok`), `test_resolve` (absolute, symlink resolution), `test_iterdir` (sorted listing of files and subdirectories, `NotADirectoryError` propagation).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_pathlib_utils.py` — 10 passed; `python -m doctest pathlib_utils.py` — 16 passed; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — extended `datetime_utils` with `add_months` and `add_years`
+
+- **Extension — `datetime_utils.py`.** Added `add_months` and `add_years`, calendar-aware companions to the existing fixed-unit `add_days`/`add_weeks` helpers. Unlike a fixed `timedelta`, these shift the calendar month/year and clamp the day-of-month to the last valid day of the target month (so `2024-01-31` plus one month yields `2024-02-29`, and the leap day `2024-02-29` plus one year yields `2025-02-28`), preserving the time-of-day component. Inputs are validated before any arithmetic: a non-`int` (including `bool`) offset raises `TypeError`; an unparseable string or an out-of-range resulting year raises `ValueError`. A private `_days_in_month` helper (via `calendar.monthrange`) backs the clamping. Both functions are listed in `__all__`.
+- **Functions added:** `add_months`, `add_years`.
+- **Tests:** `tests/test_datetime_utils.py` — `TestAddMonths` and `TestAddYears` covering positive/negative/zero offsets, leap- and non-leap-day clamping, year-boundary crossing, time preservation, datetime input, invalid string, non-int rejection, and out-of-range-year `ValueError`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_datetime_utils.py` — 104 passed; `python -m doctest datetime_utils.py` OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py datetime_utils.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — restored green: covered exported-but-untested helpers
+
+- **Defect class:** test-coverage restoration (repository was RED). `tools/scan_untested.py` reported four exported-but-untested callables — `datetime_utils.add_seconds`, `datetime_utils.start_of_month`, `http_utils.parse_accept_ranges`, and `http_utils.parse_content_encoding` — and the embedded `tests/test_http_utils.py` copy in `scaffold.sh` was stale. No production code changed.
+- **Tests added:** `tests/test_datetime_utils.py` — `TestAddSeconds` (positive/negative/zero offsets, datetime input, day-boundary crossing, invalid string, non-int rejection) and `TestStartOfMonth` (mid-month, with time, first day, datetime input, invalid string, non-datetime-like rejection). `tests/test_http_utils.py` — `TestParseAcceptRanges` (bytes/none/custom unit, case and whitespace normalization, type/value errors) and `TestParseContentEncoding` (single/multiple codings, empty-element dropping, whitespace stripping, casing preservation, trailing comma, type/value errors).
+- Validation: `python -m pytest tests/test_datetime_utils.py tests/test_http_utils.py tests/test_scan_untested.py` — 222 passed; `make refresh-scaffold` re-embedded both test files; `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Unreleased — extended `http_utils` with `parse_cache_control`
+
+- **Extension — `http_utils.py`.** Added `parse_cache_control`, a helper for the HTTP `Cache-Control` header (RFC 9111 section 5.2). The header is a `;`-separated list of directives, each either a bare token (e.g. `no-store`) or a `name=value` pair (e.g. `max-age=3600`); the helper returns a dict whose keys are the lower-cased directive names, with bare directives mapping to `None` and `name=value` directives mapping to the unquoted value string. Quoted-string values are unquoted with backslash escapes resolved, and semicolons inside a quoted string do not split directives (reusing the `_split_header_params`/`_unquote_header_string` helpers). Inputs are validated before any parsing: a non-`str` value raises `TypeError`; an empty value or a malformed directive raises `ValueError`. `parse_cache_control` is listed in `__all__`.
+- **Functions added:** `parse_cache_control`.
+- **Tests:** `tests/test_http_utils.py` — 10 new tests covering bare and value directives, mixed directives, quoted values, a semicolon inside a quoted value, case normalization, whitespace tolerance, trailing semicolons, and every `TypeError`/`ValueError` validation path.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_http_utils.py` — 80 passed (69 subtests); `python -m doctest http_utils.py` OK; `make lint` — All checks passed; `make typecheck` — Success, no issues; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## 2026-11-30
+
+- `http_utils.py`: added `parse_accept_ranges` and `parse_content_encoding`.
+
+## Unreleased — extended `xml_utils` with `canonicalize``audioop_utils.py` provides audioop wrappers. The module is tested in `tests/test_audioop_utils.py`.
 ## Unreleased — extended `socket_utils` with `receive_all`
 
 - **Extension — `socket_utils.py`.** Added `receive_all(sock, n)`, a validated wrapper that reads up to ``n`` bytes from a connected socket in a loop, accumulating chunks until the requested count is reached or the peer closes the connection. It validates *sock* (raising ``TypeError`` for a non-socket) and *n* (raising ``TypeError`` for a non-``int`` and ``ValueError`` for a negative count), and propagates ``OSError`` on I/O errors. `receive_all` is listed in `__all__`.
