@@ -1,3 +1,53 @@
+## This session (2026-12-02, HEAD 532af116)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified
+checkpoint via workflow auto-commits) with a clean working tree, but the tree was RED:
+`python tools/refresh_scaffold.py --check` reported stale embedded copies of `itertools_utils.py`
+and `tests/test_itertools_utils.py` (the prior session added `consume` without running
+`make refresh-scaffold`), and `make lint` failed with an unsorted import block in
+`tests/test_itertools_utils.py` (ruff `I001`).
+
+This session's work (genuine, not a re-verification loop):
+
+- Restored green: ran `make refresh-scaffold` to re-embed `itertools_utils.py` and
+  `tests/test_itertools_utils.py`, and `ruff check --fix` to sort the test's import block.
+- `functools_utils.py`: extended the module with four genuinely missing functional-programming
+  helpers:
+  - `flip(func)` — returns a function that calls *func* with its first two positional arguments
+    swapped (validates *func* with `TypeError`).
+  - `const(value)` — returns a function that always yields *value*, ignoring any arguments.
+  - `partial(func, *args, **kwargs)` — a thin wrapper around `functools.partial` that fixes
+    arguments ahead of time (validates *func* with `TypeError`).
+  - `reduce(function, iterable, initializer=None)` — a thin wrapper around `functools.reduce`
+    that distinguishes an omitted initializer from an explicit `None` via a private sentinel.
+  All four are listed in `__all__` with doctests.
+- `tests/test_functools_utils.py`: added `TestFlip`, `TestConst`, `TestPartial`, and
+  `TestReduce` covering argument swapping, fixed values, partial application (positional and
+  keyword), and reduction with/without/with-`None` initializer, plus type-error validation;
+  imported the new helpers.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `functools_utils.py`, `tests/test_functools_utils.py`,
+  `tests/test_itertools_utils.py`, and the templated `CHANGELOG.md`.
+- Verification: targeted `tests/test_functools_utils.py` 32 passed; `python -m doctest
+  functools_utils.py` passed; full suite `python -m unittest discover tests/` — 12623 passed
+  (4 skipped); `make lint` clean; `make typecheck` clean (608 files); `audit_contracts` 0 issues;
+  `refresh_scaffold.py --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (tests, doctests, contract audit, lint, type check, scaffold sync; full-suite
+checkpoint at 532af116). Suggested follow-up: another genuinely additive improvement — extend
+an existing module with a missing helper, or wrap a remaining high-value stdlib submodule,
+following the established wrapper/test/doctest patterns. After any change run `make test`,
+`make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`;
+update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold`
+because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's
+`__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify
+`.github/workflows/**`.
+
+---
+
 ## This session (2026-12-02, HEAD c7573ab0)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).

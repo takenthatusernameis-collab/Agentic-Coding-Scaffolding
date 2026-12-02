@@ -1,10 +1,16 @@
 """Functional programming utilities for composing and transforming functions."""
 
+import functools as _functools
 import inspect
-from typing import Any, Callable, TypeVar
+from collections.abc import Iterable
+from typing import Any, Callable, TypeVar, cast
 
 T = TypeVar("T")
 R = TypeVar("R")
+
+#: Sentinel used to distinguish "no initializer supplied" from an explicit
+#: ``None`` initializer in :func:`reduce`.
+_MISSING: Any = object()
 
 
 __all__ = [
@@ -12,8 +18,12 @@ __all__ = [
     "T",
     "apply",
     "compose",
+    "const",
     "curry",
+    "flip",
+    "partial",
     "pipe",
+    "reduce",
 ]
 
 
@@ -161,3 +171,121 @@ def apply(func: Callable[[T], R], value: T) -> R:
     if not callable(func):
         raise TypeError("func must be callable")
     return func(value)
+
+
+def flip(func: Callable[..., R]) -> Callable[..., R]:
+    """Return a function that calls *func* with its first two arguments swapped.
+
+    The returned function accepts the same arguments as *func* but forwards the
+    first two positional arguments in reverse order. Any remaining positional
+    and keyword arguments are passed through unchanged.
+
+    Args:
+        func: The function whose first two positional arguments are swapped.
+
+    Returns:
+        A new function with the first two positional arguments flipped.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> def subtract(a: int, b: int) -> int:
+        ...     return a - b
+        >>> flip(subtract)(3, 10)
+        7
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+
+    def flipped(a: Any, b: Any, *args: Any, **kwargs: Any) -> R:
+        return func(b, a, *args, **kwargs)
+
+    return flipped
+
+
+def const(value: R) -> Callable[..., R]:
+    """Return a function that always returns *value*, ignoring its arguments.
+
+    The returned function accepts any positional and keyword arguments and
+    yields *value* unchanged. This is the classic "constant" combinator, useful
+    for building callbacks with a fixed result.
+
+    Args:
+        value: The value the returned function always yields.
+
+    Returns:
+        A function that ignores its arguments and returns *value*.
+
+    Examples:
+        >>> answer = const(42)
+        >>> answer()
+        42
+        >>> answer(1, 2, key="ignored")
+        42
+    """
+
+    def constant(*args: Any, **kwargs: Any) -> R:
+        return value
+
+    return constant
+
+
+def partial(func: Callable[..., R], *args: Any, **kwargs: Any) -> Callable[..., R]:
+    """Return a new function with *func* partially applied to *args*/*kwargs*.
+
+    A thin wrapper around :func:`functools.partial` that fixes some of *func*'s
+    arguments ahead of time, producing a callable that accepts the remaining
+    arguments.
+
+    Args:
+        func: The function to partially apply.
+        *args: Positional arguments fixed ahead of time.
+        **kwargs: Keyword arguments fixed ahead of time.
+
+    Returns:
+        A new callable with the supplied arguments already bound.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> def multiply(a: int, b: int, c: int) -> int:
+        ...     return a * b * c
+        >>> triple = partial(multiply, 3)
+        >>> triple(2, 4)
+        24
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.partial(func, *args, **kwargs)
+
+
+def reduce(
+    function: Callable[..., R], iterable: Iterable[Any], initializer: Any = _MISSING
+) -> R:
+    """Reduce *iterable* by repeatedly applying *function* to a running value.
+
+    A thin wrapper around :func:`functools.reduce`. When *initializer* is not
+    supplied the first element of *iterable* seeds the accumulation; otherwise
+    *initializer* is used as the starting value. Supplying ``None`` explicitly
+    as the initializer is supported and distinct from omitting it.
+
+    Args:
+        function: A callable taking the accumulated value and the next item.
+        iterable: The items to reduce.
+        initializer: An optional starting value. When omitted, the first item
+            of *iterable* is used as the seed.
+
+    Returns:
+        The accumulated result.
+
+    Examples:
+        >>> reduce(lambda acc, x: acc + x, [1, 2, 3, 4])
+        10
+        >>> reduce(lambda acc, x: acc + x, [1, 2, 3], 10)
+        16
+    """
+    if initializer is _MISSING:
+        return cast(R, _functools.reduce(function, iterable))
+    return cast(R, _functools.reduce(function, iterable, initializer))

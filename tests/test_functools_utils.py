@@ -3,7 +3,7 @@
 import unittest
 from typing import TypeVar
 
-from functools_utils import R, T, apply, compose, curry, pipe
+from functools_utils import R, T, apply, compose, const, curry, flip, partial, pipe, reduce
 
 
 class TestCompose(unittest.TestCase):
@@ -153,6 +153,71 @@ class TestExportedTypeVars(unittest.TestCase):
     def test_t_typevar(self) -> None:
         self.assertIsInstance(T, TypeVar)
         self.assertEqual(T.__name__, "T")
+
+
+class TestFlip(unittest.TestCase):
+    def test_flip_swaps_first_two_args(self) -> None:
+        def subtract(a: int, b: int) -> int:
+            return a - b
+
+        self.assertEqual(flip(subtract)(3, 10), 7)
+
+    def test_flip_preserves_extra_args(self) -> None:
+        def concat(a: str, b: str, sep: str) -> str:
+            return f"{a}{sep}{b}"
+
+        self.assertEqual(flip(concat)("a", "b", "-"), "b-a")
+
+    def test_flip_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            flip("not callable")  # type: ignore[arg-type]
+
+
+class TestConst(unittest.TestCase):
+    def test_const_returns_fixed_value(self) -> None:
+        answer = const(42)
+        self.assertEqual(answer(), 42)
+
+    def test_const_ignores_arguments(self) -> None:
+        answer = const("x")
+        self.assertEqual(answer(1, 2, 3, key="ignored"), "x")
+
+    def test_const_returns_callable(self) -> None:
+        self.assertTrue(callable(const(None)))
+
+
+class TestPartial(unittest.TestCase):
+    def test_partial_fixes_leading_args(self) -> None:
+        def multiply(a: int, b: int, c: int) -> int:
+            return a * b * c
+
+        triple = partial(multiply, 3)
+        self.assertEqual(triple(2, 4), 24)
+
+    def test_partial_fixes_keyword_args(self) -> None:
+        def greet(name: str, greeting: str) -> str:
+            return f"{greeting}, {name}"
+
+        hello = partial(greet, greeting="Hello")
+        self.assertEqual(hello("World"), "Hello, World")
+
+    def test_partial_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            partial("not callable")  # type: ignore[arg-type]
+
+
+class TestReduce(unittest.TestCase):
+    def test_reduce_without_initializer(self) -> None:
+        self.assertEqual(reduce(lambda acc, x: acc + x, [1, 2, 3, 4]), 10)
+
+    def test_reduce_with_initializer(self) -> None:
+        self.assertEqual(reduce(lambda acc, x: acc + x, [1, 2, 3], 10), 16)
+
+    def test_reduce_single_element(self) -> None:
+        self.assertEqual(reduce(lambda acc, x: acc + x, [7]), 7)
+
+    def test_reduce_with_none_initializer(self) -> None:
+        self.assertEqual(reduce(lambda acc, x: (acc or 0) + x, [1, 2], None), 3)
 
 
 if __name__ == "__main__":

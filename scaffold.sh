@@ -62821,11 +62821,17 @@ CLI_UTILS
 cat > "$OUTPUT_DIR/functools_utils.py" <<'FUNCTOOLS_UTILS'
 """Functional programming utilities for composing and transforming functions."""
 
+import functools as _functools
 import inspect
-from typing import Any, Callable, TypeVar
+from collections.abc import Iterable
+from typing import Any, Callable, TypeVar, cast
 
 T = TypeVar("T")
 R = TypeVar("R")
+
+#: Sentinel used to distinguish "no initializer supplied" from an explicit
+#: ``None`` initializer in :func:`reduce`.
+_MISSING: Any = object()
 
 
 __all__ = [
@@ -62833,8 +62839,12 @@ __all__ = [
     "T",
     "apply",
     "compose",
+    "const",
     "curry",
+    "flip",
+    "partial",
     "pipe",
+    "reduce",
 ]
 
 
@@ -62982,6 +62992,124 @@ def apply(func: Callable[[T], R], value: T) -> R:
     if not callable(func):
         raise TypeError("func must be callable")
     return func(value)
+
+
+def flip(func: Callable[..., R]) -> Callable[..., R]:
+    """Return a function that calls *func* with its first two arguments swapped.
+
+    The returned function accepts the same arguments as *func* but forwards the
+    first two positional arguments in reverse order. Any remaining positional
+    and keyword arguments are passed through unchanged.
+
+    Args:
+        func: The function whose first two positional arguments are swapped.
+
+    Returns:
+        A new function with the first two positional arguments flipped.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> def subtract(a: int, b: int) -> int:
+        ...     return a - b
+        >>> flip(subtract)(3, 10)
+        7
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+
+    def flipped(a: Any, b: Any, *args: Any, **kwargs: Any) -> R:
+        return func(b, a, *args, **kwargs)
+
+    return flipped
+
+
+def const(value: R) -> Callable[..., R]:
+    """Return a function that always returns *value*, ignoring its arguments.
+
+    The returned function accepts any positional and keyword arguments and
+    yields *value* unchanged. This is the classic "constant" combinator, useful
+    for building callbacks with a fixed result.
+
+    Args:
+        value: The value the returned function always yields.
+
+    Returns:
+        A function that ignores its arguments and returns *value*.
+
+    Examples:
+        >>> answer = const(42)
+        >>> answer()
+        42
+        >>> answer(1, 2, key="ignored")
+        42
+    """
+
+    def constant(*args: Any, **kwargs: Any) -> R:
+        return value
+
+    return constant
+
+
+def partial(func: Callable[..., R], *args: Any, **kwargs: Any) -> Callable[..., R]:
+    """Return a new function with *func* partially applied to *args*/*kwargs*.
+
+    A thin wrapper around :func:`functools.partial` that fixes some of *func*'s
+    arguments ahead of time, producing a callable that accepts the remaining
+    arguments.
+
+    Args:
+        func: The function to partially apply.
+        *args: Positional arguments fixed ahead of time.
+        **kwargs: Keyword arguments fixed ahead of time.
+
+    Returns:
+        A new callable with the supplied arguments already bound.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> def multiply(a: int, b: int, c: int) -> int:
+        ...     return a * b * c
+        >>> triple = partial(multiply, 3)
+        >>> triple(2, 4)
+        24
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.partial(func, *args, **kwargs)
+
+
+def reduce(
+    function: Callable[..., R], iterable: Iterable[Any], initializer: Any = _MISSING
+) -> R:
+    """Reduce *iterable* by repeatedly applying *function* to a running value.
+
+    A thin wrapper around :func:`functools.reduce`. When *initializer* is not
+    supplied the first element of *iterable* seeds the accumulation; otherwise
+    *initializer* is used as the starting value. Supplying ``None`` explicitly
+    as the initializer is supported and distinct from omitting it.
+
+    Args:
+        function: A callable taking the accumulated value and the next item.
+        iterable: The items to reduce.
+        initializer: An optional starting value. When omitted, the first item
+            of *iterable* is used as the seed.
+
+    Returns:
+        The accumulated result.
+
+    Examples:
+        >>> reduce(lambda acc, x: acc + x, [1, 2, 3, 4])
+        10
+        >>> reduce(lambda acc, x: acc + x, [1, 2, 3], 10)
+        16
+    """
+    if initializer is _MISSING:
+        return cast(R, _functools.reduce(function, iterable))
+    return cast(R, _functools.reduce(function, iterable, initializer))
 FUNCTOOLS_UTILS
 
 # --- tests/test_functools_utils.py ---
@@ -62991,7 +63119,7 @@ cat > "$OUTPUT_DIR/tests/test_functools_utils.py" <<'TESTFUNCTOOLSUTILS'
 import unittest
 from typing import TypeVar
 
-from functools_utils import R, T, apply, compose, curry, pipe
+from functools_utils import R, T, apply, compose, const, curry, flip, partial, pipe, reduce
 
 
 class TestCompose(unittest.TestCase):
@@ -63141,6 +63269,71 @@ class TestExportedTypeVars(unittest.TestCase):
     def test_t_typevar(self) -> None:
         self.assertIsInstance(T, TypeVar)
         self.assertEqual(T.__name__, "T")
+
+
+class TestFlip(unittest.TestCase):
+    def test_flip_swaps_first_two_args(self) -> None:
+        def subtract(a: int, b: int) -> int:
+            return a - b
+
+        self.assertEqual(flip(subtract)(3, 10), 7)
+
+    def test_flip_preserves_extra_args(self) -> None:
+        def concat(a: str, b: str, sep: str) -> str:
+            return f"{a}{sep}{b}"
+
+        self.assertEqual(flip(concat)("a", "b", "-"), "b-a")
+
+    def test_flip_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            flip("not callable")  # type: ignore[arg-type]
+
+
+class TestConst(unittest.TestCase):
+    def test_const_returns_fixed_value(self) -> None:
+        answer = const(42)
+        self.assertEqual(answer(), 42)
+
+    def test_const_ignores_arguments(self) -> None:
+        answer = const("x")
+        self.assertEqual(answer(1, 2, 3, key="ignored"), "x")
+
+    def test_const_returns_callable(self) -> None:
+        self.assertTrue(callable(const(None)))
+
+
+class TestPartial(unittest.TestCase):
+    def test_partial_fixes_leading_args(self) -> None:
+        def multiply(a: int, b: int, c: int) -> int:
+            return a * b * c
+
+        triple = partial(multiply, 3)
+        self.assertEqual(triple(2, 4), 24)
+
+    def test_partial_fixes_keyword_args(self) -> None:
+        def greet(name: str, greeting: str) -> str:
+            return f"{greeting}, {name}"
+
+        hello = partial(greet, greeting="Hello")
+        self.assertEqual(hello("World"), "Hello, World")
+
+    def test_partial_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            partial("not callable")  # type: ignore[arg-type]
+
+
+class TestReduce(unittest.TestCase):
+    def test_reduce_without_initializer(self) -> None:
+        self.assertEqual(reduce(lambda acc, x: acc + x, [1, 2, 3, 4]), 10)
+
+    def test_reduce_with_initializer(self) -> None:
+        self.assertEqual(reduce(lambda acc, x: acc + x, [1, 2, 3], 10), 16)
+
+    def test_reduce_single_element(self) -> None:
+        self.assertEqual(reduce(lambda acc, x: acc + x, [7]), 7)
+
+    def test_reduce_with_none_initializer(self) -> None:
+        self.assertEqual(reduce(lambda acc, x: (acc or 0) + x, [1, 2], None), 3)
 
 
 if __name__ == "__main__":
@@ -63739,6 +63932,46 @@ def drop(iterable: Iterable[Any], n: int) -> List[Any]:
     return list(islice(iterable, n, None))
 
 
+def tail(iterable: Iterable[Any], n: int) -> List[Any]:
+    """Return the last n items from an iterable.
+
+    Uses a deque with a fixed maximum length to efficiently keep only the
+    last n elements as the iterable is consumed. This is the classic
+    ``itertools`` recipe ``tail``.
+
+    Args:
+        iterable: The iterable to process.
+        n: Number of items to return from the end.
+
+    Returns:
+        A list containing the last n items (or all items if fewer than n).
+
+    Raises:
+        TypeError: If iterable is not iterable, or n is not an int.
+        ValueError: If n is negative.
+
+    Examples:
+        >>> tail([1, 2, 3, 4], 2)
+        [3, 4]
+        >>> tail([1, 2], 5)
+        [1, 2]
+        >>> tail([1, 2, 3], 0)
+        []
+        >>> tail([], 3)
+        []
+    """
+    _ensure_iterable(iterable, "iterable")
+    if not isinstance(n, int) or isinstance(n, bool):
+        raise TypeError("n must be an int")
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    if n == 0:
+        return []
+    from collections import deque
+
+    return list(deque(iterable, maxlen=n))
+
+
 def islice_iterable(iterable: Iterable[Any], *args: Any) -> List[Any]:
     """Slice an iterable."""
     _ensure_iterable(iterable, "iterable")
@@ -64156,6 +64389,7 @@ __all__ = [
     "drop_while_pred",
     "take",
     "drop",
+    "tail",
     "tee_iterables",
     "starmap_iterable",
     "count_from",
@@ -64227,6 +64461,7 @@ from itertools_utils import (
     roundrobin,
     sliding_window,
     starmap_iterable,
+    tail,
     take,
     take_while_pred,
     tee_iterables,
@@ -64822,6 +65057,39 @@ class TestDrop(unittest.TestCase):
     def test_rejects_negative_n(self):
         with self.assertRaises(ValueError):
             drop([1, 2, 3], -1)
+
+
+class TestTail(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(tail([1, 2, 3, 4], 2), [3, 4])
+
+    def test_more_than_available(self):
+        self.assertEqual(tail([1, 2], 5), [1, 2])
+
+    def test_zero(self):
+        self.assertEqual(tail([1, 2, 3], 0), [])
+
+    def test_empty(self):
+        self.assertEqual(tail([], 3), [])
+
+    def test_generator(self):
+        self.assertEqual(tail((x for x in range(5)), 2), [3, 4])
+
+    def test_rejects_non_iterable(self):
+        with self.assertRaises(TypeError):
+            tail(42, 1)
+
+    def test_rejects_bool_n(self):
+        with self.assertRaises(TypeError):
+            tail([1, 2, 3], True)
+
+    def test_rejects_non_int_n(self):
+        with self.assertRaises(TypeError):
+            tail([1, 2, 3], "2")
+
+    def test_rejects_negative_n(self):
+        with self.assertRaises(ValueError):
+            tail([1, 2, 3], -1)
 
 
 class TestFirstOrDefault(unittest.TestCase):
@@ -78878,6 +79146,19 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `functools_utils` with `flip`, `const`, `partial`, and `reduce`
+
+- **Extension — `functools_utils.py`.** Added four genuinely missing functional-programming helpers:
+  - `flip(func)` — returns a function that calls *func* with its first two positional arguments swapped (validates *func* with `TypeError`).
+  - `const(value)` — returns a function that always yields *value*, ignoring any arguments.
+  - `partial(func, *args, **kwargs)` — a thin wrapper around `functools.partial` that fixes arguments ahead of time (validates *func* with `TypeError`).
+  - `reduce(function, iterable, initializer=None)` — a thin wrapper around `functools.reduce` that distinguishes an omitted initializer from an explicit `None` via a private sentinel.
+  All four are listed in `__all__` with doctests.
+- **Functions added:** `const`, `flip`, `partial`, `reduce`.
+- **Tests:** `tests/test_functools_utils.py` — `TestFlip`, `TestConst`, `TestPartial`, `TestReduce` covering argument swapping, fixed values, partial application (positional and keyword), and reduction with/without/with-`None` initializer, plus type-error validation.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_functools_utils` — passed; `python -m doctest functools_utils.py` — passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `itertools_utils` with `consume`
 
 - **Extension — `itertools_utils.py`.** Added `consume(iterable, n=None)`, the classic `itertools` recipe that advances an iterator *n* steps ahead (or consumes it entirely when *n* is `None`) without retaining the consumed items. It validates *iterable* (`TypeError` for a non-iterable) and *n* (`TypeError` for a non-int, non-`None` value; `ValueError` for a negative count), returns `None`, and is listed in `__all__` with a doctest.

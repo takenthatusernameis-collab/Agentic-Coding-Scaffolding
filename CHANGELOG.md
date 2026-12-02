@@ -1,3 +1,16 @@
+## Unreleased — extended `functools_utils` with `flip`, `const`, `partial`, and `reduce`
+
+- **Extension — `functools_utils.py`.** Added four genuinely missing functional-programming helpers:
+  - `flip(func)` — returns a function that calls *func* with its first two positional arguments swapped (validates *func* with `TypeError`).
+  - `const(value)` — returns a function that always yields *value*, ignoring any arguments.
+  - `partial(func, *args, **kwargs)` — a thin wrapper around `functools.partial` that fixes arguments ahead of time (validates *func* with `TypeError`).
+  - `reduce(function, iterable, initializer=None)` — a thin wrapper around `functools.reduce` that distinguishes an omitted initializer from an explicit `None` via a private sentinel.
+  All four are listed in `__all__` with doctests.
+- **Functions added:** `const`, `flip`, `partial`, `reduce`.
+- **Tests:** `tests/test_functools_utils.py` — `TestFlip`, `TestConst`, `TestPartial`, `TestReduce` covering argument swapping, fixed values, partial application (positional and keyword), and reduction with/without/with-`None` initializer, plus type-error validation.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_functools_utils` — passed; `python -m doctest functools_utils.py` — passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `itertools_utils` with `consume`
 
 - **Extension — `itertools_utils.py`.** Added `consume(iterable, n=None)`, the classic `itertools` recipe that advances an iterator *n* steps ahead (or consumes it entirely when *n* is `None`) without retaining the consumed items. It validates *iterable* (`TypeError` for a non-iterable) and *n* (`TypeError` for a non-int, non-`None` value; `ValueError` for a negative count), returns `None`, and is listed in `__all__` with a doctest.
