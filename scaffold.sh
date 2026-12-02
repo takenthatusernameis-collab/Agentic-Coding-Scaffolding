@@ -28761,6 +28761,8 @@ __all__: List[str] = [
     "gcd",
     "is_coprime",
     "lcm",
+    "gcd_many",
+    "lcm_many",
     "is_prime",
     "is_composite",
     "is_square",
@@ -28896,6 +28898,80 @@ def lcm(a: int, b: int) -> int:
     if a == 0 or b == 0:
         return 0
     return abs(a * b) // math.gcd(a, b)
+
+
+def gcd_many(*numbers: int) -> int:
+    """Return the Greatest Common Divisor of all *numbers*.
+
+    This is the variadic complement of :func:`gcd`: it reduces every supplied
+    integer to a single GCD (``gcd_many(a, b) == gcd(a, b)``). At least one
+    integer is required.
+
+    Args:
+        numbers: The integers to compute the GCD of.
+
+    Returns:
+        The GCD of all *numbers*.
+
+    Raises:
+        TypeError: If any argument is not an int.
+        ValueError: If no integers are supplied.
+
+    Examples:
+        >>> gcd_many(48, 18)
+        6
+        >>> gcd_many(48, 18, 30)
+        6
+        >>> gcd_many(17, 13)
+        1
+        >>> gcd_many(12)
+        12
+    """
+    if not numbers:
+        raise ValueError("gcd_many requires at least one integer")
+    result = _require_int(numbers[0], "numbers[0]")
+    for index, number in enumerate(numbers[1:], start=1):
+        result = math.gcd(result, _require_int(number, f"numbers[{index}]"))
+    return abs(result)
+
+
+def lcm_many(*numbers: int) -> int:
+    """Return the Least Common Multiple of all *numbers*.
+
+    This is the variadic complement of :func:`lcm`: it reduces every supplied
+    integer to a single LCM (``lcm_many(a, b) == lcm(a, b)``). At least one
+    integer is required; if any number is zero, the LCM is zero.
+
+    Args:
+        numbers: The integers to compute the LCM of.
+
+    Returns:
+        The LCM of all *numbers*.
+
+    Raises:
+        TypeError: If any argument is not an int.
+        ValueError: If no integers are supplied.
+
+    Examples:
+        >>> lcm_many(4, 6)
+        12
+        >>> lcm_many(4, 6, 8)
+        24
+        >>> lcm_many(3, 5)
+        15
+        >>> lcm_many(7)
+        7
+    """
+    if not numbers:
+        raise ValueError("lcm_many requires at least one integer")
+    result = _require_int(numbers[0], "numbers[0]")
+    for index, number in enumerate(numbers[1:], start=1):
+        number = _require_int(number, f"numbers[{index}]")
+        if result == 0 or number == 0:
+            result = 0
+        else:
+            result = abs(result * number) // math.gcd(result, number)
+    return abs(result)
 
 
 def is_coprime(a: int, b: int) -> bool:
@@ -36346,14 +36422,16 @@ from math_utils import (
     factorial,
     fibonacci,
     gcd,
+    gcd_many,
     is_composite,
-    is_cube,
     is_coprime,
+    is_cube,
     is_even,
     is_odd,
     is_prime,
     is_square,
     lcm,
+    lcm_many,
     permutation,
 )
 
@@ -36460,6 +36538,75 @@ class TestLCM(unittest.TestCase):
             lcm("4", 6)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             lcm(4, False)  # type: ignore[arg-type]
+
+
+class TestGcdMany(unittest.TestCase):
+    def test_gcd_many_pair_matches_gcd(self) -> None:
+        self.assertEqual(gcd_many(48, 18), gcd(48, 18))
+        self.assertEqual(gcd_many(17, 13), gcd(17, 13))
+
+    def test_gcd_many_three_numbers(self) -> None:
+        self.assertEqual(gcd_many(48, 18, 30), 6)
+        self.assertEqual(gcd_many(12, 18, 24), 6)
+        self.assertEqual(gcd_many(7, 13, 17), 1)
+
+    def test_gcd_many_single_number(self) -> None:
+        self.assertEqual(gcd_many(12), 12)
+        self.assertEqual(gcd_many(7), 7)
+
+    def test_gcd_many_negative_numbers(self) -> None:
+        self.assertEqual(gcd_many(-48, 18), 6)
+        self.assertEqual(gcd_many(48, -18), 6)
+        self.assertEqual(gcd_many(-48, -18), 6)
+
+    def test_gcd_many_no_numbers_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            gcd_many()  # type: ignore[call-arg]
+
+    def test_gcd_many_non_int_raises_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            gcd_many(1.5, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            gcd_many(48, "18")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            gcd_many(48, False)  # type: ignore[arg-type]
+
+
+class TestLcmMany(unittest.TestCase):
+    def test_lcm_many_pair_matches_lcm(self) -> None:
+        self.assertEqual(lcm_many(4, 6), lcm(4, 6))
+        self.assertEqual(lcm_many(3, 5), lcm(3, 5))
+
+    def test_lcm_many_three_numbers(self) -> None:
+        self.assertEqual(lcm_many(4, 6, 8), 24)
+        self.assertEqual(lcm_many(3, 5, 7), 105)
+        self.assertEqual(lcm_many(12, 18, 24), 72)
+
+    def test_lcm_many_single_number(self) -> None:
+        self.assertEqual(lcm_many(7), 7)
+        self.assertEqual(lcm_many(12), 12)
+
+    def test_lcm_many_zero(self) -> None:
+        self.assertEqual(lcm_many(0, 5), 0)
+        self.assertEqual(lcm_many(5, 0), 0)
+        self.assertEqual(lcm_many(4, 6, 0), 0)
+
+    def test_lcm_many_negative(self) -> None:
+        self.assertEqual(lcm_many(-4, 6), 12)
+        self.assertEqual(lcm_many(4, -6), 12)
+        self.assertEqual(lcm_many(-4, -6), 12)
+
+    def test_lcm_many_no_numbers_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            lcm_many()  # type: ignore[call-arg]
+
+    def test_lcm_many_non_int_raises_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            lcm_many(1.5, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lcm_many(4, "6")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lcm_many(4, False)  # type: ignore[arg-type]
 
 
 class TestIsCoprime(unittest.TestCase):
@@ -79797,6 +79944,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `math_utils` with `gcd_many` and `lcm_many`
+
+- **Extension — `math_utils.py`.** Added `gcd_many(*numbers)` and `lcm_many(*numbers)`, the variadic complements of the existing binary `gcd` and `lcm`. Each reduces all supplied integers to a single GCD or LCM, so `gcd_many(a, b) == gcd(a, b)` and `lcm_many(a, b) == lcm(a, b)`. At least one integer is required (`ValueError` otherwise), every argument is validated (`TypeError` for a non-`int`, including `bool`), and `lcm_many` returns zero when any input is zero. Listed in `__all__` with doctests.
+- **Functions added:** `gcd_many`, `lcm_many`.
+- **Tests:** `tests/test_math_utils.py` — `TestGcdMany` and `TestLcmMany` covering parity with the binary helpers, three or more numbers, a single number, negative numbers, a zero input, and the `TypeError`/`ValueError` paths (including `bool` rejection); both helpers are imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_math_utils.py` — 107 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `math_utils` with `is_cube`
 
 - **Extension — `math_utils.py`.** Added `is_cube(n)`, the natural complement of the existing `is_square`. It returns `True` when *n* is a perfect cube (the cube of an integer), supporting negative integers (e.g. ``-8`` is a cube because ``(-2)**3 == -8``). The cube root is computed with an exact integer Newton's-method estimate rather than a float ``n ** (1/3)`` approximation, which loses precision for large integers and overflows for values too large to convert to float. Listed in `__all__` with doctests.
@@ -84906,7 +85061,7 @@ shapes.py                    # Geometry utilities for areas and perimeters (poin
 strings.py                   # String utilities for text operations (reverse_string, reverse_words, is_palindrome, count_vowels, has_vowels, count_consonants, has_consonants, count_lowercase, count_uppercase, has_uppercase, count_digits, has_digits, count_letters, has_letters, count_punctuation, has_punctuation, count_whitespace, has_whitespace, truncate, levenshtein_distance, title_case, camel_to_snake, snake_to_camel, word_count, slugify, pad_left, pad_right, center, lstrip_chars, rstrip_chars, strip_chars, strip_non_ascii, truncate_bytes, repeat_string, remove_vowels, remove_consonants, is_alpha, count_alpha, has_alpha, is_alphanumeric, count_alphanumeric, count_ascii, has_alphanumeric, has_ascii, is_binary, count_binary, has_binary, is_ascii, is_digit, is_hex, count_hex, has_hex, is_integer, count_integer, has_integer, is_decimal, count_decimal, has_decimal, is_whitespace, is_space, is_printable, count_printable, has_printable, is_identifier, is_pangram, is_rotation, is_subsequence, count_subsequence, has_subsequence, is_anagram, is_isogram, is_title, count_title, has_title, is_upper, is_lower, swap_case, count_occurrences, has_occurrences, first_n, last_n, take, drop, between, contains_any, contains_all, count_words, remove_punctuation, remove_digits, remove_blank_lines, chunk_string, initials, common_prefix, common_suffix, char_frequency, char_count, remove_whitespace, normalize_whitespace, starts_with, ends_with, find, rfind, removeprefix, removesuffix, remove_prefix, remove_suffix, partition, rpartition, split_lines, join_lines, replace_many, strip_html, capitalize_words, and is_blank, ensure_prefix, ensure_suffix, ensure_leading_newline, ensure_trailing_newline, ensure_surrounded_by_newlines, count_leading_newlines, count_trailing_newlines, strip_leading_newlines, strip_trailing_newlines)
 utils.py                     # General utility helper functions
 stats.py                     # Statistical utility functions
-math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, is_prime, is_composite, is_square, clamp, is_even, combination, permutation)
+math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, gcd_many, lcm_many, is_prime, is_composite, is_square, clamp, is_even, combination, permutation)
 mmap_utils.py               # Utilities wrapping the standard library mmap module
 mock_utils.py               # Utilities wrapping the standard library unittest.mock module (Mock, MagicMock, AsyncMock, patch, sentinel, make_mock, is_mock, assert_called_once_with, call_count, reset_mocks)
 data_utils.py                # Data utility functions

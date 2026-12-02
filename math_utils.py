@@ -11,6 +11,8 @@ __all__: List[str] = [
     "gcd",
     "is_coprime",
     "lcm",
+    "gcd_many",
+    "lcm_many",
     "is_prime",
     "is_composite",
     "is_square",
@@ -146,6 +148,80 @@ def lcm(a: int, b: int) -> int:
     if a == 0 or b == 0:
         return 0
     return abs(a * b) // math.gcd(a, b)
+
+
+def gcd_many(*numbers: int) -> int:
+    """Return the Greatest Common Divisor of all *numbers*.
+
+    This is the variadic complement of :func:`gcd`: it reduces every supplied
+    integer to a single GCD (``gcd_many(a, b) == gcd(a, b)``). At least one
+    integer is required.
+
+    Args:
+        numbers: The integers to compute the GCD of.
+
+    Returns:
+        The GCD of all *numbers*.
+
+    Raises:
+        TypeError: If any argument is not an int.
+        ValueError: If no integers are supplied.
+
+    Examples:
+        >>> gcd_many(48, 18)
+        6
+        >>> gcd_many(48, 18, 30)
+        6
+        >>> gcd_many(17, 13)
+        1
+        >>> gcd_many(12)
+        12
+    """
+    if not numbers:
+        raise ValueError("gcd_many requires at least one integer")
+    result = _require_int(numbers[0], "numbers[0]")
+    for index, number in enumerate(numbers[1:], start=1):
+        result = math.gcd(result, _require_int(number, f"numbers[{index}]"))
+    return abs(result)
+
+
+def lcm_many(*numbers: int) -> int:
+    """Return the Least Common Multiple of all *numbers*.
+
+    This is the variadic complement of :func:`lcm`: it reduces every supplied
+    integer to a single LCM (``lcm_many(a, b) == lcm(a, b)``). At least one
+    integer is required; if any number is zero, the LCM is zero.
+
+    Args:
+        numbers: The integers to compute the LCM of.
+
+    Returns:
+        The LCM of all *numbers*.
+
+    Raises:
+        TypeError: If any argument is not an int.
+        ValueError: If no integers are supplied.
+
+    Examples:
+        >>> lcm_many(4, 6)
+        12
+        >>> lcm_many(4, 6, 8)
+        24
+        >>> lcm_many(3, 5)
+        15
+        >>> lcm_many(7)
+        7
+    """
+    if not numbers:
+        raise ValueError("lcm_many requires at least one integer")
+    result = _require_int(numbers[0], "numbers[0]")
+    for index, number in enumerate(numbers[1:], start=1):
+        number = _require_int(number, f"numbers[{index}]")
+        if result == 0 or number == 0:
+            result = 0
+        else:
+            result = abs(result * number) // math.gcd(result, number)
+    return abs(result)
 
 
 def is_coprime(a: int, b: int) -> bool:

@@ -1,3 +1,45 @@
+## This session (2026-12-02, HEAD 5a0ad566)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint
+via workflow auto-commits) with a clean working tree, and the tree was GREEN:
+`python tools/refresh_scaffold.py --check` reported all embedded copies in sync and
+`python tools/scan_untested.py` reported no exported-but-untested callables.
+
+This session's work (genuine, additive — not a re-verification loop):
+
+- `math_utils.py`: extended the module with `gcd_many(*numbers)` and `lcm_many(*numbers)`, the variadic
+  complements of the existing binary `gcd` and `lcm`. Each reduces all supplied integers to a single
+  GCD or LCM (`gcd_many(a, b) == gcd(a, b)`, `lcm_many(a, b) == lcm(a, b)`). At least one integer is
+  required (`ValueError` otherwise), every argument is validated (`TypeError` for a non-`int`,
+  including `bool`), and `lcm_many` returns zero when any input is zero. Listed in `__all__` with
+  doctests.
+- `tests/test_math_utils.py`: added `TestGcdMany` and `TestLcmMany` covering parity with the binary
+  helpers, three or more numbers, a single number, negative numbers, a zero input, and the
+  `TypeError`/`ValueError` paths (including `bool` rejection); imported the new helpers.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Updated the `math_utils.py` line in README.md to list `gcd_many` and `lcm_many`.
+- Ran `make refresh-scaffold` to re-embed `math_utils.py`, `tests/test_math_utils.py`, `README.md`,
+  and `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_math_utils.py` 107 passed; `python -m doctest math_utils.py` OK;
+  `tests.test_public_api`, `tests.test_scaffold_sync`, `tests.test_doctests` 26 passed; `make lint`
+  clean; `make typecheck` clean (608 files); `audit_contracts` 0 issues; `refresh_scaffold.py --check`
+  in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync; full
+suite green at the prior checkpoint). Suggested follow-up: another genuinely additive improvement —
+extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule,
+following the established wrapper/test/doctest patterns. After any change run `make test`,
+`make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`;
+update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold`
+because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's
+`__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify
+`.github/workflows/**`.
+
+---
+
 ## This session (2026-12-02, HEAD 3ecb5b98)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).

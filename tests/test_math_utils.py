@@ -8,14 +8,16 @@ from math_utils import (
     factorial,
     fibonacci,
     gcd,
+    gcd_many,
     is_composite,
-    is_cube,
     is_coprime,
+    is_cube,
     is_even,
     is_odd,
     is_prime,
     is_square,
     lcm,
+    lcm_many,
     permutation,
 )
 
@@ -122,6 +124,75 @@ class TestLCM(unittest.TestCase):
             lcm("4", 6)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             lcm(4, False)  # type: ignore[arg-type]
+
+
+class TestGcdMany(unittest.TestCase):
+    def test_gcd_many_pair_matches_gcd(self) -> None:
+        self.assertEqual(gcd_many(48, 18), gcd(48, 18))
+        self.assertEqual(gcd_many(17, 13), gcd(17, 13))
+
+    def test_gcd_many_three_numbers(self) -> None:
+        self.assertEqual(gcd_many(48, 18, 30), 6)
+        self.assertEqual(gcd_many(12, 18, 24), 6)
+        self.assertEqual(gcd_many(7, 13, 17), 1)
+
+    def test_gcd_many_single_number(self) -> None:
+        self.assertEqual(gcd_many(12), 12)
+        self.assertEqual(gcd_many(7), 7)
+
+    def test_gcd_many_negative_numbers(self) -> None:
+        self.assertEqual(gcd_many(-48, 18), 6)
+        self.assertEqual(gcd_many(48, -18), 6)
+        self.assertEqual(gcd_many(-48, -18), 6)
+
+    def test_gcd_many_no_numbers_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            gcd_many()  # type: ignore[call-arg]
+
+    def test_gcd_many_non_int_raises_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            gcd_many(1.5, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            gcd_many(48, "18")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            gcd_many(48, False)  # type: ignore[arg-type]
+
+
+class TestLcmMany(unittest.TestCase):
+    def test_lcm_many_pair_matches_lcm(self) -> None:
+        self.assertEqual(lcm_many(4, 6), lcm(4, 6))
+        self.assertEqual(lcm_many(3, 5), lcm(3, 5))
+
+    def test_lcm_many_three_numbers(self) -> None:
+        self.assertEqual(lcm_many(4, 6, 8), 24)
+        self.assertEqual(lcm_many(3, 5, 7), 105)
+        self.assertEqual(lcm_many(12, 18, 24), 72)
+
+    def test_lcm_many_single_number(self) -> None:
+        self.assertEqual(lcm_many(7), 7)
+        self.assertEqual(lcm_many(12), 12)
+
+    def test_lcm_many_zero(self) -> None:
+        self.assertEqual(lcm_many(0, 5), 0)
+        self.assertEqual(lcm_many(5, 0), 0)
+        self.assertEqual(lcm_many(4, 6, 0), 0)
+
+    def test_lcm_many_negative(self) -> None:
+        self.assertEqual(lcm_many(-4, 6), 12)
+        self.assertEqual(lcm_many(4, -6), 12)
+        self.assertEqual(lcm_many(-4, -6), 12)
+
+    def test_lcm_many_no_numbers_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            lcm_many()  # type: ignore[call-arg]
+
+    def test_lcm_many_non_int_raises_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            lcm_many(1.5, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lcm_many(4, "6")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lcm_many(4, False)  # type: ignore[arg-type]
 
 
 class TestIsCoprime(unittest.TestCase):
