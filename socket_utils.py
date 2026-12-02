@@ -38,6 +38,7 @@ __all__ = [
     "receive_bytes",
     "receive_from",
     "receive_all",
+    "receive_line",
     "set_timeout",
     "get_timeout",
     "set_nonblocking",
@@ -501,6 +502,47 @@ def receive_all(sock: socket.socket, n: int) -> bytes:
             break
         chunks.append(chunk)
         remaining -= len(chunk)
+    return b"".join(chunks)
+
+
+def receive_line(sock: socket.socket) -> bytes:
+    """Read from *sock* until a newline or the connection closes.
+
+    Reads one byte at a time, accumulating bytes into a line. The returned line
+    includes the trailing newline byte when one is present; when the peer closes
+    the connection first, the line is returned without a trailing newline
+    (possibly empty).
+
+    Args:
+        sock: The connected socket.
+
+    Returns:
+        The line received, ending with a single ``\\n`` when one was read.
+
+    Raises:
+        TypeError: If *sock* is not a socket.
+        OSError: If the data cannot be received.  # audit-ignore: OSError
+
+    Examples:
+        >>> left, right = socket.socketpair()
+        >>> send_all(left, b"hello\\nworld")
+        11
+        >>> receive_line(right)
+        b'hello\\n'
+        >>> left.shutdown(socket.SHUT_WR)
+        >>> receive_line(right)
+        b'world'
+        >>> left.close(); right.close()
+    """
+    connection = _require_socket(sock)
+    chunks: list[bytes] = []
+    while True:
+        byte = connection.recv(1)
+        if not byte:
+            break
+        chunks.append(byte)
+        if byte == b"\n":
+            break
     return b"".join(chunks)
 
 

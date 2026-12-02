@@ -1,3 +1,11 @@
+## Unreleased — extended `socket_utils` with `receive_line`
+
+- **Extension — `socket_utils.py`.** Added `receive_line(sock)`, a validated wrapper that reads from a connected socket one byte at a time until a newline (``\n``) is encountered or the peer closes the connection. It returns the accumulated line, including the trailing newline when one was read and returning the partial line (possibly empty) when the connection closes first. It complements the existing `receive_bytes`/`receive_all` helpers for line-oriented protocols. *sock* is validated with the existing `_require_socket` helper (`TypeError` for a non-socket) and `OSError` propagates on I/O errors. Listed in `__all__` with doctests.
+- **Functions added:** `receive_line`.
+- **Tests:** `tests/test_socket_utils.py` — `TestReceiveLine` covering a line ending in newline, the remainder read without a trailing newline after the peer closes, an immediately-closed connection, single-byte reads, and the `TypeError` path; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_socket_utils` — 91 passed; `python -m doctest socket_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `calculator` with `is_perfect_cube`
 
 - **Extension — `calculator.py`.** Added `is_perfect_cube(n)`, the natural complement of the existing `is_perfect_square`. It returns `True` when *n* is a perfect cube (the cube of an integer), supporting negative integers (e.g. ``-8`` is a cube because ``(-2)**3 == -8``). The cube root is computed with an exact integer Newton's-method estimate rather than a float ``n ** (1/3)`` approximation, which loses precision for large integers and overflows for values too large to convert to float. Listed in `__all__` with doctests.

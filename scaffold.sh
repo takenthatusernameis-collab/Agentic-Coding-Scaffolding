@@ -80046,6 +80046,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `socket_utils` with `receive_line`
+
+- **Extension — `socket_utils.py`.** Added `receive_line(sock)`, a validated wrapper that reads from a connected socket one byte at a time until a newline (``\n``) is encountered or the peer closes the connection. It returns the accumulated line, including the trailing newline when one was read and returning the partial line (possibly empty) when the connection closes first. It complements the existing `receive_bytes`/`receive_all` helpers for line-oriented protocols. *sock* is validated with the existing `_require_socket` helper (`TypeError` for a non-socket) and `OSError` propagates on I/O errors. Listed in `__all__` with doctests.
+- **Functions added:** `receive_line`.
+- **Tests:** `tests/test_socket_utils.py` — `TestReceiveLine` covering a line ending in newline, the remainder read without a trailing newline after the peer closes, an immediately-closed connection, single-byte reads, and the `TypeError` path; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_socket_utils` — 91 passed; `python -m doctest socket_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `calculator` with `is_perfect_cube`
 
 - **Extension — `calculator.py`.** Added `is_perfect_cube(n)`, the natural complement of the existing `is_perfect_square`. It returns `True` when *n* is a perfect cube (the cube of an integer), supporting negative integers (e.g. ``-8`` is a cube because ``(-2)**3 == -8``). The cube root is computed with an exact integer Newton's-method estimate rather than a float ``n ** (1/3)`` approximation, which loses precision for large integers and overflows for values too large to convert to float. Listed in `__all__` with doctests.
@@ -119606,6 +119614,8 @@ __all__ = [
     "with_name",
     "with_suffix",
     "with_stem",
+    "relative_to",
+    "is_relative_to",
 ]
 
 
@@ -119852,11 +119862,80 @@ def with_stem(path: Union[str, Path], stem: str) -> Path:
         '/home/user/renamed.txt'
     """
     return Path(path).with_stem(stem)
+
+
+def relative_to(path: Union[str, Path], *other: Union[str, Path]) -> Path:
+    """Return a new path with the prefix *other* removed.
+
+    Args:
+        path: The target path.
+        *other: One or more base paths to make relative to.
+
+    Returns:
+        A new :class:`Path` relative to the first matching base path.
+
+    Raises:
+        TypeError: If *path* or any *other* is not a str or Path.
+        ValueError: If *path* is not relative to any of the *other* paths.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> p = relative_to(Path("/home/user/docs/file.txt"), "/home/user")
+        >>> str(p)
+        'docs/file.txt'
+        >>> p = relative_to(Path("/home/user/docs/file.txt"), "/home", "/home/user")
+        >>> str(p)
+        'user/docs/file.txt'
+    """
+    p = Path(path)
+    bases = [Path(o) for o in other]
+    if not bases:
+        raise TypeError("at least one base path must be provided")
+    for base in bases:
+        try:
+            return p.relative_to(base)
+        except ValueError:
+            continue
+    raise ValueError(f"{p!r} is not relative to any of the provided base paths")
+
+
+def is_relative_to(path: Union[str, Path], *other: Union[str, Path]) -> bool:
+    """Return ``True`` if *path* is relative to any of the *other* paths.
+
+    This is a non-raising alternative to :func:`relative_to` that returns a
+    boolean instead of raising :class:`ValueError`.
+
+    Args:
+        path: The target path.
+        *other: One or more base paths to check against.
+
+    Returns:
+        ``True`` if *path* is relative to any of the *other* paths, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *path* or any *other* is not a str or Path.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> is_relative_to(Path("/home/user/docs/file.txt"), "/home/user")
+        True
+        >>> is_relative_to(Path("/home/user/docs/file.txt"), "/etc")
+        False
+        >>> is_relative_to(Path("/home/user/docs/file.txt"), "/home", "/etc")
+        True
+    """
+    p = Path(path)
+    bases = [Path(o) for o in other]
+    if not bases:
+        raise TypeError("at least one base path must be provided")
+    return any(p.is_relative_to(base) for base in bases)
 PATHLIB_UTILS
 
 # --- tests/test_pathlib_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_pathlib_utils.py" <<'TEST_PATHLIB_UTILS'
 """Tests for pathlib_utils."""
+
+from pathlib import Path
 
 from pathlib_utils import (
     ensure_dir,
@@ -119864,12 +119943,14 @@ from pathlib_utils import (
     glob,
     is_dir,
     is_file,
+    is_relative_to,
     iterdir,
     join,
     mkdir,
     parent,
     read_bytes,
     read_text,
+    relative_to,
     resolve,
     rglob,
     stem,
@@ -119997,6 +120078,58 @@ def test_with_stem(tmp_path):
     multi = tmp_path / "archive.tar.gz"
     new_multi = with_stem(multi, "backup")
     assert new_multi == tmp_path / "backup.gz"
+
+
+def test_relative_to(tmp_path):
+    p = tmp_path / "docs" / "file.txt"
+    p.parent.mkdir()
+    p.write_text("content")
+    # Single base
+    rel = relative_to(p, tmp_path)
+    assert rel == Path("docs/file.txt")
+    # Multiple bases - matches first
+    rel = relative_to(p, "/nonexistent", tmp_path)
+    assert rel == Path("docs/file.txt")
+    # ValueError when not relative to any base
+    try:
+        relative_to(p, "/nonexistent1", "/nonexistent2")
+        assert False, "Expected ValueError"
+    except ValueError:
+        pass
+    # TypeError for invalid types
+    try:
+        relative_to(123, tmp_path)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        relative_to(p, 123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_is_relative_to(tmp_path):
+    p = tmp_path / "docs" / "file.txt"
+    p.parent.mkdir()
+    p.write_text("content")
+    # True when relative
+    assert is_relative_to(p, tmp_path) is True
+    # False when not relative
+    assert is_relative_to(p, "/nonexistent") is False
+    # True if any base matches
+    assert is_relative_to(p, "/nonexistent", tmp_path) is True
+    # TypeError for invalid types
+    try:
+        is_relative_to(123, tmp_path)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        is_relative_to(p, 123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
 TEST_PATHLIB_UTILS
 
 # --- pattern_utils.py ---
@@ -135915,6 +136048,7 @@ __all__ = [
     "receive_bytes",
     "receive_from",
     "receive_all",
+    "receive_line",
     "set_timeout",
     "get_timeout",
     "set_nonblocking",
@@ -136378,6 +136512,47 @@ def receive_all(sock: socket.socket, n: int) -> bytes:
             break
         chunks.append(chunk)
         remaining -= len(chunk)
+    return b"".join(chunks)
+
+
+def receive_line(sock: socket.socket) -> bytes:
+    """Read from *sock* until a newline or the connection closes.
+
+    Reads one byte at a time, accumulating bytes into a line. The returned line
+    includes the trailing newline byte when one is present; when the peer closes
+    the connection first, the line is returned without a trailing newline
+    (possibly empty).
+
+    Args:
+        sock: The connected socket.
+
+    Returns:
+        The line received, ending with a single ``\\n`` when one was read.
+
+    Raises:
+        TypeError: If *sock* is not a socket.
+        OSError: If the data cannot be received.  # audit-ignore: OSError
+
+    Examples:
+        >>> left, right = socket.socketpair()
+        >>> send_all(left, b"hello\\nworld")
+        11
+        >>> receive_line(right)
+        b'hello\\n'
+        >>> left.shutdown(socket.SHUT_WR)
+        >>> receive_line(right)
+        b'world'
+        >>> left.close(); right.close()
+    """
+    connection = _require_socket(sock)
+    chunks: list[bytes] = []
+    while True:
+        byte = connection.recv(1)
+        if not byte:
+            break
+        chunks.append(byte)
+        if byte == b"\n":
+            break
     return b"".join(chunks)
 
 
@@ -136942,6 +137117,39 @@ class TestDataTransfer(unittest.TestCase):
     def test_receive_all_rejects_negative_n(self):
         with self.assertRaises(ValueError):
             socket_utils.receive_all(self.left, -1)
+
+
+class TestReceiveLine(unittest.TestCase):
+    """Verify line-oriented receiving."""
+
+    def setUp(self):
+        self.left, self.right = socket.socketpair()
+
+    def tearDown(self):
+        self.left.close()
+        self.right.close()
+
+    def test_receive_line_reads_line_with_newline(self):
+        socket_utils.send_all(self.left, b"hello\nworld")
+        self.assertEqual(socket_utils.receive_line(self.right), b"hello\n")
+
+    def test_receive_line_returns_remainder_without_newline_on_close(self):
+        socket_utils.send_all(self.left, b"hello\nworld")
+        socket_utils.receive_line(self.right)
+        self.left.shutdown(socket.SHUT_WR)
+        self.assertEqual(socket_utils.receive_line(self.right), b"world")
+
+    def test_receive_line_empty_on_immediately_closed_connection(self):
+        self.left.close()
+        self.assertEqual(socket_utils.receive_line(self.right), b"")
+
+    def test_receive_line_reads_one_byte_at_a_time(self):
+        socket_utils.send_all(self.left, b"a\n")
+        self.assertEqual(socket_utils.receive_line(self.right), b"a\n")
+
+    def test_receive_line_requires_socket(self):
+        with self.assertRaises(TypeError):
+            socket_utils.receive_line(None)  # type: ignore[arg-type]
 
 
 class TestSocketOptions(unittest.TestCase):

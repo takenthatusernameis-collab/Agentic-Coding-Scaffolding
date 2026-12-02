@@ -1,6 +1,7 @@
 """Tests for pathlib_utils."""
 
 from pathlib import Path
+
 from pathlib_utils import (
     ensure_dir,
     exists,
@@ -14,8 +15,8 @@ from pathlib_utils import (
     parent,
     read_bytes,
     read_text,
-    resolve,
     relative_to,
+    resolve,
     rglob,
     stem,
     suffix,

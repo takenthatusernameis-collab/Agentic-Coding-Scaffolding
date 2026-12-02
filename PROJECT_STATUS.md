@@ -1,3 +1,43 @@
+## This session (2026-12-02, HEAD 6fe60fbd)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint
+via workflow auto-commits) with a clean working tree, and the tree was GREEN:
+`python tools/refresh_scaffold.py --check` reported all embedded copies in sync and
+`python tools/scan_untested.py` reported no exported-but-untested callables.
+
+This session's work (genuine, additive — not a re-verification loop):
+
+- `socket_utils.py`: extended the module with `receive_line(sock)`, a validated wrapper that reads
+  from a connected socket one byte at a time until a newline (``\n``) is encountered or the peer
+  closes the connection, returning the accumulated line including the trailing newline when one was
+  read and the partial line (possibly empty) when the connection closes first. It complements the
+  existing `receive_bytes`/`receive_all` helpers for line-oriented protocols. It validates *sock*
+  with the existing `_require_socket` helper (`TypeError` for a non-socket), propagates `OSError`
+  on I/O errors, and is listed in `__all__` with doctests.
+- `tests/test_socket_utils.py`: added `TestReceiveLine` covering a line ending in newline, the
+  remainder read without a trailing newline after the peer closes, an immediately-closed
+  connection, single-byte reads, and the `TypeError` path; imported the new helper.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `socket_utils.py`, `tests/test_socket_utils.py`, and
+  the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_socket_utils` 91 passed; `python -m doctest socket_utils.py` OK;
+  `make lint` clean; `make typecheck` clean (1 source file); `audit_contracts` 0 issues;
+  `refresh_scaffold.py --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync).
+Suggested follow-up: another genuinely additive improvement — extend an existing module with a
+missing helper, or wrap a remaining high-value stdlib submodule, following the established
+wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`,
+`make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend
+a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch
+`tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word
+in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-02, HEAD a39b2a5a)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).

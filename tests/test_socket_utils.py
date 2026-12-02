@@ -296,6 +296,39 @@ class TestDataTransfer(unittest.TestCase):
             socket_utils.receive_all(self.left, -1)
 
 
+class TestReceiveLine(unittest.TestCase):
+    """Verify line-oriented receiving."""
+
+    def setUp(self):
+        self.left, self.right = socket.socketpair()
+
+    def tearDown(self):
+        self.left.close()
+        self.right.close()
+
+    def test_receive_line_reads_line_with_newline(self):
+        socket_utils.send_all(self.left, b"hello\nworld")
+        self.assertEqual(socket_utils.receive_line(self.right), b"hello\n")
+
+    def test_receive_line_returns_remainder_without_newline_on_close(self):
+        socket_utils.send_all(self.left, b"hello\nworld")
+        socket_utils.receive_line(self.right)
+        self.left.shutdown(socket.SHUT_WR)
+        self.assertEqual(socket_utils.receive_line(self.right), b"world")
+
+    def test_receive_line_empty_on_immediately_closed_connection(self):
+        self.left.close()
+        self.assertEqual(socket_utils.receive_line(self.right), b"")
+
+    def test_receive_line_reads_one_byte_at_a_time(self):
+        socket_utils.send_all(self.left, b"a\n")
+        self.assertEqual(socket_utils.receive_line(self.right), b"a\n")
+
+    def test_receive_line_requires_socket(self):
+        with self.assertRaises(TypeError):
+            socket_utils.receive_line(None)  # type: ignore[arg-type]
+
+
 class TestSocketOptions(unittest.TestCase):
     """Verify timeout, blocking and socket option helpers."""
 
