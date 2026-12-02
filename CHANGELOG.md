@@ -1,3 +1,11 @@
+## Unreleased — extended `math_utils` with `is_cube`
+
+- **Extension — `math_utils.py`.** Added `is_cube(n)`, the natural complement of the existing `is_square`. It returns `True` when *n* is a perfect cube (the cube of an integer), supporting negative integers (e.g. ``-8`` is a cube because ``(-2)**3 == -8``). The cube root is computed with an exact integer Newton's-method estimate rather than a float ``n ** (1/3)`` approximation, which loses precision for large integers and overflows for values too large to convert to float. Listed in `__all__` with doctests.
+- **Functions added:** `is_cube`.
+- **Tests:** `tests/test_math_utils.py` — `TestIsCube` covering zero/one, positive and negative cubes, non-cubes, large values (``1024**3`` and its neighbour), and the `TypeError` paths (including `bool` and `float` rejection); the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_math_utils.py` — 94 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `url_utils` with `get_query_param_all`
 
 - **Extension — `url_utils.py`.** Added `get_query_param_all(url, key)`, which returns every value of a query parameter in the order it appears. It complements `get_query_param` (which returns only the first value) and `get_query_params` (which collapses each key to its first value), so repeated parameters such as `?tag=a&tag=b` are preserved instead of discarded. An absent key yields an empty list, and blank values are kept. Listed in `__all__` with doctests.

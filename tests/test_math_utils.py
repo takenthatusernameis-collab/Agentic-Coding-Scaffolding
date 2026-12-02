@@ -9,6 +9,7 @@ from math_utils import (
     fibonacci,
     gcd,
     is_composite,
+    is_cube,
     is_coprime,
     is_even,
     is_odd,
@@ -665,3 +666,40 @@ class TestMathUtilsBoundariesExtra(unittest.TestCase):
             combination(True, 2)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             permutation(5, False)  # type: ignore[arg-type]
+
+
+class TestIsCube(unittest.TestCase):
+    def test_is_cube_zero_and_one(self) -> None:
+        self.assertTrue(is_cube(0))
+        self.assertTrue(is_cube(1))
+        self.assertTrue(is_cube(-1))
+
+    def test_is_cube_positive_cubes(self) -> None:
+        self.assertTrue(is_cube(8))
+        self.assertTrue(is_cube(27))
+        self.assertTrue(is_cube(64))
+        self.assertTrue(is_cube(1000))
+
+    def test_is_cube_negative_cubes(self) -> None:
+        self.assertTrue(is_cube(-8))
+        self.assertTrue(is_cube(-27))
+        self.assertTrue(is_cube(-1000))
+
+    def test_is_cube_non_cubes(self) -> None:
+        self.assertFalse(is_cube(2))
+        self.assertFalse(is_cube(9))
+        self.assertFalse(is_cube(26))
+        self.assertFalse(is_cube(-26))
+
+    def test_is_cube_large_value(self) -> None:
+        self.assertTrue(is_cube(1000000))
+        self.assertTrue(is_cube(1073741824))  # 1024**3
+        self.assertFalse(is_cube(1073741825))
+
+    def test_is_cube_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            is_cube(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_cube(8.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_cube("8")  # type: ignore[arg-type]

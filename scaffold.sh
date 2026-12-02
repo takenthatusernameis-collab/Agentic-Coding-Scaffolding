@@ -28764,6 +28764,7 @@ __all__: List[str] = [
     "is_prime",
     "is_composite",
     "is_square",
+    "is_cube",
     "clamp",
     "is_even",
     "is_odd",
@@ -29033,6 +29034,50 @@ def is_square(n: int) -> bool:
         raise ValueError("Perfect square check is only defined for non-negative integers")
     root = math.isqrt(n)
     return root * root == n
+
+
+def is_cube(n: int) -> bool:
+    """Return True if *n* is a perfect cube.
+
+    A perfect cube is an integer that is the cube of an integer (e.g. 0, 1,
+    8, 27, 64). Negative integers are supported: ``-8`` is a perfect cube
+    because ``(-2)**3 == -8``.
+
+    Args:
+        n: The integer to test.
+
+    Returns:
+        True if *n* is a perfect cube, False otherwise.
+
+    Raises:
+        TypeError: If *n* is not an int.
+
+    Examples:
+        >>> is_cube(0)
+        True
+        >>> is_cube(1)
+        True
+        >>> is_cube(27)
+        True
+        >>> is_cube(26)
+        False
+        >>> is_cube(-8)
+        True
+    """
+    n = _require_int(n, "n")
+    magnitude = abs(n)
+    if magnitude < 2:
+        return True
+    # Exact integer cube root via Newton's method. A float ``magnitude ** (1/3)``
+    # estimate loses precision for large integers and overflows for values too
+    # large to convert to float.
+    root = 1 << ((magnitude.bit_length() + 2) // 3)
+    while True:
+        nxt = (2 * root + magnitude // (root * root)) // 3
+        if nxt >= root:
+            break
+        root = nxt
+    return root**3 == magnitude
 
 
 def clamp(value: float, min_val: float, max_val: float) -> float:
@@ -36302,6 +36347,7 @@ from math_utils import (
     fibonacci,
     gcd,
     is_composite,
+    is_cube,
     is_coprime,
     is_even,
     is_odd,
@@ -36958,6 +37004,43 @@ class TestMathUtilsBoundariesExtra(unittest.TestCase):
             combination(True, 2)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             permutation(5, False)  # type: ignore[arg-type]
+
+
+class TestIsCube(unittest.TestCase):
+    def test_is_cube_zero_and_one(self) -> None:
+        self.assertTrue(is_cube(0))
+        self.assertTrue(is_cube(1))
+        self.assertTrue(is_cube(-1))
+
+    def test_is_cube_positive_cubes(self) -> None:
+        self.assertTrue(is_cube(8))
+        self.assertTrue(is_cube(27))
+        self.assertTrue(is_cube(64))
+        self.assertTrue(is_cube(1000))
+
+    def test_is_cube_negative_cubes(self) -> None:
+        self.assertTrue(is_cube(-8))
+        self.assertTrue(is_cube(-27))
+        self.assertTrue(is_cube(-1000))
+
+    def test_is_cube_non_cubes(self) -> None:
+        self.assertFalse(is_cube(2))
+        self.assertFalse(is_cube(9))
+        self.assertFalse(is_cube(26))
+        self.assertFalse(is_cube(-26))
+
+    def test_is_cube_large_value(self) -> None:
+        self.assertTrue(is_cube(1000000))
+        self.assertTrue(is_cube(1073741824))  # 1024**3
+        self.assertFalse(is_cube(1073741825))
+
+    def test_is_cube_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            is_cube(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_cube(8.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_cube("8")  # type: ignore[arg-type]
 TESTMATH
 
 # --- tests/test_data_utils.py ---
@@ -79714,6 +79797,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `math_utils` with `is_cube`
+
+- **Extension — `math_utils.py`.** Added `is_cube(n)`, the natural complement of the existing `is_square`. It returns `True` when *n* is a perfect cube (the cube of an integer), supporting negative integers (e.g. ``-8`` is a cube because ``(-2)**3 == -8``). The cube root is computed with an exact integer Newton's-method estimate rather than a float ``n ** (1/3)`` approximation, which loses precision for large integers and overflows for values too large to convert to float. Listed in `__all__` with doctests.
+- **Functions added:** `is_cube`.
+- **Tests:** `tests/test_math_utils.py` — `TestIsCube` covering zero/one, positive and negative cubes, non-cubes, large values (``1024**3`` and its neighbour), and the `TypeError` paths (including `bool` and `float` rejection); the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_math_utils.py` — 94 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `url_utils` with `get_query_param_all`
 
 - **Extension — `url_utils.py`.** Added `get_query_param_all(url, key)`, which returns every value of a query parameter in the order it appears. It complements `get_query_param` (which returns only the first value) and `get_query_params` (which collapses each key to its first value), so repeated parameters such as `?tag=a&tag=b` are preserved instead of discarded. An absent key yields an empty list, and blank values are kept. Listed in `__all__` with doctests.
