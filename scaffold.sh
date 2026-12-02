@@ -50298,6 +50298,26 @@ def sha3_256_hash(data: bytes) -> bytes:
     return _hash_callable(sha3_256, data)
 
 
+def sha224_hash(data: bytes) -> bytes:
+    """Compute SHA-224 digest of ``data``."""
+    return _hash_callable(sha224, data)
+
+
+def sha384_hash(data: bytes) -> bytes:
+    """Compute SHA-384 digest of ``data``."""
+    return _hash_callable(sha384, data)
+
+
+def sha3_224_hash(data: bytes) -> bytes:
+    """Compute SHA3-224 digest of ``data``."""
+    return _hash_callable(sha3_224, data)
+
+
+def sha3_384_hash(data: bytes) -> bytes:
+    """Compute SHA3-384 digest of ``data``."""
+    return _hash_callable(sha3_384, data)
+
+
 def sha3_512_hash(data: bytes) -> bytes:
     """Compute SHA3-512 digest of ``data``."""
     return _hash_callable(sha3_512, data)
@@ -50369,9 +50389,13 @@ __all__ = [
     "blake2s",
     "md5_hash",
     "sha1_hash",
+    "sha224_hash",
     "sha256_hash",
+    "sha384_hash",
     "sha512_hash",
+    "sha3_224_hash",
     "sha3_256_hash",
+    "sha3_384_hash",
     "sha3_512_hash",
     "blake2b_hash",
     "blake2s_hash",
@@ -50391,9 +50415,13 @@ from hashlib_utils import (
     file_hash,
     md5_hash,
     sha1_hash,
-    sha3_256_hash,
-    sha3_512_hash,
+    sha224_hash,
     sha256_hash,
+    sha3_224_hash,
+    sha3_256_hash,
+    sha3_384_hash,
+    sha3_512_hash,
+    sha384_hash,
     sha512_hash,
 )
 
@@ -50403,9 +50431,13 @@ class TestHashlibUtils(unittest.TestCase):
         data = b"hello world"
         self.assertEqual(len(md5_hash(data)), 16)
         self.assertEqual(len(sha1_hash(data)), 20)
+        self.assertEqual(len(sha224_hash(data)), 28)
         self.assertEqual(len(sha256_hash(data)), 32)
+        self.assertEqual(len(sha384_hash(data)), 48)
         self.assertEqual(len(sha512_hash(data)), 64)
+        self.assertEqual(len(sha3_224_hash(data)), 28)
         self.assertEqual(len(sha3_256_hash(data)), 32)
+        self.assertEqual(len(sha3_384_hash(data)), 48)
         self.assertEqual(len(sha3_512_hash(data)), 64)
 
     def test_blake2(self):
@@ -50469,6 +50501,32 @@ class TestReexportedHashConstructors(unittest.TestCase):
             actual = getattr(hashlib_utils, name)(data).digest()
             self.assertEqual(actual, expected, name)
             self.assertEqual(len(actual), size, name)
+
+
+class TestExtendedHashFamily(unittest.TestCase):
+    """The ``*_hash`` convenience family matches :mod:`hashlib` digests."""
+
+    DIGEST_SIZES = {
+        "sha224_hash": 28,
+        "sha384_hash": 48,
+        "sha3_224_hash": 28,
+        "sha3_384_hash": 48,
+    }
+
+    def test_digest_matches_hashlib(self):
+        data = b"agentic scaffolding"
+        for name, size in self.DIGEST_SIZES.items():
+            func = getattr(hashlib_utils, name)
+            expected = getattr(hashlib, name[: -len("_hash")])(data).digest()
+            actual = func(data)
+            self.assertEqual(actual, expected, name)
+            self.assertEqual(len(actual), size, name)
+
+    def test_rejects_non_bytes(self):
+        for name in self.DIGEST_SIZES:
+            func = getattr(hashlib_utils, name)
+            with self.assertRaises(TypeError):
+                func("not bytes")  # type: ignore[arg-type]
 
 
 class TestBoolRejection(unittest.TestCase):
@@ -79200,6 +79258,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — completed the `hashlib_utils` `*_hash` family
+
+- **Extension — `hashlib_utils.py`.** Added the four missing members of the `*_hash` convenience family — `sha224_hash(data)`, `sha384_hash(data)`, `sha3_224_hash(data)`, and `sha3_384_hash(data)` — each a thin, validated wrapper around the corresponding :mod:`hashlib` constructor that returns the raw digest bytes (raising ``TypeError`` for non-bytes-like input via the shared ``_ensure_bytes`` check). This closes the asymmetry where the raw ``sha224``/``sha384``/``sha3_224``/``sha3_384`` constructors were already re-exported but had no ``*_hash`` counterpart. All four names are listed in ``__all__``.
+- **Functions added:** `sha224_hash`, `sha384_hash`, `sha3_224_hash`, `sha3_384_hash`.
+- **Tests:** `tests/test_hashlib_utils.py` — extended `test_basic_hashes` with the four new digest lengths and added `TestExtendedHashFamily` (`test_digest_matches_hashlib`, `test_rejects_non_bytes`).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_hashlib_utils` — 9 passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `collections_utils` with `group_by`
 
 - **Extension — `collections_utils.py`.** Added `group_by(iterable, key_func)`, a

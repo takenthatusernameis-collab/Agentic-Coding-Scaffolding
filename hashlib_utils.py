@@ -59,6 +59,26 @@ def sha3_256_hash(data: bytes) -> bytes:
     return _hash_callable(sha3_256, data)
 
 
+def sha224_hash(data: bytes) -> bytes:
+    """Compute SHA-224 digest of ``data``."""
+    return _hash_callable(sha224, data)
+
+
+def sha384_hash(data: bytes) -> bytes:
+    """Compute SHA-384 digest of ``data``."""
+    return _hash_callable(sha384, data)
+
+
+def sha3_224_hash(data: bytes) -> bytes:
+    """Compute SHA3-224 digest of ``data``."""
+    return _hash_callable(sha3_224, data)
+
+
+def sha3_384_hash(data: bytes) -> bytes:
+    """Compute SHA3-384 digest of ``data``."""
+    return _hash_callable(sha3_384, data)
+
+
 def sha3_512_hash(data: bytes) -> bytes:
     """Compute SHA3-512 digest of ``data``."""
     return _hash_callable(sha3_512, data)
@@ -130,9 +150,13 @@ __all__ = [
     "blake2s",
     "md5_hash",
     "sha1_hash",
+    "sha224_hash",
     "sha256_hash",
+    "sha384_hash",
     "sha512_hash",
+    "sha3_224_hash",
     "sha3_256_hash",
+    "sha3_384_hash",
     "sha3_512_hash",
     "blake2b_hash",
     "blake2s_hash",

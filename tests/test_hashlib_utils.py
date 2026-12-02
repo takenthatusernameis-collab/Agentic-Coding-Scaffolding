@@ -10,9 +10,13 @@ from hashlib_utils import (
     file_hash,
     md5_hash,
     sha1_hash,
-    sha3_256_hash,
-    sha3_512_hash,
+    sha224_hash,
     sha256_hash,
+    sha3_224_hash,
+    sha3_256_hash,
+    sha3_384_hash,
+    sha3_512_hash,
+    sha384_hash,
     sha512_hash,
 )
 
@@ -22,9 +26,13 @@ class TestHashlibUtils(unittest.TestCase):
         data = b"hello world"
         self.assertEqual(len(md5_hash(data)), 16)
         self.assertEqual(len(sha1_hash(data)), 20)
+        self.assertEqual(len(sha224_hash(data)), 28)
         self.assertEqual(len(sha256_hash(data)), 32)
+        self.assertEqual(len(sha384_hash(data)), 48)
         self.assertEqual(len(sha512_hash(data)), 64)
+        self.assertEqual(len(sha3_224_hash(data)), 28)
         self.assertEqual(len(sha3_256_hash(data)), 32)
+        self.assertEqual(len(sha3_384_hash(data)), 48)
         self.assertEqual(len(sha3_512_hash(data)), 64)
 
     def test_blake2(self):
@@ -88,6 +96,32 @@ class TestReexportedHashConstructors(unittest.TestCase):
             actual = getattr(hashlib_utils, name)(data).digest()
             self.assertEqual(actual, expected, name)
             self.assertEqual(len(actual), size, name)
+
+
+class TestExtendedHashFamily(unittest.TestCase):
+    """The ``*_hash`` convenience family matches :mod:`hashlib` digests."""
+
+    DIGEST_SIZES = {
+        "sha224_hash": 28,
+        "sha384_hash": 48,
+        "sha3_224_hash": 28,
+        "sha3_384_hash": 48,
+    }
+
+    def test_digest_matches_hashlib(self):
+        data = b"agentic scaffolding"
+        for name, size in self.DIGEST_SIZES.items():
+            func = getattr(hashlib_utils, name)
+            expected = getattr(hashlib, name[: -len("_hash")])(data).digest()
+            actual = func(data)
+            self.assertEqual(actual, expected, name)
+            self.assertEqual(len(actual), size, name)
+
+    def test_rejects_non_bytes(self):
+        for name in self.DIGEST_SIZES:
+            func = getattr(hashlib_utils, name)
+            with self.assertRaises(TypeError):
+                func("not bytes")  # type: ignore[arg-type]
 
 
 class TestBoolRejection(unittest.TestCase):

@@ -1,3 +1,11 @@
+## Unreleased — completed the `hashlib_utils` `*_hash` family
+
+- **Extension — `hashlib_utils.py`.** Added the four missing members of the `*_hash` convenience family — `sha224_hash(data)`, `sha384_hash(data)`, `sha3_224_hash(data)`, and `sha3_384_hash(data)` — each a thin, validated wrapper around the corresponding :mod:`hashlib` constructor that returns the raw digest bytes (raising ``TypeError`` for non-bytes-like input via the shared ``_ensure_bytes`` check). This closes the asymmetry where the raw ``sha224``/``sha384``/``sha3_224``/``sha3_384`` constructors were already re-exported but had no ``*_hash`` counterpart. All four names are listed in ``__all__``.
+- **Functions added:** `sha224_hash`, `sha384_hash`, `sha3_224_hash`, `sha3_384_hash`.
+- **Tests:** `tests/test_hashlib_utils.py` — extended `test_basic_hashes` with the four new digest lengths and added `TestExtendedHashFamily` (`test_digest_matches_hashlib`, `test_rejects_non_bytes`).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_hashlib_utils` — 9 passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `collections_utils` with `group_by`
 
 - **Extension — `collections_utils.py`.** Added `group_by(iterable, key_func)`, a
