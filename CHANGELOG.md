@@ -1,3 +1,11 @@
+## Unreleased — extended `textwrap_utils` with `wrap_preserving_breaks`
+
+- **Extension — `textwrap_utils.py`.** Added `wrap_preserving_breaks(text, width=70)`, which wraps each existing line of *text* independently to *width* and rejoins the pieces with newlines, so blank lines and explicit line breaks are preserved instead of being collapsed. This complements :func:`fill_text`, which treats the whole input as a single paragraph and collapses all whitespace; whitespace-only lines are kept verbatim. The helper validates its inputs (`TypeError` for a non-`str` *text* or non-`int` *width* including `bool`; `ValueError` when *width* is less than 1) and is listed in ``__all__`` with doctests.
+- **Functions added:** `wrap_preserving_breaks`.
+- **Tests:** `tests/test_textwrap_utils.py` — `test_wrap_preserving_breaks`, `test_wrap_preserving_breaks_keeps_blank_lines`, `test_wrap_preserving_breaks_keeps_whitespace_only_lines`, `test_wrap_preserving_breaks_wraps_each_line`, `test_wrap_preserving_breaks_type_error`, `test_wrap_preserving_breaks_width_type_error`, and `test_wrap_preserving_breaks_width_value_error`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_textwrap_utils.py` — 13 passed; `python -m doctest textwrap_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `os_utils` with `get_ppid`, `get_uid`, `get_gid`
 
 - **Extension — `os_utils.py`.** Added three process-identity helpers:

@@ -79521,6 +79521,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `textwrap_utils` with `wrap_preserving_breaks`
+
+- **Extension — `textwrap_utils.py`.** Added `wrap_preserving_breaks(text, width=70)`, which wraps each existing line of *text* independently to *width* and rejoins the pieces with newlines, so blank lines and explicit line breaks are preserved instead of being collapsed. This complements :func:`fill_text`, which treats the whole input as a single paragraph and collapses all whitespace; whitespace-only lines are kept verbatim. The helper validates its inputs (`TypeError` for a non-`str` *text* or non-`int` *width* including `bool`; `ValueError` when *width* is less than 1) and is listed in ``__all__`` with doctests.
+- **Functions added:** `wrap_preserving_breaks`.
+- **Tests:** `tests/test_textwrap_utils.py` — `test_wrap_preserving_breaks`, `test_wrap_preserving_breaks_keeps_blank_lines`, `test_wrap_preserving_breaks_keeps_whitespace_only_lines`, `test_wrap_preserving_breaks_wraps_each_line`, `test_wrap_preserving_breaks_type_error`, `test_wrap_preserving_breaks_width_type_error`, and `test_wrap_preserving_breaks_width_value_error`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_textwrap_utils.py` — 13 passed; `python -m doctest textwrap_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `os_utils` with `get_ppid`, `get_uid`, `get_gid`
 
 - **Extension — `os_utils.py`.** Added three process-identity helpers:
@@ -143968,6 +143976,7 @@ __all__ = [
     "fill_text",
     "indent_text",
     "shorten_text",
+    "wrap_preserving_breaks",
     "wrap_text",
 ]
 
@@ -144021,6 +144030,53 @@ def fill_text(text: str, width: int = 70) -> str:
     if width < 1:
         raise ValueError("width must be at least 1")
     return textwrap.fill(text, width=width)
+
+
+def wrap_preserving_breaks(text: str, width: int = 70) -> str:
+    """Wrap *text* to *width* while preserving existing line breaks.
+
+    Each existing line of *text* is wrapped independently (as if by
+    :func:`textwrap.wrap`) and the pieces are rejoined with newlines, so
+    blank lines and explicit line breaks are preserved instead of being
+    collapsed. This differs from :func:`fill_text`, which treats the whole
+    input as a single paragraph and collapses all whitespace. Lines that
+    contain only whitespace are kept verbatim.
+
+    Args:
+        text: The string to wrap.
+        width: Maximum line width (default: 70).
+
+    Returns:
+        The wrapped string with the original line structure preserved.
+
+    Raises:
+        TypeError: If *text* is not a string or *width* is not an integer.
+        ValueError: If *width* is less than 1.
+
+    Examples:
+        >>> wrap_preserving_breaks("hello world", 5)
+        'hello\\nworld'
+        >>> wrap_preserving_breaks("one two three", 7)
+        'one two\\nthree'
+        >>> wrap_preserving_breaks("a\\n\\nb", 5)
+        'a\\n\\nb'
+        >>> wrap_preserving_breaks("  \\nx", 5)
+        '  \\nx'
+    """
+    if not isinstance(text, str):
+        raise TypeError("text must be a string")
+    if isinstance(width, bool) or not isinstance(width, int):
+        raise TypeError("width must be an integer")
+    if width < 1:
+        raise ValueError("width must be at least 1")
+    wrapped: List[str] = []
+    for line in text.split("\n"):
+        pieces = textwrap.wrap(line, width=width)
+        if pieces:
+            wrapped.extend(pieces)
+        else:
+            wrapped.append(line)
+    return "\n".join(wrapped)
 TEXTWRAP_UTILS
 
 # --- tests/test_textwrap_utils.py ---
@@ -144049,6 +144105,51 @@ def test_indent_text():
 
 def test_fill_text():
     assert textwrap_utils.fill_text("hello world", width=5) == textwrap.fill("hello world", width=5)
+
+
+def test_wrap_preserving_breaks():
+    assert textwrap_utils.wrap_preserving_breaks("hello world", 5) == "hello\nworld"
+
+
+def test_wrap_preserving_breaks_keeps_blank_lines():
+    assert textwrap_utils.wrap_preserving_breaks("a\n\nb", 5) == "a\n\nb"
+
+
+def test_wrap_preserving_breaks_keeps_whitespace_only_lines():
+    assert textwrap_utils.wrap_preserving_breaks("  \nx", 5) == "  \nx"
+
+
+def test_wrap_preserving_breaks_wraps_each_line():
+    assert textwrap_utils.wrap_preserving_breaks("one two three", 7) == "one two\nthree"
+
+
+def test_wrap_preserving_breaks_type_error():
+    for bad in (123, None, b"bytes"):
+        try:
+            textwrap_utils.wrap_preserving_breaks(bad, 5)
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("TypeError expected")
+
+
+def test_wrap_preserving_breaks_width_type_error():
+    for bad in (True, 5.0, "5"):
+        try:
+            textwrap_utils.wrap_preserving_breaks("hello", bad)
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("TypeError expected")
+
+
+def test_wrap_preserving_breaks_width_value_error():
+    try:
+        textwrap_utils.wrap_preserving_breaks("hello", 0)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("ValueError expected")
 
 
 def test_validation():

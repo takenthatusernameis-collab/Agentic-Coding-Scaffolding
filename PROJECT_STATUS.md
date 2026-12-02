@@ -1,3 +1,48 @@
+## This session (2026-12-02, HEAD c1044a26)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified
+checkpoint via workflow auto-commits) with a clean working tree, and the tree was GREEN:
+`python tools/refresh_scaffold.py --check` reported all embedded copies in sync and
+`python tools/scan_untested.py` reported no exported-but-untested callables.
+
+This session's work (genuine, additive — not a re-verification loop):
+
+- `textwrap_utils.py`: extended the module with `wrap_preserving_breaks(text, width=70)`, a
+  genuinely missing helper that wraps each existing line of *text* independently to *width* and
+  rejoins the pieces with newlines, so blank lines and explicit line breaks are preserved instead
+  of being collapsed (unlike `fill_text`, which treats the whole input as one paragraph and
+  collapses whitespace). Whitespace-only lines are kept verbatim. It validates *text*
+  (`TypeError` for a non-`str`) and *width* (`TypeError` for a non-`int`, including `bool`;
+  `ValueError` when *width* < 1), and is listed in `__all__` with doctests.
+- `tests/test_textwrap_utils.py`: added `test_wrap_preserving_breaks`,
+  `test_wrap_preserving_breaks_keeps_blank_lines`,
+  `test_wrap_preserving_breaks_keeps_whitespace_only_lines`,
+  `test_wrap_preserving_breaks_wraps_each_line`, `test_wrap_preserving_breaks_type_error`,
+  `test_wrap_preserving_breaks_width_type_error`, and
+  `test_wrap_preserving_breaks_width_value_error`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `textwrap_utils.py`, `tests/test_textwrap_utils.py`, and
+  the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_textwrap_utils` 13 passed; `python -m doctest textwrap_utils.py` OK;
+  full suite `python -m pytest tests/` — 13174 passed (4 skipped); `make lint` clean;
+  `make typecheck` clean (608 files); `audit_contracts` 0 issues; `refresh_scaffold.py --check` in
+  sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, lint, type check, contract audit, scaffold sync; full
+suite 13174 passed / 4 skipped at HEAD c1044a26). Suggested follow-up: another genuinely additive
+improvement — extend an existing module with a missing helper, or wrap a remaining high-value
+stdlib submodule, following the established wrapper/test/doctest patterns. After any change run
+`make test`, `make lint`, `make typecheck`, `make audit-contracts`, and
+`make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then
+re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`:
+every name in a module's `__all__` must be referenced by a whole word in
+`tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-02, HEAD 1d966fb2)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
