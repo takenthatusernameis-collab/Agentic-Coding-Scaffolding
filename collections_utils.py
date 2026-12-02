@@ -30,6 +30,7 @@ __all__ = [
     "compact",
     "deep_flatten",
     "flatten",
+    "group_by",
     "frequency",
     "least_common",
     "merge_dicts",
@@ -98,6 +99,36 @@ def flatten(iterable: Iterable[Union[T, Iterable[T]]]) -> List[T]:
             result.extend(item)  # type: ignore[arg-type]
         else:
             result.append(item)  # type: ignore[arg-type]
+    return result
+
+
+def group_by(iterable: Iterable[T], key_func: Callable[[T], K]) -> Dict[K, List[T]]:
+    """Group elements of an iterable by the value returned by *key_func*.
+
+    Unlike :func:`partition_by`, which groups only consecutive elements with
+    equal keys, :func:`group_by` collects *all* elements sharing a key into a
+    single list, preserving the order in which each key first appears.
+
+    Args:
+        iterable: The iterable to group.
+        key_func: Function that computes the grouping key for each element.
+
+    Returns:
+        A dictionary mapping each key to the list of elements that produced it.
+
+    Raises:
+        TypeError: If *key_func* is not callable.
+
+    Examples:
+        >>> group_by([1, 2, 3, 4, 5], lambda x: x % 2)
+        {1: [1, 3, 5], 0: [2, 4]}
+    """
+    if not callable(key_func):
+        raise TypeError("key_func must be callable")
+    result: Dict[K, List[T]] = {}
+    for item in iterable:
+        key = key_func(item)
+        result.setdefault(key, []).append(item)
     return result
 
 

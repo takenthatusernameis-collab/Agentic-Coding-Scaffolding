@@ -1,3 +1,17 @@
+## Unreleased — extended `collections_utils` with `group_by`
+
+- **Extension — `collections_utils.py`.** Added `group_by(iterable, key_func)`, a
+  genuinely missing collections helper that groups *all* elements sharing a key
+  into a single list (unlike the consecutive-grouping `partition_by`), preserving
+  the order in which each key first appears. It validates *key_func*
+  (`TypeError` for a non-callable) and is listed in `__all__` with a doctest.
+- **Functions added:** `group_by`.
+- **Tests:** `tests/test_collections_utils.py` — `TestGroupBy` covering parity
+  grouping, first-key insertion order, empty input, single-key grouping, and
+  type-error validation.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_collections_utils` — passed; `python -m doctest collections_utils.py` — passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `functools_utils` with `flip`, `const`, `partial`, and `reduce`
 
 - **Extension — `functools_utils.py`.** Added four genuinely missing functional-programming helpers:

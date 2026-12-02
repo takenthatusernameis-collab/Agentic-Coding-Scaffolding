@@ -12978,6 +12978,7 @@ __all__ = [
     "compact",
     "deep_flatten",
     "flatten",
+    "group_by",
     "frequency",
     "least_common",
     "merge_dicts",
@@ -13046,6 +13047,36 @@ def flatten(iterable: Iterable[Union[T, Iterable[T]]]) -> List[T]:
             result.extend(item)  # type: ignore[arg-type]
         else:
             result.append(item)  # type: ignore[arg-type]
+    return result
+
+
+def group_by(iterable: Iterable[T], key_func: Callable[[T], K]) -> Dict[K, List[T]]:
+    """Group elements of an iterable by the value returned by *key_func*.
+
+    Unlike :func:`partition_by`, which groups only consecutive elements with
+    equal keys, :func:`group_by` collects *all* elements sharing a key into a
+    single list, preserving the order in which each key first appears.
+
+    Args:
+        iterable: The iterable to group.
+        key_func: Function that computes the grouping key for each element.
+
+    Returns:
+        A dictionary mapping each key to the list of elements that produced it.
+
+    Raises:
+        TypeError: If *key_func* is not callable.
+
+    Examples:
+        >>> group_by([1, 2, 3, 4, 5], lambda x: x % 2)
+        {1: [1, 3, 5], 0: [2, 4]}
+    """
+    if not callable(key_func):
+        raise TypeError("key_func must be callable")
+    result: Dict[K, List[T]] = {}
+    for item in iterable:
+        key = key_func(item)
+        result.setdefault(key, []).append(item)
     return result
 
 
@@ -13680,6 +13711,7 @@ from collections_utils import (
     deep_flatten,
     flatten,
     frequency,
+    group_by,
     least_common,
     merge_dicts,
     most_common,
@@ -13874,6 +13906,28 @@ class TestExportedTypeVars(unittest.TestCase):
         self.assertEqual(K.__name__, "K")
         self.assertIsInstance(V, TypeVar)
         self.assertEqual(V.__name__, "V")
+
+
+class TestGroupBy(unittest.TestCase):
+    def test_group_by_parity(self):
+        result = group_by([1, 2, 3, 4, 5], lambda x: x % 2)
+        self.assertEqual(result, {1: [1, 3, 5], 0: [2, 4]})
+
+    def test_group_by_preserves_first_key_order(self):
+        result = group_by(["a", "bb", "c", "ddd"], len)
+        self.assertEqual(list(result), [1, 2, 3])
+        self.assertEqual(result, {1: ["a", "c"], 2: ["bb"], 3: ["ddd"]})
+
+    def test_group_by_empty(self):
+        self.assertEqual(group_by([], lambda x: x), {})
+
+    def test_group_by_all_same_key(self):
+        result = group_by([1, 2, 3], lambda x: 0)
+        self.assertEqual(result, {0: [1, 2, 3]})
+
+    def test_group_by_non_callable_raises(self):
+        with self.assertRaises(TypeError):
+            group_by([1, 2, 3], "not callable")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
@@ -79146,6 +79200,20 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `collections_utils` with `group_by`
+
+- **Extension — `collections_utils.py`.** Added `group_by(iterable, key_func)`, a
+  genuinely missing collections helper that groups *all* elements sharing a key
+  into a single list (unlike the consecutive-grouping `partition_by`), preserving
+  the order in which each key first appears. It validates *key_func*
+  (`TypeError` for a non-callable) and is listed in `__all__` with a doctest.
+- **Functions added:** `group_by`.
+- **Tests:** `tests/test_collections_utils.py` — `TestGroupBy` covering parity
+  grouping, first-key insertion order, empty input, single-key grouping, and
+  type-error validation.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_collections_utils` — passed; `python -m doctest collections_utils.py` — passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `functools_utils` with `flip`, `const`, `partial`, and `reduce`
 
 - **Extension — `functools_utils.py`.** Added four genuinely missing functional-programming helpers:

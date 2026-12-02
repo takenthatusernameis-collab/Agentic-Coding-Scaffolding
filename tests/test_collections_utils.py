@@ -13,6 +13,7 @@ from collections_utils import (
     deep_flatten,
     flatten,
     frequency,
+    group_by,
     least_common,
     merge_dicts,
     most_common,
@@ -207,6 +208,28 @@ class TestExportedTypeVars(unittest.TestCase):
         self.assertEqual(K.__name__, "K")
         self.assertIsInstance(V, TypeVar)
         self.assertEqual(V.__name__, "V")
+
+
+class TestGroupBy(unittest.TestCase):
+    def test_group_by_parity(self):
+        result = group_by([1, 2, 3, 4, 5], lambda x: x % 2)
+        self.assertEqual(result, {1: [1, 3, 5], 0: [2, 4]})
+
+    def test_group_by_preserves_first_key_order(self):
+        result = group_by(["a", "bb", "c", "ddd"], len)
+        self.assertEqual(list(result), [1, 2, 3])
+        self.assertEqual(result, {1: ["a", "c"], 2: ["bb"], 3: ["ddd"]})
+
+    def test_group_by_empty(self):
+        self.assertEqual(group_by([], lambda x: x), {})
+
+    def test_group_by_all_same_key(self):
+        result = group_by([1, 2, 3], lambda x: 0)
+        self.assertEqual(result, {0: [1, 2, 3]})
+
+    def test_group_by_non_callable_raises(self):
+        with self.assertRaises(TypeError):
+            group_by([1, 2, 3], "not callable")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
