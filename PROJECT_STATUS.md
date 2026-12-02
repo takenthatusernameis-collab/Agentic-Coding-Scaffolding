@@ -1,3 +1,46 @@
+## This session (2026-12-02, HEAD 4d320492)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified
+checkpoint via workflow auto-commits) with a clean working tree, and the tree was GREEN:
+`python tools/refresh_scaffold.py --check` reported all embedded copies in sync and
+`python tools/scan_untested.py` reported no exported-but-untested callables.
+
+This session's work (genuine, additive — not a re-verification loop):
+
+- `datetime_utils.py`: extended the module with `end_of_month(dt)`, the genuine complement of
+  the existing `start_of_month` (which had no counterpart). It returns the last representable
+  moment of the month containing *dt* — the final day at `23:59:59.999999` — which is convenient
+  for building inclusive date-range bounds. The day-of-month is clamped to the last valid day via
+  the existing `_days_in_month` helper (February yields 28 or 29 depending on the leap year), and
+  the input is coerced with the existing `_coerce_datetime` helper (`TypeError` for
+  non-str/non-datetime values, `ValueError` for an unparseable string). Listed in `__all__` with
+  doctests.
+- `tests/test_datetime_utils.py`: added `TestEndOfMonth` covering mid-month, non-leap February,
+  a time component, December, a `datetime` object, ordering relative to `start_of_month`, an
+  invalid string, and a non-datetime-like rejection; imported the new helper.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `datetime_utils.py`, `tests/test_datetime_utils.py`, and
+  the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_datetime_utils` 112 passed; `python -m doctest datetime_utils.py` OK;
+  full suite `python -m pytest tests/` 13182 passed (4 skipped); `make lint` clean;
+  `make typecheck` clean (608 files); `audit_contracts` 0 issues; `refresh_scaffold.py --check` in
+  sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, lint, type check, contract audit, scaffold sync; full
+suite 13182 passed / 4 skipped at HEAD 4d320492). Suggested follow-up: another genuinely additive
+improvement — extend an existing module with a missing helper, or wrap a remaining high-value
+stdlib submodule, following the established wrapper/test/doctest patterns. After any change run
+`make test`, `make lint`, `make typecheck`, `make audit-contracts`, and
+`make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then
+re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`:
+every name in a module's `__all__` must be referenced by a whole word in
+`tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-02, HEAD c1044a26)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).

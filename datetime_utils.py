@@ -14,6 +14,7 @@ __all__ = [
     "add_weeks",
     "add_years",
     "days_between",
+    "end_of_month",
     "format_date",
     "format_datetime",
     "get_weekday_name",
@@ -457,3 +458,34 @@ def start_of_month(dt: DateTimeLike) -> datetime:
     """
     dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     return dt_val.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def end_of_month(dt: DateTimeLike) -> datetime:
+    """Return the last moment of the month containing *dt*.
+
+    The result is the last day of the month at ``23:59:59.999999`` (the final
+    representable microsecond), complementing :func:`start_of_month`. This is
+    convenient for building inclusive date-range bounds.
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        A datetime representing the final microsecond of the last day of the
+        month.
+
+    Raises:
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> end_of_month("2024-02-15")
+        datetime.datetime(2024, 2, 29, 23, 59, 59, 999999)
+        >>> end_of_month("2024-01-01 12:30:00")
+        datetime.datetime(2024, 1, 31, 23, 59, 59, 999999)
+    """
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    last_day = _days_in_month(dt_val.year, dt_val.month)
+    return dt_val.replace(
+        day=last_day, hour=23, minute=59, second=59, microsecond=999999
+    )

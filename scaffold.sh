@@ -29441,6 +29441,7 @@ __all__ = [
     "add_weeks",
     "add_years",
     "days_between",
+    "end_of_month",
     "format_date",
     "format_datetime",
     "get_weekday_name",
@@ -29884,6 +29885,37 @@ def start_of_month(dt: DateTimeLike) -> datetime:
     """
     dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     return dt_val.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def end_of_month(dt: DateTimeLike) -> datetime:
+    """Return the last moment of the month containing *dt*.
+
+    The result is the last day of the month at ``23:59:59.999999`` (the final
+    representable microsecond), complementing :func:`start_of_month`. This is
+    convenient for building inclusive date-range bounds.
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        A datetime representing the final microsecond of the last day of the
+        month.
+
+    Raises:
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> end_of_month("2024-02-15")
+        datetime.datetime(2024, 2, 29, 23, 59, 59, 999999)
+        >>> end_of_month("2024-01-01 12:30:00")
+        datetime.datetime(2024, 1, 31, 23, 59, 59, 999999)
+    """
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    last_day = _days_in_month(dt_val.year, dt_val.month)
+    return dt_val.replace(
+        day=last_day, hour=23, minute=59, second=59, microsecond=999999
+    )
 DATETIME
 # --- tests/test_json_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_json_utils.py" <<'TESTJSONUTILS'
@@ -37253,6 +37285,7 @@ from datetime_utils import (
     add_weeks,
     add_years,
     days_between,
+    end_of_month,
     format_date,
     format_datetime,
     get_weekday_name,
@@ -37636,6 +37669,42 @@ class TestStartOfMonth(unittest.TestCase):
     def test_start_of_month_rejects_non_datetime_like(self) -> None:
         with self.assertRaises(TypeError):
             start_of_month(12345)  # type: ignore[arg-type]
+
+
+class TestEndOfMonth(unittest.TestCase):
+    def test_end_of_month_mid_month(self) -> None:
+        result = end_of_month("2024-02-15")
+        self.assertEqual(result, datetime(2024, 2, 29, 23, 59, 59, 999999))
+
+    def test_end_of_month_non_leap_february(self) -> None:
+        result = end_of_month("2023-02-10")
+        self.assertEqual(result, datetime(2023, 2, 28, 23, 59, 59, 999999))
+
+    def test_end_of_month_with_time(self) -> None:
+        result = end_of_month("2024-01-01 12:30:00")
+        self.assertEqual(result, datetime(2024, 1, 31, 23, 59, 59, 999999))
+
+    def test_end_of_month_december(self) -> None:
+        result = end_of_month("2024-12-25")
+        self.assertEqual(result, datetime(2024, 12, 31, 23, 59, 59, 999999))
+
+    def test_end_of_month_with_datetime_object(self) -> None:
+        dt = datetime(2024, 6, 15, 8, 0, 0)
+        result = end_of_month(dt)
+        self.assertEqual(result, datetime(2024, 6, 30, 23, 59, 59, 999999))
+
+    def test_end_of_month_is_after_start_of_month(self) -> None:
+        start = start_of_month("2024-03-10")
+        end = end_of_month("2024-03-10")
+        self.assertGreater(end, start)
+
+    def test_end_of_month_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            end_of_month("not-a-date")
+
+    def test_end_of_month_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            end_of_month(12345)  # type: ignore[arg-type]
 
 
 class TestGetWeekdayName(unittest.TestCase):
@@ -79521,6 +79590,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `datetime_utils` with `end_of_month`
+
+- **Extension — `datetime_utils.py`.** Added `end_of_month(dt)`, the complement of the existing `start_of_month`. It returns the last representable moment of the month containing *dt* — the final day at `23:59:59.999999` — which is convenient for building inclusive date-range bounds. The day-of-month is clamped to the last valid day via the existing `_days_in_month` helper (so February yields 28 or 29 depending on the leap year), and the input is coerced with the existing `_coerce_datetime` helper (raising `TypeError` for non-`str`/non-`datetime` values and `ValueError` for an unparseable string). Listed in `__all__` with doctests.
+- **Functions added:** `end_of_month`.
+- **Tests:** `tests/test_datetime_utils.py` — `TestEndOfMonth` covering mid-month, non-leap February, a time component, December, a `datetime` object, ordering relative to `start_of_month`, an invalid string, and a non-datetime-like rejection.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_datetime_utils.py` — passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `textwrap_utils` with `wrap_preserving_breaks`
 
 - **Extension — `textwrap_utils.py`.** Added `wrap_preserving_breaks(text, width=70)`, which wraps each existing line of *text* independently to *width* and rejoins the pieces with newlines, so blank lines and explicit line breaks are preserved instead of being collapsed. This complements :func:`fill_text`, which treats the whole input as a single paragraph and collapses all whitespace; whitespace-only lines are kept verbatim. The helper validates its inputs (`TypeError` for a non-`str` *text* or non-`int` *width* including `bool`; `ValueError` when *width* is less than 1) and is listed in ``__all__`` with doctests.

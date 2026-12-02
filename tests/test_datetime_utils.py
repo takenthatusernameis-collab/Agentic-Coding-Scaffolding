@@ -12,6 +12,7 @@ from datetime_utils import (
     add_weeks,
     add_years,
     days_between,
+    end_of_month,
     format_date,
     format_datetime,
     get_weekday_name,
@@ -395,6 +396,42 @@ class TestStartOfMonth(unittest.TestCase):
     def test_start_of_month_rejects_non_datetime_like(self) -> None:
         with self.assertRaises(TypeError):
             start_of_month(12345)  # type: ignore[arg-type]
+
+
+class TestEndOfMonth(unittest.TestCase):
+    def test_end_of_month_mid_month(self) -> None:
+        result = end_of_month("2024-02-15")
+        self.assertEqual(result, datetime(2024, 2, 29, 23, 59, 59, 999999))
+
+    def test_end_of_month_non_leap_february(self) -> None:
+        result = end_of_month("2023-02-10")
+        self.assertEqual(result, datetime(2023, 2, 28, 23, 59, 59, 999999))
+
+    def test_end_of_month_with_time(self) -> None:
+        result = end_of_month("2024-01-01 12:30:00")
+        self.assertEqual(result, datetime(2024, 1, 31, 23, 59, 59, 999999))
+
+    def test_end_of_month_december(self) -> None:
+        result = end_of_month("2024-12-25")
+        self.assertEqual(result, datetime(2024, 12, 31, 23, 59, 59, 999999))
+
+    def test_end_of_month_with_datetime_object(self) -> None:
+        dt = datetime(2024, 6, 15, 8, 0, 0)
+        result = end_of_month(dt)
+        self.assertEqual(result, datetime(2024, 6, 30, 23, 59, 59, 999999))
+
+    def test_end_of_month_is_after_start_of_month(self) -> None:
+        start = start_of_month("2024-03-10")
+        end = end_of_month("2024-03-10")
+        self.assertGreater(end, start)
+
+    def test_end_of_month_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            end_of_month("not-a-date")
+
+    def test_end_of_month_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            end_of_month(12345)  # type: ignore[arg-type]
 
 
 class TestGetWeekdayName(unittest.TestCase):

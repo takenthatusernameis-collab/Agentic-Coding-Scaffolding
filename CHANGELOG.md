@@ -1,3 +1,11 @@
+## Unreleased — extended `datetime_utils` with `end_of_month`
+
+- **Extension — `datetime_utils.py`.** Added `end_of_month(dt)`, the complement of the existing `start_of_month`. It returns the last representable moment of the month containing *dt* — the final day at `23:59:59.999999` — which is convenient for building inclusive date-range bounds. The day-of-month is clamped to the last valid day via the existing `_days_in_month` helper (so February yields 28 or 29 depending on the leap year), and the input is coerced with the existing `_coerce_datetime` helper (raising `TypeError` for non-`str`/non-`datetime` values and `ValueError` for an unparseable string). Listed in `__all__` with doctests.
+- **Functions added:** `end_of_month`.
+- **Tests:** `tests/test_datetime_utils.py` — `TestEndOfMonth` covering mid-month, non-leap February, a time component, December, a `datetime` object, ordering relative to `start_of_month`, an invalid string, and a non-datetime-like rejection.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_datetime_utils.py` — passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `textwrap_utils` with `wrap_preserving_breaks`
 
 - **Extension — `textwrap_utils.py`.** Added `wrap_preserving_breaks(text, width=70)`, which wraps each existing line of *text* independently to *width* and rejoins the pieces with newlines, so blank lines and explicit line breaks are preserved instead of being collapsed. This complements :func:`fill_text`, which treats the whole input as a single paragraph and collapses all whitespace; whitespace-only lines are kept verbatim. The helper validates its inputs (`TypeError` for a non-`str` *text* or non-`int` *width* including `bool`; `ValueError` when *width* is less than 1) and is listed in ``__all__`` with doctests.
