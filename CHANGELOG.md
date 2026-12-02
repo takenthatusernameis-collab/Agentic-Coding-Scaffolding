@@ -1,3 +1,11 @@
+## Unreleased — extended `url_utils` with `get_query_param_all`
+
+- **Extension — `url_utils.py`.** Added `get_query_param_all(url, key)`, which returns every value of a query parameter in the order it appears. It complements `get_query_param` (which returns only the first value) and `get_query_params` (which collapses each key to its first value), so repeated parameters such as `?tag=a&tag=b` are preserved instead of discarded. An absent key yields an empty list, and blank values are kept. Listed in `__all__` with doctests.
+- **Functions added:** `get_query_param_all`.
+- **Tests:** `tests/test_url_utils.py` — `TestGetQueryParamAll` covering multiple values, a single value, a missing key, a URL without a query string, a blank value, mixed keys, and agreement with the first value returned by `get_query_param`; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_url_utils.py` — passed; `python -m doctest url_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `calendar_utils` with `leapdays`
 
 - **Extension — `calendar_utils.py`.** Added `leapdays(year1, year2)`, a validated wrapper around :func:`calendar.leapdays` that returns the number of leap years in the range ``[year1, year2)``. It complements the existing `is_leap_year` helper by counting leap years across a span. Unlike the stdlib function, which silently returns a nonsensical (possibly negative) result when ``year1 > year2``, this helper raises `ValueError` for an inverted range and `TypeError` for non-`int` arguments (including `bool`). Listed in `__all__` with doctests.

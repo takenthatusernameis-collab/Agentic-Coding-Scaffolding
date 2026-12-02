@@ -7,6 +7,7 @@ from url_utils import (
     build_url,
     extract_domain,
     get_query_param,
+    get_query_param_all,
     get_query_params,
     is_valid_url,
     remove_query_param,
@@ -80,6 +81,36 @@ class TestGetQueryParam(unittest.TestCase):
 
     def test_get_param_missing(self) -> None:
         self.assertIsNone(get_query_param("https://example.com?q=test", "missing"))
+
+
+class TestGetQueryParamAll(unittest.TestCase):
+    def test_get_param_all_multiple_values(self) -> None:
+        self.assertEqual(
+            get_query_param_all("https://example.com?tag=a&tag=b&tag=c", "tag"),
+            ["a", "b", "c"],
+        )
+
+    def test_get_param_all_single_value(self) -> None:
+        self.assertEqual(get_query_param_all("https://example.com?tag=a", "tag"), ["a"])
+
+    def test_get_param_all_missing_key(self) -> None:
+        self.assertEqual(get_query_param_all("https://example.com?tag=a", "missing"), [])
+
+    def test_get_param_all_no_query(self) -> None:
+        self.assertEqual(get_query_param_all("https://example.com", "tag"), [])
+
+    def test_get_param_all_blank_value(self) -> None:
+        self.assertEqual(get_query_param_all("https://example.com?empty=", "empty"), [""])
+
+    def test_get_param_all_mixed_keys(self) -> None:
+        self.assertEqual(
+            get_query_param_all("https://example.com?a=1&b=2&a=3", "a"),
+            ["1", "3"],
+        )
+
+    def test_get_param_all_agrees_with_first_value(self) -> None:
+        url = "https://example.com?color=red&color=blue"
+        self.assertEqual(get_query_param_all(url, "color")[0], get_query_param(url, "color"))
 
 
 class TestAddQueryParam(unittest.TestCase):

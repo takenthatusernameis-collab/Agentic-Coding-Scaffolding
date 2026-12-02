@@ -39256,6 +39256,7 @@ __all__ = [
     "build_url",
     "extract_domain",
     "get_query_param",
+    "get_query_param_all",
     "get_query_params",
     "is_valid_url",
     "remove_query_param",
@@ -39335,6 +39336,34 @@ def get_query_param(url: str, key: str) -> Optional[str]:
     """
     params = get_query_params(url)
     return params.get(key)
+
+
+def get_query_param_all(url: str, key: str) -> List[str]:
+    """Get every value of a query parameter from a URL.
+
+    Unlike :func:`get_query_param`, which returns only the first value of a
+    parameter, this returns all values in the order they appear, so repeated
+    parameters (``?tag=a&tag=b``) are preserved instead of collapsed.
+
+    Args:
+        url: The URL string to parse.
+        key: The query parameter name to look up.
+
+    Returns:
+        A list of every value for the given key, or an empty list if the key
+        is absent.
+
+    Examples:
+        >>> get_query_param_all("https://example.com?tag=a&tag=b", "tag")
+        ['a', 'b']
+        >>> get_query_param_all("https://example.com?tag=a", "missing")
+        []
+        >>> get_query_param_all("https://example.com?empty=", "empty")
+        ['']
+    """
+    parsed = urlparse(url)
+    query_dict = parse_qs(parsed.query, keep_blank_values=True)
+    return list(query_dict.get(key, []))
 
 
 def add_query_param(url: str, key: str, value: Union[str, int, float]) -> str:
@@ -39424,6 +39453,7 @@ from url_utils import (
     build_url,
     extract_domain,
     get_query_param,
+    get_query_param_all,
     get_query_params,
     is_valid_url,
     remove_query_param,
@@ -39497,6 +39527,36 @@ class TestGetQueryParam(unittest.TestCase):
 
     def test_get_param_missing(self) -> None:
         self.assertIsNone(get_query_param("https://example.com?q=test", "missing"))
+
+
+class TestGetQueryParamAll(unittest.TestCase):
+    def test_get_param_all_multiple_values(self) -> None:
+        self.assertEqual(
+            get_query_param_all("https://example.com?tag=a&tag=b&tag=c", "tag"),
+            ["a", "b", "c"],
+        )
+
+    def test_get_param_all_single_value(self) -> None:
+        self.assertEqual(get_query_param_all("https://example.com?tag=a", "tag"), ["a"])
+
+    def test_get_param_all_missing_key(self) -> None:
+        self.assertEqual(get_query_param_all("https://example.com?tag=a", "missing"), [])
+
+    def test_get_param_all_no_query(self) -> None:
+        self.assertEqual(get_query_param_all("https://example.com", "tag"), [])
+
+    def test_get_param_all_blank_value(self) -> None:
+        self.assertEqual(get_query_param_all("https://example.com?empty=", "empty"), [""])
+
+    def test_get_param_all_mixed_keys(self) -> None:
+        self.assertEqual(
+            get_query_param_all("https://example.com?a=1&b=2&a=3", "a"),
+            ["1", "3"],
+        )
+
+    def test_get_param_all_agrees_with_first_value(self) -> None:
+        url = "https://example.com?color=red&color=blue"
+        self.assertEqual(get_query_param_all(url, "color")[0], get_query_param(url, "color"))
 
 
 class TestAddQueryParam(unittest.TestCase):
@@ -79654,6 +79714,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `url_utils` with `get_query_param_all`
+
+- **Extension — `url_utils.py`.** Added `get_query_param_all(url, key)`, which returns every value of a query parameter in the order it appears. It complements `get_query_param` (which returns only the first value) and `get_query_params` (which collapses each key to its first value), so repeated parameters such as `?tag=a&tag=b` are preserved instead of discarded. An absent key yields an empty list, and blank values are kept. Listed in `__all__` with doctests.
+- **Functions added:** `get_query_param_all`.
+- **Tests:** `tests/test_url_utils.py` — `TestGetQueryParamAll` covering multiple values, a single value, a missing key, a URL without a query string, a blank value, mixed keys, and agreement with the first value returned by `get_query_param`; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_url_utils.py` — passed; `python -m doctest url_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `calendar_utils` with `leapdays`
 
 - **Extension — `calendar_utils.py`.** Added `leapdays(year1, year2)`, a validated wrapper around :func:`calendar.leapdays` that returns the number of leap years in the range ``[year1, year2)``. It complements the existing `is_leap_year` helper by counting leap years across a span. Unlike the stdlib function, which silently returns a nonsensical (possibly negative) result when ``year1 > year2``, this helper raises `ValueError` for an inverted range and `TypeError` for non-`int` arguments (including `bool`). Listed in `__all__` with doctests.
