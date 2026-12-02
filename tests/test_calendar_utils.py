@@ -52,8 +52,64 @@ def test_month_name():
     assert m.month_name(1) == "January"
 
 
+def test_month_abbr():
+    assert m.month_abbr(1) == "Jan"
+    assert m.month_abbr(12) == "Dec"
+
+
+def test_month_abbr_matches_stdlib():
+    for month in range(1, 13):
+        assert m.month_abbr(month) == calendar.month_abbr[month]
+
+
+def test_month_abbr_type_error():
+    try:
+        m.month_abbr("1")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_month_abbr_value_error():
+    try:
+        m.month_abbr(13)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
+
+
 def test_day_name():
     assert m.day_name(0) == "Monday"
+
+
+def test_day_abbr():
+    assert m.day_abbr(0) == "Mon"
+    assert m.day_abbr(6) == "Sun"
+
+
+def test_day_abbr_matches_stdlib():
+    for weekday in range(0, 7):
+        assert m.day_abbr(weekday) == calendar.day_abbr[weekday]
+
+
+def test_day_abbr_type_error():
+    try:
+        m.day_abbr("0")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_day_abbr_value_error():
+    try:
+        m.day_abbr(7)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
 
 
 def test_weekend():
@@ -100,9 +156,17 @@ class TestBoolRejection(unittest.TestCase):
         with self.assertRaises(TypeError):
             m.month_name(True)  # type: ignore[arg-type]
 
+    def test_month_abbr_rejects_bool(self):
+        with self.assertRaises(TypeError):
+            m.month_abbr(True)  # type: ignore[arg-type]
+
     def test_day_name_rejects_bool(self):
         with self.assertRaises(TypeError):
             m.day_name(True)  # type: ignore[arg-type]
+
+    def test_day_abbr_rejects_bool(self):
+        with self.assertRaises(TypeError):
+            m.day_abbr(True)  # type: ignore[arg-type]
 
     def test_month_calendar_rejects_bool_year(self):
         with self.assertRaises(TypeError):

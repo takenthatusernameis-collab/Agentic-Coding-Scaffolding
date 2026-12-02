@@ -1,3 +1,11 @@
+## Unreleased — extended `calendar_utils` with `month_abbr` and `day_abbr`
+
+- **Extension — `calendar_utils.py`.** Added `month_abbr(month)` and `day_abbr(weekday)`, the abbreviated-name parallels of the existing `month_name`/`day_name` helpers, wrapping the standard library `calendar.month_abbr`/`calendar.day_abbr` sequences. Both validate their argument (`TypeError` for a non-int including `bool`, `ValueError` for out-of-range values) and are listed in `__all__` with doctests.
+- **Functions added:** `month_abbr`, `day_abbr`.
+- **Tests:** `tests/test_calendar_utils.py` — `test_month_abbr`, `test_month_abbr_matches_stdlib`, `test_month_abbr_type_error`, `test_month_abbr_value_error`, `test_day_abbr`, `test_day_abbr_matches_stdlib`, `test_day_abbr_type_error`, `test_day_abbr_value_error`, plus `test_month_abbr_rejects_bool` and `test_day_abbr_rejects_bool` in `TestBoolRejection`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_calendar_utils.py` — 52 passed; `python -m doctest calendar_utils.py` — OK; `make lint` — All checks passed; `make typecheck` — Success, no issues in 608 source files; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `base64_utils` with the Base32 and Base85 families
 
 - **Extension — `base64_utils.py`.** Added the Base32 and Base85 (Ascii85) encode/decode helpers that the standard library `base64` module provides but the wrapper omitted, plus matching validators for parity with the existing `is_valid_base64`/`is_valid_hex`:

@@ -8,12 +8,14 @@ from typing import List
 
 __all__ = [
     "add_months",
+    "day_abbr",
     "day_name",
     "days_between",
     "days_in_month",
     "first_day_of_month",
     "is_leap_year",
     "is_weekend",
+    "month_abbr",
     "month_calendar",
     "month_name",
     "weekdays_in_month",
@@ -53,12 +55,64 @@ def month_name(month: int) -> str:
     return calendar.month_name[month]
 
 
+def month_abbr(month: int) -> str:
+    """Return the abbreviated name of a month.
+
+    Args:
+        month: The month number (1 = January through 12 = December).
+
+    Returns:
+        The abbreviated month name, e.g. ``"Jan"`` for ``1``.
+
+    Raises:
+        TypeError: If ``month`` is not an int.
+        ValueError: If ``month`` is not between 1 and 12.
+
+    Examples:
+        >>> month_abbr(1)
+        'Jan'
+        >>> month_abbr(12)
+        'Dec'
+    """
+    if not isinstance(month, int) or isinstance(month, bool):
+        raise TypeError("month must be an int")
+    if month < 1 or month > 12:
+        raise ValueError("month must be between 1 and 12")
+    return calendar.month_abbr[month]
+
+
 def day_name(weekday: int) -> str:
     if not isinstance(weekday, int) or isinstance(weekday, bool):
         raise TypeError("weekday must be an int")
     if weekday < 0 or weekday > 6:
         raise ValueError("weekday must be between 0 and 6")
     return calendar.day_name[weekday]
+
+
+def day_abbr(weekday: int) -> str:
+    """Return the abbreviated name of a weekday.
+
+    Args:
+        weekday: The weekday number (0 = Monday through 6 = Sunday).
+
+    Returns:
+        The abbreviated weekday name, e.g. ``"Mon"`` for ``0``.
+
+    Raises:
+        TypeError: If ``weekday`` is not an int.
+        ValueError: If ``weekday`` is not between 0 and 6.
+
+    Examples:
+        >>> day_abbr(0)
+        'Mon'
+        >>> day_abbr(6)
+        'Sun'
+    """
+    if not isinstance(weekday, int) or isinstance(weekday, bool):
+        raise TypeError("weekday must be an int")
+    if weekday < 0 or weekday > 6:
+        raise ValueError("weekday must be between 0 and 6")
+    return calendar.day_abbr[weekday]
 
 
 def month_calendar(year: int, month: int) -> List[List[int]]:
