@@ -9,6 +9,7 @@ from itertools_utils import (
     combinations_of,
     combinations_with_replacement_of,
     compress_iterable,
+    consume,
     count_duplicates,
     count_from,
     count_if,
@@ -1249,6 +1250,51 @@ class TestNcycles(unittest.TestCase):
     def test_negative_n_raises_value_error(self):
         with self.assertRaises(ValueError):
             ncycles([1, 2], -1)
+
+
+class TestConsume(unittest.TestCase):
+    def test_advances_iterator(self):
+        it = iter([1, 2, 3, 4])
+        self.assertIsNone(consume(it, 2))
+        self.assertEqual(list(it), [3, 4])
+
+    def test_consume_all_when_none(self):
+        it = iter([1, 2, 3])
+        self.assertIsNone(consume(it))
+        self.assertEqual(list(it), [])
+
+    def test_zero_consumes_nothing(self):
+        it = iter([1, 2, 3])
+        consume(it, 0)
+        self.assertEqual(list(it), [1, 2, 3])
+
+    def test_consume_more_than_available(self):
+        it = iter([1, 2])
+        consume(it, 5)
+        self.assertEqual(list(it), [])
+
+    def test_empty_iterable(self):
+        self.assertIsNone(consume([], 3))
+        self.assertIsNone(consume(iter(())))
+
+    def test_returns_none(self):
+        self.assertIsNone(consume([1, 2, 3], 1))
+
+    def test_non_iterable_raises_type_error(self):
+        with self.assertRaises(TypeError):
+            consume(42, 1)
+
+    def test_non_int_n_raises_type_error(self):
+        with self.assertRaises(TypeError):
+            consume([1, 2], "2")
+
+    def test_bool_n_raises_type_error(self):
+        with self.assertRaises(TypeError):
+            consume([1, 2], True)
+
+    def test_negative_n_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            consume([1, 2], -1)
 
 
 if __name__ == "__main__":

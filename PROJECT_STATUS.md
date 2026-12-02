@@ -1,3 +1,44 @@
+## This session (2026-12-02, HEAD c7573ab0)
+
+The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).
+`python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified
+checkpoint via workflow auto-commits) with a clean working tree, and the tree was GREEN:
+`python tools/refresh_scaffold.py --check` reported all embedded copies in sync and
+`python tools/scan_untested.py` reported no exported-but-untested callables.
+
+This session's work (genuine, not a re-verification loop):
+
+- `itertools_utils.py`: extended the module with `consume(iterable, n=None)`, the classic
+  `itertools` recipe that advances an iterator *n* steps ahead (or consumes it entirely when *n*
+  is `None`) without retaining the consumed items — useful when only the remaining elements of a
+  shared iterator matter. It validates *iterable* (`TypeError` for a non-iterable) and *n*
+  (`TypeError` for a non-int, non-`None` value, including `bool`; `ValueError` for a negative
+  count), returns `None`, and is listed in `__all__` with a doctest.
+- `tests/test_itertools_utils.py`: added `TestConsume` with `test_advances_iterator`,
+  `test_consume_all_when_none`, `test_zero_consumes_nothing`, `test_consume_more_than_available`,
+  `test_empty_iterable`, `test_returns_none`, `test_non_iterable_raises_type_error`,
+  `test_non_int_n_raises_type_error`, `test_bool_n_raises_type_error`, and
+  `test_negative_n_raises_value_error`; imported the new helper.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Verification: targeted `tests/test_itertools_utils.py` 306 passed; `python -m doctest
+  itertools_utils.py` 65 passed; `make lint` clean; `make typecheck` clean; `audit_contracts`
+  0 issues; `refresh_scaffold.py --check` in sync; `scan_untested` clean. No
+  `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (tests, doctests, contract audit, lint, type check, scaffold sync; full-suite
+checkpoint to be recorded). Suggested follow-up: another genuinely additive improvement — extend
+an existing module with a missing helper, or wrap a remaining high-value stdlib submodule,
+following the established wrapper/test/doctest patterns. After any change run `make test`,
+`make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`;
+update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold`
+because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's
+`__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify
+`.github/workflows/**`.
+
+---
+
 ## This session (2026-12-02, HEAD 70dcfd6b)
 
 The board was empty, so this session followed the durable PROJECT_STATUS.md handoff (bootstrap).

@@ -64082,6 +64082,55 @@ def all_equal(iterable: Iterable[Any]) -> bool:
     return all(item == first for item in iterator)
 
 
+def consume(iterable: Iterable[Any], n: Optional[int] = None) -> None:
+    """Advance *iterable* *n* steps ahead, or consume it entirely when *n* is ``None``.
+
+    This is the classic ``itertools`` recipe ``consume``: it walks the
+    iterator to advance it without retaining the consumed items, which is
+    useful when only the remaining elements matter (for example when
+    ``iterable`` is a shared iterator that must be partially drained).
+
+    Args:
+        iterable: The iterable (or iterator) to advance.
+        n: Number of items to consume. When ``None`` (the default) the
+            iterable is consumed entirely.
+
+    Returns:
+        ``None``.
+
+    Raises:
+        TypeError: If *iterable* is not iterable, or *n* is neither ``None``
+            nor an int.
+        ValueError: If *n* is negative.
+
+    Examples:
+        >>> it = iter([1, 2, 3, 4])
+        >>> consume(it, 2)
+        >>> list(it)
+        [3, 4]
+        >>> it = iter([1, 2, 3])
+        >>> consume(it)
+        >>> list(it)
+        []
+        >>> consume([1, 2, 3], 0) is None
+        True
+        >>> consume([], 5) is None
+        True
+    """
+    from collections import deque
+
+    _ensure_iterable(iterable, "iterable")
+    if n is None:
+        deque(iterable, maxlen=0)
+        return None
+    if not isinstance(n, int) or isinstance(n, bool):
+        raise TypeError("n must be an int or None")
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    deque(islice(iterable, n), maxlen=0)
+    return None
+
+
 __all__ = [
     "_ensure_iterable",
     "chain_iterables",
@@ -64097,6 +64146,7 @@ __all__ = [
     "repeat_value",
     "cycle_take",
     "compress_iterable",
+    "consume",
     "filter_false_iterable",
     "pairwise_iterable",
     "partition",
@@ -64146,6 +64196,7 @@ from itertools_utils import (
     combinations_of,
     combinations_with_replacement_of,
     compress_iterable,
+    consume,
     count_duplicates,
     count_from,
     count_if,
@@ -65386,6 +65437,51 @@ class TestNcycles(unittest.TestCase):
     def test_negative_n_raises_value_error(self):
         with self.assertRaises(ValueError):
             ncycles([1, 2], -1)
+
+
+class TestConsume(unittest.TestCase):
+    def test_advances_iterator(self):
+        it = iter([1, 2, 3, 4])
+        self.assertIsNone(consume(it, 2))
+        self.assertEqual(list(it), [3, 4])
+
+    def test_consume_all_when_none(self):
+        it = iter([1, 2, 3])
+        self.assertIsNone(consume(it))
+        self.assertEqual(list(it), [])
+
+    def test_zero_consumes_nothing(self):
+        it = iter([1, 2, 3])
+        consume(it, 0)
+        self.assertEqual(list(it), [1, 2, 3])
+
+    def test_consume_more_than_available(self):
+        it = iter([1, 2])
+        consume(it, 5)
+        self.assertEqual(list(it), [])
+
+    def test_empty_iterable(self):
+        self.assertIsNone(consume([], 3))
+        self.assertIsNone(consume(iter(())))
+
+    def test_returns_none(self):
+        self.assertIsNone(consume([1, 2, 3], 1))
+
+    def test_non_iterable_raises_type_error(self):
+        with self.assertRaises(TypeError):
+            consume(42, 1)
+
+    def test_non_int_n_raises_type_error(self):
+        with self.assertRaises(TypeError):
+            consume([1, 2], "2")
+
+    def test_bool_n_raises_type_error(self):
+        with self.assertRaises(TypeError):
+            consume([1, 2], True)
+
+    def test_negative_n_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            consume([1, 2], -1)
 
 
 if __name__ == "__main__":
@@ -78782,6 +78878,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `itertools_utils` with `consume`
+
+- **Extension — `itertools_utils.py`.** Added `consume(iterable, n=None)`, the classic `itertools` recipe that advances an iterator *n* steps ahead (or consumes it entirely when *n* is `None`) without retaining the consumed items. It validates *iterable* (`TypeError` for a non-iterable) and *n* (`TypeError` for a non-int, non-`None` value; `ValueError` for a negative count), returns `None`, and is listed in `__all__` with a doctest.
+- **Functions added:** `consume`.
+- **Tests:** `tests/test_itertools_utils.py` — `TestConsume` covering advancement, full consumption, zero/over-run counts, empty input, return value, and type/value validation.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_itertools_utils` — 306 passed; `python -m doctest itertools_utils.py` — 65 passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `stat_utils` with mode-based helpers
 
 - **Extension — `stat_utils.py`.** Added nine new helpers that operate directly on a file mode integer (as returned by `os.stat` or `os.lstat`) instead of a path. This avoids redundant `stat` system calls when the caller already has the mode.

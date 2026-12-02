@@ -931,6 +931,55 @@ def all_equal(iterable: Iterable[Any]) -> bool:
     return all(item == first for item in iterator)
 
 
+def consume(iterable: Iterable[Any], n: Optional[int] = None) -> None:
+    """Advance *iterable* *n* steps ahead, or consume it entirely when *n* is ``None``.
+
+    This is the classic ``itertools`` recipe ``consume``: it walks the
+    iterator to advance it without retaining the consumed items, which is
+    useful when only the remaining elements matter (for example when
+    ``iterable`` is a shared iterator that must be partially drained).
+
+    Args:
+        iterable: The iterable (or iterator) to advance.
+        n: Number of items to consume. When ``None`` (the default) the
+            iterable is consumed entirely.
+
+    Returns:
+        ``None``.
+
+    Raises:
+        TypeError: If *iterable* is not iterable, or *n* is neither ``None``
+            nor an int.
+        ValueError: If *n* is negative.
+
+    Examples:
+        >>> it = iter([1, 2, 3, 4])
+        >>> consume(it, 2)
+        >>> list(it)
+        [3, 4]
+        >>> it = iter([1, 2, 3])
+        >>> consume(it)
+        >>> list(it)
+        []
+        >>> consume([1, 2, 3], 0) is None
+        True
+        >>> consume([], 5) is None
+        True
+    """
+    from collections import deque
+
+    _ensure_iterable(iterable, "iterable")
+    if n is None:
+        deque(iterable, maxlen=0)
+        return None
+    if not isinstance(n, int) or isinstance(n, bool):
+        raise TypeError("n must be an int or None")
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    deque(islice(iterable, n), maxlen=0)
+    return None
+
+
 __all__ = [
     "_ensure_iterable",
     "chain_iterables",
@@ -946,6 +995,7 @@ __all__ = [
     "repeat_value",
     "cycle_take",
     "compress_iterable",
+    "consume",
     "filter_false_iterable",
     "pairwise_iterable",
     "partition",

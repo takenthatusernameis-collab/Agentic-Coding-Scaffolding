@@ -1,3 +1,11 @@
+## Unreleased — extended `itertools_utils` with `consume`
+
+- **Extension — `itertools_utils.py`.** Added `consume(iterable, n=None)`, the classic `itertools` recipe that advances an iterator *n* steps ahead (or consumes it entirely when *n* is `None`) without retaining the consumed items. It validates *iterable* (`TypeError` for a non-iterable) and *n* (`TypeError` for a non-int, non-`None` value; `ValueError` for a negative count), returns `None`, and is listed in `__all__` with a doctest.
+- **Functions added:** `consume`.
+- **Tests:** `tests/test_itertools_utils.py` — `TestConsume` covering advancement, full consumption, zero/over-run counts, empty input, return value, and type/value validation.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m unittest tests.test_itertools_utils` — 306 passed; `python -m doctest itertools_utils.py` — 65 passed; `make lint` — All checks passed; `make typecheck` — Success; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `stat_utils` with mode-based helpers
 
 - **Extension — `stat_utils.py`.** Added nine new helpers that operate directly on a file mode integer (as returned by `os.stat` or `os.lstat`) instead of a path. This avoids redundant `stat` system calls when the caller already has the mode.
