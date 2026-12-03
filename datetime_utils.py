@@ -14,6 +14,7 @@ __all__ = [
     "add_weeks",
     "add_years",
     "days_between",
+    "end_of_day",
     "end_of_month",
     "format_date",
     "format_datetime",
@@ -21,6 +22,7 @@ __all__ = [
     "is_leap_year",
     "parse_date",
     "parse_datetime",
+    "start_of_day",
     "start_of_month",
 ]
 
@@ -488,4 +490,60 @@ def end_of_month(dt: DateTimeLike) -> datetime:
     last_day = _days_in_month(dt_val.year, dt_val.month)
     return dt_val.replace(
         day=last_day, hour=23, minute=59, second=59, microsecond=999999
+    )
+
+
+def start_of_day(dt: DateTimeLike) -> datetime:
+    """Return midnight of the day containing *dt*.
+
+    The result is the first moment of the day (``00:00:00.000000``),
+    complementing :func:`end_of_day`. Convenient for building inclusive
+    date-range bounds at day granularity.
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        A datetime representing midnight on the day containing *dt*.
+
+    Raises:
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> start_of_day("2024-02-15 12:30:00")
+        datetime.datetime(2024, 2, 15, 0, 0)
+        >>> start_of_day("2024-01-01")
+        datetime.datetime(2024, 1, 1, 0, 0)
+    """
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return dt_val.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def end_of_day(dt: DateTimeLike) -> datetime:
+    """Return the last moment of the day containing *dt*.
+
+    The result is the last representable microsecond of the day
+    (``23:59:59.999999``), complementing :func:`start_of_day`. Convenient for
+    building inclusive date-range bounds at day granularity.
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        A datetime representing the final microsecond of the day containing *dt*.
+
+    Raises:
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> end_of_day("2024-02-15 12:30:00")
+        datetime.datetime(2024, 2, 15, 23, 59, 59, 999999)
+        >>> end_of_day("2024-01-01")
+        datetime.datetime(2024, 1, 1, 23, 59, 59, 999999)
+    """
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return dt_val.replace(
+        hour=23, minute=59, second=59, microsecond=999999
     )

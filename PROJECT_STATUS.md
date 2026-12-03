@@ -1,5 +1,21 @@
 ## This session (2026-12-03, HEAD current)
 
+Bootstrap: board empty. Tree green. Extended `datetime_utils.py` with `start_of_day(dt)` and `end_of_day(dt)`, day-level counterparts to the existing `start_of_month`/`end_of_month`. `start_of_day` returns midnight (``00:00:00.000000``) of the day containing *dt*; `end_of_day` returns the final representable microsecond (``23:59:59.999999``) of the day. Both coerce *dt* via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string) and are listed in `__all__` with doctests.
+
+- `datetime_utils.py`: added `start_of_day` and `end_of_day` (listed in `__all__`, with validation and doctests).
+- `tests/test_datetime_utils.py`: added `TestStartOfDay` and `TestEndOfDay` covering mid-day, first/last moment, datetime objects, invalid-string and non-datetime-like rejections, and the ordering invariant; imported the new helpers.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `datetime_utils.py`, `tests/test_datetime_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_datetime_utils` 123 passed; `python -m doctest datetime_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session (2026-12-03, HEAD current)
+
 Bootstrap: board empty. Tree green. Extended `json_utils.py` with `flatten_json(data, separator=".", prefix="")` — collapses a nested JSON-like structure into a single-level dict whose keys are the nested keys joined by *separator*. Nested dicts are flattened recursively; every other value (including lists) is treated as a leaf. The input is not mutated. Validates *separator* and *prefix* (`TypeError` for a non-string). Listed in `__all__` with doctests.
 
 - `json_utils.py`: added `flatten_json` (listed in `__all__`, with validation and doctests) plus the private `_flatten_into` helper.

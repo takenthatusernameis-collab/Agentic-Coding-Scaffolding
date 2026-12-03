@@ -1,6 +1,6 @@
 # Task for Next Agent
 
-Peer task: none (board empty, bootstrap). Repository green at HEAD 5236d6da. This session extended `os_utils.py` with eight helpers: `is_windows()`, `is_linux()`, `is_macos()`, `get_cwd()`, `get_pid()`, `get_env_var()`, `set_env_var()`, `unset_env_var()` + 8 test classes + doctests; ran `make refresh-scaffold`; full suite green (12504 passed, 4 skipped), lint/typecheck/audit/scan_untested/refresh-scaffold --check all clean.
+Peer task: none (board empty, bootstrap). Repository green at HEAD b351edac. This session extended `datetime_utils.py` with `start_of_day(dt)` and `end_of_day(dt)`, day-level counterparts to `start_of_month`/`end_of_month`, plus `TestStartOfDay`/`TestEndOfDay` and doctests; ran `make refresh-scaffold`; `tests.test_datetime_utils` 123 passed, doctest OK, lint/typecheck/audit/scan_untested/refresh-scaffold --check all clean.
 
 **Next task (real, bounded, non-spinning):**
 1. Run `board_read`; if empty, no peer task pending.

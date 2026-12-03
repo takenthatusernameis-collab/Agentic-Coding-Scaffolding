@@ -12,6 +12,7 @@ from datetime_utils import (
     add_weeks,
     add_years,
     days_between,
+    end_of_day,
     end_of_month,
     format_date,
     format_datetime,
@@ -19,6 +20,7 @@ from datetime_utils import (
     is_leap_year,
     parse_date,
     parse_datetime,
+    start_of_day,
     start_of_month,
 )
 
@@ -432,6 +434,57 @@ class TestEndOfMonth(unittest.TestCase):
     def test_end_of_month_rejects_non_datetime_like(self) -> None:
         with self.assertRaises(TypeError):
             end_of_month(12345)  # type: ignore[arg-type]
+
+
+class TestStartOfDay(unittest.TestCase):
+    def test_start_of_day_mid_day(self) -> None:
+        result = start_of_day("2024-02-15 12:30:00")
+        self.assertEqual(result, datetime(2024, 2, 15))
+
+    def test_start_of_day_first_moment(self) -> None:
+        result = start_of_day("2024-01-01")
+        self.assertEqual(result, datetime(2024, 1, 1, 0, 0, 0, 0))
+
+    def test_start_of_day_with_datetime_object(self) -> None:
+        dt = datetime(2024, 12, 31, 23, 59, 59)
+        result = start_of_day(dt)
+        self.assertEqual(result, datetime(2024, 12, 31))
+
+    def test_start_of_day_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            start_of_day("not-a-date")
+
+    def test_start_of_day_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            start_of_day(12345)  # type: ignore[arg-type]
+
+
+class TestEndOfDay(unittest.TestCase):
+    def test_end_of_day_mid_day(self) -> None:
+        result = end_of_day("2024-02-15 12:30:00")
+        self.assertEqual(result, datetime(2024, 2, 15, 23, 59, 59, 999999))
+
+    def test_end_of_day_last_moment(self) -> None:
+        result = end_of_day("2024-01-01")
+        self.assertEqual(result, datetime(2024, 1, 1, 23, 59, 59, 999999))
+
+    def test_end_of_day_with_datetime_object(self) -> None:
+        dt = datetime(2024, 6, 15, 8, 0, 0)
+        result = end_of_day(dt)
+        self.assertEqual(result, datetime(2024, 6, 15, 23, 59, 59, 999999))
+
+    def test_end_of_day_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            end_of_day("not-a-date")
+
+    def test_end_of_day_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            end_of_day(12345)  # type: ignore[arg-type]
+
+    def test_end_of_day_is_after_start_of_day(self) -> None:
+        start = start_of_day("2024-03-10 09:00:00")
+        end = end_of_day("2024-03-10 09:00:00")
+        self.assertGreater(end, start)
 
 
 class TestGetWeekdayName(unittest.TestCase):

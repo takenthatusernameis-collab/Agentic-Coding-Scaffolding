@@ -29723,6 +29723,7 @@ __all__ = [
     "add_weeks",
     "add_years",
     "days_between",
+    "end_of_day",
     "end_of_month",
     "format_date",
     "format_datetime",
@@ -29730,6 +29731,7 @@ __all__ = [
     "is_leap_year",
     "parse_date",
     "parse_datetime",
+    "start_of_day",
     "start_of_month",
 ]
 
@@ -30197,6 +30199,62 @@ def end_of_month(dt: DateTimeLike) -> datetime:
     last_day = _days_in_month(dt_val.year, dt_val.month)
     return dt_val.replace(
         day=last_day, hour=23, minute=59, second=59, microsecond=999999
+    )
+
+
+def start_of_day(dt: DateTimeLike) -> datetime:
+    """Return midnight of the day containing *dt*.
+
+    The result is the first moment of the day (``00:00:00.000000``),
+    complementing :func:`end_of_day`. Convenient for building inclusive
+    date-range bounds at day granularity.
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        A datetime representing midnight on the day containing *dt*.
+
+    Raises:
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> start_of_day("2024-02-15 12:30:00")
+        datetime.datetime(2024, 2, 15, 0, 0)
+        >>> start_of_day("2024-01-01")
+        datetime.datetime(2024, 1, 1, 0, 0)
+    """
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return dt_val.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def end_of_day(dt: DateTimeLike) -> datetime:
+    """Return the last moment of the day containing *dt*.
+
+    The result is the last representable microsecond of the day
+    (``23:59:59.999999``), complementing :func:`start_of_day`. Convenient for
+    building inclusive date-range bounds at day granularity.
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        A datetime representing the final microsecond of the day containing *dt*.
+
+    Raises:
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> end_of_day("2024-02-15 12:30:00")
+        datetime.datetime(2024, 2, 15, 23, 59, 59, 999999)
+        >>> end_of_day("2024-01-01")
+        datetime.datetime(2024, 1, 1, 23, 59, 59, 999999)
+    """
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return dt_val.replace(
+        hour=23, minute=59, second=59, microsecond=999999
     )
 DATETIME
 # --- tests/test_json_utils.py ---
@@ -37849,6 +37907,7 @@ from datetime_utils import (
     add_weeks,
     add_years,
     days_between,
+    end_of_day,
     end_of_month,
     format_date,
     format_datetime,
@@ -37856,6 +37915,7 @@ from datetime_utils import (
     is_leap_year,
     parse_date,
     parse_datetime,
+    start_of_day,
     start_of_month,
 )
 
@@ -38269,6 +38329,57 @@ class TestEndOfMonth(unittest.TestCase):
     def test_end_of_month_rejects_non_datetime_like(self) -> None:
         with self.assertRaises(TypeError):
             end_of_month(12345)  # type: ignore[arg-type]
+
+
+class TestStartOfDay(unittest.TestCase):
+    def test_start_of_day_mid_day(self) -> None:
+        result = start_of_day("2024-02-15 12:30:00")
+        self.assertEqual(result, datetime(2024, 2, 15))
+
+    def test_start_of_day_first_moment(self) -> None:
+        result = start_of_day("2024-01-01")
+        self.assertEqual(result, datetime(2024, 1, 1, 0, 0, 0, 0))
+
+    def test_start_of_day_with_datetime_object(self) -> None:
+        dt = datetime(2024, 12, 31, 23, 59, 59)
+        result = start_of_day(dt)
+        self.assertEqual(result, datetime(2024, 12, 31))
+
+    def test_start_of_day_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            start_of_day("not-a-date")
+
+    def test_start_of_day_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            start_of_day(12345)  # type: ignore[arg-type]
+
+
+class TestEndOfDay(unittest.TestCase):
+    def test_end_of_day_mid_day(self) -> None:
+        result = end_of_day("2024-02-15 12:30:00")
+        self.assertEqual(result, datetime(2024, 2, 15, 23, 59, 59, 999999))
+
+    def test_end_of_day_last_moment(self) -> None:
+        result = end_of_day("2024-01-01")
+        self.assertEqual(result, datetime(2024, 1, 1, 23, 59, 59, 999999))
+
+    def test_end_of_day_with_datetime_object(self) -> None:
+        dt = datetime(2024, 6, 15, 8, 0, 0)
+        result = end_of_day(dt)
+        self.assertEqual(result, datetime(2024, 6, 15, 23, 59, 59, 999999))
+
+    def test_end_of_day_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            end_of_day("not-a-date")
+
+    def test_end_of_day_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            end_of_day(12345)  # type: ignore[arg-type]
+
+    def test_end_of_day_is_after_start_of_day(self) -> None:
+        start = start_of_day("2024-03-10 09:00:00")
+        end = end_of_day("2024-03-10 09:00:00")
+        self.assertGreater(end, start)
 
 
 class TestGetWeekdayName(unittest.TestCase):
@@ -80707,6 +80818,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `datetime_utils` with `start_of_day` and `end_of_day`
+
+- **Extension — `datetime_utils.py`.** Added `start_of_day(dt)` and `end_of_day(dt)`, day-level counterparts to `start_of_month`/`end_of_month`. `start_of_day` returns midnight (``00:00:00.000000``) of the day containing *dt*; `end_of_day` returns the final representable microsecond (``23:59:59.999999``) of the day. Both coerce *dt* via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string) and are listed in `__all__` with doctests.
+- **Functions added:** `start_of_day`, `end_of_day`.
+- **Tests:** `tests/test_datetime_utils.py` — `TestStartOfDay` and `TestEndOfDay` covering mid-day, first/last moment, datetime objects, invalid-string and non-datetime-like rejections, and the ordering invariant; both helpers imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_datetime_utils.py` — 123 passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `json_utils` with `flatten_json`
 
 - **Extension — `json_utils.py`.** Added `flatten_json(data, separator=".", prefix="")`, which collapses a nested JSON-like structure into a single-level dict whose keys are the nested keys joined by *separator*. Nested dicts are flattened recursively; every other value (including lists) is treated as a leaf. The input is not mutated. It validates *separator* and *prefix* (`TypeError` for a non-string). Listed in `__all__` with doctests.

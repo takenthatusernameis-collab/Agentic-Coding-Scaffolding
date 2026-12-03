@@ -1,3 +1,11 @@
+## Unreleased — extended `datetime_utils` with `start_of_day` and `end_of_day`
+
+- **Extension — `datetime_utils.py`.** Added `start_of_day(dt)` and `end_of_day(dt)`, day-level counterparts to `start_of_month`/`end_of_month`. `start_of_day` returns midnight (``00:00:00.000000``) of the day containing *dt*; `end_of_day` returns the final representable microsecond (``23:59:59.999999``) of the day. Both coerce *dt* via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string) and are listed in `__all__` with doctests.
+- **Functions added:** `start_of_day`, `end_of_day`.
+- **Tests:** `tests/test_datetime_utils.py` — `TestStartOfDay` and `TestEndOfDay` covering mid-day, first/last moment, datetime objects, invalid-string and non-datetime-like rejections, and the ordering invariant; both helpers imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_datetime_utils.py` — 123 passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `json_utils` with `flatten_json`
 
 - **Extension — `json_utils.py`.** Added `flatten_json(data, separator=".", prefix="")`, which collapses a nested JSON-like structure into a single-level dict whose keys are the nested keys joined by *separator*. Nested dicts are flattened recursively; every other value (including lists) is treated as a leaf. The input is not mutated. It validates *separator* and *prefix* (`TypeError` for a non-string). Listed in `__all__` with doctests.
