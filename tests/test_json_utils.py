@@ -9,6 +9,7 @@ from json_utils import (
     compact_json,
     deep_merge_json,
     dump_json_string,
+    flatten_json,
     is_valid_json,
     load_json_string,
     merge_json_file,
@@ -137,6 +138,39 @@ class TestCompactJson(unittest.TestCase):
         result = compact_json(data, ensure_ascii=True)
         self.assertTrue(is_valid_json(result))
         self.assertIn("\\u", result)
+
+
+class TestFlattenJson(unittest.TestCase):
+    def test_flatten_nested_dicts(self) -> None:
+        data = {"a": 1, "b": {"c": 2, "d": {"e": 3}}}
+        self.assertEqual(
+            flatten_json(data),
+            {"a": 1, "b.c": 2, "b.d.e": 3},
+        )
+        self.assertEqual(data, {"a": 1, "b": {"c": 2, "d": {"e": 3}}})
+
+    def test_flatten_treats_lists_as_leaves(self) -> None:
+        self.assertEqual(flatten_json({"a": [1, 2]}), {"a": [1, 2]})
+
+    def test_flatten_custom_separator(self) -> None:
+        self.assertEqual(
+            flatten_json({"a": {"b": 1}}, separator="/"),
+            {"a/b": 1},
+        )
+
+    def test_flatten_prefix(self) -> None:
+        self.assertEqual(flatten_json({"a": 1}, prefix="root"), {"root.a": 1})
+
+    def test_flatten_empty_dict(self) -> None:
+        self.assertEqual(flatten_json({}), {})
+
+    def test_flatten_non_string_separator_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            flatten_json({"a": 1}, separator=5)  # type: ignore[arg-type]
+
+    def test_flatten_non_string_prefix_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            flatten_json({"a": 1}, prefix=5)  # type: ignore[arg-type]
 
 
 class TestDeepMergeJson(unittest.TestCase):

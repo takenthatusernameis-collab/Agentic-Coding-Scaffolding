@@ -7,6 +7,7 @@ __all__ = [
     "compact_json",
     "deep_merge_json",
     "dump_json_string",
+    "flatten_json",
     "is_valid_json",
     "load_json_string",
     "merge_json_file",
@@ -55,6 +56,50 @@ def pretty_print_json(data: Any, indent: int = 4) -> str:
 def compact_json(data: Any, ensure_ascii: bool = False) -> str:
     """Return a compact, single-line JSON string with no whitespace separators."""
     return json.dumps(data, separators=(",", ":"), ensure_ascii=ensure_ascii)
+
+
+def flatten_json(data: Any, separator: str = ".", prefix: str = "") -> dict:
+    """Flatten a nested JSON-like structure into a single-level dict.
+
+    Nested dicts are collapsed into keys joined by *separator*; every other
+    value (including lists) is treated as a leaf. The input is not mutated.
+
+    Args:
+        data: The structure to flatten. A non-dict value at the top level is
+            stored under *prefix* (the empty string when *prefix* is "").
+        separator: String used to join nested keys.
+        prefix: Optional key prefix prepended to every flattened key.
+
+    Returns:
+        A new single-level dict mapping joined keys to leaf values.
+
+    Raises:
+        TypeError: If *separator* or *prefix* is not a string.
+
+    Examples:
+        >>> flatten_json({"a": 1, "b": {"c": 2, "d": {"e": 3}}})
+        {'a': 1, 'b.c': 2, 'b.d.e': 3}
+        >>> flatten_json({"a": [1, 2]})
+        {'a': [1, 2]}
+        >>> flatten_json({"a": 1}, prefix="root")
+        {'root.a': 1}
+    """
+    if not isinstance(separator, str):
+        raise TypeError(f"separator must be a string, got {type(separator).__name__}")
+    if not isinstance(prefix, str):
+        raise TypeError(f"prefix must be a string, got {type(prefix).__name__}")
+    flat: dict = {}
+    _flatten_into(data, separator, prefix, flat)
+    return flat
+
+
+def _flatten_into(data: Any, separator: str, prefix: str, out: dict) -> None:
+    if isinstance(data, dict):
+        for key, value in data.items():
+            new_key = f"{prefix}{separator}{key}" if prefix else str(key)
+            _flatten_into(value, separator, new_key, out)
+    else:
+        out[prefix] = data
 
 
 def deep_merge_json(base: Any, override: Any) -> Any:

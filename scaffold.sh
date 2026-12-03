@@ -30212,6 +30212,7 @@ from json_utils import (
     compact_json,
     deep_merge_json,
     dump_json_string,
+    flatten_json,
     is_valid_json,
     load_json_string,
     merge_json_file,
@@ -30340,6 +30341,39 @@ class TestCompactJson(unittest.TestCase):
         result = compact_json(data, ensure_ascii=True)
         self.assertTrue(is_valid_json(result))
         self.assertIn("\\u", result)
+
+
+class TestFlattenJson(unittest.TestCase):
+    def test_flatten_nested_dicts(self) -> None:
+        data = {"a": 1, "b": {"c": 2, "d": {"e": 3}}}
+        self.assertEqual(
+            flatten_json(data),
+            {"a": 1, "b.c": 2, "b.d.e": 3},
+        )
+        self.assertEqual(data, {"a": 1, "b": {"c": 2, "d": {"e": 3}}})
+
+    def test_flatten_treats_lists_as_leaves(self) -> None:
+        self.assertEqual(flatten_json({"a": [1, 2]}), {"a": [1, 2]})
+
+    def test_flatten_custom_separator(self) -> None:
+        self.assertEqual(
+            flatten_json({"a": {"b": 1}}, separator="/"),
+            {"a/b": 1},
+        )
+
+    def test_flatten_prefix(self) -> None:
+        self.assertEqual(flatten_json({"a": 1}, prefix="root"), {"root.a": 1})
+
+    def test_flatten_empty_dict(self) -> None:
+        self.assertEqual(flatten_json({}), {})
+
+    def test_flatten_non_string_separator_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            flatten_json({"a": 1}, separator=5)  # type: ignore[arg-type]
+
+    def test_flatten_non_string_prefix_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            flatten_json({"a": 1}, prefix=5)  # type: ignore[arg-type]
 
 
 class TestDeepMergeJson(unittest.TestCase):
@@ -47559,6 +47593,7 @@ __all__ = [
     "compact_json",
     "deep_merge_json",
     "dump_json_string",
+    "flatten_json",
     "is_valid_json",
     "load_json_string",
     "merge_json_file",
@@ -47607,6 +47642,50 @@ def pretty_print_json(data: Any, indent: int = 4) -> str:
 def compact_json(data: Any, ensure_ascii: bool = False) -> str:
     """Return a compact, single-line JSON string with no whitespace separators."""
     return json.dumps(data, separators=(",", ":"), ensure_ascii=ensure_ascii)
+
+
+def flatten_json(data: Any, separator: str = ".", prefix: str = "") -> dict:
+    """Flatten a nested JSON-like structure into a single-level dict.
+
+    Nested dicts are collapsed into keys joined by *separator*; every other
+    value (including lists) is treated as a leaf. The input is not mutated.
+
+    Args:
+        data: The structure to flatten. A non-dict value at the top level is
+            stored under *prefix* (the empty string when *prefix* is "").
+        separator: String used to join nested keys.
+        prefix: Optional key prefix prepended to every flattened key.
+
+    Returns:
+        A new single-level dict mapping joined keys to leaf values.
+
+    Raises:
+        TypeError: If *separator* or *prefix* is not a string.
+
+    Examples:
+        >>> flatten_json({"a": 1, "b": {"c": 2, "d": {"e": 3}}})
+        {'a': 1, 'b.c': 2, 'b.d.e': 3}
+        >>> flatten_json({"a": [1, 2]})
+        {'a': [1, 2]}
+        >>> flatten_json({"a": 1}, prefix="root")
+        {'root.a': 1}
+    """
+    if not isinstance(separator, str):
+        raise TypeError(f"separator must be a string, got {type(separator).__name__}")
+    if not isinstance(prefix, str):
+        raise TypeError(f"prefix must be a string, got {type(prefix).__name__}")
+    flat: dict = {}
+    _flatten_into(data, separator, prefix, flat)
+    return flat
+
+
+def _flatten_into(data: Any, separator: str, prefix: str, out: dict) -> None:
+    if isinstance(data, dict):
+        for key, value in data.items():
+            new_key = f"{prefix}{separator}{key}" if prefix else str(key)
+            _flatten_into(value, separator, new_key, out)
+    else:
+        out[prefix] = data
 
 
 def deep_merge_json(base: Any, override: Any) -> Any:
@@ -80628,6 +80707,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `json_utils` with `flatten_json`
+
+- **Extension — `json_utils.py`.** Added `flatten_json(data, separator=".", prefix="")`, which collapses a nested JSON-like structure into a single-level dict whose keys are the nested keys joined by *separator*. Nested dicts are flattened recursively; every other value (including lists) is treated as a leaf. The input is not mutated. It validates *separator* and *prefix* (`TypeError` for a non-string). Listed in `__all__` with doctests.
+- **Functions added:** `flatten_json`.
+- **Tests:** `tests/test_json_utils.py` — `TestFlattenJson` covering nested flattening, list-as-leaf, custom separator, prefix, empty dict, and the `TypeError` paths; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_json_utils.py` — 31 passed; `python -m doctest json_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `json_utils` with `merge_json_file`
 
 - **Extension — `json_utils.py`.** Added `merge_json_file(path, updates, indent=4, ensure_ascii=False)`, which reads a JSON file, deep-merges *updates* into its contents using the same key-by-key semantics as `deep_merge_json`, writes the result back to the file, and returns it. It validates *path* (`TypeError` for a non-string) and *updates* (`TypeError` for a non-dict), propagates `FileNotFoundError` for a missing path, and raises `ValueError` when the file does not contain valid JSON. Listed in `__all__` with doctests.
