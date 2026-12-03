@@ -3,7 +3,7 @@
 import unittest
 from typing import TypeVar
 
-from maybe_utils import E, Maybe, T, U, V
+from maybe_utils import E, Maybe, T, U, V, sequence, traverse
 
 
 class TestMaybe(unittest.TestCase):
@@ -194,6 +194,41 @@ class TestExportedTypeVars(unittest.TestCase):
     def test_v_typevar(self) -> None:
         self.assertIsInstance(V, TypeVar)
         self.assertEqual(V.__name__, "V")
+
+
+class TestSequence(unittest.TestCase):
+    def test_all_some(self) -> None:
+        self.assertEqual(sequence([Maybe.some(1), Maybe.some(2)]).unwrap(), [1, 2])
+
+    def test_any_nothing(self) -> None:
+        self.assertTrue(sequence([Maybe.some(1), Maybe.nothing()]).is_nothing())
+
+    def test_empty(self) -> None:
+        self.assertEqual(sequence([]).unwrap(), [])
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            sequence("not a list")  # type: ignore[arg-type]
+
+
+class TestTraverse(unittest.TestCase):
+    def test_all_some(self) -> None:
+        self.assertEqual(traverse([1, 2, 3], lambda x: Maybe.some(x * 2)).unwrap(), [2, 4, 6])
+
+    def test_any_nothing(self) -> None:
+        result = traverse(
+            [1, 2, 3],
+            lambda x: Maybe.nothing() if x == 2 else Maybe.some(x),
+        )
+        self.assertTrue(result.is_nothing())
+
+    def test_type_error_items(self) -> None:
+        with self.assertRaises(TypeError):
+            traverse("not a list", lambda x: Maybe.some(x))  # type: ignore[arg-type]
+
+    def test_type_error_fn(self) -> None:
+        with self.assertRaises(TypeError):
+            traverse([1, 2, 3], "not callable")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

@@ -80443,6 +80443,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `maybe_utils` with `sequence` and `traverse`
+
+- **Extension — `maybe_utils.py`.** Added `sequence(maybes)` and `traverse(items, fn)`, combinators that lift a collection of `Maybe` values into a single `Maybe` of a collection: `sequence` returns `Some` of the unwrapped values when every input is `Some` (and `Nothing` otherwise); `traverse` applies a function to each item and collects the results, returning `Nothing` if any application yields `Nothing`. Both validate their inputs (`TypeError` for a non-list / non-callable). Listed in `__all__` with doctests.
+- **Functions added:** `sequence`, `traverse`.
+- **Tests:** `tests/test_maybe_utils.py` — `TestSequence` and `TestTraverse` covering all-some, any-nothing, empty, and type-error paths; the helpers are imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_maybe_utils.py` — passed; `python -m doctest maybe_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `functools_utils` with `lru_cache`, `cache`, and `cached_property`
 
 - **Extension — `functools_utils.py`.** Added `lru_cache(maxsize=128, typed=False)`, `cache(func)`, and `cached_property(func)`, thin validated wrappers around the corresponding :mod:`functools` decorators. `lru_cache` provides an LRU-evicting cache with configurable size and optional per-type separation; `cache` is an unbounded cache (equivalent to `lru_cache(maxsize=None)`); `cached_property` transforms a method into a property whose value is computed once per instance and then cached. All three validate their arguments (`TypeError`/`ValueError` for invalid `maxsize` or `typed`, `TypeError` for non-callable `func`) and are listed in `__all__` with doctests.
@@ -176775,12 +176783,54 @@ class Maybe(Generic[T]):
         return self._value == other._value
 
 
+def sequence(maybes: list["Maybe[T]"]) -> "Maybe[list[T]]":
+    """Convert a list of Maybe into a Maybe of a list.
+
+    Returns ``Some`` containing the unwrapped values when every input is
+    ``Some``; otherwise returns ``Nothing``.
+
+    >>> sequence([Maybe.some(1), Maybe.some(2), Maybe.some(3)])
+    Some([1, 2, 3])
+    >>> sequence([Maybe.some(1), Maybe.nothing(), Maybe.some(3)])
+    Nothing
+    >>> sequence([])
+    Some([])
+    """
+    if not isinstance(maybes, list):
+        raise TypeError("maybes must be a list")
+    values: list[T] = []
+    for maybe in maybes:
+        if not isinstance(maybe, Maybe) or maybe.is_nothing():
+            return Maybe.nothing()
+        values.append(maybe.unwrap())
+    return Maybe.some(values)
+
+
+def traverse(items: list[Any], fn: Callable[[Any], "Maybe[U]"]) -> "Maybe[list[U]]":
+    """Apply *fn* to each item, collecting results into a Maybe of a list.
+
+    Returns ``Nothing`` if any application yields ``Nothing``.
+
+    >>> traverse([1, 2, 3], lambda x: Maybe.some(x * 2))
+    Some([2, 4, 6])
+    >>> traverse([1, 2, 3], lambda x: Maybe.nothing() if x == 2 else Maybe.some(x))
+    Nothing
+    """
+    if not isinstance(items, list):
+        raise TypeError("items must be a list")
+    if not callable(fn):
+        raise TypeError("fn must be callable")
+    return sequence([fn(item) for item in items])
+
+
 __all__ = [
     "E",
     "Maybe",
     "T",
     "U",
     "V",
+    "sequence",
+    "traverse",
 ]
 MAYBE_UTILS
 
@@ -176791,7 +176841,7 @@ cat > "$OUTPUT_DIR/tests/test_maybe_utils.py" <<'TEST_MAYBE_UTILS'
 import unittest
 from typing import TypeVar
 
-from maybe_utils import E, Maybe, T, U, V
+from maybe_utils import E, Maybe, T, U, V, sequence, traverse
 
 
 class TestMaybe(unittest.TestCase):
@@ -176982,6 +177032,41 @@ class TestExportedTypeVars(unittest.TestCase):
     def test_v_typevar(self) -> None:
         self.assertIsInstance(V, TypeVar)
         self.assertEqual(V.__name__, "V")
+
+
+class TestSequence(unittest.TestCase):
+    def test_all_some(self) -> None:
+        self.assertEqual(sequence([Maybe.some(1), Maybe.some(2)]).unwrap(), [1, 2])
+
+    def test_any_nothing(self) -> None:
+        self.assertTrue(sequence([Maybe.some(1), Maybe.nothing()]).is_nothing())
+
+    def test_empty(self) -> None:
+        self.assertEqual(sequence([]).unwrap(), [])
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            sequence("not a list")  # type: ignore[arg-type]
+
+
+class TestTraverse(unittest.TestCase):
+    def test_all_some(self) -> None:
+        self.assertEqual(traverse([1, 2, 3], lambda x: Maybe.some(x * 2)).unwrap(), [2, 4, 6])
+
+    def test_any_nothing(self) -> None:
+        result = traverse(
+            [1, 2, 3],
+            lambda x: Maybe.nothing() if x == 2 else Maybe.some(x),
+        )
+        self.assertTrue(result.is_nothing())
+
+    def test_type_error_items(self) -> None:
+        with self.assertRaises(TypeError):
+            traverse("not a list", lambda x: Maybe.some(x))  # type: ignore[arg-type]
+
+    def test_type_error_fn(self) -> None:
+        with self.assertRaises(TypeError):
+            traverse([1, 2, 3], "not callable")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

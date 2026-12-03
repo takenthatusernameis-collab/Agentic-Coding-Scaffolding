@@ -1,3 +1,11 @@
+## Unreleased — extended `maybe_utils` with `sequence` and `traverse`
+
+- **Extension — `maybe_utils.py`.** Added `sequence(maybes)` and `traverse(items, fn)`, combinators that lift a collection of `Maybe` values into a single `Maybe` of a collection: `sequence` returns `Some` of the unwrapped values when every input is `Some` (and `Nothing` otherwise); `traverse` applies a function to each item and collects the results, returning `Nothing` if any application yields `Nothing`. Both validate their inputs (`TypeError` for a non-list / non-callable). Listed in `__all__` with doctests.
+- **Functions added:** `sequence`, `traverse`.
+- **Tests:** `tests/test_maybe_utils.py` — `TestSequence` and `TestTraverse` covering all-some, any-nothing, empty, and type-error paths; the helpers are imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_maybe_utils.py` — passed; `python -m doctest maybe_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `functools_utils` with `lru_cache`, `cache`, and `cached_property`
 
 - **Extension — `functools_utils.py`.** Added `lru_cache(maxsize=128, typed=False)`, `cache(func)`, and `cached_property(func)`, thin validated wrappers around the corresponding :mod:`functools` decorators. `lru_cache` provides an LRU-evicting cache with configurable size and optional per-type separation; `cache` is an unbounded cache (equivalent to `lru_cache(maxsize=None)`); `cached_property` transforms a method into a property whose value is computed once per instance and then cached. All three validate their arguments (`TypeError`/`ValueError` for invalid `maxsize` or `typed`, `TypeError` for non-callable `func`) and are listed in `__all__` with doctests.

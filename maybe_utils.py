@@ -171,10 +171,52 @@ class Maybe(Generic[T]):
         return self._value == other._value
 
 
+def sequence(maybes: list["Maybe[T]"]) -> "Maybe[list[T]]":
+    """Convert a list of Maybe into a Maybe of a list.
+
+    Returns ``Some`` containing the unwrapped values when every input is
+    ``Some``; otherwise returns ``Nothing``.
+
+    >>> sequence([Maybe.some(1), Maybe.some(2), Maybe.some(3)])
+    Some([1, 2, 3])
+    >>> sequence([Maybe.some(1), Maybe.nothing(), Maybe.some(3)])
+    Nothing
+    >>> sequence([])
+    Some([])
+    """
+    if not isinstance(maybes, list):
+        raise TypeError("maybes must be a list")
+    values: list[T] = []
+    for maybe in maybes:
+        if not isinstance(maybe, Maybe) or maybe.is_nothing():
+            return Maybe.nothing()
+        values.append(maybe.unwrap())
+    return Maybe.some(values)
+
+
+def traverse(items: list[Any], fn: Callable[[Any], "Maybe[U]"]) -> "Maybe[list[U]]":
+    """Apply *fn* to each item, collecting results into a Maybe of a list.
+
+    Returns ``Nothing`` if any application yields ``Nothing``.
+
+    >>> traverse([1, 2, 3], lambda x: Maybe.some(x * 2))
+    Some([2, 4, 6])
+    >>> traverse([1, 2, 3], lambda x: Maybe.nothing() if x == 2 else Maybe.some(x))
+    Nothing
+    """
+    if not isinstance(items, list):
+        raise TypeError("items must be a list")
+    if not callable(fn):
+        raise TypeError("fn must be callable")
+    return sequence([fn(item) for item in items])
+
+
 __all__ = [
     "E",
     "Maybe",
     "T",
     "U",
     "V",
+    "sequence",
+    "traverse",
 ]
