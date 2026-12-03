@@ -3,7 +3,7 @@
 import unittest
 from typing import TypeVar
 
-from maybe_utils import E, Maybe, T, U, V, sequence, traverse
+from maybe_utils import E, Maybe, T, U, V, partition, sequence, traverse
 
 
 class TestMaybe(unittest.TestCase):
@@ -229,6 +229,26 @@ class TestTraverse(unittest.TestCase):
     def test_type_error_fn(self) -> None:
         with self.assertRaises(TypeError):
             traverse([1, 2, 3], "not callable")  # type: ignore[arg-type]
+
+
+class TestPartition(unittest.TestCase):
+    def test_mixed(self) -> None:
+        self.assertEqual(
+            partition([Maybe.some(1), Maybe.nothing(), Maybe.some(2)]), ([1, 2], 1)
+        )
+
+    def test_empty(self) -> None:
+        self.assertEqual(partition([]), ([], 0))
+
+    def test_all_some(self) -> None:
+        self.assertEqual(partition([Maybe.some(1), Maybe.some(2)]), ([1, 2], 0))
+
+    def test_all_nothing(self) -> None:
+        self.assertEqual(partition([Maybe.nothing(), Maybe.nothing()]), ([], 2))
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            partition("no")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

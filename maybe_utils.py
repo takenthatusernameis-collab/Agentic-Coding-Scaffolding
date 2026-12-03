@@ -217,6 +217,29 @@ __all__ = [
     "T",
     "U",
     "V",
+    "partition",
     "sequence",
     "traverse",
 ]
+
+
+def partition(maybes: list["Maybe[T]"]) -> tuple[list[T], int]:
+    """Split a list of Maybe into (some_values, nothing_count).
+
+    >>> partition([Maybe.some(1), Maybe.nothing(), Maybe.some(2)])
+    ([1, 2], 1)
+    >>> partition([])
+    ([], 0)
+    """
+    if not isinstance(maybes, list):
+        raise TypeError("maybes must be a list")
+    values: list[T] = []
+    nothing_count = 0
+    for maybe in maybes:
+        if not isinstance(maybe, Maybe):
+            raise TypeError("maybes must contain Maybe instances")
+        if maybe.is_nothing():
+            nothing_count += 1
+        else:
+            values.append(maybe.unwrap())
+    return (values, nothing_count)
