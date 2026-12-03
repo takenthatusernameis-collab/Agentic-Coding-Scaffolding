@@ -80520,6 +80520,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `either_utils` with `partition`
+
+- **Extension — `either_utils.py`.** Added `partition(eithers)`, which splits a list of `Either` values into a pair `(lefts, rights)` collecting the underlying values of each variant in input order. Empty input yields `([], [])`. Validates its input (`TypeError` for a non-list or non-`Either` element). Listed in `__all__` with doctests.
+- **Functions added:** `partition`.
+- **Tests:** `tests/test_either_utils.py` — `TestPartition` covering mixed, all-right, all-left, empty, and the `TypeError` paths; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_either_utils.py` — 41 passed; `python -m doctest either_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `interval_utils` with `interval_complement`
 
 - **Extension — `interval_utils.py`.** Added `interval_complement(interval, other)`, the set-difference counterpart of the existing `interval_intersection`/`interval_union` helpers. It returns a sorted list of zero, one, or two disjoint intervals covering the points in *interval* that are not covered by *other*: an empty list when *other* covers *interval*, ``[interval]`` when the two are disjoint, and the remaining left/right pieces otherwise. Degenerate slivers are dropped. Listed in `__all__` with doctests.
@@ -177390,7 +177398,30 @@ __all__ = [
     "U",
     "sequence",
     "traverse",
+    "partition",
 ]
+
+
+def partition(eithers: list["Either[L, R]"]) -> tuple[list[L], list[R]]:
+    """Split a list of Either into a pair of (lefts, rights).
+
+    >>> partition([Either.right(1), Either.left("e"), Either.right(2)])
+    (['e'], [1, 2])
+    >>> partition([])
+    ([], [])
+    """
+    if not isinstance(eithers, list):
+        raise TypeError("eithers must be a list")
+    lefts: list[L] = []
+    rights: list[R] = []
+    for either in eithers:
+        if not isinstance(either, Either):
+            raise TypeError("eithers must contain Either instances")
+        if either.is_left():
+            lefts.append(either._value)
+        else:
+            rights.append(either._value)
+    return (lefts, rights)
 EITHER_UTILS
 
 # --- tests/test_either_utils.py ---
@@ -177400,7 +177431,7 @@ cat > "$OUTPUT_DIR/tests/test_either_utils.py" <<'TEST_EITHER_UTILS'
 import unittest
 from typing import Callable, TypeVar, cast
 
-from either_utils import E, Either, L, R, T, U, sequence, traverse
+from either_utils import E, Either, L, R, T, U, partition, sequence, traverse
 
 
 class TestEither(unittest.TestCase):
@@ -177586,6 +177617,28 @@ class TestTraverse:
         def fn(x):
             return Either.left("bad") if x == 2 else Either.right(x)
         assert traverse([1, 2, 3], fn) == Either.left("bad")
+
+
+class TestPartition:
+    def test_mixed(self):
+        assert partition([Either.right(1), Either.left("e"), Either.right(2)]) == (["e"], [1, 2])
+
+    def test_empty(self):
+        assert partition([]) == ([], [])
+
+    def test_all_right(self):
+        assert partition([Either.right(1), Either.right(2)]) == ([], [1, 2])
+
+    def test_all_left(self):
+        assert partition([Either.left("a"), Either.left("b")]) == (["a", "b"], [])
+
+    def test_type_error(self):
+        try:
+            partition("no")  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
 TEST_EITHER_UTILS
 
 # --- slugify_utils.py ---

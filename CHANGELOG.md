@@ -1,3 +1,11 @@
+## Unreleased — extended `either_utils` with `partition`
+
+- **Extension — `either_utils.py`.** Added `partition(eithers)`, which splits a list of `Either` values into a pair `(lefts, rights)` collecting the underlying values of each variant in input order. Empty input yields `([], [])`. Validates its input (`TypeError` for a non-list or non-`Either` element). Listed in `__all__` with doctests.
+- **Functions added:** `partition`.
+- **Tests:** `tests/test_either_utils.py` — `TestPartition` covering mixed, all-right, all-left, empty, and the `TypeError` paths; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_either_utils.py` — 41 passed; `python -m doctest either_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `interval_utils` with `interval_complement`
 
 - **Extension — `interval_utils.py`.** Added `interval_complement(interval, other)`, the set-difference counterpart of the existing `interval_intersection`/`interval_union` helpers. It returns a sorted list of zero, one, or two disjoint intervals covering the points in *interval* that are not covered by *other*: an empty list when *other* covers *interval*, ``[interval]`` when the two are disjoint, and the remaining left/right pieces otherwise. Degenerate slivers are dropped. Listed in `__all__` with doctests.

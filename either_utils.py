@@ -228,4 +228,27 @@ __all__ = [
     "U",
     "sequence",
     "traverse",
+    "partition",
 ]
+
+
+def partition(eithers: list["Either[L, R]"]) -> tuple[list[L], list[R]]:
+    """Split a list of Either into a pair of (lefts, rights).
+
+    >>> partition([Either.right(1), Either.left("e"), Either.right(2)])
+    (['e'], [1, 2])
+    >>> partition([])
+    ([], [])
+    """
+    if not isinstance(eithers, list):
+        raise TypeError("eithers must be a list")
+    lefts: list[L] = []
+    rights: list[R] = []
+    for either in eithers:
+        if not isinstance(either, Either):
+            raise TypeError("eithers must contain Either instances")
+        if either.is_left():
+            lefts.append(either._value)
+        else:
+            rights.append(either._value)
+    return (lefts, rights)

@@ -1,5 +1,9 @@
 ## This session (2026-12-03, HEAD current)
 
+Bootstrap: board empty. Tree green. Added `partition` to `either_utils.py` plus tests, doctests, CHANGELOG entry, scaffold refresh. Verification passed.
+
+## This session (2026-12-03, HEAD current)
+
 Bootstrap: board empty. Tree green (`refresh_scaffold.py --check` in sync, `scan_untested.py` clean).
 This session's work (genuine, additive — not a re-verification loop):
 
