@@ -1,3 +1,11 @@
+## Unreleased — extended `interval_utils` with `interval_complement`
+
+- **Extension — `interval_utils.py`.** Added `interval_complement(interval, other)`, the set-difference counterpart of the existing `interval_intersection`/`interval_union` helpers. It returns a sorted list of zero, one, or two disjoint intervals covering the points in *interval* that are not covered by *other*: an empty list when *other* covers *interval*, ``[interval]`` when the two are disjoint, and the remaining left/right pieces otherwise. Degenerate slivers are dropped. Listed in `__all__` with doctests.
+- **Functions added:** `interval_complement`.
+- **Tests:** `tests/test_interval_utils.py` — `TestIntervalComplement` covering middle subtraction, full cover, disjoint, left/right subtraction, touching endpoint, degenerate other, and the `ValueError` paths; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_interval_utils.py` — 160 passed; `python -m doctest interval_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `maybe_utils` with `sequence` and `traverse`
 
 - **Extension — `maybe_utils.py`.** Added `sequence(maybes)` and `traverse(items, fn)`, combinators that lift a collection of `Maybe` values into a single `Maybe` of a collection: `sequence` returns `Some` of the unwrapped values when every input is `Some` (and `Nothing` otherwise); `traverse` applies a function to each item and collects the results, returning `Nothing` if any application yields `Nothing`. Both validate their inputs (`TypeError` for a non-list / non-callable). Listed in `__all__` with doctests.

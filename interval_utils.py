@@ -32,6 +32,7 @@ __all__ = [
     "interval_shift",
     "interval_symmetric_difference",
     "interval_is_degenerate",
+    "interval_complement",
 ]
 
 
@@ -479,3 +480,46 @@ def interval_is_degenerate(interval: Interval) -> bool:
         raise ValueError(f"invalid interval: {interval!r}")
     low, high = interval
     return low == high
+
+
+def interval_complement(interval: Interval, other: Interval) -> list[Interval]:
+    """Return the portions of *interval* that are not covered by *other*.
+
+    The result is a sorted list of zero, one, or two disjoint intervals
+    covering the points that belong to *interval* but not to *other*. When
+    *other* covers *interval* entirely the result is empty; when the two are
+    disjoint the result is ``[interval]``.
+
+    Args:
+        interval: A ``(low, high)`` interval.
+        other: A ``(low, high)`` interval to subtract.
+
+    Returns:
+        A list of disjoint intervals (possibly empty) representing the
+        set difference ``interval \\ other``.
+
+    Raises:
+        ValueError: If either interval is not valid.
+
+    Examples:
+        >>> interval_complement((0, 10), (3, 7))
+        [(0, 3), (7, 10)]
+        >>> interval_complement((0, 10), (0, 10))
+        []
+        >>> interval_complement((0, 10), (20, 30))
+        [(0, 10)]
+        >>> interval_complement((0, 10), (-5, 3))
+        [(3, 10)]
+    """
+    if not is_valid_interval(interval) or not is_valid_interval(other):
+        raise ValueError(f"invalid interval: {interval!r} or {other!r}")
+    result: list[Interval] = []
+    low, high = interval
+    other_low, other_high = other
+    if other_high < low or other_low > high:
+        return [interval]
+    if other_low > low:
+        result.append((low, min(other_low, high)))
+    if other_high < high:
+        result.append((max(other_high, low), high))
+    return [piece for piece in result if piece[0] < piece[1]]

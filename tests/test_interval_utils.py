@@ -5,6 +5,7 @@ from interval_utils import (
     Interval,
     interval_adjacent,
     interval_clamp,
+    interval_complement,
     interval_contains,
     interval_distance,
     interval_intersection,
@@ -710,3 +711,35 @@ class TestIntervalAlias(unittest.TestCase):
         self.assertEqual(Interval, typing.Tuple[float, float])
         self.assertIs(typing.get_origin(Interval), tuple)
         self.assertEqual(typing.get_args(Interval), (float, float))
+
+
+class TestIntervalComplement(unittest.TestCase):
+    def test_subtracts_middle(self):
+        self.assertEqual(interval_complement((0, 10), (3, 7)), [(0, 3), (7, 10)])
+
+    def test_other_covers_interval(self):
+        self.assertEqual(interval_complement((0, 10), (0, 10)), [])
+        self.assertEqual(interval_complement((2, 8), (-5, 20)), [])
+
+    def test_disjoint_returns_interval(self):
+        self.assertEqual(interval_complement((0, 10), (20, 30)), [(0, 10)])
+
+    def test_subtracts_left(self):
+        self.assertEqual(interval_complement((0, 10), (-5, 3)), [(3, 10)])
+
+    def test_subtracts_right(self):
+        self.assertEqual(interval_complement((0, 10), (7, 15)), [(0, 7)])
+
+    def test_touching_endpoint(self):
+        self.assertEqual(interval_complement((0, 10), (10, 20)), [(0, 10)])
+
+    def test_degenerate_other_inside(self):
+        self.assertEqual(interval_complement((0, 10), (5, 5)), [(0, 5), (5, 10)])
+
+    def test_invalid_interval(self):
+        with self.assertRaises(ValueError):
+            interval_complement((5, 1), (0, 3))
+
+    def test_invalid_other(self):
+        with self.assertRaises(ValueError):
+            interval_complement((0, 10), (7, 3))

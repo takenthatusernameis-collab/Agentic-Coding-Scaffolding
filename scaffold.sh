@@ -79274,6 +79274,7 @@ __all__ = [
     "interval_shift",
     "interval_symmetric_difference",
     "interval_is_degenerate",
+    "interval_complement",
 ]
 
 
@@ -79721,6 +79722,49 @@ def interval_is_degenerate(interval: Interval) -> bool:
         raise ValueError(f"invalid interval: {interval!r}")
     low, high = interval
     return low == high
+
+
+def interval_complement(interval: Interval, other: Interval) -> list[Interval]:
+    """Return the portions of *interval* that are not covered by *other*.
+
+    The result is a sorted list of zero, one, or two disjoint intervals
+    covering the points that belong to *interval* but not to *other*. When
+    *other* covers *interval* entirely the result is empty; when the two are
+    disjoint the result is ``[interval]``.
+
+    Args:
+        interval: A ``(low, high)`` interval.
+        other: A ``(low, high)`` interval to subtract.
+
+    Returns:
+        A list of disjoint intervals (possibly empty) representing the
+        set difference ``interval \\ other``.
+
+    Raises:
+        ValueError: If either interval is not valid.
+
+    Examples:
+        >>> interval_complement((0, 10), (3, 7))
+        [(0, 3), (7, 10)]
+        >>> interval_complement((0, 10), (0, 10))
+        []
+        >>> interval_complement((0, 10), (20, 30))
+        [(0, 10)]
+        >>> interval_complement((0, 10), (-5, 3))
+        [(3, 10)]
+    """
+    if not is_valid_interval(interval) or not is_valid_interval(other):
+        raise ValueError(f"invalid interval: {interval!r} or {other!r}")
+    result: list[Interval] = []
+    low, high = interval
+    other_low, other_high = other
+    if other_high < low or other_low > high:
+        return [interval]
+    if other_low > low:
+        result.append((low, min(other_low, high)))
+    if other_high < high:
+        result.append((max(other_high, low), high))
+    return [piece for piece in result if piece[0] < piece[1]]
 INTERVALUTILS
 
 # --- tests/test_interval_utils.py ---
@@ -79732,6 +79776,7 @@ from interval_utils import (
     Interval,
     interval_adjacent,
     interval_clamp,
+    interval_complement,
     interval_contains,
     interval_distance,
     interval_intersection,
@@ -80437,12 +80482,52 @@ class TestIntervalAlias(unittest.TestCase):
         self.assertEqual(Interval, typing.Tuple[float, float])
         self.assertIs(typing.get_origin(Interval), tuple)
         self.assertEqual(typing.get_args(Interval), (float, float))
+
+
+class TestIntervalComplement(unittest.TestCase):
+    def test_subtracts_middle(self):
+        self.assertEqual(interval_complement((0, 10), (3, 7)), [(0, 3), (7, 10)])
+
+    def test_other_covers_interval(self):
+        self.assertEqual(interval_complement((0, 10), (0, 10)), [])
+        self.assertEqual(interval_complement((2, 8), (-5, 20)), [])
+
+    def test_disjoint_returns_interval(self):
+        self.assertEqual(interval_complement((0, 10), (20, 30)), [(0, 10)])
+
+    def test_subtracts_left(self):
+        self.assertEqual(interval_complement((0, 10), (-5, 3)), [(3, 10)])
+
+    def test_subtracts_right(self):
+        self.assertEqual(interval_complement((0, 10), (7, 15)), [(0, 7)])
+
+    def test_touching_endpoint(self):
+        self.assertEqual(interval_complement((0, 10), (10, 20)), [(0, 10)])
+
+    def test_degenerate_other_inside(self):
+        self.assertEqual(interval_complement((0, 10), (5, 5)), [(0, 5), (5, 10)])
+
+    def test_invalid_interval(self):
+        with self.assertRaises(ValueError):
+            interval_complement((5, 1), (0, 3))
+
+    def test_invalid_other(self):
+        with self.assertRaises(ValueError):
+            interval_complement((0, 10), (7, 3))
 TEST_INTERVAL_UTILS
 
 
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `interval_utils` with `interval_complement`
+
+- **Extension — `interval_utils.py`.** Added `interval_complement(interval, other)`, the set-difference counterpart of the existing `interval_intersection`/`interval_union` helpers. It returns a sorted list of zero, one, or two disjoint intervals covering the points in *interval* that are not covered by *other*: an empty list when *other* covers *interval*, ``[interval]`` when the two are disjoint, and the remaining left/right pieces otherwise. Degenerate slivers are dropped. Listed in `__all__` with doctests.
+- **Functions added:** `interval_complement`.
+- **Tests:** `tests/test_interval_utils.py` — `TestIntervalComplement` covering middle subtraction, full cover, disjoint, left/right subtraction, touching endpoint, degenerate other, and the `ValueError` paths; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_interval_utils.py` — 160 passed; `python -m doctest interval_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `maybe_utils` with `sequence` and `traverse`
 
 - **Extension — `maybe_utils.py`.** Added `sequence(maybes)` and `traverse(items, fn)`, combinators that lift a collection of `Maybe` values into a single `Maybe` of a collection: `sequence` returns `Some` of the unwrapped values when every input is `Some` (and `Nothing` otherwise); `traverse` applies a function to each item and collects the results, returning `Nothing` if any application yields `Nothing`. Both validate their inputs (`TypeError` for a non-list / non-callable). Listed in `__all__` with doctests.

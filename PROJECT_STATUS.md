@@ -1,5 +1,38 @@
 ## This session (2026-12-03, HEAD current)
 
+Bootstrap: board empty. Tree green (`refresh_scaffold.py --check` in sync, `scan_untested.py` clean).
+This session's work (genuine, additive — not a re-verification loop):
+
+- `interval_utils.py`: extended the module with `interval_complement(interval, other)`, the
+  set-difference counterpart of `interval_intersection`/`interval_union`. Returns a sorted list of
+  zero, one, or two disjoint intervals covering the points in *interval* not covered by *other*
+  (empty when *other* covers *interval*, `[interval]` when disjoint, remaining pieces otherwise);
+  degenerate slivers are dropped. Listed in `__all__` with doctests.
+- `tests/test_interval_utils.py`: added `TestIntervalComplement` covering middle subtraction, full
+  cover, disjoint, left/right subtraction, touching endpoint, degenerate other, and the `ValueError`
+  paths; imported the new helper.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `interval_utils.py`, `tests/test_interval_utils.py`, and
+  the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_interval_utils` 160 passed; `python -m doctest interval_utils.py` OK;
+  `make lint` clean; `make typecheck` clean (608 files); `audit_contracts` 0 issues;
+  `refresh_scaffold.py --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync).
+Suggested follow-up: another genuinely additive improvement — extend an existing module with a
+missing helper, or wrap a remaining high-value stdlib submodule, following the established
+wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`,
+`make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend
+a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch
+`tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word
+in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session (2026-12-03, HEAD current)
+
 Bootstrap: board empty. Tree green. Added `sequence` and `traverse` to `maybe_utils.py` plus tests, doctests, CHANGELOG entry, scaffold refresh. Verification passed.
 
 ---
