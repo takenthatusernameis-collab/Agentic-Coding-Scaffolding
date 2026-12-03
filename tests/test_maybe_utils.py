@@ -3,7 +3,7 @@
 import unittest
 from typing import TypeVar
 
-from maybe_utils import E, Maybe, T, U, V, partition, sequence, traverse
+from maybe_utils import E, Maybe, T, U, V, flatten, partition, sequence, traverse
 
 
 class TestMaybe(unittest.TestCase):
@@ -249,6 +249,21 @@ class TestPartition(unittest.TestCase):
     def test_type_error(self) -> None:
         with self.assertRaises(TypeError):
             partition("no")  # type: ignore[arg-type]
+
+
+class TestFlatten(unittest.TestCase):
+    def test_some_some(self) -> None:
+        self.assertEqual(flatten(Maybe.some(Maybe.some(5))).unwrap(), 5)
+
+    def test_some_nothing(self) -> None:
+        self.assertTrue(flatten(Maybe.some(Maybe.nothing())).is_nothing())
+
+    def test_nothing(self) -> None:
+        self.assertTrue(flatten(Maybe.nothing()).is_nothing())
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            flatten("no")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

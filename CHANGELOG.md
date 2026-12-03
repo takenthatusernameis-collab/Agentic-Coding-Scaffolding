@@ -1,3 +1,11 @@
+## Unreleased — extended `maybe_utils` with `flatten`
+
+- **Extension — `maybe_utils.py`.** Added `flatten(maybe)`, which flattens a nested `Maybe[Maybe[T]]` into `Maybe[T]`, returning `Nothing` when either level is `Nothing`. Validates that the input and inner value are `Maybe` (`TypeError` otherwise). Listed in `__all__` with doctests.
+- **Functions added:** `flatten`.
+- **Tests:** `tests/test_maybe_utils.py` — `TestFlatten` covering Some/Some, Some/Nothing, Nothing, and the `TypeError` path; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_maybe_utils.py` — 58 passed; `python -m doctest maybe_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `maybe_utils` with `partition`
 
 - **Extension — `maybe_utils.py`.** Added `partition(maybes)`, which splits a list of Maybe into `(some_values, nothing_count)`: the unwrapped values of every `Some` in order, plus the count of `Nothing` variants. Validates that the input is a list and that every element is a `Maybe` (`TypeError` otherwise). Listed in `__all__` with doctests.

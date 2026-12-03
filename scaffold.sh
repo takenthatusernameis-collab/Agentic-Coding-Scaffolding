@@ -80951,6 +80951,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `maybe_utils` with `flatten`
+
+- **Extension — `maybe_utils.py`.** Added `flatten(maybe)`, which flattens a nested `Maybe[Maybe[T]]` into `Maybe[T]`, returning `Nothing` when either level is `Nothing`. Validates that the input and inner value are `Maybe` (`TypeError` otherwise). Listed in `__all__` with doctests.
+- **Functions added:** `flatten`.
+- **Tests:** `tests/test_maybe_utils.py` — `TestFlatten` covering Some/Some, Some/Nothing, Nothing, and the `TypeError` path; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_maybe_utils.py` — 58 passed; `python -m doctest maybe_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `maybe_utils` with `partition`
 
 - **Extension — `maybe_utils.py`.** Added `partition(maybes)`, which splits a list of Maybe into `(some_values, nothing_count)`: the unwrapped values of every `Some` in order, plus the count of `Nothing` variants. Validates that the input is a list and that every element is a `Maybe` (`TypeError` otherwise). Listed in `__all__` with doctests.
@@ -172270,12 +172278,35 @@ def traverse(items: list[Any], fn: Callable[[Any], "Maybe[U]"]) -> "Maybe[list[U
     return sequence([fn(item) for item in items])
 
 
+def flatten(maybe: "Maybe[Maybe[T]]") -> "Maybe[T]":
+    """Flatten a nested Maybe into a single Maybe.
+
+    Returns ``Nothing`` when the outer or inner value is ``Nothing``.
+
+    >>> flatten(Maybe.some(Maybe.some(5)))
+    Some(5)
+    >>> flatten(Maybe.some(Maybe.nothing()))
+    Nothing
+    >>> flatten(Maybe.nothing())
+    Nothing
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    if maybe.is_nothing():
+        return Maybe.nothing()
+    inner = maybe.unwrap()
+    if not isinstance(inner, Maybe):
+        raise TypeError("maybe must contain a Maybe")
+    return inner
+
+
 __all__ = [
     "E",
     "Maybe",
     "T",
     "U",
     "V",
+    "flatten",
     "partition",
     "sequence",
     "traverse",
@@ -172311,7 +172342,7 @@ cat > "$OUTPUT_DIR/tests/test_maybe_utils.py" <<'TEST_MAYBE_UTILS'
 import unittest
 from typing import TypeVar
 
-from maybe_utils import E, Maybe, T, U, V, partition, sequence, traverse
+from maybe_utils import E, Maybe, T, U, V, flatten, partition, sequence, traverse
 
 
 class TestMaybe(unittest.TestCase):
@@ -172557,6 +172588,21 @@ class TestPartition(unittest.TestCase):
     def test_type_error(self) -> None:
         with self.assertRaises(TypeError):
             partition("no")  # type: ignore[arg-type]
+
+
+class TestFlatten(unittest.TestCase):
+    def test_some_some(self) -> None:
+        self.assertEqual(flatten(Maybe.some(Maybe.some(5))).unwrap(), 5)
+
+    def test_some_nothing(self) -> None:
+        self.assertTrue(flatten(Maybe.some(Maybe.nothing())).is_nothing())
+
+    def test_nothing(self) -> None:
+        self.assertTrue(flatten(Maybe.nothing()).is_nothing())
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            flatten("no")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

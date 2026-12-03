@@ -211,12 +211,35 @@ def traverse(items: list[Any], fn: Callable[[Any], "Maybe[U]"]) -> "Maybe[list[U
     return sequence([fn(item) for item in items])
 
 
+def flatten(maybe: "Maybe[Maybe[T]]") -> "Maybe[T]":
+    """Flatten a nested Maybe into a single Maybe.
+
+    Returns ``Nothing`` when the outer or inner value is ``Nothing``.
+
+    >>> flatten(Maybe.some(Maybe.some(5)))
+    Some(5)
+    >>> flatten(Maybe.some(Maybe.nothing()))
+    Nothing
+    >>> flatten(Maybe.nothing())
+    Nothing
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    if maybe.is_nothing():
+        return Maybe.nothing()
+    inner = maybe.unwrap()
+    if not isinstance(inner, Maybe):
+        raise TypeError("maybe must contain a Maybe")
+    return inner
+
+
 __all__ = [
     "E",
     "Maybe",
     "T",
     "U",
     "V",
+    "flatten",
     "partition",
     "sequence",
     "traverse",
