@@ -172323,11 +172323,13 @@ __all__ = [
     "U",
     "V",
     "and_then",
+    "filter",
     "filter_map",
     "flat_map",
     "flatten",
     "is_nothing",
     "is_some",
+    "map",
     "or_else",
     "partition",
     "sequence",
@@ -172493,6 +172495,32 @@ def and_then(maybe: "Maybe[T]", fn: Callable[[T], "Maybe[U]"]) -> "Maybe[U]":
     Nothing
     """
     return flat_map(maybe, fn)
+
+
+def map(maybe: "Maybe[T]", fn: Callable[[T], U]) -> "Maybe[U]":
+    """Apply *fn* to the contained value if Some, otherwise Nothing.
+
+    >>> map(Maybe.some(2), lambda x: x * 3)
+    Some(6)
+    >>> map(Maybe.nothing(), lambda x: x * 3)
+    Nothing
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    return maybe.map(fn)
+
+
+def filter(maybe: "Maybe[T]", predicate: Callable[[T], bool]) -> "Maybe[T]":
+    """Keep the contained value if *predicate* holds, otherwise Nothing.
+
+    >>> filter(Maybe.some(4), lambda x: x % 2 == 0)
+    Some(4)
+    >>> filter(Maybe.some(3), lambda x: x % 2 == 0)
+    Nothing
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    return maybe.filter(predicate)
 MAYBE_UTILS
 
 # --- tests/test_maybe_utils.py ---
