@@ -244,6 +244,7 @@ __all__ = [
     "partition",
     "sequence",
     "traverse",
+    "zip_maybe",
 ]
 
 
@@ -293,3 +294,23 @@ def filter_map(items: list[Any], fn: Callable[[Any], "Maybe[U]"]) -> list[U]:
         if maybe.is_some():
             result.append(maybe.unwrap())
     return result
+
+
+def zip_maybe(a: "Maybe[T]", b: "Maybe[U]") -> "Maybe[tuple[T, U]]":
+    """Combine two ``Maybe`` values into a ``Maybe`` of a tuple.
+
+    Returns ``Some((a, b))`` only when both inputs are ``Some``; otherwise
+    returns ``Nothing``.
+
+    >>> zip_maybe(Maybe.some(1), Maybe.some("x"))
+    Some((1, 'x'))
+    >>> zip_maybe(Maybe.some(1), Maybe.nothing())
+    Nothing
+    >>> zip_maybe(Maybe.nothing(), Maybe.some("x"))
+    Nothing
+    """
+    if not isinstance(a, Maybe) or not isinstance(b, Maybe):
+        raise TypeError("arguments must be Maybe instances")
+    if a.is_nothing() or b.is_nothing():
+        return Maybe.nothing()
+    return Maybe.some((a.unwrap(), b.unwrap()))

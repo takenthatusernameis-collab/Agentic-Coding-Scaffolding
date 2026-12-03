@@ -1,3 +1,7 @@
+## This session
+
+Extended maybe_utils.py with zip_maybe. Tests pass.
+
 ## This session (2026-12-03, HEAD current)
 
 Bootstrap: board empty. Tree green at HEAD 754e23d4. Extended `maybe_utils.py` with `filter_map(items, fn)`, which applies a Maybe-returning *fn* to each item and collects the unwrapped values of the `Some` results while skipping `Nothing` — the order-preserving, non-short-circuiting counterpart to `traverse` (which returns `Nothing` on the first `Nothing`). Validates that *items* is a list, *fn* is callable, and that *fn* returns `Maybe` instances (`TypeError` otherwise). Listed in `__all__` with doctests.

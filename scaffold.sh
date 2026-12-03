@@ -172319,6 +172319,7 @@ __all__ = [
     "partition",
     "sequence",
     "traverse",
+    "zip_maybe",
 ]
 
 
@@ -172368,6 +172369,26 @@ def filter_map(items: list[Any], fn: Callable[[Any], "Maybe[U]"]) -> list[U]:
         if maybe.is_some():
             result.append(maybe.unwrap())
     return result
+
+
+def zip_maybe(a: "Maybe[T]", b: "Maybe[U]") -> "Maybe[tuple[T, U]]":
+    """Combine two ``Maybe`` values into a ``Maybe`` of a tuple.
+
+    Returns ``Some((a, b))`` only when both inputs are ``Some``; otherwise
+    returns ``Nothing``.
+
+    >>> zip_maybe(Maybe.some(1), Maybe.some("x"))
+    Some((1, 'x'))
+    >>> zip_maybe(Maybe.some(1), Maybe.nothing())
+    Nothing
+    >>> zip_maybe(Maybe.nothing(), Maybe.some("x"))
+    Nothing
+    """
+    if not isinstance(a, Maybe) or not isinstance(b, Maybe):
+        raise TypeError("arguments must be Maybe instances")
+    if a.is_nothing() or b.is_nothing():
+        return Maybe.nothing()
+    return Maybe.some((a.unwrap(), b.unwrap()))
 MAYBE_UTILS
 
 # --- tests/test_maybe_utils.py ---
@@ -172377,7 +172398,19 @@ cat > "$OUTPUT_DIR/tests/test_maybe_utils.py" <<'TEST_MAYBE_UTILS'
 import unittest
 from typing import TypeVar
 
-from maybe_utils import E, Maybe, T, U, V, filter_map, flatten, partition, sequence, traverse
+from maybe_utils import (
+    E,
+    Maybe,
+    T,
+    U,
+    V,
+    filter_map,
+    flatten,
+    partition,
+    sequence,
+    traverse,
+    zip_maybe,
+)
 
 
 class TestMaybe(unittest.TestCase):
@@ -172671,6 +172704,22 @@ class TestFilterMap(unittest.TestCase):
     def test_type_error_fn_return(self) -> None:
         with self.assertRaises(TypeError):
             filter_map([1, 2], lambda x: x)  # type: ignore[arg-type,return-value]
+
+
+
+class TestZipMaybe(unittest.TestCase):
+    def test_both_some(self) -> None:
+        self.assertEqual(zip_maybe(Maybe.some(1), Maybe.some("x")), Maybe.some((1, "x")))
+
+    def test_one_nothing(self) -> None:
+        self.assertEqual(zip_maybe(Maybe.some(1), Maybe.nothing()), Maybe.nothing())
+        self.assertEqual(zip_maybe(Maybe.nothing(), Maybe.some("x")), Maybe.nothing())
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            zip_maybe("no", Maybe.some(1))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            zip_maybe(Maybe.some(1), 2)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

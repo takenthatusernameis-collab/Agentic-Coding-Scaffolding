@@ -3,7 +3,19 @@
 import unittest
 from typing import TypeVar
 
-from maybe_utils import E, Maybe, T, U, V, filter_map, flatten, partition, sequence, traverse
+from maybe_utils import (
+    E,
+    Maybe,
+    T,
+    U,
+    V,
+    filter_map,
+    flatten,
+    partition,
+    sequence,
+    traverse,
+    zip_maybe,
+)
 
 
 class TestMaybe(unittest.TestCase):
@@ -297,6 +309,22 @@ class TestFilterMap(unittest.TestCase):
     def test_type_error_fn_return(self) -> None:
         with self.assertRaises(TypeError):
             filter_map([1, 2], lambda x: x)  # type: ignore[arg-type,return-value]
+
+
+
+class TestZipMaybe(unittest.TestCase):
+    def test_both_some(self) -> None:
+        self.assertEqual(zip_maybe(Maybe.some(1), Maybe.some("x")), Maybe.some((1, "x")))
+
+    def test_one_nothing(self) -> None:
+        self.assertEqual(zip_maybe(Maybe.some(1), Maybe.nothing()), Maybe.nothing())
+        self.assertEqual(zip_maybe(Maybe.nothing(), Maybe.some("x")), Maybe.nothing())
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            zip_maybe("no", Maybe.some(1))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            zip_maybe(Maybe.some(1), 2)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
