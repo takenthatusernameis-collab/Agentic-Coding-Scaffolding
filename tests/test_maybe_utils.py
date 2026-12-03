@@ -3,7 +3,7 @@
 import unittest
 from typing import TypeVar
 
-from maybe_utils import E, Maybe, T, U, V, flatten, partition, sequence, traverse
+from maybe_utils import E, Maybe, T, U, V, filter_map, flatten, partition, sequence, traverse
 
 
 class TestMaybe(unittest.TestCase):
@@ -264,6 +264,39 @@ class TestFlatten(unittest.TestCase):
     def test_type_error(self) -> None:
         with self.assertRaises(TypeError):
             flatten("no")  # type: ignore[arg-type]
+
+
+class TestFilterMap(unittest.TestCase):
+    def test_collects_some_values(self) -> None:
+        result = filter_map(
+            [1, 2, 3, 4],
+            lambda x: Maybe.some(x * 10) if x % 2 == 0 else Maybe.nothing(),
+        )
+        self.assertEqual(result, [20, 40])
+
+    def test_empty(self) -> None:
+        self.assertEqual(filter_map([], lambda x: Maybe.some(x)), [])
+
+    def test_all_nothing(self) -> None:
+        self.assertEqual(filter_map([1, 2, 3], lambda x: Maybe.nothing()), [])
+
+    def test_preserves_order(self) -> None:
+        self.assertEqual(
+            filter_map([3, 1, 2], lambda x: Maybe.some(x)),
+            [3, 1, 2],
+        )
+
+    def test_type_error_items(self) -> None:
+        with self.assertRaises(TypeError):
+            filter_map("no", lambda x: Maybe.some(x))  # type: ignore[arg-type]
+
+    def test_type_error_fn(self) -> None:
+        with self.assertRaises(TypeError):
+            filter_map([1, 2], "not callable")  # type: ignore[arg-type]
+
+    def test_type_error_fn_return(self) -> None:
+        with self.assertRaises(TypeError):
+            filter_map([1, 2], lambda x: x)  # type: ignore[arg-type,return-value]
 
 
 if __name__ == "__main__":

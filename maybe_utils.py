@@ -239,6 +239,7 @@ __all__ = [
     "T",
     "U",
     "V",
+    "filter_map",
     "flatten",
     "partition",
     "sequence",
@@ -266,3 +267,29 @@ def partition(maybes: list["Maybe[T]"]) -> tuple[list[T], int]:
         else:
             values.append(maybe.unwrap())
     return (values, nothing_count)
+
+
+def filter_map(items: list[Any], fn: Callable[[Any], "Maybe[U]"]) -> list[U]:
+    """Apply *fn* to each item and collect the values of the ``Some`` results.
+
+    Unlike :func:`traverse`, a ``Nothing`` result is skipped rather than
+    short-circuiting the whole computation, so the order of the surviving
+    values is preserved.
+
+    >>> filter_map([1, 2, 3, 4], lambda x: Maybe.some(x * 10) if x % 2 == 0 else Maybe.nothing())
+    [20, 40]
+    >>> filter_map([], lambda x: Maybe.some(x))
+    []
+    """
+    if not isinstance(items, list):
+        raise TypeError("items must be a list")
+    if not callable(fn):
+        raise TypeError("fn must be callable")
+    result: list[U] = []
+    for item in items:
+        maybe = fn(item)
+        if not isinstance(maybe, Maybe):
+            raise TypeError("fn must return Maybe instances")
+        if maybe.is_some():
+            result.append(maybe.unwrap())
+    return result

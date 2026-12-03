@@ -1,5 +1,21 @@
 ## This session (2026-12-03, HEAD current)
 
+Bootstrap: board empty. Tree green at HEAD 754e23d4. Extended `maybe_utils.py` with `filter_map(items, fn)`, which applies a Maybe-returning *fn* to each item and collects the unwrapped values of the `Some` results while skipping `Nothing` — the order-preserving, non-short-circuiting counterpart to `traverse` (which returns `Nothing` on the first `Nothing`). Validates that *items* is a list, *fn* is callable, and that *fn* returns `Maybe` instances (`TypeError` otherwise). Listed in `__all__` with doctests.
+
+- `maybe_utils.py`: added `filter_map` (listed in `__all__`, with validation and doctests).
+- `tests/test_maybe_utils.py`: added `TestFilterMap` covering some-collection, empty input, all-Nothing, order preservation, and the `TypeError` paths (non-list items, non-callable fn, non-Maybe return); imported the helper.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `maybe_utils.py`, `tests/test_maybe_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_maybe_utils` 65 passed; `python -m doctest maybe_utils.py` OK; `make lint` clean; `make typecheck` clean (608 files); `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session (2026-12-03, HEAD current)
+
 Bootstrap: board empty. Tree green at HEAD 0e8a81b4. Extended `datetime_utils.py` with `is_same_day(a, b)`, a same-calendar-day predicate that complements `start_of_day`/`end_of_day` for building inclusive day-range bounds. Only the date portion is compared (time components ignored). Both arguments are coerced via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string); the helper is listed in `__all__` with doctests.
 
 - `datetime_utils.py`: added `is_same_day` (listed in `__all__`, with validation and doctests).

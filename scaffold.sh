@@ -80951,6 +80951,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `maybe_utils` with `filter_map`
+
+- **Extension — `maybe_utils.py`.** Added `filter_map(items, fn)`, which applies a Maybe-returning *fn* to each item and collects the unwrapped values of the `Some` results, skipping `Nothing` (unlike `traverse`, which short-circuits). Validates that *items* is a list, *fn* is callable, and that *fn* returns `Maybe` instances (`TypeError` otherwise). Listed in `__all__` with doctests.
+- **Functions added:** `filter_map`.
+- **Tests:** `tests/test_maybe_utils.py` — `TestFilterMap` covering some-collection, empty, all-Nothing, order preservation, and the `TypeError` paths; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_maybe_utils.py` — passed; `python -m doctest maybe_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `maybe_utils` with `flatten`
 
 - **Extension — `maybe_utils.py`.** Added `flatten(maybe)`, which flattens a nested `Maybe[Maybe[T]]` into `Maybe[T]`, returning `Nothing` when either level is `Nothing`. Validates that the input and inner value are `Maybe` (`TypeError` otherwise). Listed in `__all__` with doctests.
@@ -172306,6 +172314,7 @@ __all__ = [
     "T",
     "U",
     "V",
+    "filter_map",
     "flatten",
     "partition",
     "sequence",
@@ -172333,6 +172342,32 @@ def partition(maybes: list["Maybe[T]"]) -> tuple[list[T], int]:
         else:
             values.append(maybe.unwrap())
     return (values, nothing_count)
+
+
+def filter_map(items: list[Any], fn: Callable[[Any], "Maybe[U]"]) -> list[U]:
+    """Apply *fn* to each item and collect the values of the ``Some`` results.
+
+    Unlike :func:`traverse`, a ``Nothing`` result is skipped rather than
+    short-circuiting the whole computation, so the order of the surviving
+    values is preserved.
+
+    >>> filter_map([1, 2, 3, 4], lambda x: Maybe.some(x * 10) if x % 2 == 0 else Maybe.nothing())
+    [20, 40]
+    >>> filter_map([], lambda x: Maybe.some(x))
+    []
+    """
+    if not isinstance(items, list):
+        raise TypeError("items must be a list")
+    if not callable(fn):
+        raise TypeError("fn must be callable")
+    result: list[U] = []
+    for item in items:
+        maybe = fn(item)
+        if not isinstance(maybe, Maybe):
+            raise TypeError("fn must return Maybe instances")
+        if maybe.is_some():
+            result.append(maybe.unwrap())
+    return result
 MAYBE_UTILS
 
 # --- tests/test_maybe_utils.py ---
@@ -172342,7 +172377,7 @@ cat > "$OUTPUT_DIR/tests/test_maybe_utils.py" <<'TEST_MAYBE_UTILS'
 import unittest
 from typing import TypeVar
 
-from maybe_utils import E, Maybe, T, U, V, flatten, partition, sequence, traverse
+from maybe_utils import E, Maybe, T, U, V, filter_map, flatten, partition, sequence, traverse
 
 
 class TestMaybe(unittest.TestCase):
@@ -172603,6 +172638,39 @@ class TestFlatten(unittest.TestCase):
     def test_type_error(self) -> None:
         with self.assertRaises(TypeError):
             flatten("no")  # type: ignore[arg-type]
+
+
+class TestFilterMap(unittest.TestCase):
+    def test_collects_some_values(self) -> None:
+        result = filter_map(
+            [1, 2, 3, 4],
+            lambda x: Maybe.some(x * 10) if x % 2 == 0 else Maybe.nothing(),
+        )
+        self.assertEqual(result, [20, 40])
+
+    def test_empty(self) -> None:
+        self.assertEqual(filter_map([], lambda x: Maybe.some(x)), [])
+
+    def test_all_nothing(self) -> None:
+        self.assertEqual(filter_map([1, 2, 3], lambda x: Maybe.nothing()), [])
+
+    def test_preserves_order(self) -> None:
+        self.assertEqual(
+            filter_map([3, 1, 2], lambda x: Maybe.some(x)),
+            [3, 1, 2],
+        )
+
+    def test_type_error_items(self) -> None:
+        with self.assertRaises(TypeError):
+            filter_map("no", lambda x: Maybe.some(x))  # type: ignore[arg-type]
+
+    def test_type_error_fn(self) -> None:
+        with self.assertRaises(TypeError):
+            filter_map([1, 2], "not callable")  # type: ignore[arg-type]
+
+    def test_type_error_fn_return(self) -> None:
+        with self.assertRaises(TypeError):
+            filter_map([1, 2], lambda x: x)  # type: ignore[arg-type,return-value]
 
 
 if __name__ == "__main__":
