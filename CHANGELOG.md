@@ -1,3 +1,11 @@
+## Unreleased — extended `datetime_utils` with `is_same_day`
+
+- **Extension — `datetime_utils.py`.** Added `is_same_day(a, b)`, which returns `True` when two datetimes (or date-parseable strings) fall on the same calendar day and `False` otherwise. Only the date portion is compared, so time components are ignored; it complements `start_of_day`/`end_of_day` for building inclusive day-range bounds. Both arguments are coerced with the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string) and the helper is listed in `__all__` with doctests.
+- **Functions added:** `is_same_day`.
+- **Tests:** `tests/test_datetime_utils.py` — `TestIsSameDay` covering same-day with different times, date-only vs datetime, datetime objects, different days, month-boundary crossing, and the `TypeError`/`ValueError` paths; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_datetime_utils.py` — 130 passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `datetime_utils` with `start_of_day` and `end_of_day`
 
 - **Extension — `datetime_utils.py`.** Added `start_of_day(dt)` and `end_of_day(dt)`, day-level counterparts to `start_of_month`/`end_of_month`. `start_of_day` returns midnight (``00:00:00.000000``) of the day containing *dt*; `end_of_day` returns the final representable microsecond (``23:59:59.999999``) of the day. Both coerce *dt* via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string) and are listed in `__all__` with doctests.

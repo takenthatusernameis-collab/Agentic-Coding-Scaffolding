@@ -20,6 +20,7 @@ __all__ = [
     "format_datetime",
     "get_weekday_name",
     "is_leap_year",
+    "is_same_day",
     "parse_date",
     "parse_datetime",
     "start_of_day",
@@ -547,3 +548,40 @@ def end_of_day(dt: DateTimeLike) -> datetime:
     return dt_val.replace(
         hour=23, minute=59, second=59, microsecond=999999
     )
+
+
+def is_same_day(a: DateTimeLike, b: DateTimeLike) -> bool:
+    """Return True if *a* and *b* fall on the same calendar day.
+
+    Only the date portion is compared; the time components are ignored, so
+    ``"2024-02-15 09:00"`` and ``"2024-02-15 23:59"`` are the same day while
+    ``"2024-02-15"`` and ``"2024-02-16 00:00"`` are not. Both arguments are
+    coerced with :func:`_coerce_datetime`, so a string is parsed with
+    ``%Y-%m-%d`` or ``%Y-%m-%d %H:%M:%S``.
+
+    Args:
+        a: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+        b: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        True if both arguments represent the same calendar day, False otherwise.
+
+    Raises:
+        TypeError: If either argument is neither a string nor a datetime.
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> is_same_day("2024-02-15 09:00:00", "2024-02-15 23:59:59")
+        True
+        >>> is_same_day("2024-02-15", "2024-02-16 00:00:00")
+        False
+        >>> is_same_day("2024-02-15 12:30:00", "2024-02-15")
+        True
+        >>> is_same_day("2024-02-15", "2024-02-15 00:00:00")
+        True
+    """
+    a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return a_val.date() == b_val.date()

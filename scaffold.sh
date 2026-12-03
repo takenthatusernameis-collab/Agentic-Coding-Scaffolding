@@ -29729,6 +29729,7 @@ __all__ = [
     "format_datetime",
     "get_weekday_name",
     "is_leap_year",
+    "is_same_day",
     "parse_date",
     "parse_datetime",
     "start_of_day",
@@ -30256,6 +30257,43 @@ def end_of_day(dt: DateTimeLike) -> datetime:
     return dt_val.replace(
         hour=23, minute=59, second=59, microsecond=999999
     )
+
+
+def is_same_day(a: DateTimeLike, b: DateTimeLike) -> bool:
+    """Return True if *a* and *b* fall on the same calendar day.
+
+    Only the date portion is compared; the time components are ignored, so
+    ``"2024-02-15 09:00"`` and ``"2024-02-15 23:59"`` are the same day while
+    ``"2024-02-15"`` and ``"2024-02-16 00:00"`` are not. Both arguments are
+    coerced with :func:`_coerce_datetime`, so a string is parsed with
+    ``%Y-%m-%d`` or ``%Y-%m-%d %H:%M:%S``.
+
+    Args:
+        a: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+        b: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        True if both arguments represent the same calendar day, False otherwise.
+
+    Raises:
+        TypeError: If either argument is neither a string nor a datetime.
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> is_same_day("2024-02-15 09:00:00", "2024-02-15 23:59:59")
+        True
+        >>> is_same_day("2024-02-15", "2024-02-16 00:00:00")
+        False
+        >>> is_same_day("2024-02-15 12:30:00", "2024-02-15")
+        True
+        >>> is_same_day("2024-02-15", "2024-02-15 00:00:00")
+        True
+    """
+    a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return a_val.date() == b_val.date()
 DATETIME
 # --- tests/test_json_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_json_utils.py" <<'TESTJSONUTILS'
@@ -37913,6 +37951,7 @@ from datetime_utils import (
     format_datetime,
     get_weekday_name,
     is_leap_year,
+    is_same_day,
     parse_date,
     parse_datetime,
     start_of_day,
@@ -38380,6 +38419,35 @@ class TestEndOfDay(unittest.TestCase):
         start = start_of_day("2024-03-10 09:00:00")
         end = end_of_day("2024-03-10 09:00:00")
         self.assertGreater(end, start)
+
+
+class TestIsSameDay(unittest.TestCase):
+    def test_same_day_different_times(self) -> None:
+        self.assertTrue(is_same_day("2024-02-15 09:00:00", "2024-02-15 23:59:59"))
+
+    def test_same_day_date_only_and_datetime(self) -> None:
+        self.assertTrue(is_same_day("2024-02-15", "2024-02-15 00:00:00"))
+
+    def test_same_day_with_datetime_objects(self) -> None:
+        self.assertTrue(
+            is_same_day(datetime(2024, 2, 15, 12, 30), datetime(2024, 2, 15, 8, 0))
+        )
+
+    def test_different_days(self) -> None:
+        self.assertFalse(is_same_day("2024-02-15", "2024-02-16 00:00:00"))
+
+    def test_different_days_across_month_boundary(self) -> None:
+        self.assertFalse(is_same_day("2024-01-31", "2024-02-01"))
+
+    def test_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            is_same_day("not-a-date", "2024-02-15")
+
+    def test_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            is_same_day(12345, "2024-02-15")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_same_day("2024-02-15", None)  # type: ignore[arg-type]
 
 
 class TestGetWeekdayName(unittest.TestCase):
@@ -80818,6 +80886,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `datetime_utils` with `is_same_day`
+
+- **Extension — `datetime_utils.py`.** Added `is_same_day(a, b)`, which returns `True` when two datetimes (or date-parseable strings) fall on the same calendar day and `False` otherwise. Only the date portion is compared, so time components are ignored; it complements `start_of_day`/`end_of_day` for building inclusive day-range bounds. Both arguments are coerced with the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string) and the helper is listed in `__all__` with doctests.
+- **Functions added:** `is_same_day`.
+- **Tests:** `tests/test_datetime_utils.py` — `TestIsSameDay` covering same-day with different times, date-only vs datetime, datetime objects, different days, month-boundary crossing, and the `TypeError`/`ValueError` paths; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_datetime_utils.py` — 130 passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `datetime_utils` with `start_of_day` and `end_of_day`
 
 - **Extension — `datetime_utils.py`.** Added `start_of_day(dt)` and `end_of_day(dt)`, day-level counterparts to `start_of_month`/`end_of_month`. `start_of_day` returns midnight (``00:00:00.000000``) of the day containing *dt*; `end_of_day` returns the final representable microsecond (``23:59:59.999999``) of the day. Both coerce *dt* via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string) and are listed in `__all__` with doctests.

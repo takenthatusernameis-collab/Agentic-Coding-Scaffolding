@@ -18,6 +18,7 @@ from datetime_utils import (
     format_datetime,
     get_weekday_name,
     is_leap_year,
+    is_same_day,
     parse_date,
     parse_datetime,
     start_of_day,
@@ -485,6 +486,35 @@ class TestEndOfDay(unittest.TestCase):
         start = start_of_day("2024-03-10 09:00:00")
         end = end_of_day("2024-03-10 09:00:00")
         self.assertGreater(end, start)
+
+
+class TestIsSameDay(unittest.TestCase):
+    def test_same_day_different_times(self) -> None:
+        self.assertTrue(is_same_day("2024-02-15 09:00:00", "2024-02-15 23:59:59"))
+
+    def test_same_day_date_only_and_datetime(self) -> None:
+        self.assertTrue(is_same_day("2024-02-15", "2024-02-15 00:00:00"))
+
+    def test_same_day_with_datetime_objects(self) -> None:
+        self.assertTrue(
+            is_same_day(datetime(2024, 2, 15, 12, 30), datetime(2024, 2, 15, 8, 0))
+        )
+
+    def test_different_days(self) -> None:
+        self.assertFalse(is_same_day("2024-02-15", "2024-02-16 00:00:00"))
+
+    def test_different_days_across_month_boundary(self) -> None:
+        self.assertFalse(is_same_day("2024-01-31", "2024-02-01"))
+
+    def test_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            is_same_day("not-a-date", "2024-02-15")
+
+    def test_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            is_same_day(12345, "2024-02-15")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_same_day("2024-02-15", None)  # type: ignore[arg-type]
 
 
 class TestGetWeekdayName(unittest.TestCase):
