@@ -176,6 +176,49 @@ class Either(Generic[L, R]):
         return cast(bool, self._value == other._value)
 
 
+
+
+def sequence(eithers: list["Either[L, R]"]) -> "Either[L, list[R]]":
+    """Convert a list of Either into an Either of a list.
+
+    Returns ``Right`` containing the unwrapped values when every input is
+    ``Right``; otherwise returns the first ``Left`` encountered.
+
+    >>> sequence([Either.right(1), Either.right(2), Either.right(3)])
+    Right([1, 2, 3])
+    >>> sequence([Either.right(1), Either.left("err"), Either.right(3)])
+    Left('err')
+    >>> sequence([])
+    Right([])
+    """
+    if not isinstance(eithers, list):
+        raise TypeError("eithers must be a list")
+    values: list[R] = []
+    for either in eithers:
+        if not isinstance(either, Either):
+            raise TypeError("eithers must contain Either instances")
+        if either.is_left():
+            return Either.left(either._value)
+        values.append(either._value)
+    return Either.right(values)
+
+
+def traverse(items: list[Any], fn: Callable[[Any], "Either[L, R]"]) -> "Either[L, list[R]]":
+    """Apply *fn* to each item, collecting results into an Either of a list.
+
+    Returns the first ``Left`` if any application yields ``Left``.
+
+    >>> traverse([1, 2, 3], lambda x: Either.right(x * 2))
+    Right([2, 4, 6])
+    >>> traverse([1, 2, 3], lambda x: Either.left("bad") if x == 2 else Either.right(x))
+    Left('bad')
+    """
+    if not isinstance(items, list):
+        raise TypeError("items must be a list")
+    if not callable(fn):
+        raise TypeError("fn must be callable")
+    return sequence([fn(item) for item in items])
+
 __all__ = [
     "E",
     "Either",
@@ -183,4 +226,6 @@ __all__ = [
     "R",
     "T",
     "U",
+    "sequence",
+    "traverse",
 ]

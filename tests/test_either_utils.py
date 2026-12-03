@@ -3,7 +3,7 @@
 import unittest
 from typing import Callable, TypeVar, cast
 
-from either_utils import E, Either, L, R, T, U
+from either_utils import E, Either, L, R, T, U, sequence, traverse
 
 
 class TestEither(unittest.TestCase):
@@ -168,3 +168,24 @@ class TestExportedTypeVars(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSequence:
+    def test_all_right(self):
+        assert sequence([Either.right(1), Either.right(2)]) == Either.right([1, 2])
+
+    def test_first_left(self):
+        assert sequence([Either.right(1), Either.left("e"), Either.right(3)]) == Either.left("e")
+
+    def test_empty(self):
+        assert sequence([]) == Either.right([])
+
+
+class TestTraverse:
+    def test_all_right(self):
+        assert traverse([1, 2], lambda x: Either.right(x * 2)) == Either.right([2, 4])
+
+    def test_left(self):
+        def fn(x):
+            return Either.left("bad") if x == 2 else Either.right(x)
+        assert traverse([1, 2, 3], fn) == Either.left("bad")
