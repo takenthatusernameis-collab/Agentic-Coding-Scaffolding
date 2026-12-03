@@ -1,3 +1,11 @@
+## Unreleased — extended `json_utils` with `merge_json_file`
+
+- **Extension — `json_utils.py`.** Added `merge_json_file(path, updates, indent=4, ensure_ascii=False)`, which reads a JSON file, deep-merges *updates* into its contents using the same key-by-key semantics as `deep_merge_json`, writes the result back to the file, and returns it. It validates *path* (`TypeError` for a non-string) and *updates* (`TypeError` for a non-dict), propagates `FileNotFoundError` for a missing path, and raises `ValueError` when the file does not contain valid JSON. Listed in `__all__` with doctests.
+- **Functions added:** `merge_json_file`.
+- **Tests:** `tests/test_json_utils.py` — `TestMergeJsonFile` covering document merging, scalar replacement, missing-path, non-string path, non-dict updates, and invalid-JSON paths; the helper is imported.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- Validation: `python -m pytest tests/test_json_utils.py` — passed; `python -m doctest json_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `either_utils` with `partition`
 
 - **Extension — `either_utils.py`.** Added `partition(eithers)`, which splits a list of `Either` values into a pair `(lefts, rights)` collecting the underlying values of each variant in input order. Empty input yields `([], [])`. Validates its input (`TypeError` for a non-list or non-`Either` element). Listed in `__all__` with doctests.

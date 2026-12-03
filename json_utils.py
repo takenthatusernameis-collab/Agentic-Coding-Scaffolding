@@ -9,6 +9,7 @@ __all__ = [
     "dump_json_string",
     "is_valid_json",
     "load_json_string",
+    "merge_json_file",
     "pretty_print_json",
     "read_json",
     "write_json",
@@ -78,3 +79,53 @@ def deep_merge_json(base: Any, override: Any) -> Any:
     if isinstance(override, list):
         return list(override)
     return override
+
+
+def merge_json_file(path: str, updates: dict, indent: int = 4, ensure_ascii: bool = False) -> Any:
+    """Read a JSON file, deep-merge *updates* into its contents, and write back.
+
+    The existing JSON document is read from *path*, merged with *updates* using
+    the same semantics as :func:`deep_merge_json` (dicts are merged key-by-key;
+    non-dict values from *updates* replace those already in the file), and the
+    result is written back to *path* and returned. Neither the source document
+    nor *updates* is mutated.
+
+    Args:
+        path: The path to the JSON file to read and overwrite.
+        updates: A dict of values to deep-merge into the file's contents.
+        indent: Indentation level for the rewritten file (passed to
+            :func:`json.dump`).
+        ensure_ascii: Whether to escape non-ASCII characters (passed to
+            :func:`json.dump`).
+
+    Returns:
+        The merged data structure written back to the file.
+
+    Raises:
+        TypeError: If *path* is not a string, or *updates* is not a dict.
+        FileNotFoundError: If *path* does not exist.
+        ValueError: If the file does not contain valid JSON.
+
+    Examples:
+        >>> path = "/tmp/kilo_json_merge_doctest.json"
+        >>> write_json(path, {"a": 1})
+        >>> merge_json_file(path, {"b": 2})
+        {'a': 1, 'b': 2}
+        >>> read_json(path)
+        {'a': 1, 'b': 2}
+    """
+    if not isinstance(path, str):
+        raise TypeError(f"path must be a string, got {type(path).__name__}")
+    if not isinstance(updates, dict):
+        raise TypeError(f"updates must be a dict, got {type(updates).__name__}")
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except FileNotFoundError:
+        raise
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"file {path!r} does not contain valid JSON: {exc}") from exc
+    merged = deep_merge_json(data, updates)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(merged, handle, indent=indent, ensure_ascii=ensure_ascii)
+    return merged

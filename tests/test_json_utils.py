@@ -11,6 +11,7 @@ from json_utils import (
     dump_json_string,
     is_valid_json,
     load_json_string,
+    merge_json_file,
     pretty_print_json,
     read_json,
     write_json,
@@ -151,3 +152,59 @@ class TestDeepMergeJson(unittest.TestCase):
 
     def test_deep_merge_lists_replace(self) -> None:
         self.assertEqual(deep_merge_json({"a": [1, 2]}, {"a": [3]}), {"a": [3]})
+
+
+class TestMergeJsonFile(unittest.TestCase):
+    def test_merges_into_existing_document(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".json") as handle:
+            path = handle.name
+        try:
+            write_json(path, {"a": 1, "b": {"x": 10}})
+            result = merge_json_file(path, {"b": {"y": 20}, "c": 3})
+            self.assertEqual(result, {"a": 1, "b": {"x": 10, "y": 20}, "c": 3})
+            self.assertEqual(read_json(path), {"a": 1, "b": {"x": 10, "y": 20}, "c": 3})
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_scalar_update_replaces_existing_value(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".json") as handle:
+            path = handle.name
+        try:
+            write_json(path, {"a": 1})
+            result = merge_json_file(path, {"a": 2})
+            self.assertEqual(result, {"a": 2})
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_missing_path_raises_file_not_found(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            merge_json_file("/nonexistent/merge_json_file.json", {"a": 1})
+
+    def test_non_string_path_raises_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            merge_json_file(123, {"a": 1})  # type: ignore[arg-type]
+
+    def test_non_dict_updates_raises_type_error(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".json") as handle:
+            path = handle.name
+        try:
+            write_json(path, {"a": 1})
+            with self.assertRaises(TypeError):
+                merge_json_file(path, [1, 2])  # type: ignore[arg-type]
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_invalid_json_raises_value_error(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".json") as handle:
+            path = handle.name
+        try:
+            with open(path, "w", encoding="utf-8") as raw:
+                raw.write("{invalid json")
+            with self.assertRaises(ValueError):
+                merge_json_file(path, {"a": 1})
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)

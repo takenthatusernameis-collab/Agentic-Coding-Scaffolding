@@ -1,5 +1,20 @@
 ## This session (2026-12-03, HEAD current)
 
+Bootstrap: board empty. Tree green. Extended `json_utils.py` with `merge_json_file(path, updates)` — reads a JSON file, deep-merges *updates* into its contents (same key-by-key semantics as `deep_merge_json`), writes the result back, and returns it. Validates *path* (`TypeError` for a non-string) and *updates* (`TypeError` for a non-dict), propagates `FileNotFoundError` for a missing path, raises `ValueError` for invalid JSON. Listed in `__all__` with doctests.
+
+- `json_utils.py`: added `merge_json_file` (listed in `__all__`, with validation and doctests).
+- `tests/test_json_utils.py`: added `TestMergeJsonFile` covering document merging, scalar replacement, missing-path, non-string path, non-dict updates, and invalid-JSON paths; imported the new helper.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `json_utils.py`, `tests/test_json_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_json_utils` passed; `python -m doctest json_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+## This session (2026-12-03, HEAD current)
+
 Bootstrap: board empty. Tree green. Added `partition` to `either_utils.py` plus tests, doctests, CHANGELOG entry, scaffold refresh. Verification passed.
 
 ## This session (2026-12-03, HEAD current)
