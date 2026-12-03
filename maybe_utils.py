@@ -239,11 +239,18 @@ __all__ = [
     "T",
     "U",
     "V",
+    "and_then",
     "filter_map",
+    "flat_map",
     "flatten",
+    "is_nothing",
+    "is_some",
+    "or_else",
     "partition",
     "sequence",
     "traverse",
+    "unwrap_or",
+    "unwrap_or_else",
     "zip_maybe",
 ]
 
@@ -314,3 +321,92 @@ def zip_maybe(a: "Maybe[T]", b: "Maybe[U]") -> "Maybe[tuple[T, U]]":
     if a.is_nothing() or b.is_nothing():
         return Maybe.nothing()
     return Maybe.some((a.unwrap(), b.unwrap()))
+
+
+def is_some(maybe: "Maybe[T]") -> bool:
+    """Return ``True`` when *maybe* is a ``Some`` variant.
+
+    >>> is_some(Maybe.some(5))
+    True
+    >>> is_some(Maybe.nothing())
+    False
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    return maybe.is_some()
+
+
+def is_nothing(maybe: "Maybe[T]") -> bool:
+    """Return ``True`` when *maybe* is a ``Nothing`` variant.
+
+    >>> is_nothing(Maybe.nothing())
+    True
+    >>> is_nothing(Maybe.some(5))
+    False
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    return maybe.is_nothing()
+
+
+def unwrap_or(maybe: "Maybe[T]", default: T) -> T:
+    """Return the contained value if Some, otherwise *default*.
+
+    >>> unwrap_or(Maybe.some(10), 0)
+    10
+    >>> unwrap_or(Maybe.nothing(), 0)
+    0
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    return maybe.unwrap_or(default)
+
+
+def unwrap_or_else(maybe: "Maybe[T]", fn: Callable[[], T]) -> T:
+    """Return the contained value if Some, otherwise compute *fn*.
+
+    >>> unwrap_or_else(Maybe.some(10), lambda: 0)
+    10
+    >>> unwrap_or_else(Maybe.nothing(), lambda: 5)
+    5
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    return maybe.unwrap_or_else(fn)
+
+
+def or_else(maybe: "Maybe[T]", other: "Maybe[T]") -> "Maybe[T]":
+    """Return *maybe* if Some, otherwise *other*.
+
+    >>> or_else(Maybe.some(1), Maybe.some(2))
+    Some(1)
+    >>> or_else(Maybe.nothing(), Maybe.some(2))
+    Some(2)
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    return maybe.or_else(other)
+
+
+def flat_map(maybe: "Maybe[T]", fn: Callable[[T], "Maybe[U]"]) -> "Maybe[U]":
+    """Chain a Maybe-returning function *fn* over the contained value.
+
+    >>> flat_map(Maybe.some(5), lambda x: Maybe.some(x + 1))
+    Some(6)
+    >>> flat_map(Maybe.nothing(), lambda x: Maybe.some(x))
+    Nothing
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    return maybe.flat_map(fn)
+
+
+def and_then(maybe: "Maybe[T]", fn: Callable[[T], "Maybe[U]"]) -> "Maybe[U]":
+    """Alias for :func:`flat_map`.
+
+    >>> and_then(Maybe.some(5), lambda x: Maybe.some(x * 2))
+    Some(10)
+    >>> and_then(Maybe.nothing(), lambda x: Maybe.some(x))
+    Nothing
+    """
+    return flat_map(maybe, fn)

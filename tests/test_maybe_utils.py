@@ -9,11 +9,18 @@ from maybe_utils import (
     T,
     U,
     V,
+    and_then,
     filter_map,
+    flat_map,
     flatten,
+    is_nothing,
+    is_some,
+    or_else,
     partition,
     sequence,
     traverse,
+    unwrap_or,
+    unwrap_or_else,
     zip_maybe,
 )
 
@@ -325,6 +332,98 @@ class TestZipMaybe(unittest.TestCase):
             zip_maybe("no", Maybe.some(1))  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             zip_maybe(Maybe.some(1), 2)  # type: ignore[arg-type]
+
+
+class TestIsSome(unittest.TestCase):
+    def test_some_is_true(self) -> None:
+        self.assertTrue(is_some(Maybe.some(5)))
+
+    def test_nothing_is_false(self) -> None:
+        self.assertFalse(is_some(Maybe.nothing()))
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            is_some("no")  # type: ignore[arg-type]
+
+
+class TestIsNothing(unittest.TestCase):
+    def test_nothing_is_true(self) -> None:
+        self.assertTrue(is_nothing(Maybe.nothing()))
+
+    def test_some_is_false(self) -> None:
+        self.assertFalse(is_nothing(Maybe.some(5)))
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            is_nothing("no")  # type: ignore[arg-type]
+
+
+class TestUnwrapOr(unittest.TestCase):
+    def test_some_returns_value(self) -> None:
+        self.assertEqual(unwrap_or(Maybe.some(10), 0), 10)
+
+    def test_nothing_returns_default(self) -> None:
+        self.assertEqual(unwrap_or(Maybe.nothing(), 0), 0)
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            unwrap_or("no", 0)  # type: ignore[arg-type]
+
+
+class TestUnwrapOrElse(unittest.TestCase):
+    def test_some_returns_value(self) -> None:
+        self.assertEqual(unwrap_or_else(Maybe.some(10), lambda: 0), 10)
+
+    def test_nothing_computes_default(self) -> None:
+        self.assertEqual(unwrap_or_else(Maybe.nothing(), lambda: 5), 5)
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            unwrap_or_else("no", lambda: 0)  # type: ignore[arg-type]
+
+
+class TestOrElse(unittest.TestCase):
+    def test_some_returns_self(self) -> None:
+        self.assertEqual(or_else(Maybe.some(1), Maybe.some(2)), Maybe.some(1))
+
+    def test_nothing_returns_other(self) -> None:
+        self.assertEqual(or_else(Maybe.nothing(), Maybe.some(2)), Maybe.some(2))
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            or_else("no", Maybe.some(1))  # type: ignore[arg-type]
+
+
+class TestFlatMap(unittest.TestCase):
+    def test_some_chains(self) -> None:
+        self.assertEqual(
+            flat_map(Maybe.some(5), lambda x: Maybe.some(x + 1)), Maybe.some(6)
+        )
+
+    def test_nothing_returns_nothing(self) -> None:
+        self.assertTrue(
+            flat_map(Maybe.nothing(), lambda x: Maybe.some(x)).is_nothing()
+        )
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            flat_map("no", lambda x: Maybe.some(x))  # type: ignore[arg-type]
+
+
+class TestAndThen(unittest.TestCase):
+    def test_some_chains(self) -> None:
+        self.assertEqual(
+            and_then(Maybe.some(5), lambda x: Maybe.some(x * 2)), Maybe.some(10)
+        )
+
+    def test_nothing_returns_nothing(self) -> None:
+        self.assertTrue(
+            and_then(Maybe.nothing(), lambda x: Maybe.some(x)).is_nothing()
+        )
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            and_then("no", lambda x: Maybe.some(x))  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

@@ -1,8 +1,20 @@
 ## This session
 
-Extended maybe_utils.py with zip_maybe. Tests pass.
+Extended `maybe_utils.py` with module-level convenience functions `is_some`, `is_nothing`, `unwrap_or`, `unwrap_or_else`, `or_else`, `flat_map`, and `and_then` that delegate to the existing `Maybe` instance methods, each validating that the input is a `Maybe` (`TypeError` otherwise) and listed in `__all__` with doctests.
 
-## This session (2026-12-03, HEAD current)
+- `maybe_utils.py`: added `is_some`, `is_nothing`, `unwrap_or`, `unwrap_or_else`, `or_else`, `flat_map`, `and_then` (listed in `__all__`, with validation and doctests).
+- `tests/test_maybe_utils.py`: added `TestIsSome`, `TestIsNothing`, `TestUnwrapOr`, `TestUnwrapOrElse`, `TestOrElse`, `TestFlatMap`, and `TestAndThen` covering the Some/Nothing behavior and the `TypeError` paths; imported the new helpers.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `maybe_utils.py`, `tests/test_maybe_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_maybe_utils` 89 passed; `python -m doctest maybe_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
 
 Bootstrap: board empty. Tree green at HEAD 754e23d4. Extended `maybe_utils.py` with `filter_map(items, fn)`, which applies a Maybe-returning *fn* to each item and collects the unwrapped values of the `Some` results while skipping `Nothing` — the order-preserving, non-short-circuiting counterpart to `traverse` (which returns `Nothing` on the first `Nothing`). Validates that *items* is a list, *fn* is callable, and that *fn* returns `Maybe` instances (`TypeError` otherwise). Listed in `__all__` with doctests.
 
