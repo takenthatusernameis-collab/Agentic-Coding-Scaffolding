@@ -17,6 +17,7 @@ __all__: List[str] = [
     "is_composite",
     "is_square",
     "is_cube",
+    "is_perfect_power",
     "clamp",
     "is_even",
     "is_odd",
@@ -404,6 +405,64 @@ def is_cube(n: int) -> bool:
             break
         root = nxt
     return root**3 == magnitude
+
+
+def is_perfect_power(n: int) -> bool:
+    """Return True if *n* is a perfect power.
+
+    A perfect power is an integer that can be expressed as ``b**e`` where
+    ``b >= 1`` and ``e >= 2`` are integers. Examples include perfect squares
+    (e=2), perfect cubes (e=3), and higher powers like 16=2**4, 81=3**4,
+    1024=2**10.
+
+    Args:
+        n: The integer to test.
+
+    Returns:
+        True if *n* is a perfect power, False otherwise.
+
+    Raises:
+        TypeError: If *n* is not an int.
+        ValueError: If *n* < 1.
+
+    Examples:
+        >>> is_perfect_power(1)
+        True
+        >>> is_perfect_power(4)
+        True
+        >>> is_perfect_power(8)
+        True
+        >>> is_perfect_power(16)
+        True
+        >>> is_perfect_power(27)
+        True
+        >>> is_perfect_power(81)
+        True
+        >>> is_perfect_power(15)
+        False
+        >>> is_perfect_power(10)
+        False
+    """
+    n = _require_int(n, "n")
+    if n < 1:
+        raise ValueError("Perfect power check is only defined for positive integers")
+    if n == 1:
+        return True
+    # Check for all possible exponents from 2 up to log2(n)
+    max_exponent = n.bit_length()
+    for e in range(2, max_exponent + 1):
+        # Binary search for base b such that b**e == n
+        low, high = 2, int(n ** (1.0 / e)) + 2
+        while low <= high:
+            mid = (low + high) // 2
+            power = mid ** e
+            if power == n:
+                return True
+            elif power < n:
+                low = mid + 1
+            else:
+                high = mid - 1
+    return False
 
 
 def clamp(value: float, min_val: float, max_val: float) -> float:

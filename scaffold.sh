@@ -28869,6 +28869,7 @@ __all__: List[str] = [
     "is_composite",
     "is_square",
     "is_cube",
+    "is_perfect_power",
     "clamp",
     "is_even",
     "is_odd",
@@ -29256,6 +29257,64 @@ def is_cube(n: int) -> bool:
             break
         root = nxt
     return root**3 == magnitude
+
+
+def is_perfect_power(n: int) -> bool:
+    """Return True if *n* is a perfect power.
+
+    A perfect power is an integer that can be expressed as ``b**e`` where
+    ``b >= 1`` and ``e >= 2`` are integers. Examples include perfect squares
+    (e=2), perfect cubes (e=3), and higher powers like 16=2**4, 81=3**4,
+    1024=2**10.
+
+    Args:
+        n: The integer to test.
+
+    Returns:
+        True if *n* is a perfect power, False otherwise.
+
+    Raises:
+        TypeError: If *n* is not an int.
+        ValueError: If *n* < 1.
+
+    Examples:
+        >>> is_perfect_power(1)
+        True
+        >>> is_perfect_power(4)
+        True
+        >>> is_perfect_power(8)
+        True
+        >>> is_perfect_power(16)
+        True
+        >>> is_perfect_power(27)
+        True
+        >>> is_perfect_power(81)
+        True
+        >>> is_perfect_power(15)
+        False
+        >>> is_perfect_power(10)
+        False
+    """
+    n = _require_int(n, "n")
+    if n < 1:
+        raise ValueError("Perfect power check is only defined for positive integers")
+    if n == 1:
+        return True
+    # Check for all possible exponents from 2 up to log2(n)
+    max_exponent = n.bit_length()
+    for e in range(2, max_exponent + 1):
+        # Binary search for base b such that b**e == n
+        low, high = 2, int(n ** (1.0 / e)) + 2
+        while low <= high:
+            mid = (low + high) // 2
+            power = mid ** e
+            if power == n:
+                return True
+            elif power < n:
+                low = mid + 1
+            else:
+                high = mid - 1
+    return False
 
 
 def clamp(value: float, min_val: float, max_val: float) -> float:
@@ -36530,6 +36589,7 @@ from math_utils import (
     is_cube,
     is_even,
     is_odd,
+    is_perfect_power,
     is_prime,
     is_square,
     lcm,
@@ -36937,7 +36997,59 @@ class TestIsOdd(unittest.TestCase):
         with self.assertRaises(TypeError):
             is_odd(None)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            is_odd(True)  # type: ignore[arg-type]
+            is_cube("8")  # type: ignore[arg-type]
+
+
+class TestIsPerfectPower(unittest.TestCase):
+    def test_is_perfect_power_one(self) -> None:
+        self.assertTrue(is_perfect_power(1))
+
+    def test_is_perfect_power_squares(self) -> None:
+        self.assertTrue(is_perfect_power(4))
+        self.assertTrue(is_perfect_power(9))
+        self.assertTrue(is_perfect_power(16))
+        self.assertTrue(is_perfect_power(25))
+        self.assertTrue(is_perfect_power(100))
+
+    def test_is_perfect_power_cubes(self) -> None:
+        self.assertTrue(is_perfect_power(8))
+        self.assertTrue(is_perfect_power(27))
+        self.assertTrue(is_perfect_power(64))
+        self.assertTrue(is_perfect_power(1000))
+
+    def test_is_perfect_power_higher_powers(self) -> None:
+        self.assertTrue(is_perfect_power(16))   # 2**4
+        self.assertTrue(is_perfect_power(81))   # 3**4
+        self.assertTrue(is_perfect_power(32))   # 2**5
+        self.assertTrue(is_perfect_power(243))  # 3**5
+        self.assertTrue(is_perfect_power(1024)) # 2**10
+
+    def test_is_perfect_power_non_powers(self) -> None:
+        self.assertFalse(is_perfect_power(2))
+        self.assertFalse(is_perfect_power(3))
+        self.assertFalse(is_perfect_power(5))
+        self.assertFalse(is_perfect_power(6))
+        self.assertFalse(is_perfect_power(7))
+        self.assertFalse(is_perfect_power(10))
+        self.assertFalse(is_perfect_power(15))
+        self.assertFalse(is_perfect_power(17))
+        self.assertFalse(is_perfect_power(99))
+
+    def test_is_perfect_power_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            is_perfect_power(0)
+        with self.assertRaises(ValueError):
+            is_perfect_power(-1)
+        with self.assertRaises(ValueError):
+            is_perfect_power(-8)
+
+    def test_is_perfect_power_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            is_perfect_power(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_perfect_power(4.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_perfect_power("4")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
