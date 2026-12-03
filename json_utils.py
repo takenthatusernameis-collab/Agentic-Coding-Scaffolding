@@ -8,6 +8,7 @@ __all__ = [
     "deep_merge_json",
     "dump_json_string",
     "flatten_json",
+    "unflatten_json",
     "is_valid_json",
     "load_json_string",
     "merge_json_file",
@@ -174,3 +175,41 @@ def merge_json_file(path: str, updates: dict, indent: int = 4, ensure_ascii: boo
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(merged, handle, indent=indent, ensure_ascii=ensure_ascii)
     return merged
+
+
+def unflatten_json(flat: dict, separator: str = ".") -> dict:
+    """Reconstruct a nested dict from a flat dict produced by :func:`flatten_json`.
+
+    Keys containing *separator* are split and nested accordingly. Values that
+    are not dicts remain leaves. The input is not mutated.
+
+    Args:
+        flat: A single-level dict with joined keys.
+        separator: String used to split keys (must match the one used to flatten).
+
+    Returns:
+        A new nested dict.
+
+    Raises:
+        TypeError: If *flat* is not a dict or *separator* is not a string.
+
+    Examples:
+        >>> unflatten_json({"a": 1, "b.c": 2, "b.d.e": 3})
+        {'a': 1, 'b': {'c': 2, 'd': {'e': 3}}}
+        >>> unflatten_json({})
+        {}
+    """
+    if not isinstance(flat, dict):
+        raise TypeError(f"flat must be a dict, got {type(flat).__name__}")
+    if not isinstance(separator, str):
+        raise TypeError(f"separator must be a string, got {type(separator).__name__}")
+    result: dict = {}
+    for key, value in flat.items():
+        parts = key.split(separator)
+        cursor = result
+        for part in parts[:-1]:
+            if part not in cursor or not isinstance(cursor[part], dict):
+                cursor[part] = {}
+            cursor = cursor[part]
+        cursor[parts[-1]] = value
+    return result

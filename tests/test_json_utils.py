@@ -15,6 +15,7 @@ from json_utils import (
     merge_json_file,
     pretty_print_json,
     read_json,
+    unflatten_json,
     write_json,
 )
 
@@ -242,3 +243,28 @@ class TestMergeJsonFile(unittest.TestCase):
         finally:
             if os.path.exists(path):
                 os.unlink(path)
+
+
+class TestUnflattenJson(unittest.TestCase):
+    def test_unflatten_nested(self) -> None:
+        self.assertEqual(
+            unflatten_json({"a": 1, "b.c": 2, "b.d.e": 3}),
+            {"a": 1, "b": {"c": 2, "d": {"e": 3}}},
+        )
+
+    def test_unflatten_empty(self) -> None:
+        self.assertEqual(unflatten_json({}), {})
+
+    def test_unflatten_custom_separator(self) -> None:
+        self.assertEqual(
+            unflatten_json({"a/b": 1}, separator="/"),
+            {"a": {"b": 1}},
+        )
+
+    def test_unflatten_non_dict_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            unflatten_json("x")  # type: ignore[arg-type]
+
+    def test_unflatten_non_string_separator_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            unflatten_json({"a": 1}, separator=5)  # type: ignore[arg-type]
