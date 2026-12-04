@@ -1,5 +1,21 @@
 ## This session
 
+Extended `either_utils.py` with module-level convenience functions `is_right` and `is_left` that delegate to the existing `Either` instance methods, each validating that the input is an `Either` (`TypeError` otherwise) and listed in `__all__` with doctests.
+
+- `either_utils.py`: added `is_right`, `is_left` (listed in `__all__`, with validation and doctests).
+- `tests/test_either_utils.py`: added `TestIsRight` and `TestIsLeft` covering Right/Left behavior and the `TypeError` paths; imported the new helpers.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `either_utils.py`, `tests/test_either_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_either_utils` 47 passed; `python -m doctest either_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Extended `maybe_utils.py` with module-level convenience functions `is_some`, `is_nothing`, `unwrap_or`, `unwrap_or_else`, `or_else`, `flat_map`, and `and_then` that delegate to the existing `Maybe` instance methods, each validating that the input is a `Maybe` (`TypeError` otherwise) and listed in `__all__` with doctests.
 
 - `maybe_utils.py`: added `is_some`, `is_nothing`, `unwrap_or`, `unwrap_or_else`, `or_else`, `flat_map`, `and_then` (listed in `__all__`, with validation and doctests).

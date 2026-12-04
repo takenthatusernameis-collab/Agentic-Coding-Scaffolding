@@ -1,3 +1,11 @@
+## Unreleased — extended `either_utils` with module-level convenience functions
+
+- **Extension — `either_utils.py`.** Added module-level `is_right` and `is_left` convenience functions that delegate to the corresponding `Either` instance methods, validating that the input is an `Either` (`TypeError` otherwise). Both are listed in `__all__` with doctests.
+- **Functions added:** `is_right`, `is_left`.
+- **Tests:** `tests/test_either_utils.py` — added `TestIsRight` and `TestIsLeft` covering Right/Left behavior and the `TypeError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_either_utils.py` — 47 passed; `python -m doctest either_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `maybe_utils` with module-level convenience functions
 
 - **Extension — `maybe_utils.py`.** Added module-level `is_some`, `is_nothing`, `unwrap_or`, `unwrap_or_else`, `or_else`, `flat_map`, and `and_then` convenience functions that delegate to the corresponding `Maybe` instance methods, validating that the input is a `Maybe` (`TypeError` otherwise). All are listed in `__all__` with doctests.

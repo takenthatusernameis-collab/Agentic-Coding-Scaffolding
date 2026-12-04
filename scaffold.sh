@@ -80951,6 +80951,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `either_utils` with module-level convenience functions
+
+- **Extension — `either_utils.py`.** Added module-level `is_right` and `is_left` convenience functions that delegate to the corresponding `Either` instance methods, validating that the input is an `Either` (`TypeError` otherwise). Both are listed in `__all__` with doctests.
+- **Functions added:** `is_right`, `is_left`.
+- **Tests:** `tests/test_either_utils.py` — added `TestIsRight` and `TestIsLeft` covering Right/Left behavior and the `TypeError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_either_utils.py` — 47 passed; `python -m doctest either_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `maybe_utils` with module-level convenience functions
 
 - **Extension — `maybe_utils.py`.** Added module-level `is_some`, `is_nothing`, `unwrap_or`, `unwrap_or_else`, `or_else`, `flat_map`, and `and_then` convenience functions that delegate to the corresponding `Maybe` instance methods, validating that the input is a `Maybe` (`TypeError` otherwise). All are listed in `__all__` with doctests.
@@ -173190,6 +173198,8 @@ __all__ = [
     "sequence",
     "traverse",
     "partition",
+    "is_right",
+    "is_left",
 ]
 
 
@@ -173213,6 +173223,32 @@ def partition(eithers: list["Either[L, R]"]) -> tuple[list[L], list[R]]:
         else:
             rights.append(either._value)
     return (lefts, rights)
+
+
+def is_right(either: "Either[L, R]") -> bool:
+    """Return ``True`` when *either* is a ``Right`` variant.
+
+    >>> is_right(Either.right(5))
+    True
+    >>> is_right(Either.left("e"))
+    False
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.is_right()
+
+
+def is_left(either: "Either[L, R]") -> bool:
+    """Return ``True`` when *either* is a ``Left`` variant.
+
+    >>> is_left(Either.left("e"))
+    True
+    >>> is_left(Either.right(5))
+    False
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.is_left()
 EITHER_UTILS
 
 # --- tests/test_either_utils.py ---
@@ -173222,7 +173258,7 @@ cat > "$OUTPUT_DIR/tests/test_either_utils.py" <<'TEST_EITHER_UTILS'
 import unittest
 from typing import Callable, TypeVar, cast
 
-from either_utils import E, Either, L, R, T, U, partition, sequence, traverse
+from either_utils import E, Either, L, R, T, U, is_left, is_right, partition, sequence, traverse
 
 
 class TestEither(unittest.TestCase):
@@ -173426,6 +173462,38 @@ class TestPartition:
     def test_type_error(self):
         try:
             partition("no")  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestIsRight:
+    def test_right(self):
+        assert is_right(Either.right(5)) is True
+
+    def test_left(self):
+        assert is_right(Either.left("e")) is False
+
+    def test_type_error(self):
+        try:
+            is_right("no")  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestIsLeft:
+    def test_left(self):
+        assert is_left(Either.left("e")) is True
+
+    def test_right(self):
+        assert is_left(Either.right(5)) is False
+
+    def test_type_error(self):
+        try:
+            is_left("no")  # type: ignore[arg-type]
         except TypeError:
             pass
         else:

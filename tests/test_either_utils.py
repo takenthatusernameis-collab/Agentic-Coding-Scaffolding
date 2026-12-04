@@ -3,7 +3,7 @@
 import unittest
 from typing import Callable, TypeVar, cast
 
-from either_utils import E, Either, L, R, T, U, partition, sequence, traverse
+from either_utils import E, Either, L, R, T, U, is_left, is_right, partition, sequence, traverse
 
 
 class TestEither(unittest.TestCase):
@@ -207,6 +207,38 @@ class TestPartition:
     def test_type_error(self):
         try:
             partition("no")  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestIsRight:
+    def test_right(self):
+        assert is_right(Either.right(5)) is True
+
+    def test_left(self):
+        assert is_right(Either.left("e")) is False
+
+    def test_type_error(self):
+        try:
+            is_right("no")  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestIsLeft:
+    def test_left(self):
+        assert is_left(Either.left("e")) is True
+
+    def test_right(self):
+        assert is_left(Either.right(5)) is False
+
+    def test_type_error(self):
+        try:
+            is_left("no")  # type: ignore[arg-type]
         except TypeError:
             pass
         else:

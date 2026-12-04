@@ -229,6 +229,8 @@ __all__ = [
     "sequence",
     "traverse",
     "partition",
+    "is_right",
+    "is_left",
 ]
 
 
@@ -252,3 +254,29 @@ def partition(eithers: list["Either[L, R]"]) -> tuple[list[L], list[R]]:
         else:
             rights.append(either._value)
     return (lefts, rights)
+
+
+def is_right(either: "Either[L, R]") -> bool:
+    """Return ``True`` when *either* is a ``Right`` variant.
+
+    >>> is_right(Either.right(5))
+    True
+    >>> is_right(Either.left("e"))
+    False
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.is_right()
+
+
+def is_left(either: "Either[L, R]") -> bool:
+    """Return ``True`` when *either* is a ``Left`` variant.
+
+    >>> is_left(Either.left("e"))
+    True
+    >>> is_left(Either.right(5))
+    False
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.is_left()
