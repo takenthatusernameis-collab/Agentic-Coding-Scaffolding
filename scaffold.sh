@@ -31601,12 +31601,72 @@ from statistics_utils import (
     covariance,
     geometric_mean,
     harmonic_mean,
+    mean,
+    median,
     median_even,
     normalize,
     percentile,
     quantiles,
     z_score,
 )
+
+
+class TestMean(unittest.TestCase):
+    def test_mean_basic(self):
+        self.assertEqual(mean([1, 2, 3, 4, 5]), 3.0)
+
+    def test_mean_single_element(self):
+        self.assertEqual(mean([10]), 10.0)
+
+    def test_mean_floats(self):
+        self.assertAlmostEqual(mean([1.5, 2.5, 3.0]), 2.3333333333333335)
+
+    def test_mean_negative(self):
+        self.assertEqual(mean([-5, -3, -1]), -3.0)
+
+    def test_mean_mixed(self):
+        self.assertEqual(mean([-2, 0, 2]), 0.0)
+
+    def test_mean_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            mean([])
+
+    def test_mean_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            mean([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            mean([1, float("inf"), 3])
+        with self.assertRaises(ValueError):
+            mean([1, float("-inf"), 3])
+
+
+class TestMedian(unittest.TestCase):
+    def test_median_odd_length(self):
+        self.assertEqual(median([1, 2, 3, 4, 5]), 3.0)
+
+    def test_median_even_length(self):
+        self.assertEqual(median([1, 2, 3, 4]), 2.5)
+
+    def test_median_single_element(self):
+        self.assertEqual(median([5]), 5.0)
+
+    def test_median_unsorted(self):
+        self.assertEqual(median([5, 1, 3, 2, 4]), 3.0)
+
+    def test_median_negative(self):
+        self.assertEqual(median([-5, -3, -1]), -3.0)
+
+    def test_median_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            median([])
+
+    def test_median_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            median([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            median([1, float("inf"), 3])
+        with self.assertRaises(ValueError):
+            median([1, float("-inf"), 3])
 
 
 class TestHarmonicMean(unittest.TestCase):
@@ -49176,12 +49236,83 @@ __all__ = [
     "covariance",
     "geometric_mean",
     "harmonic_mean",
+    "mean",
+    "median",
     "median_even",
     "normalize",
     "percentile",
     "quantiles",
     "z_score",
 ]
+
+
+def mean(numbers: List[T | float]) -> float:
+    """Return the arithmetic mean of a list of numbers.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The arithmetic mean (sum divided by count).
+
+    Raises:
+        ValueError: If the list is empty or contains non-finite values.
+
+    Examples:
+        >>> mean([1, 2, 3, 4, 5])
+        3.0
+        >>> mean([10])
+        10.0
+        >>> mean([1.5, 2.5, 3.0])
+        2.3333333333333335
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate mean of empty list")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    return sum(numbers) / len(numbers)
+
+
+def median(numbers: List[T | float]) -> float:
+    """Return the median (middle value) of a list of numbers.
+
+    For an odd-length list, returns the middle element after sorting.
+    For an even-length list, returns the arithmetic mean of the two middle elements.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The median value.
+
+    Raises:
+        ValueError: If the list is empty or contains non-finite values.
+
+    Examples:
+        >>> median([1, 2, 3, 4, 5])
+        3.0
+        >>> median([1, 2, 3, 4])
+        2.5
+        >>> median([5])
+        5.0
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate median of empty list")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    sorted_nums = sorted(numbers)
+    n = len(sorted_nums)
+    mid = n // 2
+    if n % 2 == 0:
+        try:
+            return (float(sorted_nums[mid - 1]) + float(sorted_nums[mid])) / 2.0
+        except OverflowError:
+            raise ValueError("result is too large to represent as a finite float")
+    else:
+        try:
+            return float(sorted_nums[mid])
+        except OverflowError:
+            raise ValueError("result is too large to represent as a finite float")
 
 
 def harmonic_mean(numbers: List[T | float]) -> float:
@@ -82286,6 +82417,17 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `statistics_utils.py` with `mean` and `median`
+
+- **Extension — `statistics_utils.py`.** Added two fundamental statistics functions:
+  - `mean(numbers)` returns the arithmetic mean (sum divided by count) of a list of numbers.
+  - `median(numbers)` returns the median (middle value) of a list of numbers — for odd-length lists the middle element after sorting, for even-length lists the arithmetic mean of the two middle elements.
+  Both validate the input list (non-empty, no NaN/infinity) and are listed in `__all__` with doctests.
+- **Functions added:** `mean`, `median`.
+- **Tests:** `tests/test_statistics_utils.py` — added `TestMean` and `TestMedian` covering basic behavior, edge cases, and error paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_statistics_utils.py` — 82 passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `statistics_utils.py` with `quantiles`
 
 - **Extension — `statistics_utils.py`.** Added `quantiles(numbers, n=4)`, the quantile counterpart of the existing `percentile` (which returns a single cut point) and a wrapper for the standard library `statistics.quantiles`. It returns the `n - 1` cut points that divide *numbers* into *n* equal-probability intervals — the `100 * i / n` percentiles for `i` in `1 .. n - 1`, computed with the same linear interpolation as `percentile` — so `quantiles(data, 4)` yields the three quartiles, `quantiles(data, 10)` the nine deciles, and `quantiles(data, 1)` an empty list (no interior cut points). Validates *numbers* (non-empty, no NaN/infinity) and *n* (`TypeError` for a non-int including `bool`; `ValueError` for `n < 1`). Listed in `__all__` with doctests.

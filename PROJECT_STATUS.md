@@ -1,21 +1,18 @@
 ## This session
 
-Bootstrap: board empty. Tree green at HEAD (probe rc=2; `refresh_scaffold.py --check` in sync; `scan_untested.py` clean). Two genuine changes — one additive, one bottleneck removal:
+Extended `statistics_utils.py` with `mean(numbers)` and `median(numbers)`, two fundamental statistics functions complementing the existing `geometric_mean`, `harmonic_mean`, `percentile`, and `quantiles`. Both validate the input list (non-empty, no NaN/inf) and are listed in `__all__` with doctests.
 
-- `statistics_utils.py`: added `quantiles(numbers, n=4)`, the quantile counterpart of `percentile` and a wrapper for the stdlib `statistics.quantiles`. Returns the `n - 1` cut points dividing *numbers* into *n* equal-probability intervals (the `100 * i / n` percentiles for `i` in `1 .. n - 1`, computed with the same linear interpolation as `percentile`); `quantiles(data, 4)` yields the three quartiles, `quantiles(data, 1)` returns `[]`. Validates *numbers* (non-empty, no NaN/inf) and *n* (`TypeError` for a non-int incl. `bool`; `ValueError` for `n < 1`). Listed in `__all__` with doctests.
-- `tests/test_statistics_utils.py`: added `TestQuantiles` (quartiles, median, single interval, single element, agreement with `percentile`, ascending order, and the empty/non-finite/non-positive-`n`/non-int-`n` error paths); imported the helper.
-- `tests/test_number_utils.py`: removed a pre-existing duplicate `TestIsTriangularNumber` class (the earlier, smaller definition was shadowed by a later, strict-superset definition, so its two tests never ran) plus the duplicate `is_triangular_number` import, and fixed import ordering. This unblocks the whole-repo `make lint` and `make typecheck` gates (previously red on this file) for every future session; no coverage is lost because the retained class is a strict superset.
-- `README.md`: listed `quantiles` in the `statistics_utils.py` architecture-tree line and prose paragraph.
-- Prepended a CHANGELOG.md `Unreleased` entry describing the `quantiles` extension.
-- Ran `make refresh-scaffold` to re-embed `statistics_utils.py`, `tests/test_statistics_utils.py`, `tests/test_number_utils.py`, and the templated `README.md`/`CHANGELOG.md` into `scaffold.sh`.
+- `statistics_utils.py`: added `mean` (arithmetic mean) and `median` (middle value for odd-length lists, average of two middle values for even-length lists).
+- `tests/test_statistics_utils.py`: added `TestMean` and `TestMedian` covering basic behavior, edge cases, and error paths; imported the new helpers.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
 
 ## Verification
 
-`tests.test_statistics_utils` 68 passed; `tests.test_number_utils` 374 passed; `python -m doctest statistics_utils.py` OK; `make lint` clean (whole repo, 0 errors — previously 3); `make typecheck` clean (608 files, no issues — previously 1 error); `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `python tools/scan_untested.py` clean. No `.github/workflows/**` changes.
+`tests.test_statistics_utils` 82 passed; `python -m doctest statistics_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files, no issues); `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `python tools/scan_untested.py` clean. No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 
-Repository green — whole-repo `make lint` and `make typecheck` now pass (the `test_number_utils.py` duplicate is fixed, so future sessions no longer need to scope lint/typecheck to changed files). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
 
 ---
 

@@ -10,12 +10,72 @@ from statistics_utils import (
     covariance,
     geometric_mean,
     harmonic_mean,
+    mean,
+    median,
     median_even,
     normalize,
     percentile,
     quantiles,
     z_score,
 )
+
+
+class TestMean(unittest.TestCase):
+    def test_mean_basic(self):
+        self.assertEqual(mean([1, 2, 3, 4, 5]), 3.0)
+
+    def test_mean_single_element(self):
+        self.assertEqual(mean([10]), 10.0)
+
+    def test_mean_floats(self):
+        self.assertAlmostEqual(mean([1.5, 2.5, 3.0]), 2.3333333333333335)
+
+    def test_mean_negative(self):
+        self.assertEqual(mean([-5, -3, -1]), -3.0)
+
+    def test_mean_mixed(self):
+        self.assertEqual(mean([-2, 0, 2]), 0.0)
+
+    def test_mean_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            mean([])
+
+    def test_mean_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            mean([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            mean([1, float("inf"), 3])
+        with self.assertRaises(ValueError):
+            mean([1, float("-inf"), 3])
+
+
+class TestMedian(unittest.TestCase):
+    def test_median_odd_length(self):
+        self.assertEqual(median([1, 2, 3, 4, 5]), 3.0)
+
+    def test_median_even_length(self):
+        self.assertEqual(median([1, 2, 3, 4]), 2.5)
+
+    def test_median_single_element(self):
+        self.assertEqual(median([5]), 5.0)
+
+    def test_median_unsorted(self):
+        self.assertEqual(median([5, 1, 3, 2, 4]), 3.0)
+
+    def test_median_negative(self):
+        self.assertEqual(median([-5, -3, -1]), -3.0)
+
+    def test_median_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            median([])
+
+    def test_median_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            median([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            median([1, float("inf"), 3])
+        with self.assertRaises(ValueError):
+            median([1, float("-inf"), 3])
 
 
 class TestHarmonicMean(unittest.TestCase):

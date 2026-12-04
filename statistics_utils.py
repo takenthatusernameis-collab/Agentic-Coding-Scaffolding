@@ -10,12 +10,83 @@ __all__ = [
     "covariance",
     "geometric_mean",
     "harmonic_mean",
+    "mean",
+    "median",
     "median_even",
     "normalize",
     "percentile",
     "quantiles",
     "z_score",
 ]
+
+
+def mean(numbers: List[T | float]) -> float:
+    """Return the arithmetic mean of a list of numbers.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The arithmetic mean (sum divided by count).
+
+    Raises:
+        ValueError: If the list is empty or contains non-finite values.
+
+    Examples:
+        >>> mean([1, 2, 3, 4, 5])
+        3.0
+        >>> mean([10])
+        10.0
+        >>> mean([1.5, 2.5, 3.0])
+        2.3333333333333335
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate mean of empty list")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    return sum(numbers) / len(numbers)
+
+
+def median(numbers: List[T | float]) -> float:
+    """Return the median (middle value) of a list of numbers.
+
+    For an odd-length list, returns the middle element after sorting.
+    For an even-length list, returns the arithmetic mean of the two middle elements.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The median value.
+
+    Raises:
+        ValueError: If the list is empty or contains non-finite values.
+
+    Examples:
+        >>> median([1, 2, 3, 4, 5])
+        3.0
+        >>> median([1, 2, 3, 4])
+        2.5
+        >>> median([5])
+        5.0
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate median of empty list")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    sorted_nums = sorted(numbers)
+    n = len(sorted_nums)
+    mid = n // 2
+    if n % 2 == 0:
+        try:
+            return (float(sorted_nums[mid - 1]) + float(sorted_nums[mid])) / 2.0
+        except OverflowError:
+            raise ValueError("result is too large to represent as a finite float")
+    else:
+        try:
+            return float(sorted_nums[mid])
+        except OverflowError:
+            raise ValueError("result is too large to represent as a finite float")
 
 
 def harmonic_mean(numbers: List[T | float]) -> float:

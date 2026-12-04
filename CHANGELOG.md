@@ -1,3 +1,14 @@
+## Unreleased — extended `statistics_utils.py` with `mean` and `median`
+
+- **Extension — `statistics_utils.py`.** Added two fundamental statistics functions:
+  - `mean(numbers)` returns the arithmetic mean (sum divided by count) of a list of numbers.
+  - `median(numbers)` returns the median (middle value) of a list of numbers — for odd-length lists the middle element after sorting, for even-length lists the arithmetic mean of the two middle elements.
+  Both validate the input list (non-empty, no NaN/infinity) and are listed in `__all__` with doctests.
+- **Functions added:** `mean`, `median`.
+- **Tests:** `tests/test_statistics_utils.py` — added `TestMean` and `TestMedian` covering basic behavior, edge cases, and error paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_statistics_utils.py` — 82 passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `statistics_utils.py` with `quantiles`
 
 - **Extension — `statistics_utils.py`.** Added `quantiles(numbers, n=4)`, the quantile counterpart of the existing `percentile` (which returns a single cut point) and a wrapper for the standard library `statistics.quantiles`. It returns the `n - 1` cut points that divide *numbers* into *n* equal-probability intervals — the `100 * i / n` percentiles for `i` in `1 .. n - 1`, computed with the same linear interpolation as `percentile` — so `quantiles(data, 4)` yields the three quartiles, `quantiles(data, 10)` the nine deciles, and `quantiles(data, 1)` an empty list (no interior cut points). Validates *numbers* (non-empty, no NaN/infinity) and *n* (`TypeError` for a non-int including `bool`; `ValueError` for `n < 1`). Listed in `__all__` with doctests.
