@@ -81890,6 +81890,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `pathlib_utils` with `absolute`, `expanduser`, `match`
+
+- **Extension — `pathlib_utils.py`.** Added three path manipulation helpers: `absolute(path)` returns an absolute version of a path without resolving symlinks or `..` components (unlike `resolve`); `expanduser(path)` expands leading `~` and `~user` constructs to the user's home directory; `match(path, pattern)` tests whether a path matches a glob pattern (matching the entire path string with `*` matching any characters including separators). All three are listed in `__all__` with doctests.
+- **Functions added:** `absolute`, `expanduser`, `match`.
+- **Tests:** `tests/test_pathlib_utils.py` — added `test_absolute`, `test_expanduser`, `test_match` covering behavior and edge cases; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_pathlib_utils.py` — 19 passed; `python -m doctest pathlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `maybe_utils` with `zip_many`
 
 - **Extension — `maybe_utils.py`.** Added `zip_many(*maybes)`, the variadic counterpart of `zip_maybe` (which combines exactly two `Maybe` values). It returns `Some` of the tuple of unwrapped values only when every input is `Some`; otherwise `Nothing`. With no arguments it returns `Some(())`. Validates that every argument is a `Maybe` (`TypeError` otherwise). Listed in `__all__` with doctests.
@@ -117168,6 +117176,9 @@ __all__ = [
     "touch",
     "unlink",
     "resolve",
+    "absolute",
+    "expanduser",
+    "match",
     "iterdir",
     "with_name",
     "with_suffix",
@@ -117325,6 +117336,71 @@ def resolve(path: Union[str, Path]) -> Path:
         True
     """
     return Path(path).resolve()
+
+
+def absolute(path: Union[str, Path]) -> Path:
+    """Return an absolute version of *path* without resolving symlinks.
+
+    Unlike :func:`resolve`, this does not eliminate ``..`` components or follow
+    symlinks; it simply prepends the current working directory if the path is
+    relative.
+
+    Args:
+        path: Path to make absolute.
+
+    Returns:
+        An absolute :class:`Path` (may still contain ``..`` or symlinks).
+
+    Examples:
+        >>> from pathlib import Path
+        >>> p = absolute(Path("."))
+        >>> p.is_absolute()
+        True
+    """
+    return Path(path).absolute()
+
+
+def expanduser(path: Union[str, Path]) -> Path:
+    """Expand ``~`` and ``~user`` constructs in *path*.
+
+    Args:
+        path: Path potentially containing a leading tilde.
+
+    Returns:
+        A new :class:`Path` with the tilde expanded to the user's home directory.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> p = expanduser(Path("~/Documents"))
+        >>> str(p).startswith("/home/") or str(p).startswith("/Users/")
+        True
+    """
+    return Path(path).expanduser()
+
+
+def match(path: Union[str, Path], pattern: str) -> bool:
+    """Return True if *path* matches the given glob *pattern*.
+
+    The pattern uses the same syntax as :meth:`Path.glob` (e.g. ``*.txt``,
+    ``**/*.py``).
+
+    Args:
+        path: The path to test.
+        pattern: A glob pattern.
+
+    Returns:
+        True if the path matches the pattern, False otherwise.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> match(Path("docs/readme.txt"), "*.txt")
+        True
+        >>> match(Path("docs/readme.txt"), "docs/*.txt")
+        True
+        >>> match(Path("src/module.py"), "**/*.py")
+        True
+    """
+    return Path(path).match(pattern)
 
 
 def iterdir(path: Union[str, Path]) -> List[Path]:
@@ -117496,14 +117572,17 @@ cat > "$OUTPUT_DIR/tests/test_pathlib_utils.py" <<'TEST_PATHLIB_UTILS'
 from pathlib import Path
 
 from pathlib_utils import (
+    absolute,
     ensure_dir,
     exists,
+    expanduser,
     glob,
     is_dir,
     is_file,
     is_relative_to,
     iterdir,
     join,
+    match,
     mkdir,
     parent,
     read_bytes,
@@ -117589,6 +117668,60 @@ def test_resolve(tmp_path):
     r = resolve(tmp_path)
     assert r.is_absolute()
     assert r == tmp_path.resolve()
+
+
+def test_absolute(tmp_path):
+    # absolute() makes a path absolute without resolving symlinks or '..'
+    p = tmp_path / "subdir"
+    p.mkdir()
+    rel = Path("subdir")
+    abs_path = absolute(rel)
+    assert abs_path.is_absolute()
+    # It should be the same as Path.cwd() / rel when CWD is tmp_path
+    # But we can't easily test that without changing CWD, so just verify it's absolute
+    # and doesn't resolve '..' or symlinks
+    with_dots = absolute(Path("a/../b"))
+    assert str(with_dots).endswith("a/../b") or str(with_dots).endswith("a\\..\\b")
+
+
+def test_expanduser():
+    # expanduser() expands ~ to home directory
+    home = Path.home()
+    p = expanduser(Path("~/test"))
+    assert p.is_absolute()
+    assert str(p).startswith(str(home))
+    # Test with ~user form (may not work on all systems, but should not crash)
+    p2 = expanduser(Path("~/."))
+    assert p2.is_absolute()
+    # Non-tilde paths are returned unchanged (but as Path)
+    p3 = expanduser(Path("/absolute/path"))
+    assert p3 == Path("/absolute/path")
+
+
+def test_match(tmp_path):
+    # match() tests if a path matches a glob pattern
+    # Path.match() matches the entire path string, with * matching any chars including /
+    f = tmp_path / "readme.txt"
+    f.write_text("content")
+    # * matches any characters including path separators
+    assert match(f, "*.txt") is True
+    assert match(f, "readme.txt") is True
+    assert match(f, "*.md") is False
+    # Test with subdirectory
+    sub = tmp_path / "docs"
+    sub.mkdir()
+    f2 = sub / "guide.md"
+    f2.write_text("content")
+    assert match(f2, "docs/*.md") is True
+    assert match(f2, "*.md") is True
+    assert match(f2, "**/*.md") is True
+    assert match(f2, "**/*.txt") is False
+    # Test with string paths
+    assert match("file.txt", "*.txt") is True
+    assert match("dir/file.txt", "*.txt") is True
+    assert match("dir/file.txt", "dir/*.txt") is True
+    # Pattern with explicit directory
+    assert match("dir/file.txt", "other/*.txt") is False
 
 
 def test_iterdir(tmp_path):

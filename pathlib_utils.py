@@ -24,6 +24,9 @@ __all__ = [
     "touch",
     "unlink",
     "resolve",
+    "absolute",
+    "expanduser",
+    "match",
     "iterdir",
     "with_name",
     "with_suffix",
@@ -181,6 +184,71 @@ def resolve(path: Union[str, Path]) -> Path:
         True
     """
     return Path(path).resolve()
+
+
+def absolute(path: Union[str, Path]) -> Path:
+    """Return an absolute version of *path* without resolving symlinks.
+
+    Unlike :func:`resolve`, this does not eliminate ``..`` components or follow
+    symlinks; it simply prepends the current working directory if the path is
+    relative.
+
+    Args:
+        path: Path to make absolute.
+
+    Returns:
+        An absolute :class:`Path` (may still contain ``..`` or symlinks).
+
+    Examples:
+        >>> from pathlib import Path
+        >>> p = absolute(Path("."))
+        >>> p.is_absolute()
+        True
+    """
+    return Path(path).absolute()
+
+
+def expanduser(path: Union[str, Path]) -> Path:
+    """Expand ``~`` and ``~user`` constructs in *path*.
+
+    Args:
+        path: Path potentially containing a leading tilde.
+
+    Returns:
+        A new :class:`Path` with the tilde expanded to the user's home directory.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> p = expanduser(Path("~/Documents"))
+        >>> str(p).startswith("/home/") or str(p).startswith("/Users/")
+        True
+    """
+    return Path(path).expanduser()
+
+
+def match(path: Union[str, Path], pattern: str) -> bool:
+    """Return True if *path* matches the given glob *pattern*.
+
+    The pattern uses the same syntax as :meth:`Path.glob` (e.g. ``*.txt``,
+    ``**/*.py``).
+
+    Args:
+        path: The path to test.
+        pattern: A glob pattern.
+
+    Returns:
+        True if the path matches the pattern, False otherwise.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> match(Path("docs/readme.txt"), "*.txt")
+        True
+        >>> match(Path("docs/readme.txt"), "docs/*.txt")
+        True
+        >>> match(Path("src/module.py"), "**/*.py")
+        True
+    """
+    return Path(path).match(pattern)
 
 
 def iterdir(path: Union[str, Path]) -> List[Path]:

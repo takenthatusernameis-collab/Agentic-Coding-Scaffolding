@@ -1,3 +1,11 @@
+## Unreleased — extended `pathlib_utils` with `absolute`, `expanduser`, `match`
+
+- **Extension — `pathlib_utils.py`.** Added three path manipulation helpers: `absolute(path)` returns an absolute version of a path without resolving symlinks or `..` components (unlike `resolve`); `expanduser(path)` expands leading `~` and `~user` constructs to the user's home directory; `match(path, pattern)` tests whether a path matches a glob pattern (matching the entire path string with `*` matching any characters including separators). All three are listed in `__all__` with doctests.
+- **Functions added:** `absolute`, `expanduser`, `match`.
+- **Tests:** `tests/test_pathlib_utils.py` — added `test_absolute`, `test_expanduser`, `test_match` covering behavior and edge cases; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_pathlib_utils.py` — 19 passed; `python -m doctest pathlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `maybe_utils` with `zip_many`
 
 - **Extension — `maybe_utils.py`.** Added `zip_many(*maybes)`, the variadic counterpart of `zip_maybe` (which combines exactly two `Maybe` values). It returns `Some` of the tuple of unwrapped values only when every input is `Some`; otherwise `Nothing`. With no arguments it returns `Some(())`. Validates that every argument is a `Maybe` (`TypeError` otherwise). Listed in `__all__` with doctests.

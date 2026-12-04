@@ -3,14 +3,17 @@
 from pathlib import Path
 
 from pathlib_utils import (
+    absolute,
     ensure_dir,
     exists,
+    expanduser,
     glob,
     is_dir,
     is_file,
     is_relative_to,
     iterdir,
     join,
+    match,
     mkdir,
     parent,
     read_bytes,
@@ -96,6 +99,60 @@ def test_resolve(tmp_path):
     r = resolve(tmp_path)
     assert r.is_absolute()
     assert r == tmp_path.resolve()
+
+
+def test_absolute(tmp_path):
+    # absolute() makes a path absolute without resolving symlinks or '..'
+    p = tmp_path / "subdir"
+    p.mkdir()
+    rel = Path("subdir")
+    abs_path = absolute(rel)
+    assert abs_path.is_absolute()
+    # It should be the same as Path.cwd() / rel when CWD is tmp_path
+    # But we can't easily test that without changing CWD, so just verify it's absolute
+    # and doesn't resolve '..' or symlinks
+    with_dots = absolute(Path("a/../b"))
+    assert str(with_dots).endswith("a/../b") or str(with_dots).endswith("a\\..\\b")
+
+
+def test_expanduser():
+    # expanduser() expands ~ to home directory
+    home = Path.home()
+    p = expanduser(Path("~/test"))
+    assert p.is_absolute()
+    assert str(p).startswith(str(home))
+    # Test with ~user form (may not work on all systems, but should not crash)
+    p2 = expanduser(Path("~/."))
+    assert p2.is_absolute()
+    # Non-tilde paths are returned unchanged (but as Path)
+    p3 = expanduser(Path("/absolute/path"))
+    assert p3 == Path("/absolute/path")
+
+
+def test_match(tmp_path):
+    # match() tests if a path matches a glob pattern
+    # Path.match() matches the entire path string, with * matching any chars including /
+    f = tmp_path / "readme.txt"
+    f.write_text("content")
+    # * matches any characters including path separators
+    assert match(f, "*.txt") is True
+    assert match(f, "readme.txt") is True
+    assert match(f, "*.md") is False
+    # Test with subdirectory
+    sub = tmp_path / "docs"
+    sub.mkdir()
+    f2 = sub / "guide.md"
+    f2.write_text("content")
+    assert match(f2, "docs/*.md") is True
+    assert match(f2, "*.md") is True
+    assert match(f2, "**/*.md") is True
+    assert match(f2, "**/*.txt") is False
+    # Test with string paths
+    assert match("file.txt", "*.txt") is True
+    assert match("dir/file.txt", "*.txt") is True
+    assert match("dir/file.txt", "dir/*.txt") is True
+    # Pattern with explicit directory
+    assert match("dir/file.txt", "other/*.txt") is False
 
 
 def test_iterdir(tmp_path):

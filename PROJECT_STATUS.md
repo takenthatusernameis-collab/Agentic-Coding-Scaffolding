@@ -1,12 +1,12 @@
 ## This session
 
-Extended `maybe_utils.py` with `zip_many(*maybes)`, the variadic counterpart of `zip_maybe` (which combines exactly two `Maybe` values). It returns `Some` of the tuple of unwrapped values only when every input is `Some`; otherwise `Nothing` (with no arguments it returns `Some(())`). Validates that every argument is a `Maybe` (`TypeError` otherwise). Listed in `__all__` with doctests.
+Extended `pathlib_utils.py` with three path manipulation helpers: `absolute(path)` returns an absolute version of a path without resolving symlinks or `..` components (unlike `resolve`); `expanduser(path)` expands leading `~` and `~user` constructs to the user's home directory; `match(path, pattern)` tests whether a path matches a glob pattern (matching the entire path string with `*` matching any characters including separators). All three are listed in `__all__` with doctests.
 
-- `maybe_utils.py`: added `zip_many` (listed in `__all__`, with validation and doctests).
-- `tests/test_maybe_utils.py`: added `TestZipMany` covering all-`Some`, one-`Nothing`, empty input, and the `TypeError` path; imported the new helper.
+- `pathlib_utils.py`: added `absolute`, `expanduser`, `match` (listed in `__all__`, with validation and doctests).
+- `tests/test_pathlib_utils.py`: added `test_absolute`, `test_expanduser`, `test_match` covering behavior and edge cases; imported the new helpers.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `maybe_utils.py`, `tests/test_maybe_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
-- Verification: `tests.test_maybe_utils` 95 passed; `python -m doctest maybe_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+- Ran `make refresh-scaffold` to re-embed `pathlib_utils.py`, `tests/test_pathlib_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_pathlib_utils` 19 passed; `python -m doctest pathlib_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 

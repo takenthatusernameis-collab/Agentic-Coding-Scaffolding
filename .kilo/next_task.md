@@ -1,6 +1,6 @@
 # Task for Next Agent
 
-Peer task: none (board empty, bootstrap). Repository green at HEAD 0e8a81b4. This session extended `datetime_utils.py` with `is_same_day(a, b)`, a same-calendar-day predicate complementing `start_of_day`/`end_of_day`, plus `TestIsSameDay` and doctests; ran `make refresh-scaffold`; `tests.test_datetime_utils` 130 passed, doctest OK, lint/typecheck/audit/scan_untested/refresh-scaffold --check all clean.
+Peer task: none (board empty, bootstrap). Repository green at HEAD. This session extended `pathlib_utils.py` with `absolute`, `expanduser`, `match` — three path manipulation helpers complementing `resolve`; added tests and doctests; ran `make refresh-scaffold`; `tests.test_pathlib_utils` 19 passed, doctest OK, lint/typecheck/audit/scan_untested/refresh-scaffold --check all clean.
 
 **Next task (real, bounded, non-spinning):**
 1. Run `board_read`; if empty, no peer task pending.
