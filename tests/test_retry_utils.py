@@ -1,7 +1,7 @@
 import time
 import unittest
 
-from retry_utils import retry, retry_count, retry_with_backoff
+from retry_utils import retry, retry_count, retry_if, retry_with_backoff
 
 
 class TestRetryDecorator(unittest.TestCase):
@@ -484,6 +484,75 @@ class TestRetrySleepRange(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             func()
         self.assertIn("too large", str(ctx.exception))
+
+
+class TestRetryIfDecorator(unittest.TestCase):
+    def test_retry_if_retries_then_succeeds(self):
+        attempts = []
+
+        def predicate(error):
+            return True
+
+        @retry_if(predicate, max_attempts=3, delay=0.01)
+        def func():
+            attempts.append(1)
+            if len(attempts) < 2:
+                raise ValueError("retry me")
+            return "ok"
+
+        self.assertEqual(func(), "ok")
+        self.assertEqual(len(attempts), 2)
+
+    def test_retry_if_rejects_immediately_when_predicate_denies(self):
+        attempts = []
+
+        def predicate(error):
+            return False
+
+        @retry_if(predicate, max_attempts=3, delay=0.01)
+        def func():
+            attempts.append(1)
+            raise ValueError("boom")
+
+        with self.assertRaises(ValueError):
+            func()
+        self.assertEqual(len(attempts), 1)
+
+    def test_retry_if_exhausts_attempts_then_raises(self):
+        attempts = []
+
+        def predicate(error):
+            return True
+
+        @retry_if(predicate, max_attempts=2, delay=0.01)
+        def func():
+            attempts.append(1)
+            raise ValueError("always")
+
+        with self.assertRaises(ValueError):
+            func()
+        self.assertEqual(len(attempts), 2)
+
+    def test_retry_if_rejects_non_callable_predicate(self):
+        with self.assertRaises(TypeError):
+
+            @retry_if("not callable", max_attempts=3, delay=0.01)  # type: ignore[arg-type]
+            def func():  # pragma: no cover - body never runs
+                raise ValueError("boom")
+
+    def test_retry_if_rejects_zero_max_attempts(self):
+        with self.assertRaises(ValueError):
+
+            @retry_if(lambda error: True, max_attempts=0, delay=0.01)
+            def func():  # pragma: no cover - body never runs
+                raise ValueError("boom")
+
+    def test_retry_if_rejects_negative_delay(self):
+        with self.assertRaises(ValueError):
+
+            @retry_if(lambda error: True, max_attempts=3, delay=-0.01)
+            def func():  # pragma: no cover - body never runs
+                raise ValueError("boom")
 
 
 if __name__ == "__main__":

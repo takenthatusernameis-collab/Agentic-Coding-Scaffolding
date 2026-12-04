@@ -1,3 +1,11 @@
+## Unreleased — extended `retry_utils` with `retry_if`
+
+- **Extension — `retry_utils.py`.** Added `retry_if(predicate, ...)`, a decorator that retries a function while a predicate on the caught exception returns ``True`` -- complementing :func:`retry`, which retries by exception *type*. The predicate alone gates each retry, so callers can retry on a specific error message or transient condition rather than an exception class. Validates that *predicate* is callable and that the numeric arguments are well-formed (`TypeError`/`ValueError` otherwise). Listed in `__all__` with doctests.
+- **Functions added:** `retry_if`.
+- **Tests:** `tests/test_retry_utils.py` — added `TestRetryIf` covering retry-then-success, immediate re-raise when the predicate denies, attempt exhaustion, and the non-callable predicate / zero max_attempts / negative delay validation paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_retry_utils.py` — 47 passed; `python -m doctest retry_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `interval_utils` with `interval_intersection_all`
 
 - **Extension — `interval_utils.py`.** Added `interval_intersection_all(intervals)`, the variadic counterpart of `interval_intersection` (which combines exactly two intervals) and the intersection analogue of `merge_intervals` (which merges a list into their union). It returns the interval covering the points common to every supplied interval, or `None` when there is no common point (an empty list also yields `None`). Validates that *intervals* is a list and that every element is a valid interval (`TypeError`/`ValueError` otherwise). Listed in `__all__` with doctests.

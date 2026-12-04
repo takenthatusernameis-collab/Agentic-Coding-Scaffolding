@@ -9,6 +9,7 @@ from typing import Any, Callable, Tuple, Type
 __all__ = [
     "retry",
     "retry_count",
+    "retry_if",
     "retry_with_backoff",
 ]
 
@@ -259,6 +260,79 @@ def retry_count(
                     _delay *= backoff
             # Should never reach here due to raise on last attempt
             raise RuntimeError("Unexpected state in retry_count decorator")
+
+        return wrapper
+
+    return decorator
+
+
+def retry_if(
+    predicate: Callable[[BaseException], bool],
+    max_attempts: int = 3,
+    delay: float = 0.1,
+    backoff: float = 1.0,
+) -> Callable:
+    """
+    Decorator that retries a function while a predicate on the exception returns True.
+
+    Unlike :func:`retry`, which retries based on exception *type*, :func:`retry_if`
+    passes each caught exception to *predicate* and retries only while it returns
+    ``True``. Once the predicate returns ``False`` (or attempts are exhausted), the
+    last exception is re-raised. All exceptions are caught, so the predicate is the
+    sole retry gate -- use it to retry on, for example, a specific error message or
+    a transient condition rather than an exception class.
+
+    Args:
+        predicate: Callable receiving the caught exception; return ``True`` to retry,
+            ``False`` to re-raise.
+        max_attempts: Maximum number of attempts (including the initial attempt).
+            Must be at least 1.
+        delay: Initial delay between attempts in seconds. Must be non-negative and
+            finite.
+        backoff: Multiplier applied to delay after each attempt. Must be non-negative
+            and finite.
+
+    Returns:
+        Decorated function that retries while the predicate approves.
+
+    Raises:
+        TypeError: If *predicate* is not callable or any numeric argument has the
+            wrong type.
+        ValueError: If ``max_attempts`` is less than 1, or ``delay``/``backoff`` is
+            negative or non-finite (``NaN``/``±inf``).
+
+    Examples:
+        >>> calls = []
+        >>> def only_transient(error):
+        ...     return "transient" in str(error).lower()
+        >>> @retry_if(only_transient, max_attempts=3, delay=0.01)
+        ... def flaky():
+        ...     calls.append(1)
+        ...     if len(calls) < 2:
+        ...         raise ConnectionError("transient network glitch")
+        ...     return "ok"
+        >>> flaky()
+        'ok'
+        >>> len(calls)
+        2
+    """
+    if not callable(predicate):
+        raise TypeError(f"predicate must be callable, got {type(predicate).__name__}")
+    _validate_retry_args(max_attempts, delay, backoff, (Exception,))
+
+    def decorator(func: Callable) -> Callable:
+        @functools.wraps(func)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            _delay = delay
+            for attempt in range(max_attempts):
+                try:
+                    return func(*args, **kwargs)
+                except Exception as error:
+                    if attempt == max_attempts - 1 or not predicate(error):
+                        raise
+                    _sleep(_delay)
+                    _delay *= backoff
+            raise RuntimeError("Unexpected state in retry_if decorator")
 
         return wrapper
 

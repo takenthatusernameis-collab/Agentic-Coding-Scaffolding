@@ -46001,6 +46001,7 @@ from typing import Any, Callable, Tuple, Type
 __all__ = [
     "retry",
     "retry_count",
+    "retry_if",
     "retry_with_backoff",
 ]
 
@@ -46251,6 +46252,79 @@ def retry_count(
                     _delay *= backoff
             # Should never reach here due to raise on last attempt
             raise RuntimeError("Unexpected state in retry_count decorator")
+
+        return wrapper
+
+    return decorator
+
+
+def retry_if(
+    predicate: Callable[[BaseException], bool],
+    max_attempts: int = 3,
+    delay: float = 0.1,
+    backoff: float = 1.0,
+) -> Callable:
+    """
+    Decorator that retries a function while a predicate on the exception returns True.
+
+    Unlike :func:`retry`, which retries based on exception *type*, :func:`retry_if`
+    passes each caught exception to *predicate* and retries only while it returns
+    ``True``. Once the predicate returns ``False`` (or attempts are exhausted), the
+    last exception is re-raised. All exceptions are caught, so the predicate is the
+    sole retry gate -- use it to retry on, for example, a specific error message or
+    a transient condition rather than an exception class.
+
+    Args:
+        predicate: Callable receiving the caught exception; return ``True`` to retry,
+            ``False`` to re-raise.
+        max_attempts: Maximum number of attempts (including the initial attempt).
+            Must be at least 1.
+        delay: Initial delay between attempts in seconds. Must be non-negative and
+            finite.
+        backoff: Multiplier applied to delay after each attempt. Must be non-negative
+            and finite.
+
+    Returns:
+        Decorated function that retries while the predicate approves.
+
+    Raises:
+        TypeError: If *predicate* is not callable or any numeric argument has the
+            wrong type.
+        ValueError: If ``max_attempts`` is less than 1, or ``delay``/``backoff`` is
+            negative or non-finite (``NaN``/``±inf``).
+
+    Examples:
+        >>> calls = []
+        >>> def only_transient(error):
+        ...     return "transient" in str(error).lower()
+        >>> @retry_if(only_transient, max_attempts=3, delay=0.01)
+        ... def flaky():
+        ...     calls.append(1)
+        ...     if len(calls) < 2:
+        ...         raise ConnectionError("transient network glitch")
+        ...     return "ok"
+        >>> flaky()
+        'ok'
+        >>> len(calls)
+        2
+    """
+    if not callable(predicate):
+        raise TypeError(f"predicate must be callable, got {type(predicate).__name__}")
+    _validate_retry_args(max_attempts, delay, backoff, (Exception,))
+
+    def decorator(func: Callable) -> Callable:
+        @functools.wraps(func)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            _delay = delay
+            for attempt in range(max_attempts):
+                try:
+                    return func(*args, **kwargs)
+                except Exception as error:
+                    if attempt == max_attempts - 1 or not predicate(error):
+                        raise
+                    _sleep(_delay)
+                    _delay *= backoff
+            raise RuntimeError("Unexpected state in retry_if decorator")
 
         return wrapper
 
@@ -61936,7 +62010,7 @@ cat > "$OUTPUT_DIR/tests/test_retry_utils.py" <<'TESTRETRYUTILS'
 import time
 import unittest
 
-from retry_utils import retry, retry_count, retry_with_backoff
+from retry_utils import retry, retry_count, retry_if, retry_with_backoff
 
 
 class TestRetryDecorator(unittest.TestCase):
@@ -62419,6 +62493,75 @@ class TestRetrySleepRange(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             func()
         self.assertIn("too large", str(ctx.exception))
+
+
+class TestRetryIfDecorator(unittest.TestCase):
+    def test_retry_if_retries_then_succeeds(self):
+        attempts = []
+
+        def predicate(error):
+            return True
+
+        @retry_if(predicate, max_attempts=3, delay=0.01)
+        def func():
+            attempts.append(1)
+            if len(attempts) < 2:
+                raise ValueError("retry me")
+            return "ok"
+
+        self.assertEqual(func(), "ok")
+        self.assertEqual(len(attempts), 2)
+
+    def test_retry_if_rejects_immediately_when_predicate_denies(self):
+        attempts = []
+
+        def predicate(error):
+            return False
+
+        @retry_if(predicate, max_attempts=3, delay=0.01)
+        def func():
+            attempts.append(1)
+            raise ValueError("boom")
+
+        with self.assertRaises(ValueError):
+            func()
+        self.assertEqual(len(attempts), 1)
+
+    def test_retry_if_exhausts_attempts_then_raises(self):
+        attempts = []
+
+        def predicate(error):
+            return True
+
+        @retry_if(predicate, max_attempts=2, delay=0.01)
+        def func():
+            attempts.append(1)
+            raise ValueError("always")
+
+        with self.assertRaises(ValueError):
+            func()
+        self.assertEqual(len(attempts), 2)
+
+    def test_retry_if_rejects_non_callable_predicate(self):
+        with self.assertRaises(TypeError):
+
+            @retry_if("not callable", max_attempts=3, delay=0.01)  # type: ignore[arg-type]
+            def func():  # pragma: no cover - body never runs
+                raise ValueError("boom")
+
+    def test_retry_if_rejects_zero_max_attempts(self):
+        with self.assertRaises(ValueError):
+
+            @retry_if(lambda error: True, max_attempts=0, delay=0.01)
+            def func():  # pragma: no cover - body never runs
+                raise ValueError("boom")
+
+    def test_retry_if_rejects_negative_delay(self):
+        with self.assertRaises(ValueError):
+
+            @retry_if(lambda error: True, max_attempts=3, delay=-0.01)
+            def func():  # pragma: no cover - body never runs
+                raise ValueError("boom")
 
 
 if __name__ == "__main__":
@@ -81747,6 +81890,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `retry_utils` with `retry_if`
+
+- **Extension — `retry_utils.py`.** Added `retry_if(predicate, ...)`, a decorator that retries a function while a predicate on the caught exception returns ``True`` -- complementing :func:`retry`, which retries by exception *type*. The predicate alone gates each retry, so callers can retry on a specific error message or transient condition rather than an exception class. Validates that *predicate* is callable and that the numeric arguments are well-formed (`TypeError`/`ValueError` otherwise). Listed in `__all__` with doctests.
+- **Functions added:** `retry_if`.
+- **Tests:** `tests/test_retry_utils.py` — added `TestRetryIf` covering retry-then-success, immediate re-raise when the predicate denies, attempt exhaustion, and the non-callable predicate / zero max_attempts / negative delay validation paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_retry_utils.py` — 47 passed; `python -m doctest retry_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `interval_utils` with `interval_intersection_all`
 
 - **Extension — `interval_utils.py`.** Added `interval_intersection_all(intervals)`, the variadic counterpart of `interval_intersection` (which combines exactly two intervals) and the intersection analogue of `merge_intervals` (which merges a list into their union). It returns the interval covering the points common to every supplied interval, or `None` when there is no common point (an empty list also yields `None`). Validates that *intervals* is a list and that every element is a valid interval (`TypeError`/`ValueError` otherwise). Listed in `__all__` with doctests.
