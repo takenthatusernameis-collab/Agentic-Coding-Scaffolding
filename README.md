@@ -251,7 +251,7 @@ http_client_utils.py       # Utilities wrapping the standard library http.client
 http_cookies_utils.py      # Utilities wrapping the standard library http.cookies module (BaseCookie, CookieError, Morsel, SimpleCookie, make_simple_cookie, parse_cookie, cookie_header, set_cookie, get_cookie)
 http_cookiejar_utils.py    # Utilities wrapping the standard library http.cookiejar module (CookieJar, Cookie, DefaultCookiePolicy, LWPCookieJar, MozillaCookieJar, FileCookieJar, CookiePolicy, LoadError, make_cookie_jar, make_file_jar, make_cookie, clear_cookies, cookie_count, find_cookie, get_cookie)
 http_server_utils.py       # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
-http_utils.py              # HTTP status codes and response handling utilities
+http_utils.py              # HTTP status codes and response handling utilities (status codes, classification predicates, and header parsers including Content-Disposition, Content-Type, Cache-Control, Content-Encoding, Content-Language, Forwarded, Retry-After, and Content-Range)
 id_utils.py                # Identifier generation and validation utilities (generate_id, generate_ids, new_id, generate_prefixed_id, is_valid_id, validate_id)
 html_utils.py              # HTML escaping, unescaping, and tag-stripping utilities
 html_entities_utils.py    # HTML entities utilities wrapping the standard library html.entities module (name2codepoint, codepoint2name, entitydefs, html5, escape, unescape, is_available)
@@ -1125,7 +1125,7 @@ The project includes an HTTP server module in `http_server_utils.py` wrapping th
 
 ## HTTP Status Codes and Response Handling Module
 
-The project includes HTTP utility functions in `http_utils.py` for working with HTTP status codes and response handling: `STATUS_CODES` is a mapping of standard HTTP status codes to their reason phrases, `status_code_category` returns the leading digit (1-5) of a status code, `status_message` returns the standard reason phrase or `None` for unknown codes, and the `is_informational`, `is_success`, `is_redirection`, `is_client_error`, `is_server_error`, and `is_error` predicates classify a status code into its response category. The module is tested in `tests/test_http_utils.py`.
+The project includes HTTP utility functions in `http_utils.py` for working with HTTP status codes and response handling: `STATUS_CODES` is a mapping of standard HTTP status codes to their reason phrases, `status_code_category` returns the leading digit (1-5) of a status code, `status_message` returns the standard reason phrase or `None` for unknown codes, and the `is_informational`, `is_success`, `is_redirection`, `is_client_error`, `is_server_error`, and `is_error` predicates classify a status code into its response category. Header values are parsed by `parse_content_disposition`, `parse_content_type`, `parse_accept_ranges`, `parse_cache_control`, `parse_content_encoding`, `parse_content_language`, `parse_forwarded`, `parse_retry_after`, and `parse_content_range`. The module is tested in `tests/test_http_utils.py`.
 
 ## Time Duration Utilities Module
 

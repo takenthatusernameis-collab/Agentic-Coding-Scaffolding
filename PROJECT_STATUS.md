@@ -1,5 +1,23 @@
 ## This session
 
+Extended `http_utils.py` with `parse_content_range(value)`, a validated wrapper for the standard `Content-Range` header (RFC 9110 section 14.2). It parses `<unit> <start>-<end>/<length>`, `*/<length>` (unsatisfiable range, `start`/`end` are `None`), and `<start>-<end>/*` (unknown instance length, `length` is `None`), returning a dict with keys `"unit"`, `"start"`, `"end"`, and `"length"`. It validates *value* (`TypeError` for a non-string, `ValueError` for empty or malformed input) and is listed in `__all__` with doctests. Also restored `parse_content_type` to `__all__` (it was present in the module but missing from the export list, which `tests.test_public_api` enforces).
+
+- `http_utils.py`: added `parse_content_range` and restored `parse_content_type` in `__all__` (both listed in `__all__`, with validation and doctests).
+- `tests/test_http_utils.py`: added `TestParseContentRange` covering byte ranges, unsatisfiable ranges, unknown lengths, whitespace tolerance, single-byte ranges, and the `TypeError`/`ValueError` paths; imported the new helper.
+- Updated `README.md` to list `parse_content_range` in the `http_utils.py` entry and prose.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `http_utils.py`, `tests/test_http_utils.py`, `README.md`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`tests.test_http_utils` 101 passed; `python -m doctest http_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `python tools/scan_untested.py` clean; `tests.test_public_api` OK. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+---
+
+## This session
+
 Extended `calendar_utils.py` with two genuinely complementary helpers: `is_weekday(d)` (the complement of `is_weekend`, returning `True` for Monday–Friday) and `weekdays_between(date1, date2)` (the weekday-counting counterpart of `days_between`, counting Monday–Friday in the half-open range `[date1, date2)` with sign matching `days_between` when reversed). Both validate their inputs (`TypeError` for a non-date/non-datetime) and are listed in `__all__` with doctests.
 
 - `calendar_utils.py`: added `is_weekday` and `weekdays_between` (listed in `__all__`, with validation and doctests); imported `timedelta`.

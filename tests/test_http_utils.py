@@ -19,6 +19,7 @@ from http_utils import (
     parse_content_disposition,
     parse_content_encoding,
     parse_content_language,
+    parse_content_range,
     parse_content_type,
     parse_forwarded,
     parse_retry_after,
@@ -549,6 +550,60 @@ class TestParseContentEncoding(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_content_encoding(invalid)
+
+
+class TestParseContentRange(unittest.TestCase):
+    def test_byte_range(self):
+        self.assertEqual(
+            parse_content_range("bytes 0-499/1234"),
+            {"unit": "bytes", "start": 0, "end": 499, "length": 1234},
+        )
+
+    def test_unsatisfiable_range(self):
+        self.assertEqual(
+            parse_content_range("bytes */1234"),
+            {"unit": "bytes", "start": None, "end": None, "length": 1234},
+        )
+
+    def test_unknown_length(self):
+        self.assertEqual(
+            parse_content_range("bytes 0-499/*"),
+            {"unit": "bytes", "start": 0, "end": 499, "length": None},
+        )
+
+    def test_whitespace_tolerance(self):
+        self.assertEqual(
+            parse_content_range("  bytes 0-499/1234  "),
+            {"unit": "bytes", "start": 0, "end": 499, "length": 1234},
+        )
+
+    def test_single_byte_range(self):
+        self.assertEqual(
+            parse_content_range("bytes 5-5/100"),
+            {"unit": "bytes", "start": 5, "end": 5, "length": 100},
+        )
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"bytes 0-499/1234"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_content_range(invalid)
+
+    def test_value_errors(self):
+        for invalid in [
+            "",
+            "   ",
+            "bytes",
+            "bytes 0-499",
+            "bytes abc-def/1234",
+            "bytes 0-499/abc",
+            "bytes 499-0/1234",
+            "bytes -1-5/1234",
+            "garbage",
+        ]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_content_range(invalid)
 
 
 if __name__ == "__main__":

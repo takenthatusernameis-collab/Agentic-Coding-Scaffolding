@@ -83055,6 +83055,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `http_utils.py`.** Added `parse_content_range(value)`, a validated wrapper for the standard `Content-Range` header (RFC 9110 section 14.2). It parses `<unit> <start>-<end>/<length>`, `*/<length>` (unsatisfiable range, `start`/`end` are `None`), and `<start>-<end>/*` (unknown instance length, `length` is `None`), returning a dict with keys `"unit"`, `"start"`, `"end"`, and `"length"`. It validates *value* (`TypeError` for a non-string, `ValueError` for empty or malformed input) and is listed in `__all__` with doctests.
+- **Functions added:** `parse_content_range`.
+- **Tests:** `tests/test_http_utils.py` — added `TestParseContentRange` covering byte ranges, unsatisfiable ranges, unknown lengths, whitespace tolerance, single-byte ranges, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_http_utils.py` — passed; `python -m doctest http_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - Extended `calendar_utils.py` with `is_weekday(d)` (the complement of `is_weekend`) and `weekdays_between(date1, date2)` (the weekday-counting counterpart of `days_between`), with validation and doctests.
 
 ## Unreleased
@@ -83828,7 +83836,7 @@ http_client_utils.py       # Utilities wrapping the standard library http.client
 http_cookies_utils.py      # Utilities wrapping the standard library http.cookies module (BaseCookie, CookieError, Morsel, SimpleCookie, make_simple_cookie, parse_cookie, cookie_header, set_cookie, get_cookie)
 http_cookiejar_utils.py    # Utilities wrapping the standard library http.cookiejar module (CookieJar, Cookie, DefaultCookiePolicy, LWPCookieJar, MozillaCookieJar, FileCookieJar, CookiePolicy, LoadError, make_cookie_jar, make_file_jar, make_cookie, clear_cookies, cookie_count, find_cookie, get_cookie)
 http_server_utils.py       # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
-http_utils.py              # HTTP status codes and response handling utilities
+http_utils.py              # HTTP status codes and response handling utilities (status codes, classification predicates, and header parsers including Content-Disposition, Content-Type, Cache-Control, Content-Encoding, Content-Language, Forwarded, Retry-After, and Content-Range)
 id_utils.py                # Identifier generation and validation utilities (generate_id, generate_ids, new_id, generate_prefixed_id, is_valid_id, validate_id)
 html_utils.py              # HTML escaping, unescaping, and tag-stripping utilities
 html_entities_utils.py    # HTML entities utilities wrapping the standard library html.entities module (name2codepoint, codepoint2name, entitydefs, html5, escape, unescape, is_available)
@@ -84702,7 +84710,7 @@ The project includes an HTTP server module in `http_server_utils.py` wrapping th
 
 ## HTTP Status Codes and Response Handling Module
 
-The project includes HTTP utility functions in `http_utils.py` for working with HTTP status codes and response handling: `STATUS_CODES` is a mapping of standard HTTP status codes to their reason phrases, `status_code_category` returns the leading digit (1-5) of a status code, `status_message` returns the standard reason phrase or `None` for unknown codes, and the `is_informational`, `is_success`, `is_redirection`, `is_client_error`, `is_server_error`, and `is_error` predicates classify a status code into its response category. The module is tested in `tests/test_http_utils.py`.
+The project includes HTTP utility functions in `http_utils.py` for working with HTTP status codes and response handling: `STATUS_CODES` is a mapping of standard HTTP status codes to their reason phrases, `status_code_category` returns the leading digit (1-5) of a status code, `status_message` returns the standard reason phrase or `None` for unknown codes, and the `is_informational`, `is_success`, `is_redirection`, `is_client_error`, `is_server_error`, and `is_error` predicates classify a status code into its response category. Header values are parsed by `parse_content_disposition`, `parse_content_type`, `parse_accept_ranges`, `parse_cache_control`, `parse_content_encoding`, `parse_content_language`, `parse_forwarded`, `parse_retry_after`, and `parse_content_range`. The module is tested in `tests/test_http_utils.py`.
 
 ## Time Duration Utilities Module
 
@@ -100354,6 +100362,7 @@ __all__ = [
     "parse_content_disposition",
     "parse_content_encoding",
     "parse_content_language",
+    "parse_content_range",
     "parse_content_type",
     "parse_forwarded",
     "parse_retry_after",
@@ -100826,6 +100835,79 @@ def parse_content_language(value: str) -> list[str]:
     return tags
 
 
+def parse_content_range(value: str) -> Dict[str, object]:
+    """Parse a ``Content-Range`` header value into a mapping.
+
+    The ``Content-Range`` header (RFC 9110 section 14.2) indicates where in a
+    partial entity body a fragment belongs, or that a range request cannot be
+    satisfied. It has the form ``<unit> <start>-<end>/<length>`` for a byte
+    range, ``<unit> */<length>`` when the range is unsatisfiable, or
+    ``<unit> <start>-<end>/*`` when the instance length is unknown.
+
+    Args:
+        value: The header value, e.g. ``"bytes 0-499/1234"``.
+
+    Returns:
+        A dict with keys ``"unit"``, ``"start"``, ``"end"``, and ``"length"``.
+        For an unsatisfiable range (``*/<length>``) ``start`` and ``end`` are
+        ``None``; when the instance length is unknown (``<start>-<end>/*``)
+        ``length`` is ``None``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or malformed.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_content_range("bytes 0-499/1234")
+        {'unit': 'bytes', 'start': 0, 'end': 499, 'length': 1234}
+        >>> parse_content_range("bytes */1234")
+        {'unit': 'bytes', 'start': None, 'end': None, 'length': 1234}
+        >>> parse_content_range("bytes 0-499/*")
+        {'unit': 'bytes', 'start': 0, 'end': 499, 'length': None}
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    parts = stripped.split()
+    if len(parts) != 2:
+        raise ValueError(f"malformed Content-Range value: {value!r}")
+    unit = parts[0]
+    range_spec = parts[1]
+    if "/" not in range_spec:
+        raise ValueError(f"malformed Content-Range value: {value!r}")
+    range_part, _, length_part = range_spec.partition("/")
+    if length_part == "*":
+        length: Optional[int] = None
+    else:
+        try:
+            length = int(length_part)
+        except ValueError:
+            raise ValueError(f"malformed Content-Range value: {value!r}")
+        if length < 0:
+            raise ValueError(f"malformed Content-Range value: {value!r}")
+    if range_part == "*":
+        start: Optional[int] = None
+        end: Optional[int] = None
+    else:
+        if "-" not in range_part:
+            raise ValueError(f"malformed Content-Range value: {value!r}")
+        start_part, _, end_part = range_part.partition("-")
+        try:
+            start = int(start_part)
+        except ValueError:
+            raise ValueError(f"malformed Content-Range value: {value!r}")
+        try:
+            end = int(end_part)
+        except ValueError:
+            raise ValueError(f"malformed Content-Range value: {value!r}")
+        if start < 0 or end < 0 or start > end:
+            raise ValueError(f"malformed Content-Range value: {value!r}")
+    return {"unit": unit, "start": start, "end": end, "length": length}
+
+
 def parse_forwarded(value: str) -> Dict[str, str]:
     """Parse a single ``Forwarded`` header element into a mapping.
 
@@ -101015,6 +101097,7 @@ from http_utils import (
     parse_content_disposition,
     parse_content_encoding,
     parse_content_language,
+    parse_content_range,
     parse_content_type,
     parse_forwarded,
     parse_retry_after,
@@ -101545,6 +101628,60 @@ class TestParseContentEncoding(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_content_encoding(invalid)
+
+
+class TestParseContentRange(unittest.TestCase):
+    def test_byte_range(self):
+        self.assertEqual(
+            parse_content_range("bytes 0-499/1234"),
+            {"unit": "bytes", "start": 0, "end": 499, "length": 1234},
+        )
+
+    def test_unsatisfiable_range(self):
+        self.assertEqual(
+            parse_content_range("bytes */1234"),
+            {"unit": "bytes", "start": None, "end": None, "length": 1234},
+        )
+
+    def test_unknown_length(self):
+        self.assertEqual(
+            parse_content_range("bytes 0-499/*"),
+            {"unit": "bytes", "start": 0, "end": 499, "length": None},
+        )
+
+    def test_whitespace_tolerance(self):
+        self.assertEqual(
+            parse_content_range("  bytes 0-499/1234  "),
+            {"unit": "bytes", "start": 0, "end": 499, "length": 1234},
+        )
+
+    def test_single_byte_range(self):
+        self.assertEqual(
+            parse_content_range("bytes 5-5/100"),
+            {"unit": "bytes", "start": 5, "end": 5, "length": 100},
+        )
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"bytes 0-499/1234"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_content_range(invalid)
+
+    def test_value_errors(self):
+        for invalid in [
+            "",
+            "   ",
+            "bytes",
+            "bytes 0-499",
+            "bytes abc-def/1234",
+            "bytes 0-499/abc",
+            "bytes 499-0/1234",
+            "bytes -1-5/1234",
+            "garbage",
+        ]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_content_range(invalid)
 
 
 if __name__ == "__main__":

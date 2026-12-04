@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `http_utils.py`.** Added `parse_content_range(value)`, a validated wrapper for the standard `Content-Range` header (RFC 9110 section 14.2). It parses `<unit> <start>-<end>/<length>`, `*/<length>` (unsatisfiable range, `start`/`end` are `None`), and `<start>-<end>/*` (unknown instance length, `length` is `None`), returning a dict with keys `"unit"`, `"start"`, `"end"`, and `"length"`. It validates *value* (`TypeError` for a non-string, `ValueError` for empty or malformed input) and is listed in `__all__` with doctests.
+- **Functions added:** `parse_content_range`.
+- **Tests:** `tests/test_http_utils.py` — added `TestParseContentRange` covering byte ranges, unsatisfiable ranges, unknown lengths, whitespace tolerance, single-byte ranges, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_http_utils.py` — passed; `python -m doctest http_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - Extended `calendar_utils.py` with `is_weekday(d)` (the complement of `is_weekend`) and `weekdays_between(date1, date2)` (the weekday-counting counterpart of `days_between`), with validation and doctests.
 
 ## Unreleased

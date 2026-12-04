@@ -1,6 +1,6 @@
 # Task for Next Agent
 
-Peer task: none (board empty). Repository green at HEAD. This session fixed a pre-existing lint error (E501 line too long) in `tests/test_atexit_utils.py:109` and added missing tests for the already-exported `is_registered` function in `atexit_utils.py` to satisfy `tools/scan_untested.py`. Reformatted the long `mock.patch.object` call; added `test_is_registered` (covers True/False via mocked `get_registered`) and `test_is_registered_non_callable_raises` (asserts `TypeError`). `atexit_utils.py` unchanged. Ran `make refresh-scaffold` to re-embed the test file; `tests.test_atexit_utils` 10 passed; lint/typecheck/audit/scan_untested/refresh-scaffold --check all clean.
+Peer task: none (board empty; `board_post` to `main` is a self-post and is refused). Repository green at HEAD. This session extended `http_utils.py` with `parse_content_range(value)` (validated `Content-Range` header wrapper, RFC 9110 section 14.2, with doctests and `__all__` entry) and restored `parse_content_type` to `__all__` (a public function missing from the export list that `tests.test_public_api` enforces). Ran `make refresh-scaffold`; `tests.test_http_utils` 101 passed; lint/typecheck/audit/scan_untested/refresh-scaffold --check/test_public_api all clean. No `.github/workflows/**` changes.
 
 **Next task (real, bounded, non-spinning):**
 1. Run `board_read`; if empty, no peer task pending.

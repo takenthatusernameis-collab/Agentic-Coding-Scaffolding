@@ -95,6 +95,7 @@ __all__ = [
     "parse_content_disposition",
     "parse_content_encoding",
     "parse_content_language",
+    "parse_content_range",
     "parse_content_type",
     "parse_forwarded",
     "parse_retry_after",
@@ -565,6 +566,79 @@ def parse_content_language(value: str) -> list[str]:
     if not tags:
         raise ValueError("value must contain at least one language tag")
     return tags
+
+
+def parse_content_range(value: str) -> Dict[str, object]:
+    """Parse a ``Content-Range`` header value into a mapping.
+
+    The ``Content-Range`` header (RFC 9110 section 14.2) indicates where in a
+    partial entity body a fragment belongs, or that a range request cannot be
+    satisfied. It has the form ``<unit> <start>-<end>/<length>`` for a byte
+    range, ``<unit> */<length>`` when the range is unsatisfiable, or
+    ``<unit> <start>-<end>/*`` when the instance length is unknown.
+
+    Args:
+        value: The header value, e.g. ``"bytes 0-499/1234"``.
+
+    Returns:
+        A dict with keys ``"unit"``, ``"start"``, ``"end"``, and ``"length"``.
+        For an unsatisfiable range (``*/<length>``) ``start`` and ``end`` are
+        ``None``; when the instance length is unknown (``<start>-<end>/*``)
+        ``length`` is ``None``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or malformed.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_content_range("bytes 0-499/1234")
+        {'unit': 'bytes', 'start': 0, 'end': 499, 'length': 1234}
+        >>> parse_content_range("bytes */1234")
+        {'unit': 'bytes', 'start': None, 'end': None, 'length': 1234}
+        >>> parse_content_range("bytes 0-499/*")
+        {'unit': 'bytes', 'start': 0, 'end': 499, 'length': None}
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    parts = stripped.split()
+    if len(parts) != 2:
+        raise ValueError(f"malformed Content-Range value: {value!r}")
+    unit = parts[0]
+    range_spec = parts[1]
+    if "/" not in range_spec:
+        raise ValueError(f"malformed Content-Range value: {value!r}")
+    range_part, _, length_part = range_spec.partition("/")
+    if length_part == "*":
+        length: Optional[int] = None
+    else:
+        try:
+            length = int(length_part)
+        except ValueError:
+            raise ValueError(f"malformed Content-Range value: {value!r}")
+        if length < 0:
+            raise ValueError(f"malformed Content-Range value: {value!r}")
+    if range_part == "*":
+        start: Optional[int] = None
+        end: Optional[int] = None
+    else:
+        if "-" not in range_part:
+            raise ValueError(f"malformed Content-Range value: {value!r}")
+        start_part, _, end_part = range_part.partition("-")
+        try:
+            start = int(start_part)
+        except ValueError:
+            raise ValueError(f"malformed Content-Range value: {value!r}")
+        try:
+            end = int(end_part)
+        except ValueError:
+            raise ValueError(f"malformed Content-Range value: {value!r}")
+        if start < 0 or end < 0 or start > end:
+            raise ValueError(f"malformed Content-Range value: {value!r}")
+    return {"unit": unit, "start": start, "end": end, "length": length}
 
 
 def parse_forwarded(value: str) -> Dict[str, str]:
