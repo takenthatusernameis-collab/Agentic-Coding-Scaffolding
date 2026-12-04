@@ -1,3 +1,11 @@
+## Unreleased — extended `datetime_utils.py` with `is_same_year`
+
+- **Extension — `datetime_utils.py`.** Added `is_same_year(a, b)`, a same-calendar-year predicate complementing the existing `is_same_day`/`is_same_month`. Only the year is compared (month, day, and time ignored), so `"2024-01-15"` and `"2024-12-31 23:59:59"` are the same year while `"2024-12-31"` and `"2025-01-01"` are not. Both arguments are coerced via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string); the helper is listed in `__all__` with doctests.
+- **Functions added:** `is_same_year`.
+- **Tests:** `tests/test_datetime_utils.py` — added `TestIsSameYear` covering same-year with different months, date-only vs datetime, datetime objects, different years, year-boundary crossing, same month/day different year, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_datetime_utils.py` — passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `fractions_utils.py` with `limit_denominator`, `floor`, `ceil`, `trunc`, `reciprocal`, `from_decimal`, `as_integer_ratio`
 
 - **Extension — `fractions_utils.py`.** Added seven new functions wrapping ``fractions.Fraction`` methods:

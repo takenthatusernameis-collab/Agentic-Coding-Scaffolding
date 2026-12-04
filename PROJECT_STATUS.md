@@ -1,6 +1,23 @@
 ## This session
 
-Extended `fractions_utils.py` with seven new functions wrapping `fractions.Fraction` methods: `limit_denominator`, `floor`, `ceil`, `trunc`, `reciprocal`, `from_decimal`, and `as_integer_ratio`. All validate inputs, reject `bool`, raise `TypeError`/`ValueError`/`ZeroDivisionError` as appropriate, and are listed in `__all__` with doctests.
+Extended `datetime_utils.py` with `is_same_year(a, b)`, a same-calendar-year predicate complementing the existing `is_same_day`/`is_same_month`. Only the year is compared (month, day, and time ignored); both arguments are coerced via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string); listed in `__all__` with doctests.
+
+- `datetime_utils.py`: added `is_same_year` (listed in `__all__`, with validation and doctests).
+- `tests/test_datetime_utils.py`: added `TestIsSameYear` covering same-year with different months, date-only vs datetime, datetime objects, different years, year-boundary crossing, same month/day different year, and the `TypeError`/`ValueError` paths; imported the new helper.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `datetime_utils.py`, `tests/test_datetime_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`tests.test_datetime_utils` 146 passed; `python -m doctest datetime_utils.py` OK (44 tests); `make lint` clean for changed files; `make typecheck` clean for changed files (pre-existing `TestIsTriangularNumber` duplicate in `test_number_utils.py` is unrelated); `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `python tools/scan_untested.py` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
 
 - `fractions_utils.py`: added `limit_denominator`, `floor`, `ceil`, `trunc`, `reciprocal`, `from_decimal`, `as_integer_ratio` (listed in `__all__`, with validation and doctests).
 - `tests/test_fractions_utils.py`: added `TestLimitDenominator`, `TestFloor`, `TestCeil`, `TestTrunc`, `TestReciprocal`, `TestFromDecimal`, `TestAsIntegerRatio` covering behavior and error paths; imported the new helpers.

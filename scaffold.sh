@@ -29814,6 +29814,7 @@ __all__ = [
     "is_leap_year",
     "is_same_day",
     "is_same_month",
+    "is_same_year",
     "parse_date",
     "parse_datetime",
     "start_of_day",
@@ -30417,6 +30418,43 @@ def is_same_month(a: DateTimeLike, b: DateTimeLike) -> bool:
     a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     return a_val.year == b_val.year and a_val.month == b_val.month
+
+
+def is_same_year(a: DateTimeLike, b: DateTimeLike) -> bool:
+    """Return True if *a* and *b* fall on the same calendar year.
+
+    Only the year is compared; the month, day, and time components are
+    ignored, so ``"2024-01-15"`` and ``"2024-12-31 23:59:59"`` are the same
+    year while ``"2024-12-31"`` and ``"2025-01-01"`` are not. Both arguments
+    are coerced with :func:`_coerce_datetime`, so a string is parsed with
+    ``%Y-%m-%d`` or ``%Y-%m-%d %H:%M:%S``.
+
+    Args:
+        a: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+        b: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        True if both arguments represent the same calendar year, False otherwise.
+
+    Raises:
+        TypeError: If either argument is neither a string nor a datetime.
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> is_same_year("2024-01-15 09:00:00", "2024-12-31 23:59:59")
+        True
+        >>> is_same_year("2024-02-15", "2025-02-15")
+        False
+        >>> is_same_year("2024-02-15 12:30:00", "2024-03-01")
+        True
+        >>> is_same_year("2024-12-31", "2025-01-01 00:00:00")
+        False
+    """
+    a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return a_val.year == b_val.year
 DATETIME
 # --- tests/test_json_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_json_utils.py" <<'TESTJSONUTILS'
@@ -38153,6 +38191,7 @@ from datetime_utils import (
     is_leap_year,
     is_same_day,
     is_same_month,
+    is_same_year,
     parse_date,
     parse_datetime,
     start_of_day,
@@ -38681,6 +38720,38 @@ class TestIsSameMonth(unittest.TestCase):
             is_same_month(12345, "2024-02-15")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_same_month("2024-02-15", None)  # type: ignore[arg-type]
+
+
+class TestIsSameYear(unittest.TestCase):
+    def test_same_year_different_months(self) -> None:
+        self.assertTrue(is_same_year("2024-01-15 09:00:00", "2024-12-31 23:59:59"))
+
+    def test_same_year_date_only_and_datetime(self) -> None:
+        self.assertTrue(is_same_year("2024-02-15", "2024-03-01 00:00:00"))
+
+    def test_same_year_with_datetime_objects(self) -> None:
+        self.assertTrue(
+            is_same_year(datetime(2024, 2, 15, 12, 30), datetime(2024, 12, 31, 8, 0))
+        )
+
+    def test_different_years(self) -> None:
+        self.assertFalse(is_same_year("2024-12-31", "2025-01-01"))
+
+    def test_different_years_across_year_boundary(self) -> None:
+        self.assertFalse(is_same_year("2024-12-31 23:59:59", "2025-01-01 00:00:00"))
+
+    def test_different_years_same_month_day(self) -> None:
+        self.assertFalse(is_same_year("2024-02-15", "2025-02-15"))
+
+    def test_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            is_same_year("not-a-date", "2024-02-15")
+
+    def test_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            is_same_year(12345, "2024-02-15")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_same_year("2024-02-15", None)  # type: ignore[arg-type]
 
 
 class TestGetWeekdayName(unittest.TestCase):
@@ -82122,6 +82193,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `datetime_utils.py` with `is_same_year`
+
+- **Extension — `datetime_utils.py`.** Added `is_same_year(a, b)`, a same-calendar-year predicate complementing the existing `is_same_day`/`is_same_month`. Only the year is compared (month, day, and time ignored), so `"2024-01-15"` and `"2024-12-31 23:59:59"` are the same year while `"2024-12-31"` and `"2025-01-01"` are not. Both arguments are coerced via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string); the helper is listed in `__all__` with doctests.
+- **Functions added:** `is_same_year`.
+- **Tests:** `tests/test_datetime_utils.py` — added `TestIsSameYear` covering same-year with different months, date-only vs datetime, datetime objects, different years, year-boundary crossing, same month/day different year, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_datetime_utils.py` — passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `fractions_utils.py` with `limit_denominator`, `floor`, `ceil`, `trunc`, `reciprocal`, `from_decimal`, `as_integer_ratio`
 
 - **Extension — `fractions_utils.py`.** Added seven new functions wrapping ``fractions.Fraction`` methods:

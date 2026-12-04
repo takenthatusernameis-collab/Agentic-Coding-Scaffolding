@@ -22,6 +22,7 @@ __all__ = [
     "is_leap_year",
     "is_same_day",
     "is_same_month",
+    "is_same_year",
     "parse_date",
     "parse_datetime",
     "start_of_day",
@@ -625,3 +626,40 @@ def is_same_month(a: DateTimeLike, b: DateTimeLike) -> bool:
     a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     return a_val.year == b_val.year and a_val.month == b_val.month
+
+
+def is_same_year(a: DateTimeLike, b: DateTimeLike) -> bool:
+    """Return True if *a* and *b* fall on the same calendar year.
+
+    Only the year is compared; the month, day, and time components are
+    ignored, so ``"2024-01-15"`` and ``"2024-12-31 23:59:59"`` are the same
+    year while ``"2024-12-31"`` and ``"2025-01-01"`` are not. Both arguments
+    are coerced with :func:`_coerce_datetime`, so a string is parsed with
+    ``%Y-%m-%d`` or ``%Y-%m-%d %H:%M:%S``.
+
+    Args:
+        a: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+        b: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        True if both arguments represent the same calendar year, False otherwise.
+
+    Raises:
+        TypeError: If either argument is neither a string nor a datetime.
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> is_same_year("2024-01-15 09:00:00", "2024-12-31 23:59:59")
+        True
+        >>> is_same_year("2024-02-15", "2025-02-15")
+        False
+        >>> is_same_year("2024-02-15 12:30:00", "2024-03-01")
+        True
+        >>> is_same_year("2024-12-31", "2025-01-01 00:00:00")
+        False
+    """
+    a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return a_val.year == b_val.year
