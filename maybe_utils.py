@@ -247,6 +247,8 @@ __all__ = [
     "is_nothing",
     "is_some",
     "map",
+    "map_or",
+    "map_or_else",
     "or_else",
     "partition",
     "sequence",
@@ -438,3 +440,29 @@ def filter(maybe: "Maybe[T]", predicate: Callable[[T], bool]) -> "Maybe[T]":
     if not isinstance(maybe, Maybe):
         raise TypeError("maybe must be a Maybe")
     return maybe.filter(predicate)
+
+
+def map_or(maybe: "Maybe[T]", default: U, fn: Callable[[T], U]) -> U:
+    """Apply *fn* to the contained value if Some, otherwise return *default*.
+
+    >>> map_or(Maybe.some(2), 0, lambda x: x * 3)
+    6
+    >>> map_or(Maybe.nothing(), 0, lambda x: x * 3)
+    0
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    return maybe.map_or(default, fn)
+
+
+def map_or_else(maybe: "Maybe[T]", default_fn: Callable[[], U], fn: Callable[[T], U]) -> U:
+    """Apply *fn* to the contained value if Some, otherwise call *default_fn*.
+
+    >>> map_or_else(Maybe.some(2), lambda: 0, lambda x: x * 3)
+    6
+    >>> map_or_else(Maybe.nothing(), lambda: 0, lambda x: x * 3)
+    0
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    return maybe.map_or_else(default_fn, fn)

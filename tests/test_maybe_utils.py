@@ -15,6 +15,8 @@ from maybe_utils import (
     flatten,
     is_nothing,
     is_some,
+    map_or,
+    map_or_else,
     or_else,
     partition,
     sequence,
@@ -57,6 +59,14 @@ class TestMaybe(unittest.TestCase):
         m = Maybe.some(5).map(lambda x: x * 2)
         self.assertEqual(m.unwrap(), 10)
         self.assertTrue(Maybe.nothing().map(lambda x: x * 2).is_nothing())
+
+    def test_map_or_module(self) -> None:
+        self.assertEqual(map_or(Maybe.some(5), 0, lambda x: x * 2), 10)
+        self.assertEqual(map_or(Maybe.nothing(), 0, lambda x: x * 2), 0)
+
+    def test_map_or_else_module(self) -> None:
+        self.assertEqual(map_or_else(Maybe.some(5), lambda: 0, lambda x: x * 2), 10)
+        self.assertEqual(map_or_else(Maybe.nothing(), lambda: 7, lambda x: x * 2), 7)
 
     def test_flat_map(self) -> None:
         m = Maybe.some(5).flat_map(lambda x: Maybe.some(x + 1))

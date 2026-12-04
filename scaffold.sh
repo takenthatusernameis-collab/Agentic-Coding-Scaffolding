@@ -64517,6 +64517,7 @@ __all__ = [
     "apply",
     "cache",
     "cached_property",
+    "cmp_to_key",
     "compose",
     "const",
     "curry",
@@ -64525,6 +64526,7 @@ __all__ = [
     "partial",
     "pipe",
     "reduce",
+    "total_ordering",
 ]
 
 
@@ -64893,6 +64895,75 @@ def cached_property(func: Callable[..., R]) -> Any:
     if not callable(func):
         raise TypeError("func must be callable")
     return _functools.cached_property(func)
+
+
+def cmp_to_key(func: Callable[[Any, Any], int]) -> Callable[[Any], Any]:
+    """Convert a comparison function to a key function for sorting.
+
+    A thin wrapper around :func:`functools.cmp_to_key`. The returned key
+    function can be used with :func:`sorted`, :func:`list.sort`, or
+    :func:`min`/:func:`max` to sort or compare elements using the old-style
+    comparison function that returns negative, zero, or positive.
+
+    Args:
+        func: A comparison function taking two arguments and returning a
+            negative value if the first is less than the second, zero if equal,
+            or a positive value if greater.
+
+    Returns:
+        A key function that wraps the comparison logic.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> def compare(a: int, b: int) -> int:
+        ...     return a - b
+        >>> sorted([3, 1, 2], key=cmp_to_key(compare))
+        [1, 2, 3]
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.cmp_to_key(func)
+
+
+def total_ordering(cls: type) -> type:
+    """Class decorator that fills in missing ordering methods.
+
+    A thin wrapper around :func:`functools.total_ordering`. Given a class that
+    defines at least one of ``__lt__``, ``__le__``, ``__gt__``, ``__ge__``,
+    and ``__eq__``, this decorator supplies the rest so that all rich
+    comparisons are supported.
+
+    Args:
+        cls: The class to decorate. Must define ``__eq__`` and at least one
+            ordering method.
+
+    Returns:
+        The same class with the missing ordering methods added.
+
+    Raises:
+        TypeError: If ``cls`` is not a class, or if it does not define
+            ``__eq__`` and at least one ordering method.
+
+    Examples:
+        >>> @total_ordering
+        ... class Point:
+        ...     def __init__(self, x: int, y: int):
+        ...         self.x = x
+        ...         self.y = y
+        ...     def __eq__(self, other: object) -> bool:
+        ...         return isinstance(other, Point) and self.x == other.x and self.y == other.y
+        ...     def __lt__(self, other: "Point") -> bool:
+        ...         return (self.x, self.y) < (other.x, other.y)
+        >>> Point(1, 2) < Point(3, 4)
+        True
+        >>> Point(1, 2) >= Point(1, 2)
+        True
+    """
+    if not isinstance(cls, type):
+        raise TypeError("cls must be a class")
+    return _functools.total_ordering(cls)
 FUNCTOOLS_UTILS
 
 # --- tests/test_functools_utils.py ---
@@ -64908,6 +64979,7 @@ from functools_utils import (
     apply,
     cache,
     cached_property,
+    cmp_to_key,
     compose,
     const,
     curry,
@@ -64916,6 +64988,7 @@ from functools_utils import (
     partial,
     pipe,
     reduce,
+    total_ordering,
 )
 
 
@@ -65296,6 +65369,154 @@ class TestCachedProperty(unittest.TestCase):
     def test_cached_property_non_callable_raises(self) -> None:
         with self.assertRaises(TypeError):
             cached_property("not callable")  # type: ignore[arg-type]
+
+
+class TestCmpToKey(unittest.TestCase):
+    def test_cmp_to_key_basic(self) -> None:
+        def compare(a: int, b: int) -> int:
+            return a - b
+
+        key = cmp_to_key(compare)
+        self.assertEqual(sorted([3, 1, 2], key=key), [1, 2, 3])
+
+    def test_cmp_to_key_reverse(self) -> None:
+        def compare(a: int, b: int) -> int:
+            return b - a
+
+        key = cmp_to_key(compare)
+        self.assertEqual(sorted([1, 2, 3], key=key), [3, 2, 1])
+
+    def test_cmp_to_key_with_min_max(self) -> None:
+        def compare(a: int, b: int) -> int:
+            return a - b
+
+        key = cmp_to_key(compare)
+        self.assertEqual(min([3, 1, 2], key=key), 1)
+        self.assertEqual(max([3, 1, 2], key=key), 3)
+
+    def test_cmp_to_key_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            cmp_to_key("not callable")  # type: ignore[arg-type]
+
+    def test_cmp_to_key_consistency_with_itertools(self) -> None:
+        import functools
+
+        def compare(a: int, b: int) -> int:
+            return a - b
+
+        self.assertEqual(
+            sorted([3, 1, 2], key=cmp_to_key(compare)),
+            sorted([3, 1, 2], key=functools.cmp_to_key(compare)),
+        )
+
+
+class TestTotalOrdering(unittest.TestCase):
+    def test_total_ordering_lt_only(self) -> None:
+        @total_ordering
+        class Point:
+            def __init__(self, x: int, y: int):
+                self.x = x
+                self.y = y
+
+            def __eq__(self, other: object) -> bool:
+                return isinstance(other, Point) and self.x == other.x and self.y == other.y
+
+            def __lt__(self, other: "Point") -> bool:
+                return (self.x, self.y) < (other.x, other.y)
+
+        self.assertTrue(Point(1, 2) < Point(3, 4))
+        self.assertTrue(Point(1, 2) <= Point(1, 2))
+        self.assertTrue(Point(1, 2) <= Point(3, 4))
+        self.assertTrue(Point(3, 4) > Point(1, 2))
+        self.assertTrue(Point(1, 2) >= Point(1, 2))
+        self.assertTrue(Point(3, 4) >= Point(1, 2))
+
+    def test_total_ordering_le_only(self) -> None:
+        @total_ordering
+        class Point:
+            def __init__(self, x: int):
+                self.x = x
+
+            def __eq__(self, other: object) -> bool:
+                return isinstance(other, Point) and self.x == other.x
+
+            def __le__(self, other: "Point") -> bool:
+                return self.x <= other.x
+
+        self.assertTrue(Point(1) < Point(2))
+        self.assertTrue(Point(1) <= Point(2))
+        self.assertTrue(Point(2) > Point(1))
+        self.assertTrue(Point(2) >= Point(1))
+
+    def test_total_ordering_gt_only(self) -> None:
+        @total_ordering
+        class Point:
+            def __init__(self, x: int):
+                self.x = x
+
+            def __eq__(self, other: object) -> bool:
+                return isinstance(other, Point) and self.x == other.x
+
+            def __gt__(self, other: "Point") -> bool:
+                return self.x > other.x
+
+        self.assertTrue(Point(2) > Point(1))
+        self.assertTrue(Point(2) >= Point(1))
+        self.assertTrue(Point(1) < Point(2))
+        self.assertTrue(Point(1) <= Point(2))
+
+    def test_total_ordering_ge_only(self) -> None:
+        @total_ordering
+        class Point:
+            def __init__(self, x: int):
+                self.x = x
+
+            def __eq__(self, other: object) -> bool:
+                return isinstance(other, Point) and self.x == other.x
+
+            def __ge__(self, other: "Point") -> bool:
+                return self.x >= other.x
+
+        self.assertTrue(Point(2) > Point(1))
+        self.assertTrue(Point(2) >= Point(1))
+        self.assertTrue(Point(1) < Point(2))
+        self.assertTrue(Point(1) <= Point(2))
+
+    def test_total_ordering_non_class_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            total_ordering("not a class")  # type: ignore[arg-type]
+
+    def test_total_ordering_consistency_with_functools(self) -> None:
+        import functools
+
+        @functools.total_ordering
+        class StdPoint:
+            def __init__(self, x: int):
+                self.x = x
+
+            def __eq__(self, other: object) -> bool:
+                return isinstance(other, StdPoint) and self.x == other.x
+
+            def __lt__(self, other: "StdPoint") -> bool:
+                return self.x < other.x
+
+        @total_ordering
+        class OurPoint:
+            def __init__(self, x: int):
+                self.x = x
+
+            def __eq__(self, other: object) -> bool:
+                return isinstance(other, OurPoint) and self.x == other.x
+
+            def __lt__(self, other: "OurPoint") -> bool:
+                return self.x < other.x
+
+        a1, a2 = StdPoint(1), StdPoint(2)
+        b1, b2 = OurPoint(1), OurPoint(2)
+        self.assertEqual(a1 < a2, b1 < b2)
+        self.assertEqual(a1 <= a2, b1 <= b2)
+        self.assertEqual(a1 > a2, b1 > b2)
+        self.assertEqual(a1 >= a2, b1 >= b2)
 
 
 if __name__ == "__main__":
@@ -173217,6 +173438,8 @@ __all__ = [
     "is_nothing",
     "is_some",
     "map",
+    "map_or",
+    "map_or_else",
     "or_else",
     "partition",
     "sequence",
@@ -173408,6 +173631,32 @@ def filter(maybe: "Maybe[T]", predicate: Callable[[T], bool]) -> "Maybe[T]":
     if not isinstance(maybe, Maybe):
         raise TypeError("maybe must be a Maybe")
     return maybe.filter(predicate)
+
+
+def map_or(maybe: "Maybe[T]", default: U, fn: Callable[[T], U]) -> U:
+    """Apply *fn* to the contained value if Some, otherwise return *default*.
+
+    >>> map_or(Maybe.some(2), 0, lambda x: x * 3)
+    6
+    >>> map_or(Maybe.nothing(), 0, lambda x: x * 3)
+    0
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    return maybe.map_or(default, fn)
+
+
+def map_or_else(maybe: "Maybe[T]", default_fn: Callable[[], U], fn: Callable[[T], U]) -> U:
+    """Apply *fn* to the contained value if Some, otherwise call *default_fn*.
+
+    >>> map_or_else(Maybe.some(2), lambda: 0, lambda x: x * 3)
+    6
+    >>> map_or_else(Maybe.nothing(), lambda: 0, lambda x: x * 3)
+    0
+    """
+    if not isinstance(maybe, Maybe):
+        raise TypeError("maybe must be a Maybe")
+    return maybe.map_or_else(default_fn, fn)
 MAYBE_UTILS
 
 # --- tests/test_maybe_utils.py ---
@@ -173429,6 +173678,8 @@ from maybe_utils import (
     flatten,
     is_nothing,
     is_some,
+    map_or,
+    map_or_else,
     or_else,
     partition,
     sequence,
@@ -173471,6 +173722,14 @@ class TestMaybe(unittest.TestCase):
         m = Maybe.some(5).map(lambda x: x * 2)
         self.assertEqual(m.unwrap(), 10)
         self.assertTrue(Maybe.nothing().map(lambda x: x * 2).is_nothing())
+
+    def test_map_or_module(self) -> None:
+        self.assertEqual(map_or(Maybe.some(5), 0, lambda x: x * 2), 10)
+        self.assertEqual(map_or(Maybe.nothing(), 0, lambda x: x * 2), 0)
+
+    def test_map_or_else_module(self) -> None:
+        self.assertEqual(map_or_else(Maybe.some(5), lambda: 0, lambda x: x * 2), 10)
+        self.assertEqual(map_or_else(Maybe.nothing(), lambda: 7, lambda x: x * 2), 7)
 
     def test_flat_map(self) -> None:
         m = Maybe.some(5).flat_map(lambda x: Maybe.some(x + 1))
