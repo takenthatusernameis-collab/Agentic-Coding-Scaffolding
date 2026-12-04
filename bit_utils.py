@@ -35,6 +35,8 @@ __all__: list[str] = [
     "count_trailing_ones",
     "has_trailing_ones",
     "bit_parity",
+    "find_first_set_bit",
+    "find_last_set_bit",
 ]
 
 
@@ -744,3 +746,61 @@ def bit_parity(value: int) -> int:
     """
     _validate_nonnegative_int(value)
     return count_set_bits(value) & 1
+
+
+def find_first_set_bit(value: int) -> int:
+    """Return the index of the least significant set bit (LSB).
+
+    Args:
+        value: A non-negative integer.
+
+    Returns:
+        The index of the first set bit (0 = LSB), or -1 if value is 0.
+
+    Raises:
+        TypeError: If value is not an integer.
+        ValueError: If value is negative.
+
+    Examples:
+        >>> find_first_set_bit(0)
+        -1
+        >>> find_first_set_bit(1)  # 0b1
+        0
+        >>> find_first_set_bit(8)  # 0b1000
+        3
+        >>> find_first_set_bit(12)  # 0b1100
+        2
+    """
+    _validate_nonnegative_int(value)
+    if value == 0:
+        return -1
+    return count_trailing_zeros(value)
+
+
+def find_last_set_bit(value: int) -> int:
+    """Return the index of the most significant set bit (MSB).
+
+    Args:
+        value: A non-negative integer.
+
+    Returns:
+        The index of the last set bit (0 = LSB), or -1 if value is 0.
+
+    Raises:
+        TypeError: If value is not an integer.
+        ValueError: If value is negative.
+
+    Examples:
+        >>> find_last_set_bit(0)
+        -1
+        >>> find_last_set_bit(1)  # 0b1
+        0
+        >>> find_last_set_bit(8)  # 0b1000
+        3
+        >>> find_last_set_bit(12)  # 0b1100
+        3
+    """
+    _validate_nonnegative_int(value)
+    if value == 0:
+        return -1
+    return value.bit_length() - 1

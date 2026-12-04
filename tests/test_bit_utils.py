@@ -11,6 +11,8 @@ from bit_utils import (
     count_set_bits,
     count_trailing_ones,
     count_trailing_zeros,
+    find_first_set_bit,
+    find_last_set_bit,
     get_bit,
     has_leading_ones,
     has_leading_zeros,
@@ -466,6 +468,52 @@ class TestBitParity(unittest.TestCase):
             bit_parity("4")  # type: ignore[arg-type]
         with self.assertRaises(ValueError):
             bit_parity(-1)
+
+
+class TestFindFirstSetBit(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(find_first_set_bit(0), -1)
+        self.assertEqual(find_first_set_bit(1), 0)
+        self.assertEqual(find_first_set_bit(2), 1)
+        self.assertEqual(find_first_set_bit(8), 3)
+        self.assertEqual(find_first_set_bit(12), 2)
+        self.assertEqual(find_first_set_bit(0b1010), 1)
+        self.assertEqual(find_first_set_bit(0b1000), 3)
+
+    def test_consistency_with_trailing_zeros(self):
+        for v in range(1, 1024):
+            self.assertEqual(find_first_set_bit(v), count_trailing_zeros(v))
+
+    def test_errors(self):
+        with self.assertRaises(TypeError):
+            find_first_set_bit("4")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            find_first_set_bit(True)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            find_first_set_bit(-1)
+
+
+class TestFindLastSetBit(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(find_last_set_bit(0), -1)
+        self.assertEqual(find_last_set_bit(1), 0)
+        self.assertEqual(find_last_set_bit(2), 1)
+        self.assertEqual(find_last_set_bit(8), 3)
+        self.assertEqual(find_last_set_bit(12), 3)
+        self.assertEqual(find_last_set_bit(0b1010), 3)
+        self.assertEqual(find_last_set_bit(0b1000), 3)
+
+    def test_consistency_with_bit_length(self):
+        for v in range(1, 1024):
+            self.assertEqual(find_last_set_bit(v), v.bit_length() - 1)
+
+    def test_errors(self):
+        with self.assertRaises(TypeError):
+            find_last_set_bit("4")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            find_last_set_bit(True)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            find_last_set_bit(-1)
 
 
 if __name__ == "__main__":
