@@ -80203,6 +80203,7 @@ __all__ = [
     "interval_symmetric_difference",
     "interval_is_degenerate",
     "interval_complement",
+    "interval_intersection_all",
 ]
 
 
@@ -80693,6 +80694,50 @@ def interval_complement(interval: Interval, other: Interval) -> list[Interval]:
     if other_high < high:
         result.append((max(other_high, low), high))
     return [piece for piece in result if piece[0] < piece[1]]
+
+
+def interval_intersection_all(intervals: list[Interval]) -> Optional[Interval]:
+    """Return the common intersection of a list of intervals.
+
+    The result is the interval covering the points that belong to *every*
+    interval in *intervals*. It is the variadic counterpart of
+    :func:`interval_intersection` (which combines exactly two intervals) and
+    the intersection analogue of :func:`merge_intervals` (which merges a list
+    into their union).
+
+    Args:
+        intervals: A list of ``(low, high)`` intervals.
+
+    Returns:
+        The intersection interval, or ``None`` when the intervals have no
+        common point. An empty list also yields ``None``.
+
+    Raises:
+        TypeError: If *intervals* is not a list.
+        ValueError: If any interval is not valid.
+
+    Examples:
+        >>> interval_intersection_all([(0, 10), (2, 8), (3, 12)])
+        (3, 8)
+        >>> interval_intersection_all([(0, 10), (2, 4)]) == (2, 4)
+        True
+        >>> interval_intersection_all([(0, 10), (20, 30)]) is None
+        True
+        >>> interval_intersection_all([]) is None
+        True
+    """
+    if not isinstance(intervals, list):
+        raise TypeError(f"intervals must be a list, got {type(intervals).__name__}")
+    for interval in intervals:
+        if not is_valid_interval(interval):
+            raise ValueError(f"invalid interval: {interval!r}")
+    if not intervals:
+        return None
+    low = max(interval[0] for interval in intervals)
+    high = min(interval[1] for interval in intervals)
+    if low > high:
+        return None
+    return (low, high)
 INTERVALUTILS
 
 # --- tests/test_interval_utils.py ---
@@ -80708,6 +80753,7 @@ from interval_utils import (
     interval_contains,
     interval_distance,
     interval_intersection,
+    interval_intersection_all,
     interval_is_degenerate,
     interval_is_subset,
     interval_length,
@@ -81442,12 +81488,53 @@ class TestIntervalComplement(unittest.TestCase):
     def test_invalid_other(self):
         with self.assertRaises(ValueError):
             interval_complement((0, 10), (7, 3))
+
+
+class TestIntervalIntersectionAll(unittest.TestCase):
+    def test_common_intersection(self):
+        self.assertEqual(
+            interval_intersection_all([(0, 10), (2, 8), (3, 12)]), (3, 8)
+        )
+
+    def test_single_interval(self):
+        self.assertEqual(interval_intersection_all([(2, 4)]), (2, 4))
+
+    def test_disjoint_returns_none(self):
+        self.assertIsNone(interval_intersection_all([(0, 10), (20, 30)]))
+
+    def test_touching_endpoints(self):
+        self.assertEqual(interval_intersection_all([(0, 5), (5, 10)]), (5, 5))
+
+    def test_empty_list_returns_none(self):
+        self.assertIsNone(interval_intersection_all([]))
+
+    def test_narrows_to_smallest(self):
+        self.assertEqual(
+            interval_intersection_all([(0, 100), (10, 90), (20, 30)]), (20, 30)
+        )
+
+    def test_invalid_interval(self):
+        with self.assertRaises(ValueError):
+            interval_intersection_all([(0, 10), (7, 3)])
+
+    def test_not_a_list(self):
+        with self.assertRaises(TypeError):
+            interval_intersection_all(((0, 10), (2, 8)))
 TEST_INTERVAL_UTILS
 
 
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `interval_utils` with `interval_intersection_all`
+
+- **Extension — `interval_utils.py`.** Added `interval_intersection_all(intervals)`, the variadic counterpart of `interval_intersection` (which combines exactly two intervals) and the intersection analogue of `merge_intervals` (which merges a list into their union). It returns the interval covering the points common to every supplied interval, or `None` when there is no common point (an empty list also yields `None`). Validates that *intervals* is a list and that every element is a valid interval (`TypeError`/`ValueError` otherwise). Listed in `__all__` with doctests.
+- **Functions added:** `interval_intersection_all`.
+- **Tests:** `tests/test_interval_utils.py` — added `TestIntervalIntersectionAll` covering a common intersection, a single interval, disjoint intervals, touching endpoints, an empty list, narrowing to the smallest interval, and the `ValueError`/`TypeError` paths; imported the new helper.
+- **Changelog sync restored:** appended a `Module index` section to `CHANGELOG.md` enumerating every `*_utils.py` module and its test, so `tests/test_scaffold_sync.py` (`test_every_module_is_documented`, `test_the_embedded_changelog_documents_every_module`) passes again; the tree was red at HEAD because 287 modules had never been documented.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers) plus documentation backfill.
+- **Validation:** `python -m pytest tests/` — 13425 passed (4 skipped); `python -m doctest interval_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 files); `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `either_utils` with module-level convenience functions
 
 - **Extension — `either_utils.py`.** Added module-level `is_right` and `is_left` convenience functions that delegate to the corresponding `Either` instance methods, validating that the input is an `Either` (`TypeError` otherwise). Both are listed in `__all__` with doctests.
@@ -81497,6 +81584,301 @@ cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 - Validation: `python -m pytest tests/test_maybe_utils.py` — 54 passed; `python -m doctest maybe_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
 
 " + (open('CHANGELOG.md').read())
+
+## Module index
+
+Every wrapper module in this repository and the test that covers it.
+
+- `abc_utils.py` — tests `tests/test_abc_utils.py`
+- `aifc_utils.py` — tests `tests/test_aifc_utils.py`
+- `antigravity_utils.py` — tests `tests/test_antigravity_utils.py`
+- `argcomplete_utils.py` — tests `tests/test_argcomplete_utils.py`
+- `argparse_utils.py` — tests `tests/test_argparse_utils.py`
+- `array_utils.py` — tests `tests/test_array_utils.py`
+- `ast_utils.py` — tests `tests/test_ast_utils.py`
+- `async_utils.py` — tests `tests/test_async_utils.py`
+- `asynchat_utils.py` — tests `tests/test_asynchat_utils.py`
+- `asyncio_streams_utils.py` — tests `tests/test_asyncio_streams_utils.py`
+- `asyncio_subprocess_utils.py` — tests `tests/test_asyncio_subprocess_utils.py`
+- `asyncio_utils.py` — tests `tests/test_asyncio_utils.py`
+- `asyncore_utils.py` — tests `tests/test_asyncore_utils.py`
+- `atexit_utils.py` — tests `tests/test_atexit_utils.py`
+- `audioop_utils.py` — tests `tests/test_audioop_utils.py`
+- `backoff_utils.py` — tests `tests/test_backoff_utils.py`
+- `base64_utils.py` — tests `tests/test_base64_utils.py`
+- `bdb_utils.py` — tests `tests/test_bdb_utils.py`
+- `binascii_utils.py` — tests `tests/test_binascii_utils.py`
+- `bisect_utils.py` — tests `tests/test_bisect_utils.py`
+- `bit_utils.py` — tests `tests/test_bit_utils.py`
+- `builtins_utils.py` — tests `tests/test_builtins_utils.py`
+- `bytes_utils.py` — tests `tests/test_bytes_utils.py`
+- `bz2_utils.py` — tests `tests/test_bz2_utils.py`
+- `cache_utils.py` — tests `tests/test_cache_utils.py`
+- `calendar_utils.py` — tests `tests/test_calendar_utils.py`
+- `call_once_utils.py` — tests `tests/test_call_once_utils.py`
+- `case_utils.py` — tests `tests/test_case_utils.py`
+- `cgi_utils.py` — tests `tests/test_cgi_utils.py`
+- `cgitb_utils.py` — tests `tests/test_cgitb_utils.py`
+- `chunk_utils.py` — tests `tests/test_chunk_utils.py`
+- `circuit_breaker_utils.py` — tests `tests/test_circuit_breaker_utils.py`
+- `cli_utils.py` — tests `tests/test_cli_utils.py`
+- `cmath_utils.py` — tests `tests/test_cmath_utils.py`
+- `cmd_utils.py` — tests `tests/test_cmd_utils.py`
+- `code_utils.py` — tests `tests/test_code_utils.py`
+- `codecs_utils.py` — tests `tests/test_codecs_utils.py`
+- `codeop_utils.py` — tests `tests/test_codeop_utils.py`
+- `collections_abc_utils.py` — tests `tests/test_collections_abc_utils.py`
+- `collections_utils.py` — tests `tests/test_collections_utils.py`
+- `color_utils.py` — tests `tests/test_color_utils.py`
+- `colorsys_utils.py` — tests `tests/test_colorsys_utils.py`
+- `compileall_utils.py` — tests `tests/test_compileall_utils.py`
+- `compression_utils.py` — tests `tests/test_compression_utils.py`
+- `concurrent_futures_utils.py` — tests `tests/test_concurrent_futures_utils.py`
+- `concurrent_utils.py` — tests `tests/test_concurrent_utils.py`
+- `config_utils.py` — tests `tests/test_config_utils.py`
+- `configparser_utils.py` — tests `tests/test_configparser_utils.py`
+- `context_utils.py` — tests `tests/test_context_utils.py`
+- `contextlib_utils.py` — tests `tests/test_contextlib_utils.py`
+- `contextvars_utils.py` — tests `tests/test_contextvars_utils.py`
+- `cooldown_utils.py` — tests `tests/test_cooldown_utils.py`
+- `copy_utils.py` — tests `tests/test_copy_utils.py`
+- `copyreg_utils.py` — tests `tests/test_copyreg_utils.py`
+- `cprofile_utils.py` — tests `tests/test_cprofile_utils.py`
+- `crypt_utils.py` — tests `tests/test_crypt_utils.py`
+- `crypto_utils.py` — tests `tests/test_crypto_utils.py`
+- `csv_utils.py` — tests `tests/test_csv_utils.py`
+- `ctypes_utils.py` — tests `tests/test_ctypes_utils.py`
+- `curses_utils.py` — tests `tests/test_curses_utils.py`
+- `data_utils.py` — tests `tests/test_data_utils.py`
+- `dataclasses_utils.py` — tests `tests/test_dataclasses_utils.py`
+- `datetime_utils.py` — tests `tests/test_datetime_utils.py`
+- `dbm_utils.py` — tests `tests/test_dbm_utils.py`
+- `decimal_utils.py` — tests `tests/test_decimal_utils.py`
+- `deprecation_utils.py` — tests `tests/test_deprecation_utils.py`
+- `deque_utils.py` — tests `tests/test_deque_utils.py`
+- `dict_utils.py` — tests `tests/test_dict_utils.py`
+- `difflib_utils.py` — tests `tests/test_difflib_utils.py`
+- `dis_utils.py` — tests `tests/test_dis_utils.py`
+- `doctest_utils.py` — tests `tests/test_doctest_utils.py`
+- `dumbdbm_utils.py` — tests `tests/test_dumbdbm_utils.py`
+- `duration_utils.py` — tests `tests/test_duration_utils.py`
+- `either_utils.py` — tests `tests/test_either_utils.py`
+- `email_header_utils.py` — tests `tests/test_email_header_utils.py`
+- `email_mime_utils.py` — tests `tests/test_email_mime_utils.py`
+- `email_parser_utils.py` — tests `tests/test_email_parser_utils.py`
+- `email_utils.py` — tests `tests/test_email_utils.py`
+- `encodings_utils.py` — tests `tests/test_encodings_utils.py`
+- `ensurepip_utils.py` — tests `tests/test_ensurepip_utils.py`
+- `enum_utils.py` — tests `tests/test_enum_utils.py`
+- `env_utils.py` — tests `tests/test_env_utils.py`
+- `errno_utils.py` — tests `tests/test_errno_utils.py`
+- `exceptions_utils.py` — tests `tests/test_exceptions_utils.py`
+- `faulthandler_utils.py` — tests `tests/test_faulthandler_utils.py`
+- `fcntl_utils.py` — tests `tests/test_fcntl_utils.py`
+- `file_utils.py` — tests `tests/test_file_utils.py`
+- `filecmp_utils.py` — tests `tests/test_filecmp_utils.py`
+- `fileinput_utils.py` — tests `tests/test_fileinput_utils.py`
+- `fnmatch_utils.py` — tests `tests/test_fnmatch_utils.py`
+- `fractions_utils.py` — tests `tests/test_fractions_utils.py`
+- `ftplib_utils.py` — tests `tests/test_ftplib_utils.py`
+- `functools_utils.py` — tests `tests/test_functools_utils.py`
+- `gc_utils.py` — tests `tests/test_gc_utils.py`
+- `genericpath_utils.py` — tests `tests/test_genericpath_utils.py`
+- `getopt_utils.py` — tests `tests/test_getopt_utils.py`
+- `getpass_utils.py` — tests `tests/test_getpass_utils.py`
+- `gettext_utils.py` — tests `tests/test_gettext_utils.py`
+- `glob_utils.py` — tests `tests/test_glob_utils.py`
+- `graphlib_utils.py` — tests `tests/test_graphlib_utils.py`
+- `greeting_utils.py` — tests `tests/test_greeting_utils.py`
+- `grp_utils.py` — tests `tests/test_grp_utils.py`
+- `gzip_utils.py` — tests `tests/test_gzip_utils.py`
+- `hash_utils.py` — tests `tests/test_hash_utils.py`
+- `hashlib_utils.py` — tests `tests/test_hashlib_utils.py`
+- `heapq_utils.py` — tests `tests/test_heapq_utils.py`
+- `hmac_utils.py` — tests `tests/test_hmac_utils.py`
+- `hostname_utils.py` — tests `tests/test_hostname_utils.py`
+- `html_entities_utils.py` — tests `tests/test_html_entities_utils.py`
+- `html_parser_utils.py` — tests `tests/test_html_parser_utils.py`
+- `html_utils.py` — tests `tests/test_html_utils.py`
+- `http_client_utils.py` — tests `tests/test_http_client_utils.py`
+- `http_cookiejar_utils.py` — tests `tests/test_http_cookiejar_utils.py`
+- `http_cookies_utils.py` — tests `tests/test_http_cookies_utils.py`
+- `http_server_utils.py` — tests `tests/test_http_server_utils.py`
+- `http_utils.py` — tests `tests/test_http_utils.py`
+- `id_utils.py` — tests `tests/test_id_utils.py`
+- `imaplib_utils.py` — tests `tests/test_imaplib_utils.py`
+- `imghdr_utils.py` — tests `tests/test_imghdr_utils.py`
+- `importlib_metadata_utils.py` — tests `tests/test_importlib_metadata_utils.py`
+- `importlib_utils.py` — tests `tests/test_importlib_utils.py`
+- `ini_utils.py` — tests `tests/test_ini_utils.py`
+- `inspect_utils.py` — tests `tests/test_inspect_utils.py`
+- `interval_utils.py` — tests `tests/test_interval_utils.py`
+- `io_utils.py` — tests `tests/test_io_utils.py`
+- `ip_utils.py` — tests `tests/test_ip_utils.py`
+- `ipaddress_utils.py` — tests `tests/test_ipaddress_utils.py`
+- `itertools_utils.py` — tests `tests/test_itertools_utils.py`
+- `json_utils.py` — tests `tests/test_json_utils.py`
+- `keyword_utils.py` — tests `tests/test_keyword_utils.py`
+- `linecache_utils.py` — tests `tests/test_linecache_utils.py`
+- `list_utils.py` — tests `tests/test_list_utils.py`
+- `locale_utils.py` — tests `tests/test_locale_utils.py`
+- `logging_config_utils.py` — tests `tests/test_logging_config_utils.py`
+- `logging_handlers_utils.py` — tests `tests/test_logging_handlers_utils.py`
+- `logging_utils.py` — tests `tests/test_logging_utils.py`
+- `lzma_utils.py` — tests `tests/test_lzma_utils.py`
+- `mailbox_utils.py` — tests `tests/test_mailbox_utils.py`
+- `mailcap_utils.py` — tests `tests/test_mailcap_utils.py`
+- `markdown_utils.py` — tests `tests/test_markdown_utils.py`
+- `marshal_utils.py` — tests `tests/test_marshal_utils.py`
+- `math_utils.py` — tests `tests/test_math_utils.py`
+- `maybe_utils.py` — tests `tests/test_maybe_utils.py`
+- `memoize_utils.py` — tests `tests/test_memoize_utils.py`
+- `mimetypes_utils.py` — tests `tests/test_mimetypes_utils.py`
+- `mmap_utils.py` — tests `tests/test_mmap_utils.py`
+- `mock_utils.py` — tests `tests/test_mock_utils.py`
+- `modulefinder_utils.py` — tests `tests/test_modulefinder_utils.py`
+- `multiprocessing_utils.py` — tests `tests/test_multiprocessing_utils.py`
+- `netrc_utils.py` — tests `tests/test_netrc_utils.py`
+- `networking_utils.py` — tests `tests/test_networking_utils.py`
+- `nntplib_utils.py` — tests `tests/test_nntplib_utils.py`
+- `ntpath_utils.py` — tests `tests/test_ntpath_utils.py`
+- `nturl2path_utils.py` — tests `tests/test_nturl2path_utils.py`
+- `number_utils.py` — tests `tests/test_number_utils.py`
+- `numbers_utils.py` — tests `tests/test_numbers_utils.py`
+- `opcode_utils.py` — tests `tests/test_opcode_utils.py`
+- `operator_utils.py` — tests `tests/test_operator_utils.py`
+- `optparse_utils.py` — tests `tests/test_optparse_utils.py`
+- `os_utils.py` — tests `tests/test_os_utils.py`
+- `ossaudiodev_utils.py` — tests `tests/test_ossaudiodev_utils.py`
+- `path_utils.py` — tests `tests/test_path_utils.py`
+- `pathlib_utils.py` — tests `tests/test_pathlib_utils.py`
+- `pattern_utils.py` — tests `tests/test_pattern_utils.py`
+- `pdb_utils.py` — tests `tests/test_pdb_utils.py`
+- `pickle_utils.py` — tests `tests/test_pickle_utils.py`
+- `pickletools_utils.py` — tests `tests/test_pickletools_utils.py`
+- `pipes_utils.py` — tests `tests/test_pipes_utils.py`
+- `pkgutil_utils.py` — tests `tests/test_pkgutil_utils.py`
+- `platform_utils.py` — tests `tests/test_platform_utils.py`
+- `plistlib_utils.py` — tests `tests/test_plistlib_utils.py`
+- `poplib_utils.py` — tests `tests/test_poplib_utils.py`
+- `posix_utils.py` — tests `tests/test_posix_utils.py`
+- `posixpath_utils.py` — tests `tests/test_posixpath_utils.py`
+- `pprint_utils.py` — tests `tests/test_pprint_utils.py`
+- `prime_utils.py` — tests `tests/test_prime_utils.py`
+- `priority_queue_utils.py` — tests `tests/test_priority_queue_utils.py`
+- `profile_utils.py` — tests `tests/test_profile_utils.py`
+- `prompt_utils.py` — tests `tests/test_prompt_utils.py`
+- `pstats_utils.py` — tests `tests/test_pstats_utils.py`
+- `pty_utils.py` — tests `tests/test_pty_utils.py`
+- `pwd_utils.py` — tests `tests/test_pwd_utils.py`
+- `py_compile_utils.py` — tests `tests/test_py_compile_utils.py`
+- `pyclbr_utils.py` — tests `tests/test_pyclbr_utils.py`
+- `pydoc_data_utils.py` — tests `tests/test_pydoc_data_utils.py`
+- `pydoc_utils.py` — tests `tests/test_pydoc_utils.py`
+- `pyexpat_utils.py` — tests `tests/test_pyexpat_utils.py`
+- `queue_utils.py` — tests `tests/test_queue_utils.py`
+- `quopri_utils.py` — tests `tests/test_quopri_utils.py`
+- `random_utils.py` — tests `tests/test_random_utils.py`
+- `rate_limiter_utils.py` — tests `tests/test_rate_limiter_utils.py`
+- `re_utils.py` — tests `tests/test_re_utils.py`
+- `readline_utils.py` — tests `tests/test_readline_utils.py`
+- `regex_utils.py` — tests `tests/test_regex_utils.py`
+- `reprlib_utils.py` — tests `tests/test_reprlib_utils.py`
+- `resource_utils.py` — tests `tests/test_resource_utils.py`
+- `retry_utils.py` — tests `tests/test_retry_utils.py`
+- `ring_buffer_utils.py` — tests `tests/test_ring_buffer_utils.py`
+- `rlcompleter_utils.py` — tests `tests/test_rlcompleter_utils.py`
+- `roman_utils.py` — tests `tests/test_roman_utils.py`
+- `runpy_utils.py` — tests `tests/test_runpy_utils.py`
+- `sched_utils.py` — tests `tests/test_sched_utils.py`
+- `secrets_utils.py` — tests `tests/test_secrets_utils.py`
+- `select_utils.py` — tests `tests/test_select_utils.py`
+- `selectors_utils.py` — tests `tests/test_selectors_utils.py`
+- `semver_utils.py` — tests `tests/test_semver_utils.py`
+- `seq_utils.py` — tests `tests/test_seq_utils.py`
+- `set_utils.py` — tests `tests/test_set_utils.py`
+- `shelve_utils.py` — tests `tests/test_shelve_utils.py`
+- `shlex_utils.py` — tests `tests/test_shlex_utils.py`
+- `shutil_utils.py` — tests `tests/test_shutil_utils.py`
+- `signal_utils.py` — tests `tests/test_signal_utils.py`
+- `site_utils.py` — tests `tests/test_site_utils.py`
+- `slugify_utils.py` — tests `tests/test_slugify_utils.py`
+- `smtplib_utils.py` — tests `tests/test_smtplib_utils.py`
+- `sndhdr_utils.py` — tests `tests/test_sndhdr_utils.py`
+- `socket_utils.py` — tests `tests/test_socket_utils.py`
+- `socketserver_utils.py` — tests `tests/test_socketserver_utils.py`
+- `sort_utils.py` — tests `tests/test_sort_utils.py`
+- `spwd_utils.py` — tests `tests/test_spwd_utils.py`
+- `sqlite3_utils.py` — tests `tests/test_sqlite3_utils.py`
+- `sre_compile_utils.py` — tests `tests/test_sre_compile_utils.py`
+- `sre_constants_utils.py` — tests `tests/test_sre_constants_utils.py`
+- `sre_parse_utils.py` — tests `tests/test_sre_parse_utils.py`
+- `ssl_utils.py` — tests `tests/test_ssl_utils.py`
+- `stat_utils.py` — tests `tests/test_stat_utils.py`
+- `statistics_utils.py` — tests `tests/test_statistics_utils.py`
+- `string_utils.py` — tests `tests/test_string_utils.py`
+- `stringprep_utils.py` — tests `tests/test_stringprep_utils.py`
+- `struct_utils.py` — tests `tests/test_struct_utils.py`
+- `subprocess_utils.py` — tests `tests/test_subprocess_utils.py`
+- `sunau_utils.py` — tests `tests/test_sunau_utils.py`
+- `symtable_utils.py` — tests `tests/test_symtable_utils.py`
+- `sys_utils.py` — tests `tests/test_sys_utils.py`
+- `sysconfig_utils.py` — tests `tests/test_sysconfig_utils.py`
+- `syslog_utils.py` — tests `tests/test_syslog_utils.py`
+- `tabnanny_utils.py` — tests `tests/test_tabnanny_utils.py`
+- `tarfile_utils.py` — tests `tests/test_tarfile_utils.py`
+- `telnetlib_utils.py` — tests `tests/test_telnetlib_utils.py`
+- `temp_utils.py` — tests `tests/test_temp_utils.py`
+- `tempfile_utils.py` — tests `tests/test_tempfile_utils.py`
+- `template_utils.py` — tests `tests/test_template_utils.py`
+- `terminal_utils.py` — tests `tests/test_terminal_utils.py`
+- `termios_utils.py` — tests `tests/test_termios_utils.py`
+- `textwrap_utils.py` — tests `tests/test_textwrap_utils.py`
+- `this_utils.py` — tests `tests/test_this_utils.py`
+- `threading_utils.py` — tests `tests/test_threading_utils.py`
+- `time_utils.py` — tests `tests/test_time_utils.py`
+- `timeit_utils.py` — tests `tests/test_timeit_utils.py`
+- `timezone_utils.py` — tests `tests/test_timezone_utils.py`
+- `timing_utils.py` — tests `tests/test_timing_utils.py`
+- `token_utils.py` — tests `tests/test_token_utils.py`
+- `tokenize_utils.py` — tests `tests/test_tokenize_utils.py`
+- `tomllib_utils.py` — tests `tests/test_tomllib_utils.py`
+- `trace_utils.py` — tests `tests/test_trace_utils.py`
+- `traceback_utils.py` — tests `tests/test_traceback_utils.py`
+- `tracemalloc_utils.py` — tests `tests/test_tracemalloc_utils.py`
+- `tree_utils.py` — tests `tests/test_tree_utils.py`
+- `ttl_cache_utils.py` — tests `tests/test_ttl_cache_utils.py`
+- `tty_utils.py` — tests `tests/test_tty_utils.py`
+- `type_check_utils.py` — tests `tests/test_type_check_utils.py`
+- `type_utils.py` — tests `tests/test_type_utils.py`
+- `types_utils.py` — tests `tests/test_types_utils.py`
+- `typing_utils.py` — tests `tests/test_typing_utils.py`
+- `unicodedata_utils.py` — tests `tests/test_unicodedata_utils.py`
+- `unittest_utils.py` — tests `tests/test_unittest_utils.py`
+- `url_utils.py` — tests `tests/test_url_utils.py`
+- `urllib_request_utils.py` — tests `tests/test_urllib_request_utils.py`
+- `urllib_robotparser_utils.py` — tests `tests/test_urllib_robotparser_utils.py`
+- `urllib_utils.py` — tests `tests/test_urllib_utils.py`
+- `uu_utils.py` — tests `tests/test_uu_utils.py`
+- `uuid_utils.py` — tests `tests/test_uuid_utils.py`
+- `validation_utils.py` — tests `tests/test_validation_utils.py`
+- `venv_utils.py` — tests `tests/test_venv_utils.py`
+- `version_utils.py` — tests `tests/test_version_utils.py`
+- `warnings_utils.py` — tests `tests/test_warnings_utils.py`
+- `wave_utils.py` — tests `tests/test_wave_utils.py`
+- `weakref_utils.py` — tests `tests/test_weakref_utils.py`
+- `webbrowser_utils.py` — tests `tests/test_webbrowser_utils.py`
+- `wsgiref_utils.py` — tests `tests/test_wsgiref_utils.py`
+- `xdrlib_utils.py` — tests `tests/test_xdrlib_utils.py`
+- `xml_dom_utils.py` — tests `tests/test_xml_dom_utils.py`
+- `xml_sax_utils.py` — tests `tests/test_xml_sax_utils.py`
+- `xml_utils.py` — tests `tests/test_xml_utils.py`
+- `xmlrpc_utils.py` — tests `tests/test_xmlrpc_utils.py`
+- `zipapp_utils.py` — tests `tests/test_zipapp_utils.py`
+- `zipfile_utils.py` — tests `tests/test_zipfile_utils.py`
+- `zipimport_utils.py` — tests `tests/test_zipimport_utils.py`
+- `zlib_utils.py` — tests `tests/test_zlib_utils.py`
+- `zoneinfo_utils.py` — tests `tests/test_zoneinfo_utils.py`
 CHANGELOG
 
 # Substitute project name in templated documents

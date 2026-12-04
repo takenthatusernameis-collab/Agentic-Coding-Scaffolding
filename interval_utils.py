@@ -33,6 +33,7 @@ __all__ = [
     "interval_symmetric_difference",
     "interval_is_degenerate",
     "interval_complement",
+    "interval_intersection_all",
 ]
 
 
@@ -523,3 +524,47 @@ def interval_complement(interval: Interval, other: Interval) -> list[Interval]:
     if other_high < high:
         result.append((max(other_high, low), high))
     return [piece for piece in result if piece[0] < piece[1]]
+
+
+def interval_intersection_all(intervals: list[Interval]) -> Optional[Interval]:
+    """Return the common intersection of a list of intervals.
+
+    The result is the interval covering the points that belong to *every*
+    interval in *intervals*. It is the variadic counterpart of
+    :func:`interval_intersection` (which combines exactly two intervals) and
+    the intersection analogue of :func:`merge_intervals` (which merges a list
+    into their union).
+
+    Args:
+        intervals: A list of ``(low, high)`` intervals.
+
+    Returns:
+        The intersection interval, or ``None`` when the intervals have no
+        common point. An empty list also yields ``None``.
+
+    Raises:
+        TypeError: If *intervals* is not a list.
+        ValueError: If any interval is not valid.
+
+    Examples:
+        >>> interval_intersection_all([(0, 10), (2, 8), (3, 12)])
+        (3, 8)
+        >>> interval_intersection_all([(0, 10), (2, 4)]) == (2, 4)
+        True
+        >>> interval_intersection_all([(0, 10), (20, 30)]) is None
+        True
+        >>> interval_intersection_all([]) is None
+        True
+    """
+    if not isinstance(intervals, list):
+        raise TypeError(f"intervals must be a list, got {type(intervals).__name__}")
+    for interval in intervals:
+        if not is_valid_interval(interval):
+            raise ValueError(f"invalid interval: {interval!r}")
+    if not intervals:
+        return None
+    low = max(interval[0] for interval in intervals)
+    high = min(interval[1] for interval in intervals)
+    if low > high:
+        return None
+    return (low, high)

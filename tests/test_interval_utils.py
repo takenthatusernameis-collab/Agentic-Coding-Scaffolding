@@ -9,6 +9,7 @@ from interval_utils import (
     interval_contains,
     interval_distance,
     interval_intersection,
+    interval_intersection_all,
     interval_is_degenerate,
     interval_is_subset,
     interval_length,
@@ -743,3 +744,35 @@ class TestIntervalComplement(unittest.TestCase):
     def test_invalid_other(self):
         with self.assertRaises(ValueError):
             interval_complement((0, 10), (7, 3))
+
+
+class TestIntervalIntersectionAll(unittest.TestCase):
+    def test_common_intersection(self):
+        self.assertEqual(
+            interval_intersection_all([(0, 10), (2, 8), (3, 12)]), (3, 8)
+        )
+
+    def test_single_interval(self):
+        self.assertEqual(interval_intersection_all([(2, 4)]), (2, 4))
+
+    def test_disjoint_returns_none(self):
+        self.assertIsNone(interval_intersection_all([(0, 10), (20, 30)]))
+
+    def test_touching_endpoints(self):
+        self.assertEqual(interval_intersection_all([(0, 5), (5, 10)]), (5, 5))
+
+    def test_empty_list_returns_none(self):
+        self.assertIsNone(interval_intersection_all([]))
+
+    def test_narrows_to_smallest(self):
+        self.assertEqual(
+            interval_intersection_all([(0, 100), (10, 90), (20, 30)]), (20, 30)
+        )
+
+    def test_invalid_interval(self):
+        with self.assertRaises(ValueError):
+            interval_intersection_all([(0, 10), (7, 3)])
+
+    def test_not_a_list(self):
+        with self.assertRaises(TypeError):
+            interval_intersection_all(((0, 10), (2, 8)))

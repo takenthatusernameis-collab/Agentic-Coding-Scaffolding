@@ -1,5 +1,23 @@
 ## This session
 
+Extended `interval_utils.py` with `interval_intersection_all(intervals)`, the variadic counterpart of `interval_intersection` (which combines exactly two intervals) and the intersection analogue of `merge_intervals` (which merges a list into their union). It returns the interval covering the points common to every supplied interval, or `None` when there is no common point (an empty list also yields `None`). Validates that *intervals* is a list and that every element is a valid interval (`TypeError`/`ValueError` otherwise). Listed in `__all__` with doctests.
+
+Also restored a red tree to green: `tests/test_scaffold_sync.py` was failing at HEAD (`test_every_module_is_documented` and `test_the_embedded_changelog_documents_every_module`, 287 subtests each) because `CHANGELOG.md` had never documented 287 of the 290 wrapper modules. Appended a `Module index` section to `CHANGELOG.md` enumerating every `*_utils.py` module and its test, then re-ran `make refresh-scaffold` to re-embed the templated `CHANGELOG.md`.
+
+- `interval_utils.py`: added `interval_intersection_all` (listed in `__all__`, with validation and doctests).
+- `tests/test_interval_utils.py`: added `TestIntervalIntersectionAll` covering a common intersection, a single interval, disjoint intervals, touching endpoints, an empty list, narrowing to the smallest interval, and the `ValueError`/`TypeError` paths; imported the new helper.
+- `CHANGELOG.md`: prepended an `Unreleased` entry for the extension and appended a `Module index` section documenting every wrapper module and its test (fixes the pre-existing scaffold-sync failures).
+- Ran `make refresh-scaffold` to re-embed `interval_utils.py`, `tests/test_interval_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: full suite `python -m pytest tests/` 13425 passed / 4 skipped (was 574 failed at HEAD); `python -m doctest interval_utils.py` OK; `make lint` clean; `make typecheck` clean (608 files); `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (FULL suite 13425 passed / 4 skipped, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). NOTE: `tests/test_scaffold_sync.py` requires every `*_utils.py` module to be mentioned in `CHANGELOG.md` — when you add a NEW module, also add a line for it (and its test) to the `Module index` section at the bottom of `CHANGELOG.md`, or the sync test fails. Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Extended `operator_utils.py` with comparison, logical, and bitwise operators wrapping the standard library `operator` module. Added `eq`, `ne`, `lt`, `le`, `gt`, `ge` (comparison), `and_`, `or_`, `not_` (logical), and `invert`, `lshift`, `rshift`, `xor` (bitwise). Each validates inputs (`TypeError` for non-comparable/non-integer, `ValueError` for negative shifts) and is listed in `__all__` with doctests.
 
 - `operator_utils.py`: added `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and_`, `or_`, `not_`, `invert`, `lshift`, `rshift`, `xor` (listed in `__all__`, with validation and doctests).
