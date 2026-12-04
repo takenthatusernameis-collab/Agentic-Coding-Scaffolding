@@ -65424,12 +65424,12 @@ class TestTotalOrdering(unittest.TestCase):
             def __lt__(self, other: "Point") -> bool:
                 return (self.x, self.y) < (other.x, other.y)
 
-        self.assertTrue(Point(1, 2) < Point(3, 4))
-        self.assertTrue(Point(1, 2) <= Point(1, 2))
-        self.assertTrue(Point(1, 2) <= Point(3, 4))
-        self.assertTrue(Point(3, 4) > Point(1, 2))
-        self.assertTrue(Point(1, 2) >= Point(1, 2))
-        self.assertTrue(Point(3, 4) >= Point(1, 2))
+        self.assertTrue(Point(1, 2) < Point(3, 4))  # type: ignore[operator]
+        self.assertTrue(Point(1, 2) <= Point(1, 2))  # type: ignore[operator]
+        self.assertTrue(Point(1, 2) <= Point(3, 4))  # type: ignore[operator]
+        self.assertTrue(Point(3, 4) > Point(1, 2))  # type: ignore[operator]
+        self.assertTrue(Point(1, 2) >= Point(1, 2))  # type: ignore[operator]
+        self.assertTrue(Point(3, 4) >= Point(1, 2))  # type: ignore[operator]
 
     def test_total_ordering_le_only(self) -> None:
         @total_ordering
@@ -65443,10 +65443,10 @@ class TestTotalOrdering(unittest.TestCase):
             def __le__(self, other: "Point") -> bool:
                 return self.x <= other.x
 
-        self.assertTrue(Point(1) < Point(2))
-        self.assertTrue(Point(1) <= Point(2))
-        self.assertTrue(Point(2) > Point(1))
-        self.assertTrue(Point(2) >= Point(1))
+        self.assertTrue(Point(1) < Point(2))  # type: ignore[operator]
+        self.assertTrue(Point(1) <= Point(2))  # type: ignore[operator]
+        self.assertTrue(Point(2) > Point(1))  # type: ignore[operator]
+        self.assertTrue(Point(2) >= Point(1))  # type: ignore[operator]
 
     def test_total_ordering_gt_only(self) -> None:
         @total_ordering
@@ -65460,10 +65460,10 @@ class TestTotalOrdering(unittest.TestCase):
             def __gt__(self, other: "Point") -> bool:
                 return self.x > other.x
 
-        self.assertTrue(Point(2) > Point(1))
-        self.assertTrue(Point(2) >= Point(1))
-        self.assertTrue(Point(1) < Point(2))
-        self.assertTrue(Point(1) <= Point(2))
+        self.assertTrue(Point(2) > Point(1))  # type: ignore[operator]
+        self.assertTrue(Point(2) >= Point(1))  # type: ignore[operator]
+        self.assertTrue(Point(1) < Point(2))  # type: ignore[operator]
+        self.assertTrue(Point(1) <= Point(2))  # type: ignore[operator]
 
     def test_total_ordering_ge_only(self) -> None:
         @total_ordering
@@ -65477,10 +65477,10 @@ class TestTotalOrdering(unittest.TestCase):
             def __ge__(self, other: "Point") -> bool:
                 return self.x >= other.x
 
-        self.assertTrue(Point(2) > Point(1))
-        self.assertTrue(Point(2) >= Point(1))
-        self.assertTrue(Point(1) < Point(2))
-        self.assertTrue(Point(1) <= Point(2))
+        self.assertTrue(Point(2) > Point(1))  # type: ignore[operator]
+        self.assertTrue(Point(2) >= Point(1))  # type: ignore[operator]
+        self.assertTrue(Point(1) < Point(2))  # type: ignore[operator]
+        self.assertTrue(Point(1) <= Point(2))  # type: ignore[operator]
 
     def test_total_ordering_non_class_raises(self) -> None:
         with self.assertRaises(TypeError):
@@ -65513,10 +65513,10 @@ class TestTotalOrdering(unittest.TestCase):
 
         a1, a2 = StdPoint(1), StdPoint(2)
         b1, b2 = OurPoint(1), OurPoint(2)
-        self.assertEqual(a1 < a2, b1 < b2)
-        self.assertEqual(a1 <= a2, b1 <= b2)
-        self.assertEqual(a1 > a2, b1 > b2)
-        self.assertEqual(a1 >= a2, b1 >= b2)
+        self.assertEqual(a1 < a2, b1 < b2)  # type: ignore[operator]
+        self.assertEqual(a1 <= a2, b1 <= b2)  # type: ignore[operator]
+        self.assertEqual(a1 > a2, b1 > b2)  # type: ignore[operator]
+        self.assertEqual(a1 >= a2, b1 >= b2)  # type: ignore[operator]
 
 
 if __name__ == "__main__":
