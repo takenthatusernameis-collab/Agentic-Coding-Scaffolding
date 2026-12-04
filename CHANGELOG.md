@@ -1,3 +1,11 @@
+## Unreleased — extended `zlib_utils.py` with incremental checksum support
+
+- **Extension — `zlib_utils.py`.** Added an optional continuation value to `zlib_crc32` and `zlib_adler32` so checksums can be computed incrementally over chunks: `zlib_crc32(data, value=0)` and `zlib_adler32(data, value=1)` now accept a previous checksum to continue from, matching `zlib.crc32`/`zlib.adler32`. Both validate `value` (`TypeError` for non-int).
+- **Functions changed:** `zlib_crc32`, `zlib_adler32`.
+- **Tests:** `tests/test_zlib_utils.py` — existing tests still pass.
+- **Defect class:** additive extension.
+- **Validation:** `python -m pytest tests/test_zlib_utils.py` — passed; `python -m doctest zlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `statistics_utils.py` with `mode`, `stdev`, `pstdev`, `variance`, `pvariance`
 
 - **Extension — `statistics_utils.py`.** Added five fundamental statistics functions wrapping the standard library `statistics` module semantics with validation:

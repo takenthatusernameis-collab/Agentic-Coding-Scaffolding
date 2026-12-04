@@ -89,37 +89,43 @@ def zlib_decompressobj() -> Any:
     return _zlib.decompressobj()
 
 
-def zlib_crc32(data: bytes) -> int:
+def zlib_crc32(data: bytes, value: int = 0) -> int:
     """
-    Compute the CRC-32 checksum of data.
+    Compute the CRC-32 checksum of data, optionally continuing from *value*.
 
     Args:
         data: Bytes to checksum.
+        value: Previous CRC-32 value to continue from (default 0).
 
     Returns:
         The CRC-32 checksum as an unsigned integer.
 
     Raises:
-        TypeError: If data is not bytes.
+        TypeError: If data is not bytes or value is not an int.
     """
     if not isinstance(data, (bytes, bytearray)):
         raise TypeError(f"data must be bytes, got {type(data).__name__}")
-    return _zlib.crc32(bytes(data)) & 0xFFFFFFFF
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TypeError(f"value must be an int, got {type(value).__name__}")
+    return _zlib.crc32(bytes(data), value) & 0xFFFFFFFF
 
 
-def zlib_adler32(data: bytes) -> int:
+def zlib_adler32(data: bytes, value: int = 1) -> int:
     """
-    Compute the Adler-32 checksum of data.
+    Compute the Adler-32 checksum of data, optionally continuing from *value*.
 
     Args:
         data: Bytes to checksum.
+        value: Previous Adler-32 value to continue from (default 1).
 
     Returns:
         The Adler-32 checksum as an unsigned integer.
 
     Raises:
-        TypeError: If data is not bytes.
+        TypeError: If data is not bytes or value is not an int.
     """
     if not isinstance(data, (bytes, bytearray)):
         raise TypeError(f"data must be bytes, got {type(data).__name__}")
-    return _zlib.adler32(bytes(data)) & 0xFFFFFFFF
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TypeError(f"value must be an int, got {type(value).__name__}")
+    return _zlib.adler32(bytes(data), value) & 0xFFFFFFFF
