@@ -5,6 +5,8 @@ import unittest
 from base64_utils import (
     base32_decode,
     base32_encode,
+    base32hex_decode,
+    base32hex_encode,
     base64_decode,
     base64_decode_bytes,
     base64_encode,
@@ -108,6 +110,37 @@ class TestBase32Decode(unittest.TestCase):
     def test_base32_decode_type_error(self):
         with self.assertRaises(TypeError):
             base32_decode(123)  # type: ignore[arg-type]
+
+
+class TestBase32HexEncode(unittest.TestCase):
+    def test_base32hex_encode_string(self):
+        self.assertEqual(base32hex_encode("hello"), "D1IMOR3F")
+
+    def test_base32hex_encode_bytes(self):
+        self.assertEqual(base32hex_encode(b"hello"), "D1IMOR3F")
+
+    def test_base32hex_encode_empty(self):
+        self.assertEqual(base32hex_encode(""), "")
+
+    def test_base32hex_encode_type_error(self):
+        with self.assertRaises(TypeError):
+            base32hex_encode(123)  # type: ignore[arg-type]
+
+
+class TestBase32HexDecode(unittest.TestCase):
+    def test_base32hex_decode_basic(self):
+        self.assertEqual(base32hex_decode("D1IMOR3F"), "hello")
+
+    def test_base32hex_decode_roundtrip(self):
+        self.assertEqual(base32hex_decode(base32hex_encode("hello")), "hello")
+
+    def test_base32hex_decode_invalid(self):
+        with self.assertRaises(ValueError):
+            base32hex_decode("not valid base32hex!!!")
+
+    def test_base32hex_decode_type_error(self):
+        with self.assertRaises(TypeError):
+            base32hex_decode(123)  # type: ignore[arg-type]
 
 
 class TestBase85Encode(unittest.TestCase):

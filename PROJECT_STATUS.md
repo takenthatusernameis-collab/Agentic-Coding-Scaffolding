@@ -1,5 +1,27 @@
 ## This session
 
+The board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md` / `PROJECT_STATUS.md`. `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
+- `base64_utils.py`: added `base32hex_encode(data)` and `base32hex_decode(encoded)`, validated wrappers for the RFC 4648 base32hex (extended hexadecimal) alphabet exposed by `base64.b32hexencode` / `base64.b32hexdecode`. Encoding accepts `str` or `bytes` (`TypeError` otherwise); decoding accepts `str` (`TypeError` otherwise) and raises `ValueError` for malformed input (and `UnicodeDecodeError` for non-UTF-8 bytes). Both are listed in `__all__` with doctests, mirroring the existing `base32_encode` / `base32_decode` pattern.
+- `tests/test_base64_utils.py`: added `TestBase32HexEncode` and `TestBase32HexDecode` covering string/bytes encoding, empty input, roundtrip, invalid input, and the `TypeError` paths; imported the new helpers.
+- Updated `README.md` `base64_utils.py` prose to list the base32/base32hex/base85 helpers and validators.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `base64_utils.py`, `tests/test_base64_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`tests.test_base64_utils` 65 passed; `python -m doctest base64_utils.py` OK; `make lint` clean; `make typecheck` clean (608 files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; full suite `python -m pytest tests/` — 13626 passed, 4 skipped. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (full suite, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Extended `http_utils.py` with `parse_content_range(value)`, a validated wrapper for the standard `Content-Range` header (RFC 9110 section 14.2). It parses `<unit> <start>-<end>/<length>`, `*/<length>` (unsatisfiable range, `start`/`end` are `None`), and `<start>-<end>/*` (unknown instance length, `length` is `None`), returning a dict with keys `"unit"`, `"start"`, `"end"`, and `"length"`. It validates *value* (`TypeError` for a non-string, `ValueError` for empty or malformed input) and is listed in `__all__` with doctests. Also restored `parse_content_type` to `__all__` (it was present in the module but missing from the export list, which `tests.test_public_api` enforces).
 
 - `http_utils.py`: added `parse_content_range` and restored `parse_content_type` in `__all__` (both listed in `__all__`, with validation and doctests).

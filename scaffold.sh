@@ -75928,6 +75928,8 @@ __all__: list[str] = [
     "base64_decode_bytes",
     "base32_encode",
     "base32_decode",
+    "base32hex_encode",
+    "base32hex_decode",
     "base85_encode",
     "base85_decode",
     "hex_encode",
@@ -76099,6 +76101,56 @@ def base32_decode(encoded: str) -> str:
         decoded = base64.b32decode(encoded_bytes)
     except (binascii.Error, ValueError) as exc:
         raise ValueError(f"invalid base32 data: {exc}") from exc
+    return decoded.decode("utf-8")
+
+
+def base32hex_encode(data: Union[str, bytes]) -> str:
+    """Encode ``data`` as a Base32hex string (RFC 4648 extended hex alphabet).
+
+    Args:
+        data: The string or bytes to encode.
+
+    Returns:
+        The Base32hex-encoded ASCII string (uppercase, ``=``-padded), using the
+        extended hexadecimal alphabet (``0``-``9`` and ``A``-``V``).
+
+    Raises:
+        TypeError: If ``data`` is not a string or bytes.
+
+    Examples:
+        >>> base32hex_encode("hello")
+        'D1IMOR3F'
+        >>> base32hex_encode("")
+        ''
+    """
+    return base64.b32hexencode(_to_bytes(data)).decode("ascii")
+
+
+def base32hex_decode(encoded: str) -> str:
+    """Decode a Base32hex-encoded string back to a UTF-8 string.
+
+    Args:
+        encoded: The Base32hex-encoded string to decode.
+
+    Returns:
+        The decoded UTF-8 string.
+
+    Raises:
+        TypeError: If ``encoded`` is not a string.
+        ValueError: If ``encoded`` is not valid Base32hex.
+        UnicodeDecodeError: If the decoded bytes are not valid UTF-8.
+        # audit-ignore: UnicodeDecodeError
+    Examples:
+        >>> base32hex_decode("D1IMOR3F")
+        'hello'
+    """
+    if not isinstance(encoded, str):
+        raise TypeError("encoded must be a string")
+    encoded_bytes = encoded.encode("ascii")
+    try:
+        decoded = base64.b32hexdecode(encoded_bytes)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError(f"invalid base32hex data: {exc}") from exc
     return decoded.decode("utf-8")
 
 
@@ -76340,6 +76392,8 @@ import unittest
 from base64_utils import (
     base32_decode,
     base32_encode,
+    base32hex_decode,
+    base32hex_encode,
     base64_decode,
     base64_decode_bytes,
     base64_encode,
@@ -76443,6 +76497,37 @@ class TestBase32Decode(unittest.TestCase):
     def test_base32_decode_type_error(self):
         with self.assertRaises(TypeError):
             base32_decode(123)  # type: ignore[arg-type]
+
+
+class TestBase32HexEncode(unittest.TestCase):
+    def test_base32hex_encode_string(self):
+        self.assertEqual(base32hex_encode("hello"), "D1IMOR3F")
+
+    def test_base32hex_encode_bytes(self):
+        self.assertEqual(base32hex_encode(b"hello"), "D1IMOR3F")
+
+    def test_base32hex_encode_empty(self):
+        self.assertEqual(base32hex_encode(""), "")
+
+    def test_base32hex_encode_type_error(self):
+        with self.assertRaises(TypeError):
+            base32hex_encode(123)  # type: ignore[arg-type]
+
+
+class TestBase32HexDecode(unittest.TestCase):
+    def test_base32hex_decode_basic(self):
+        self.assertEqual(base32hex_decode("D1IMOR3F"), "hello")
+
+    def test_base32hex_decode_roundtrip(self):
+        self.assertEqual(base32hex_decode(base32hex_encode("hello")), "hello")
+
+    def test_base32hex_decode_invalid(self):
+        with self.assertRaises(ValueError):
+            base32hex_decode("not valid base32hex!!!")
+
+    def test_base32hex_decode_type_error(self):
+        with self.assertRaises(TypeError):
+            base32hex_decode(123)  # type: ignore[arg-type]
 
 
 class TestBase85Encode(unittest.TestCase):
@@ -83055,6 +83140,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `base64_utils.py`.** Added `base32hex_encode(data)` and `base32hex_decode(encoded)`, validated wrappers for the RFC 4648 base32hex (extended hexadecimal) alphabet exposed by `base64.b32hexencode` / `base64.b32hexdecode`. Encoding accepts `str` or `bytes` (`TypeError` otherwise); decoding accepts `str` (`TypeError` otherwise) and raises `ValueError` for malformed input. Both are listed in `__all__` with doctests.
+- **Functions added:** `base32hex_encode`, `base32hex_decode`.
+- **Tests:** `tests/test_base64_utils.py` — added `TestBase32HexEncode` and `TestBase32HexDecode` covering string/bytes encoding, empty input, roundtrip, invalid input, and the `TypeError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_base64_utils.py` — passed; `python -m doctest base64_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `http_utils.py`.** Added `parse_content_range(value)`, a validated wrapper for the standard `Content-Range` header (RFC 9110 section 14.2). It parses `<unit> <start>-<end>/<length>`, `*/<length>` (unsatisfiable range, `start`/`end` are `None`), and `<start>-<end>/*` (unknown instance length, `length` is `None`), returning a dict with keys `"unit"`, `"start"`, `"end"`, and `"length"`. It validates *value* (`TypeError` for a non-string, `ValueError` for empty or malformed input) and is listed in `__all__` with doctests.
 - **Functions added:** `parse_content_range`.
 - **Tests:** `tests/test_http_utils.py` — added `TestParseContentRange` covering byte ranges, unsatisfiable ranges, unknown lengths, whitespace tolerance, single-byte ranges, and the `TypeError`/`ValueError` paths; imported the new helper.
@@ -84674,7 +84767,7 @@ The project includes iteration helpers in `itertools_utils.py` wrapping the stan
 
 ## Base64 Utilities Module
 
-The project includes Base64 and hexadecimal encoding/decoding utilities in `base64_utils.py`: `base64_encode` and `base64_decode` for standard and URL-safe Base64, `base64_encode_bytes` and `base64_decode_bytes` for raw bytes, `hex_encode` and `hex_decode` for hexadecimal, and `is_valid_base64` / `is_valid_hex` for validation. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_base64_utils.py`.
+The project includes Base64 and hexadecimal encoding/decoding utilities in `base64_utils.py`: `base64_encode` and `base64_decode` for standard and URL-safe Base64, `base64_encode_bytes` and `base64_decode_bytes` for raw bytes, `base32_encode` / `base32_decode` and `base32hex_encode` / `base32hex_decode` for Base32 (RFC 4648) and its extended-hex variant, `base85_encode` and `base85_decode` for Ascii85, `hex_encode` and `hex_decode` for hexadecimal, and `is_valid_base64` / `is_valid_base32` / `is_valid_base85` / `is_valid_hex` for validation. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_base64_utils.py`.
 
 ## Binary-to-ASCII Encoding Utilities Module
 

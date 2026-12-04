@@ -1089,7 +1089,7 @@ The project includes iteration helpers in `itertools_utils.py` wrapping the stan
 
 ## Base64 Utilities Module
 
-The project includes Base64 and hexadecimal encoding/decoding utilities in `base64_utils.py`: `base64_encode` and `base64_decode` for standard and URL-safe Base64, `base64_encode_bytes` and `base64_decode_bytes` for raw bytes, `hex_encode` and `hex_decode` for hexadecimal, and `is_valid_base64` / `is_valid_hex` for validation. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_base64_utils.py`.
+The project includes Base64 and hexadecimal encoding/decoding utilities in `base64_utils.py`: `base64_encode` and `base64_decode` for standard and URL-safe Base64, `base64_encode_bytes` and `base64_decode_bytes` for raw bytes, `base32_encode` / `base32_decode` and `base32hex_encode` / `base32hex_decode` for Base32 (RFC 4648) and its extended-hex variant, `base85_encode` and `base85_decode` for Ascii85, `hex_encode` and `hex_decode` for hexadecimal, and `is_valid_base64` / `is_valid_base32` / `is_valid_base85` / `is_valid_hex` for validation. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_base64_utils.py`.
 
 ## Binary-to-ASCII Encoding Utilities Module
 

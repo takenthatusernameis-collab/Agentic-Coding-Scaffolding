@@ -20,6 +20,8 @@ __all__: list[str] = [
     "base64_decode_bytes",
     "base32_encode",
     "base32_decode",
+    "base32hex_encode",
+    "base32hex_decode",
     "base85_encode",
     "base85_decode",
     "hex_encode",
@@ -191,6 +193,56 @@ def base32_decode(encoded: str) -> str:
         decoded = base64.b32decode(encoded_bytes)
     except (binascii.Error, ValueError) as exc:
         raise ValueError(f"invalid base32 data: {exc}") from exc
+    return decoded.decode("utf-8")
+
+
+def base32hex_encode(data: Union[str, bytes]) -> str:
+    """Encode ``data`` as a Base32hex string (RFC 4648 extended hex alphabet).
+
+    Args:
+        data: The string or bytes to encode.
+
+    Returns:
+        The Base32hex-encoded ASCII string (uppercase, ``=``-padded), using the
+        extended hexadecimal alphabet (``0``-``9`` and ``A``-``V``).
+
+    Raises:
+        TypeError: If ``data`` is not a string or bytes.
+
+    Examples:
+        >>> base32hex_encode("hello")
+        'D1IMOR3F'
+        >>> base32hex_encode("")
+        ''
+    """
+    return base64.b32hexencode(_to_bytes(data)).decode("ascii")
+
+
+def base32hex_decode(encoded: str) -> str:
+    """Decode a Base32hex-encoded string back to a UTF-8 string.
+
+    Args:
+        encoded: The Base32hex-encoded string to decode.
+
+    Returns:
+        The decoded UTF-8 string.
+
+    Raises:
+        TypeError: If ``encoded`` is not a string.
+        ValueError: If ``encoded`` is not valid Base32hex.
+        UnicodeDecodeError: If the decoded bytes are not valid UTF-8.
+        # audit-ignore: UnicodeDecodeError
+    Examples:
+        >>> base32hex_decode("D1IMOR3F")
+        'hello'
+    """
+    if not isinstance(encoded, str):
+        raise TypeError("encoded must be a string")
+    encoded_bytes = encoded.encode("ascii")
+    try:
+        decoded = base64.b32hexdecode(encoded_bytes)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError(f"invalid base32hex data: {exc}") from exc
     return decoded.decode("utf-8")
 
 
