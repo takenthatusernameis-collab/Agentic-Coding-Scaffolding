@@ -28906,6 +28906,7 @@ __all__: List[str] = [
     "is_composite",
     "is_square",
     "is_cube",
+    "is_fibonacci",
     "is_perfect_power",
     "clamp",
     "is_even",
@@ -29294,6 +29295,51 @@ def is_cube(n: int) -> bool:
             break
         root = nxt
     return root**3 == magnitude
+
+
+def is_fibonacci(n: int) -> bool:
+    """Return True if *n* is a Fibonacci number.
+
+    A non-negative integer *n* is Fibonacci when it appears in the Fibonacci
+    sequence (0, 1, 1, 2, 3, 5, 8, ...). A classic theorem states that *n* is
+    Fibonacci iff ``5 * n**2 + 4`` or ``5 * n**2 - 4`` is a perfect square, so
+    this check reuses :func:`is_square` and works for arbitrarily large integers
+    without any floating-point approximation.
+
+    Args:
+        n: The integer to test.
+
+    Returns:
+        True if *n* is a Fibonacci number, False otherwise.
+
+    Raises:
+        TypeError: If *n* is not an int.
+        ValueError: If *n* is negative.
+
+    Examples:
+        >>> is_fibonacci(0)
+        True
+        >>> is_fibonacci(1)
+        True
+        >>> is_fibonacci(2)
+        True
+        >>> is_fibonacci(3)
+        True
+        >>> is_fibonacci(4)
+        False
+        >>> is_fibonacci(5)
+        True
+        >>> is_fibonacci(13)
+        True
+        >>> is_fibonacci(14)
+        False
+    """
+    n = _require_int(n, "n")
+    if n < 0:
+        raise ValueError("Fibonacci check is only defined for non-negative integers")
+    candidate1 = 5 * n * n + 4
+    candidate2 = 5 * n * n - 4
+    return is_square(candidate1) or is_square(candidate2)
 
 
 def is_perfect_power(n: int) -> bool:
@@ -36878,6 +36924,7 @@ from math_utils import (
     is_coprime,
     is_cube,
     is_even,
+    is_fibonacci,
     is_odd,
     is_perfect_power,
     is_prime,
@@ -37692,6 +37739,40 @@ class TestIsCube(unittest.TestCase):
             is_cube(8.0)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_cube("8")  # type: ignore[arg-type]
+
+
+class TestIsFibonacci(unittest.TestCase):
+    def test_is_fibonacci_zero_and_one(self) -> None:
+        self.assertTrue(is_fibonacci(0))
+        self.assertTrue(is_fibonacci(1))
+
+    def test_is_fibonacci_sequence(self) -> None:
+        for n in (0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144):
+            self.assertTrue(is_fibonacci(n))
+
+    def test_is_fibonacci_non_fibonacci(self) -> None:
+        for n in (4, 6, 7, 9, 10, 11, 12, 14, 15, 100):
+            self.assertFalse(is_fibonacci(n))
+
+    def test_is_fibonacci_large_value(self) -> None:
+        self.assertTrue(is_fibonacci(14930352))  # 36th Fibonacci number
+        self.assertTrue(is_fibonacci(701408733))  # 44th Fibonacci number
+        self.assertFalse(is_fibonacci(14930353))
+        self.assertFalse(is_fibonacci(701408734))
+
+    def test_is_fibonacci_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            is_fibonacci(-1)
+        with self.assertRaises(ValueError):
+            is_fibonacci(-13)
+
+    def test_is_fibonacci_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            is_fibonacci(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_fibonacci(5.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_fibonacci("5")  # type: ignore[arg-type]
 TESTMATH
 
 # --- tests/test_data_utils.py ---
@@ -82000,6 +82081,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `math_utils.py` with `is_fibonacci`
+
+- **Extension — `math_utils.py`.** Added `is_fibonacci(n)`, which returns `True` when *n* appears in the Fibonacci sequence (0, 1, 1, 2, 3, 5, 8, ...). A classic theorem states that *n* is Fibonacci iff ``5 * n**2 + 4`` or ``5 * n**2 - 4`` is a perfect square, so the check reuses the existing :func:`is_square` and works for arbitrarily large integers without any floating-point approximation. It validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for a negative value) and is listed in `__all__` with doctests.
+- **Functions added:** `is_fibonacci`.
+- **Tests:** `tests/test_math_utils.py` — added `TestIsFibonacci` covering zero/one, the Fibonacci sequence, non-Fibonacci values, large known Fibonacci numbers, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_math_utils.py` — 120 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `call_once_utils.py` with `is_called`
 
 - **Extension — `call_once_utils.py`.** Added `is_called()` method to the wrapper returned by `call_once`, returning `True` once the wrapped function has been invoked (including when the single invocation raised) and `False` before that and after `reset()`. Thread-safe via the existing lock.

@@ -1,3 +1,11 @@
+## Unreleased — extended `math_utils.py` with `is_fibonacci`
+
+- **Extension — `math_utils.py`.** Added `is_fibonacci(n)`, which returns `True` when *n* appears in the Fibonacci sequence (0, 1, 1, 2, 3, 5, 8, ...). A classic theorem states that *n* is Fibonacci iff ``5 * n**2 + 4`` or ``5 * n**2 - 4`` is a perfect square, so the check reuses the existing :func:`is_square` and works for arbitrarily large integers without any floating-point approximation. It validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for a negative value) and is listed in `__all__` with doctests.
+- **Functions added:** `is_fibonacci`.
+- **Tests:** `tests/test_math_utils.py` — added `TestIsFibonacci` covering zero/one, the Fibonacci sequence, non-Fibonacci values, large known Fibonacci numbers, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_math_utils.py` — 120 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `call_once_utils.py` with `is_called`
 
 - **Extension — `call_once_utils.py`.** Added `is_called()` method to the wrapper returned by `call_once`, returning `True` once the wrapped function has been invoked (including when the single invocation raised) and `False` before that and after `reset()`. Thread-safe via the existing lock.

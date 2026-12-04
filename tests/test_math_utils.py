@@ -13,6 +13,7 @@ from math_utils import (
     is_coprime,
     is_cube,
     is_even,
+    is_fibonacci,
     is_odd,
     is_perfect_power,
     is_prime,
@@ -827,3 +828,37 @@ class TestIsCube(unittest.TestCase):
             is_cube(8.0)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_cube("8")  # type: ignore[arg-type]
+
+
+class TestIsFibonacci(unittest.TestCase):
+    def test_is_fibonacci_zero_and_one(self) -> None:
+        self.assertTrue(is_fibonacci(0))
+        self.assertTrue(is_fibonacci(1))
+
+    def test_is_fibonacci_sequence(self) -> None:
+        for n in (0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144):
+            self.assertTrue(is_fibonacci(n))
+
+    def test_is_fibonacci_non_fibonacci(self) -> None:
+        for n in (4, 6, 7, 9, 10, 11, 12, 14, 15, 100):
+            self.assertFalse(is_fibonacci(n))
+
+    def test_is_fibonacci_large_value(self) -> None:
+        self.assertTrue(is_fibonacci(14930352))  # 36th Fibonacci number
+        self.assertTrue(is_fibonacci(701408733))  # 44th Fibonacci number
+        self.assertFalse(is_fibonacci(14930353))
+        self.assertFalse(is_fibonacci(701408734))
+
+    def test_is_fibonacci_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            is_fibonacci(-1)
+        with self.assertRaises(ValueError):
+            is_fibonacci(-13)
+
+    def test_is_fibonacci_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            is_fibonacci(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_fibonacci(5.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_fibonacci("5")  # type: ignore[arg-type]

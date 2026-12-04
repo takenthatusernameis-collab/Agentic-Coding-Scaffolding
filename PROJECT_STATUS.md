@@ -1,6 +1,23 @@
 ## This session
 
-Bootstrap: board empty. Extended `call_once_utils.py` wrapper with `is_called()` method. Updated tests. Refreshed scaffold. All checks pass.
+Bootstrap: board empty. Tree green at HEAD 9ff054b4 (probe rc=2; working tree clean). Extended `math_utils.py` with `is_fibonacci(n)`, which returns `True` when *n* appears in the Fibonacci sequence using the classic perfect-square test (5n²±4 is a perfect square) reusing the existing `is_square` helper — works for arbitrarily large integers without floating-point approximation. Validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for negative) and is listed in `__all__` with doctests.
+
+- `math_utils.py`: added `is_fibonacci` (listed in `__all__`, with validation and doctests).
+- `tests/test_math_utils.py`: added `TestIsFibonacci` covering zero/one, the Fibonacci sequence, non-Fibonacci values, large known Fibonacci numbers, and the `TypeError`/`ValueError` paths; imported the new helper.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `math_utils.py`, `tests/test_math_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`tests.test_math_utils` 120 passed; `python -m doctest math_utils.py` OK (68 tests); `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
 
 ## This session
 

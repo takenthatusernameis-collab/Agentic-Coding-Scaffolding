@@ -17,6 +17,7 @@ __all__: List[str] = [
     "is_composite",
     "is_square",
     "is_cube",
+    "is_fibonacci",
     "is_perfect_power",
     "clamp",
     "is_even",
@@ -405,6 +406,51 @@ def is_cube(n: int) -> bool:
             break
         root = nxt
     return root**3 == magnitude
+
+
+def is_fibonacci(n: int) -> bool:
+    """Return True if *n* is a Fibonacci number.
+
+    A non-negative integer *n* is Fibonacci when it appears in the Fibonacci
+    sequence (0, 1, 1, 2, 3, 5, 8, ...). A classic theorem states that *n* is
+    Fibonacci iff ``5 * n**2 + 4`` or ``5 * n**2 - 4`` is a perfect square, so
+    this check reuses :func:`is_square` and works for arbitrarily large integers
+    without any floating-point approximation.
+
+    Args:
+        n: The integer to test.
+
+    Returns:
+        True if *n* is a Fibonacci number, False otherwise.
+
+    Raises:
+        TypeError: If *n* is not an int.
+        ValueError: If *n* is negative.
+
+    Examples:
+        >>> is_fibonacci(0)
+        True
+        >>> is_fibonacci(1)
+        True
+        >>> is_fibonacci(2)
+        True
+        >>> is_fibonacci(3)
+        True
+        >>> is_fibonacci(4)
+        False
+        >>> is_fibonacci(5)
+        True
+        >>> is_fibonacci(13)
+        True
+        >>> is_fibonacci(14)
+        False
+    """
+    n = _require_int(n, "n")
+    if n < 0:
+        raise ValueError("Fibonacci check is only defined for non-negative integers")
+    candidate1 = 5 * n * n + 4
+    candidate2 = 5 * n * n - 4
+    return is_square(candidate1) or is_square(candidate2)
 
 
 def is_perfect_power(n: int) -> bool:
