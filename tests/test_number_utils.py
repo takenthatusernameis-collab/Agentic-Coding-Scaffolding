@@ -52,6 +52,7 @@ from number_utils import (
     is_power_of_two,
     is_powerful_number,
     is_pronic_number,
+    is_triangular_number,
     is_spy_number,
     is_squarefree_number,
     is_strong_number,
@@ -1724,6 +1725,39 @@ class TestIsPronicNumber(unittest.TestCase):
         self.assertTrue(is_pronic_number(m * (m + 1)))
         self.assertTrue(is_pronic_number((10**200) * (10**200 + 1)))
         self.assertFalse(is_pronic_number(10**50 + 1))
+
+
+class TestIsTriangularNumber(unittest.TestCase):
+    def test_known_triangular_numbers(self) -> None:
+        # n*(n+1)//2 for n in 0..12: 0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78
+        for n in (0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78):
+            self.assertTrue(is_triangular_number(n), n)
+
+    def test_non_triangular_numbers(self) -> None:
+        for n in (2, 4, 5, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 20):
+            self.assertFalse(is_triangular_number(n), n)
+
+    def test_negative(self) -> None:
+        for n in (-1, -3, -6, -10):
+            self.assertFalse(is_triangular_number(n), n)
+
+    def test_non_integer(self) -> None:
+        self.assertFalse(is_triangular_number(2.5))
+        self.assertTrue(is_triangular_number(6.0))
+        self.assertFalse(is_triangular_number(12.5))
+
+    def test_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            is_triangular_number("6")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_triangular_number(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_triangular_number(None)  # type: ignore[arg-type]
+
+    def test_large_triangular_number(self) -> None:
+        m = 10**25
+        self.assertTrue(is_triangular_number(m * (m + 1) // 2))
+        self.assertFalse(is_triangular_number(10**50 + 1))
 
 
 class TestIsSpyNumber(unittest.TestCase):
