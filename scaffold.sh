@@ -107060,6 +107060,7 @@ __all__ = [
     "is_powerful_number",
     "is_prime",
     "is_pronic_number",
+    "is_triangular_number",
     "is_mersenne_number",
     "is_mersenne_prime",
     "is_spy_number",
@@ -107447,6 +107448,30 @@ def is_pronic_number(value: Number) -> bool:
     n = int(value)
     root = math.isqrt(n)
     return root * (root + 1) == n or (root + 1) * (root + 2) == n
+
+
+def is_triangular_number(value: Number) -> bool:
+    """Return True if *value* is a triangular number.
+
+    A triangular number is of the form n*(n+1)//2 for a non-negative
+    integer n (0, 1, 3, 6, 10, ...).
+
+    Args:
+        value: The number to test.
+
+    Returns:
+        True if *value* is a triangular number.
+
+    Raises:
+        TypeError: If *value* is not a number.
+    """
+    _require_number(value, "value")
+    if not is_integer(value) or value < 0:
+        return False
+    n = int(value)
+    discriminant = 8 * n + 1
+    root = math.isqrt(discriminant)
+    return root * root == discriminant
 
 
 def is_negative(value: Number) -> bool:
@@ -108379,48 +108404,6 @@ def is_perfect_number(value: int) -> bool:
                 total += value // i
         i += 1
     return total == value
-
-
-def is_triangular_number(value: int) -> bool:
-    """Return whether *value* is a triangular number.
-
-    A triangular number is a number that can be represented as the sum of
-    the first *n* natural numbers (``n * (n + 1) // 2``) for some
-    non-negative integer *n*.
-
-    Args:
-        value: The integer to check.
-
-    Returns:
-        ``True`` if *value* is a triangular number, otherwise ``False``.
-
-    Raises:
-        TypeError: If *value* is not an int.
-
-    Examples:
-        >>> is_triangular_number(0)
-        True
-        >>> is_triangular_number(1)
-        True
-        >>> is_triangular_number(3)
-        True
-        >>> is_triangular_number(6)
-        True
-        >>> is_triangular_number(10)
-        True
-        >>> is_triangular_number(4)
-        False
-        >>> is_triangular_number(-1)
-        False
-    """
-    if not isinstance(value, int) or isinstance(value, bool):
-        raise TypeError(f"value must be an int, got {type(value).__name__}")
-    if value < 0:
-        return False
-    # n*(n+1)/2 = value => (8*value+1) must be a perfect square
-    discriminant = 8 * value + 1
-    root = math.isqrt(discriminant)
-    return root * root == discriminant
 
 
 def is_pentagonal_number(value: int) -> bool:
@@ -109664,6 +109647,7 @@ from number_utils import (
     is_power_of_two,
     is_powerful_number,
     is_pronic_number,
+    is_triangular_number,
     is_spy_number,
     is_squarefree_number,
     is_strong_number,
@@ -111336,6 +111320,39 @@ class TestIsPronicNumber(unittest.TestCase):
         self.assertTrue(is_pronic_number(m * (m + 1)))
         self.assertTrue(is_pronic_number((10**200) * (10**200 + 1)))
         self.assertFalse(is_pronic_number(10**50 + 1))
+
+
+class TestIsTriangularNumber(unittest.TestCase):
+    def test_known_triangular_numbers(self) -> None:
+        # n*(n+1)//2 for n in 0..12: 0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78
+        for n in (0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78):
+            self.assertTrue(is_triangular_number(n), n)
+
+    def test_non_triangular_numbers(self) -> None:
+        for n in (2, 4, 5, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 20):
+            self.assertFalse(is_triangular_number(n), n)
+
+    def test_negative(self) -> None:
+        for n in (-1, -3, -6, -10):
+            self.assertFalse(is_triangular_number(n), n)
+
+    def test_non_integer(self) -> None:
+        self.assertFalse(is_triangular_number(2.5))
+        self.assertTrue(is_triangular_number(6.0))
+        self.assertFalse(is_triangular_number(12.5))
+
+    def test_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            is_triangular_number("6")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_triangular_number(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_triangular_number(None)  # type: ignore[arg-type]
+
+    def test_large_triangular_number(self) -> None:
+        m = 10**25
+        self.assertTrue(is_triangular_number(m * (m + 1) // 2))
+        self.assertFalse(is_triangular_number(10**50 + 1))
 
 
 class TestIsSpyNumber(unittest.TestCase):
