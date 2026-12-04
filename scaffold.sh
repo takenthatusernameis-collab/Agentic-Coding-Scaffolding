@@ -9815,6 +9815,8 @@ __all__: list[str] = [
     "lzma_open",
     "lzma_write",
     "lzma_read",
+    "lzma_write_text",
+    "lzma_read_text",
 ]
 
 
@@ -9870,6 +9872,24 @@ def lzma_write(filename: str, data: bytes, preset: int = 6) -> None:
 def lzma_read(filename: str) -> bytes:
     """Read and decompress an lzma file."""
     with lzma.open(filename, "rb") as f:
+        return f.read()
+
+
+def lzma_write_text(
+    filename: str, text: str, preset: int = 6, encoding: str = "utf-8"
+) -> None:
+    """Write text to an lzma-compressed file."""
+    if isinstance(preset, bool) or not isinstance(preset, int):
+        raise TypeError("preset must be an int")
+    if not 0 <= preset <= 9:
+        raise ValueError("preset must be between 0 and 9")
+    with lzma.open(filename, "wt", preset=preset, encoding=encoding) as f:
+        f.write(text)
+
+
+def lzma_read_text(filename: str, encoding: str = "utf-8") -> str:
+    """Read and decompress an lzma-compressed text file."""
+    with lzma.open(filename, "rt", encoding=encoding) as f:
         return f.read()
 LZMA_UTILS
 
@@ -10112,7 +10132,9 @@ from lzma_utils import (
     lzma_decompress,
     lzma_open,
     lzma_read,
+    lzma_read_text,
     lzma_write,
+    lzma_write_text,
 )
 
 
@@ -10128,6 +10150,32 @@ class TestLzmaRoundtrips(unittest.TestCase):
             path = os.path.join(d, "test.xz")
             lzma_write(path, data)
             self.assertEqual(lzma_read(path), data)
+
+    def test_write_text_read_text_roundtrip(self):
+        text = "hello world\n" * 10
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "test.xz")
+            lzma_write_text(path, text)
+            self.assertEqual(lzma_read_text(path), text)
+
+    def test_write_text_preset_roundtrip(self):
+        text = "hello world\n" * 10
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "test.xz")
+            lzma_write_text(path, text, preset=5)
+            self.assertEqual(lzma_read_text(path), text)
+
+    def test_write_text_rejects_bool_preset(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "test.xz")
+            with self.assertRaises(TypeError):
+                lzma_write_text(path, "data", preset=True)  # type: ignore[arg-type]
+
+    def test_write_text_rejects_preset_out_of_range(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "test.xz")
+            with self.assertRaises(ValueError):
+                lzma_write_text(path, "data", preset=10)
 
     def test_open(self):
         data = b"hello world"

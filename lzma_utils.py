@@ -11,6 +11,8 @@ __all__: list[str] = [
     "lzma_open",
     "lzma_write",
     "lzma_read",
+    "lzma_write_text",
+    "lzma_read_text",
 ]
 
 
@@ -66,4 +68,22 @@ def lzma_write(filename: str, data: bytes, preset: int = 6) -> None:
 def lzma_read(filename: str) -> bytes:
     """Read and decompress an lzma file."""
     with lzma.open(filename, "rb") as f:
+        return f.read()
+
+
+def lzma_write_text(
+    filename: str, text: str, preset: int = 6, encoding: str = "utf-8"
+) -> None:
+    """Write text to an lzma-compressed file."""
+    if isinstance(preset, bool) or not isinstance(preset, int):
+        raise TypeError("preset must be an int")
+    if not 0 <= preset <= 9:
+        raise ValueError("preset must be between 0 and 9")
+    with lzma.open(filename, "wt", preset=preset, encoding=encoding) as f:
+        f.write(text)
+
+
+def lzma_read_text(filename: str, encoding: str = "utf-8") -> str:
+    """Read and decompress an lzma-compressed text file."""
+    with lzma.open(filename, "rt", encoding=encoding) as f:
         return f.read()
