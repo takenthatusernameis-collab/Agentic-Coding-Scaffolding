@@ -19,6 +19,7 @@ __all__ = [
     "apply",
     "cache",
     "cached_property",
+    "cmp_to_key",
     "compose",
     "const",
     "curry",
@@ -27,6 +28,7 @@ __all__ = [
     "partial",
     "pipe",
     "reduce",
+    "total_ordering",
 ]
 
 
@@ -395,3 +397,72 @@ def cached_property(func: Callable[..., R]) -> Any:
     if not callable(func):
         raise TypeError("func must be callable")
     return _functools.cached_property(func)
+
+
+def cmp_to_key(func: Callable[[Any, Any], int]) -> Callable[[Any], Any]:
+    """Convert a comparison function to a key function for sorting.
+
+    A thin wrapper around :func:`functools.cmp_to_key`. The returned key
+    function can be used with :func:`sorted`, :func:`list.sort`, or
+    :func:`min`/:func:`max` to sort or compare elements using the old-style
+    comparison function that returns negative, zero, or positive.
+
+    Args:
+        func: A comparison function taking two arguments and returning a
+            negative value if the first is less than the second, zero if equal,
+            or a positive value if greater.
+
+    Returns:
+        A key function that wraps the comparison logic.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> def compare(a: int, b: int) -> int:
+        ...     return a - b
+        >>> sorted([3, 1, 2], key=cmp_to_key(compare))
+        [1, 2, 3]
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.cmp_to_key(func)
+
+
+def total_ordering(cls: type) -> type:
+    """Class decorator that fills in missing ordering methods.
+
+    A thin wrapper around :func:`functools.total_ordering`. Given a class that
+    defines at least one of ``__lt__``, ``__le__``, ``__gt__``, ``__ge__``,
+    and ``__eq__``, this decorator supplies the rest so that all rich
+    comparisons are supported.
+
+    Args:
+        cls: The class to decorate. Must define ``__eq__`` and at least one
+            ordering method.
+
+    Returns:
+        The same class with the missing ordering methods added.
+
+    Raises:
+        TypeError: If ``cls`` is not a class, or if it does not define
+            ``__eq__`` and at least one ordering method.
+
+    Examples:
+        >>> @total_ordering
+        ... class Point:
+        ...     def __init__(self, x: int, y: int):
+        ...         self.x = x
+        ...         self.y = y
+        ...     def __eq__(self, other: object) -> bool:
+        ...         return isinstance(other, Point) and self.x == other.x and self.y == other.y
+        ...     def __lt__(self, other: "Point") -> bool:
+        ...         return (self.x, self.y) < (other.x, other.y)
+        >>> Point(1, 2) < Point(3, 4)
+        True
+        >>> Point(1, 2) >= Point(1, 2)
+        True
+    """
+    if not isinstance(cls, type):
+        raise TypeError("cls must be a class")
+    return _functools.total_ordering(cls)

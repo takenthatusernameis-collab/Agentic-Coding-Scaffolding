@@ -9,6 +9,7 @@ from functools_utils import (
     apply,
     cache,
     cached_property,
+    cmp_to_key,
     compose,
     const,
     curry,
@@ -17,6 +18,7 @@ from functools_utils import (
     partial,
     pipe,
     reduce,
+    total_ordering,
 )
 
 
@@ -397,6 +399,154 @@ class TestCachedProperty(unittest.TestCase):
     def test_cached_property_non_callable_raises(self) -> None:
         with self.assertRaises(TypeError):
             cached_property("not callable")  # type: ignore[arg-type]
+
+
+class TestCmpToKey(unittest.TestCase):
+    def test_cmp_to_key_basic(self) -> None:
+        def compare(a: int, b: int) -> int:
+            return a - b
+
+        key = cmp_to_key(compare)
+        self.assertEqual(sorted([3, 1, 2], key=key), [1, 2, 3])
+
+    def test_cmp_to_key_reverse(self) -> None:
+        def compare(a: int, b: int) -> int:
+            return b - a
+
+        key = cmp_to_key(compare)
+        self.assertEqual(sorted([1, 2, 3], key=key), [3, 2, 1])
+
+    def test_cmp_to_key_with_min_max(self) -> None:
+        def compare(a: int, b: int) -> int:
+            return a - b
+
+        key = cmp_to_key(compare)
+        self.assertEqual(min([3, 1, 2], key=key), 1)
+        self.assertEqual(max([3, 1, 2], key=key), 3)
+
+    def test_cmp_to_key_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            cmp_to_key("not callable")  # type: ignore[arg-type]
+
+    def test_cmp_to_key_consistency_with_itertools(self) -> None:
+        import functools
+
+        def compare(a: int, b: int) -> int:
+            return a - b
+
+        self.assertEqual(
+            sorted([3, 1, 2], key=cmp_to_key(compare)),
+            sorted([3, 1, 2], key=functools.cmp_to_key(compare)),
+        )
+
+
+class TestTotalOrdering(unittest.TestCase):
+    def test_total_ordering_lt_only(self) -> None:
+        @total_ordering
+        class Point:
+            def __init__(self, x: int, y: int):
+                self.x = x
+                self.y = y
+
+            def __eq__(self, other: object) -> bool:
+                return isinstance(other, Point) and self.x == other.x and self.y == other.y
+
+            def __lt__(self, other: "Point") -> bool:
+                return (self.x, self.y) < (other.x, other.y)
+
+        self.assertTrue(Point(1, 2) < Point(3, 4))
+        self.assertTrue(Point(1, 2) <= Point(1, 2))
+        self.assertTrue(Point(1, 2) <= Point(3, 4))
+        self.assertTrue(Point(3, 4) > Point(1, 2))
+        self.assertTrue(Point(1, 2) >= Point(1, 2))
+        self.assertTrue(Point(3, 4) >= Point(1, 2))
+
+    def test_total_ordering_le_only(self) -> None:
+        @total_ordering
+        class Point:
+            def __init__(self, x: int):
+                self.x = x
+
+            def __eq__(self, other: object) -> bool:
+                return isinstance(other, Point) and self.x == other.x
+
+            def __le__(self, other: "Point") -> bool:
+                return self.x <= other.x
+
+        self.assertTrue(Point(1) < Point(2))
+        self.assertTrue(Point(1) <= Point(2))
+        self.assertTrue(Point(2) > Point(1))
+        self.assertTrue(Point(2) >= Point(1))
+
+    def test_total_ordering_gt_only(self) -> None:
+        @total_ordering
+        class Point:
+            def __init__(self, x: int):
+                self.x = x
+
+            def __eq__(self, other: object) -> bool:
+                return isinstance(other, Point) and self.x == other.x
+
+            def __gt__(self, other: "Point") -> bool:
+                return self.x > other.x
+
+        self.assertTrue(Point(2) > Point(1))
+        self.assertTrue(Point(2) >= Point(1))
+        self.assertTrue(Point(1) < Point(2))
+        self.assertTrue(Point(1) <= Point(2))
+
+    def test_total_ordering_ge_only(self) -> None:
+        @total_ordering
+        class Point:
+            def __init__(self, x: int):
+                self.x = x
+
+            def __eq__(self, other: object) -> bool:
+                return isinstance(other, Point) and self.x == other.x
+
+            def __ge__(self, other: "Point") -> bool:
+                return self.x >= other.x
+
+        self.assertTrue(Point(2) > Point(1))
+        self.assertTrue(Point(2) >= Point(1))
+        self.assertTrue(Point(1) < Point(2))
+        self.assertTrue(Point(1) <= Point(2))
+
+    def test_total_ordering_non_class_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            total_ordering("not a class")  # type: ignore[arg-type]
+
+    def test_total_ordering_consistency_with_functools(self) -> None:
+        import functools
+
+        @functools.total_ordering
+        class StdPoint:
+            def __init__(self, x: int):
+                self.x = x
+
+            def __eq__(self, other: object) -> bool:
+                return isinstance(other, StdPoint) and self.x == other.x
+
+            def __lt__(self, other: "StdPoint") -> bool:
+                return self.x < other.x
+
+        @total_ordering
+        class OurPoint:
+            def __init__(self, x: int):
+                self.x = x
+
+            def __eq__(self, other: object) -> bool:
+                return isinstance(other, OurPoint) and self.x == other.x
+
+            def __lt__(self, other: "OurPoint") -> bool:
+                return self.x < other.x
+
+        a1, a2 = StdPoint(1), StdPoint(2)
+        b1, b2 = OurPoint(1), OurPoint(2)
+        self.assertEqual(a1 < a2, b1 < b2)
+        self.assertEqual(a1 <= a2, b1 <= b2)
+        self.assertEqual(a1 > a2, b1 > b2)
+        self.assertEqual(a1 >= a2, b1 >= b2)
 
 
 if __name__ == "__main__":
