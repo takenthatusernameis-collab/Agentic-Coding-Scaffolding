@@ -11,6 +11,8 @@ __all__: list[str] = [
     "bz2_open",
     "bz2_write",
     "bz2_read",
+    "bz2_write_text",
+    "bz2_read_text",
 ]
 
 
@@ -44,4 +46,20 @@ def bz2_write(filename: str, data: bytes, compresslevel: int = 9) -> None:
 def bz2_read(filename: str) -> bytes:
     """Read and decompress a bz2 file."""
     with bz2.open(filename, "rb") as f:
+        return f.read()
+
+
+def bz2_write_text(
+    filename: str, text: str, compresslevel: int = 9, encoding: str = "utf-8"
+) -> None:
+    """Write text to a bz2-compressed file."""
+    if isinstance(compresslevel, bool) or not isinstance(compresslevel, int):
+        raise TypeError("compresslevel must be an int")
+    with bz2.open(filename, "wt", compresslevel=compresslevel, encoding=encoding) as f:
+        f.write(text)
+
+
+def bz2_read_text(filename: str, encoding: str = "utf-8") -> str:
+    """Read and decompress a bz2-compressed text file."""
+    with bz2.open(filename, "rt", encoding=encoding) as f:
         return f.read()

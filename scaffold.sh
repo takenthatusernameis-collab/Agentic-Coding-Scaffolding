@@ -9746,6 +9746,8 @@ __all__: list[str] = [
     "bz2_open",
     "bz2_write",
     "bz2_read",
+    "bz2_write_text",
+    "bz2_read_text",
 ]
 
 
@@ -9779,6 +9781,22 @@ def bz2_write(filename: str, data: bytes, compresslevel: int = 9) -> None:
 def bz2_read(filename: str) -> bytes:
     """Read and decompress a bz2 file."""
     with bz2.open(filename, "rb") as f:
+        return f.read()
+
+
+def bz2_write_text(
+    filename: str, text: str, compresslevel: int = 9, encoding: str = "utf-8"
+) -> None:
+    """Write text to a bz2-compressed file."""
+    if isinstance(compresslevel, bool) or not isinstance(compresslevel, int):
+        raise TypeError("compresslevel must be an int")
+    with bz2.open(filename, "wt", compresslevel=compresslevel, encoding=encoding) as f:
+        f.write(text)
+
+
+def bz2_read_text(filename: str, encoding: str = "utf-8") -> str:
+    """Read and decompress a bz2-compressed text file."""
+    with bz2.open(filename, "rt", encoding=encoding) as f:
         return f.read()
 BZ2_UTILS
 
@@ -9869,7 +9887,9 @@ from bz2_utils import (
     bz2_decompress,
     bz2_open,
     bz2_read,
+    bz2_read_text,
     bz2_write,
+    bz2_write_text,
 )
 
 
@@ -10054,6 +10074,29 @@ class TestBz2Utils(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_bz2_write_text_read_text_roundtrip(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "out.bz2")
+            text = "hello\nworld\n"
+            bz2_write_text(path, text)
+            assert bz2_read_text(path) == text
+
+
+    def test_bz2_write_text_compresslevel_roundtrip(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "out.bz2")
+            text = "abcde" * 1000
+            bz2_write_text(path, text, compresslevel=5)
+            assert bz2_read_text(path) == text
+
+
+    def test_bz2_write_text_rejects_bool_compresslevel(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "out.bz2")
+            with self.assertRaises(TypeError):
+                bz2_write_text(path, "data", compresslevel=True)  # type: ignore[arg-type]
 TEST_BZ2_UTILS
 
 # --- tests/test_lzma_utils.py ---
@@ -83540,7 +83583,7 @@ atexit_utils.py            # atexit utilities for registering exit handlers
 multiprocessing_utils.py   # multiprocessing utilities for pools, processes, locks, shared memory (dynamic import, reload, spec, metadata, resources)
 zipfile_utils.py           # ZIP archive utilities wrapping stdlib zipfile (create_archive, list_names, extract_all, is_zipfile) with path validation and Path support
 
-bz2_utils.py               # BZ2 compression utilities wrapping stdlib bz2 (bz2_compress, bz2_decompress, bz2_open, bz2_write, bz2_read)
+bz2_utils.py               # BZ2 compression utilities wrapping stdlib bz2 (bz2_compress, bz2_decompress, bz2_open, bz2_write, bz2_read, bz2_write_text, bz2_read_text)
 lzma_utils.py              # LZMA compression utilities wrapping stdlib lzma (lzma_compress, lzma_decompress, lzma_open, lzma_write, lzma_read)
 gc_utils.py                # GC utilities wrapping stdlib gc (enable, disable, isenabled, collect, get_count, get_stats, get_objects, get_referents, get_referrers, set_threshold, get_threshold, set_debug, get_debug, is_tracked, is_finalized)
 gettext_utils.py           # Internationalization utilities wrapping stdlib gettext (gettext, dgettext, ngettext, dngettext, textdomain, bindtextdomain, install)

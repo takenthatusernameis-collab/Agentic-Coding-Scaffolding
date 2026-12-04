@@ -10,7 +10,9 @@ from bz2_utils import (
     bz2_decompress,
     bz2_open,
     bz2_read,
+    bz2_read_text,
     bz2_write,
+    bz2_write_text,
 )
 
 
@@ -195,3 +197,26 @@ class TestBz2Utils(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_bz2_write_text_read_text_roundtrip(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "out.bz2")
+            text = "hello\nworld\n"
+            bz2_write_text(path, text)
+            assert bz2_read_text(path) == text
+
+
+    def test_bz2_write_text_compresslevel_roundtrip(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "out.bz2")
+            text = "abcde" * 1000
+            bz2_write_text(path, text, compresslevel=5)
+            assert bz2_read_text(path) == text
+
+
+    def test_bz2_write_text_rejects_bool_compresslevel(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "out.bz2")
+            with self.assertRaises(TypeError):
+                bz2_write_text(path, "data", compresslevel=True)  # type: ignore[arg-type]
