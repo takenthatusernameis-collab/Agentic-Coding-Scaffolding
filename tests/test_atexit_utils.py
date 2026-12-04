@@ -106,5 +106,26 @@ class TestAtexitUtils(unittest.TestCase):
 
     def test_count_registered(self):
         """Test counting registered handlers."""
-        with mock.patch.object(atexit_utils, "get_registered", return_value=[lambda: None, lambda: None]):
+        with mock.patch.object(
+            atexit_utils, "get_registered", return_value=[lambda: None, lambda: None]
+        ):
             assert atexit_utils.count_registered() == 2
+
+    def test_is_registered(self):
+        """Test checking if a function is registered."""
+        def handler_a():
+            pass
+
+        def handler_b():
+            pass
+
+        with mock.patch.object(
+            atexit_utils, "get_registered", return_value=[handler_a]
+        ):
+            assert atexit_utils.is_registered(handler_a) is True
+            assert atexit_utils.is_registered(handler_b) is False
+
+    def test_is_registered_non_callable_raises(self):
+        """Test that is_registered with non-callable raises TypeError."""
+        with self.assertRaises(TypeError):
+            atexit_utils.is_registered(123)  # type: ignore[arg-type]

@@ -15,6 +15,23 @@ Repository green (targeted tests, doctests, contract audit, lint, type check, sc
 
 ## This session
 
+Bootstrap: board empty. Tree green at HEAD. Fixed a pre-existing lint error (E501 line too long) in `tests/test_atexit_utils.py:109` and added missing tests for the exported `is_registered` function to satisfy `tools/scan_untested.py`.
+
+- `tests/test_atexit_utils.py`: reformatted the long `mock.patch.object` call to fit within 100 columns; added `test_is_registered` (covers True/False branches via mocked `get_registered`) and `test_is_registered_non_callable_raises` (asserts `TypeError` for non-callable input).
+- `atexit_utils.py`: no functional change; `is_registered` was already in `__all__` and implemented.
+- Ran `make refresh-scaffold` to re-embed the updated `tests/test_atexit_utils.py` into `scaffold.sh`.
+- Verification: `tests.test_atexit_utils` 10 passed; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
+## This session
+
 Extended `pathlib_utils.py` with three path manipulation helpers: `absolute(path)` returns an absolute version of a path without resolving symlinks or `..` components (unlike `resolve`); `expanduser(path)` expands leading `~` and `~user` constructs to the user's home directory; `match(path, pattern)` tests whether a path matches a glob pattern (matching the entire path string with `*` matching any characters including separators). All three are listed in `__all__` with doctests.
 
 - `pathlib_utils.py`: added `absolute`, `expanduser`, `match` (listed in `__all__`, with validation and doctests).

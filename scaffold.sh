@@ -9035,8 +9035,29 @@ class TestAtexitUtils(unittest.TestCase):
 
     def test_count_registered(self):
         """Test counting registered handlers."""
-        with mock.patch.object(atexit_utils, "get_registered", return_value=[lambda: None, lambda: None]):
+        with mock.patch.object(
+            atexit_utils, "get_registered", return_value=[lambda: None, lambda: None]
+        ):
             assert atexit_utils.count_registered() == 2
+
+    def test_is_registered(self):
+        """Test checking if a function is registered."""
+        def handler_a():
+            pass
+
+        def handler_b():
+            pass
+
+        with mock.patch.object(
+            atexit_utils, "get_registered", return_value=[handler_a]
+        ):
+            assert atexit_utils.is_registered(handler_a) is True
+            assert atexit_utils.is_registered(handler_b) is False
+
+    def test_is_registered_non_callable_raises(self):
+        """Test that is_registered with non-callable raises TypeError."""
+        with self.assertRaises(TypeError):
+            atexit_utils.is_registered(123)  # type: ignore[arg-type]
 TEST_ATEXIT_UTILS
 
 # --- multiprocessing_utils.py ---
@@ -81979,6 +82000,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — fixed lint and test coverage in `atexit_utils.py`
+
+- **Fix — `tests/test_atexit_utils.py`.** Fixed a pre-existing lint error (E501 line too long at line 109) by reformatting the `mock.patch.object` call. Added two missing tests for the already-exported `is_registered` function to satisfy `tools/scan_untested.py`: `test_is_registered` covers the True/False branches via a mocked `get_registered`, and `test_is_registered_non_callable_raises` asserts `TypeError` for non-callable input. `atexit_utils.py` itself was not changed; `is_registered` was already in `__all__` and implemented.
+- **Functions added:** none (test coverage improvement only).
+- **Tests:** `tests/test_atexit_utils.py` — added `test_is_registered`, `test_is_registered_non_callable_raises`; imported the helper.
+- **Defect class:** lint remediation + test coverage backfill (no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_atexit_utils.py` — 10 passed; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `datetime_utils.py` with `is_same_month`
 
 - **Extension — `datetime_utils.py`.** Added `is_same_month(a, b)`, the month-level counterpart of `is_same_day` (which compares exactly one calendar day). It returns `True` when both arguments fall in the same calendar month (year and month match; day and time are ignored) and `False` otherwise, complementing `start_of_month`/`end_of_month` for building inclusive month-range bounds. Both arguments are coerced via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string). Listed in `__all__` with doctests.
