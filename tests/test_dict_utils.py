@@ -17,6 +17,7 @@ from dict_utils import (
     count_all_values,
     count_where,
     deep_merge,
+    delete_nested,
     filter_dict,
     find_where,
     flatten_dict,
@@ -250,6 +251,34 @@ class TestSetNested(unittest.TestCase):
     def test_set_nested_rejects_empty_keys(self) -> None:
         with self.assertRaises(ValueError):
             set_nested({}, value=1)
+
+
+class TestDeleteNested(unittest.TestCase):
+    def test_delete_nested_removes_leaf(self) -> None:
+        d = {"a": {"b": {"c": 1}}}
+        self.assertTrue(delete_nested(d, "a", "b", "c"))
+        self.assertEqual(d, {"a": {"b": {}}})
+
+    def test_delete_nested_missing_path(self) -> None:
+        d = {"a": {"b": {"c": 1}}}
+        self.assertFalse(delete_nested(d, "a", "b", "z"))
+        self.assertEqual(d, {"a": {"b": {"c": 1}}})
+
+    def test_delete_nested_missing_intermediate(self) -> None:
+        self.assertFalse(delete_nested({}, "x", "y"))
+
+    def test_delete_nested_single_key(self) -> None:
+        d = {"x": 1}
+        self.assertTrue(delete_nested(d, "x"))
+        self.assertEqual(d, {})
+
+    def test_delete_nested_no_keys_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            delete_nested({}, )
+
+    def test_delete_nested_non_dict_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            delete_nested("nope", "a")  # type: ignore[arg-type]
 
 
 class TestHasKey(unittest.TestCase):

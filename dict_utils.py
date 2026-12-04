@@ -38,6 +38,7 @@ __all__ = [
     "omit_keys",
     "safe_get",
     "select_keys",
+    "delete_nested",
     "set_nested",
     "values_equal",
     "values_not_equal",
@@ -228,6 +229,50 @@ def set_nested(d: Dict[K, V], *keys: Any, value: Any) -> Dict[K, V]:
         current = current[key]
     current[keys[-1]] = value
     return d
+
+
+def delete_nested(d: Dict[Any, Any], *keys: Any) -> bool:
+    """Delete a value at a nested key path.
+
+    Traverses *keys* through *d* and removes the final key when present.
+    Intermediate dictionaries are left in place. Returns ``True`` when a key
+    was removed, ``False`` when the path did not exist.
+
+    Args:
+        d: The dictionary to modify.
+        keys: The key path to traverse; at least one key is required.
+
+    Returns:
+        ``True`` if a key was deleted, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *d* is not a dict.
+        ValueError: If no *keys* are supplied.
+
+    Examples:
+        >>> d = {"a": {"b": {"c": 1}}}
+        >>> delete_nested(d, "a", "b", "c")
+        True
+        >>> d
+        {'a': {'b': {}}}
+        >>> delete_nested(d, "a", "b", "c")
+        False
+        >>> delete_nested({}, "x")
+        False
+    """
+    if not isinstance(d, dict):
+        raise TypeError("d must be a dict")
+    if not keys:
+        raise ValueError("at least one key is required")
+    current: Any = d
+    for key in keys[:-1]:
+        if not isinstance(current, dict) or key not in current:
+            return False
+        current = current[key]
+    if not isinstance(current, dict) or keys[-1] not in current:
+        return False
+    del current[keys[-1]]
+    return True
 
 
 def has_key(d: Dict[K, Any], key: K) -> bool:

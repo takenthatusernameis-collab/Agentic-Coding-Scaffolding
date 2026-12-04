@@ -47501,6 +47501,7 @@ __all__ = [
     "omit_keys",
     "safe_get",
     "select_keys",
+    "delete_nested",
     "set_nested",
     "values_equal",
     "values_not_equal",
@@ -47691,6 +47692,50 @@ def set_nested(d: Dict[K, V], *keys: Any, value: Any) -> Dict[K, V]:
         current = current[key]
     current[keys[-1]] = value
     return d
+
+
+def delete_nested(d: Dict[Any, Any], *keys: Any) -> bool:
+    """Delete a value at a nested key path.
+
+    Traverses *keys* through *d* and removes the final key when present.
+    Intermediate dictionaries are left in place. Returns ``True`` when a key
+    was removed, ``False`` when the path did not exist.
+
+    Args:
+        d: The dictionary to modify.
+        keys: The key path to traverse; at least one key is required.
+
+    Returns:
+        ``True`` if a key was deleted, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *d* is not a dict.
+        ValueError: If no *keys* are supplied.
+
+    Examples:
+        >>> d = {"a": {"b": {"c": 1}}}
+        >>> delete_nested(d, "a", "b", "c")
+        True
+        >>> d
+        {'a': {'b': {}}}
+        >>> delete_nested(d, "a", "b", "c")
+        False
+        >>> delete_nested({}, "x")
+        False
+    """
+    if not isinstance(d, dict):
+        raise TypeError("d must be a dict")
+    if not keys:
+        raise ValueError("at least one key is required")
+    current: Any = d
+    for key in keys[:-1]:
+        if not isinstance(current, dict) or key not in current:
+            return False
+        current = current[key]
+    if not isinstance(current, dict) or keys[-1] not in current:
+        return False
+    del current[keys[-1]]
+    return True
 
 
 def has_key(d: Dict[K, Any], key: K) -> bool:
@@ -63521,6 +63566,7 @@ from dict_utils import (
     count_all_values,
     count_where,
     deep_merge,
+    delete_nested,
     filter_dict,
     find_where,
     flatten_dict,
@@ -63754,6 +63800,34 @@ class TestSetNested(unittest.TestCase):
     def test_set_nested_rejects_empty_keys(self) -> None:
         with self.assertRaises(ValueError):
             set_nested({}, value=1)
+
+
+class TestDeleteNested(unittest.TestCase):
+    def test_delete_nested_removes_leaf(self) -> None:
+        d = {"a": {"b": {"c": 1}}}
+        self.assertTrue(delete_nested(d, "a", "b", "c"))
+        self.assertEqual(d, {"a": {"b": {}}})
+
+    def test_delete_nested_missing_path(self) -> None:
+        d = {"a": {"b": {"c": 1}}}
+        self.assertFalse(delete_nested(d, "a", "b", "z"))
+        self.assertEqual(d, {"a": {"b": {"c": 1}}})
+
+    def test_delete_nested_missing_intermediate(self) -> None:
+        self.assertFalse(delete_nested({}, "x", "y"))
+
+    def test_delete_nested_single_key(self) -> None:
+        d = {"x": 1}
+        self.assertTrue(delete_nested(d, "x"))
+        self.assertEqual(d, {})
+
+    def test_delete_nested_no_keys_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            delete_nested({}, )
+
+    def test_delete_nested_non_dict_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            delete_nested("nope", "a")  # type: ignore[arg-type]
 
 
 class TestHasKey(unittest.TestCase):
@@ -82729,6 +82803,11 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `dict_utils.py` with `delete_nested`
+
+- **Extension — `dict_utils.py`.** Added `delete_nested(d, *keys)` removing a value at a nested key path, returning bool. Type/ValueError validation.
+- **Tests:** `tests/test_dict_utils.py` — TestDeleteNested.
+
 ## Unreleased — extended `zlib_utils.py` with incremental checksum support
 
 - **Extension — `zlib_utils.py`.** Added an optional continuation value to `zlib_crc32` and `zlib_adler32` so checksums can be computed incrementally over chunks: `zlib_crc32(data, value=0)` and `zlib_adler32(data, value=1)` now accept a previous checksum to continue from, matching `zlib.crc32`/`zlib.adler32`. Both validate `value` (`TypeError` for non-int).

@@ -1,3 +1,8 @@
+## Unreleased — extended `dict_utils.py` with `delete_nested`
+
+- **Extension — `dict_utils.py`.** Added `delete_nested(d, *keys)` removing a value at a nested key path, returning bool. Type/ValueError validation.
+- **Tests:** `tests/test_dict_utils.py` — TestDeleteNested.
+
 ## Unreleased — extended `zlib_utils.py` with incremental checksum support
 
 - **Extension — `zlib_utils.py`.** Added an optional continuation value to `zlib_crc32` and `zlib_adler32` so checksums can be computed incrementally over chunks: `zlib_crc32(data, value=0)` and `zlib_adler32(data, value=1)` now accept a previous checksum to continue from, matching `zlib.crc32`/`zlib.adler32`. Both validate `value` (`TypeError` for non-int).
