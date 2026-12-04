@@ -23,6 +23,7 @@ from maybe_utils import (
     traverse,
     unwrap_or,
     unwrap_or_else,
+    zip_many,
     zip_maybe,
 )
 
@@ -342,6 +343,25 @@ class TestZipMaybe(unittest.TestCase):
             zip_maybe("no", Maybe.some(1))  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             zip_maybe(Maybe.some(1), 2)  # type: ignore[arg-type]
+
+
+class TestZipMany(unittest.TestCase):
+    def test_all_some(self) -> None:
+        self.assertEqual(
+            zip_many(Maybe.some(1), Maybe.some("x"), Maybe.some(True)),
+            Maybe.some((1, "x", True)),
+        )
+
+    def test_one_nothing(self) -> None:
+        self.assertEqual(zip_many(Maybe.some(1), Maybe.nothing()), Maybe.nothing())
+
+    def test_empty(self) -> None:
+        self.assertEqual(zip_many(), Maybe.some(()))
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            zip_many("no")  # type: ignore[arg-type]
+
 
 
 class TestIsSome(unittest.TestCase):

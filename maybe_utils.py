@@ -255,6 +255,7 @@ __all__ = [
     "traverse",
     "unwrap_or",
     "unwrap_or_else",
+    "zip_many",
     "zip_maybe",
 ]
 
@@ -307,6 +308,28 @@ def filter_map(items: list[Any], fn: Callable[[Any], "Maybe[U]"]) -> list[U]:
     return result
 
 
+def zip_many(*maybes: "Maybe[Any]") -> "Maybe[tuple[Any, ...]]":
+    """Combine any number of ``Maybe`` values into a ``Maybe`` of a tuple.
+
+    Returns ``Some`` of the tuple of unwrapped values only when every input
+    is ``Some``; otherwise returns ``Nothing``. With no arguments returns
+    ``Some(())``.
+
+    >>> zip_many(Maybe.some(1), Maybe.some("x"), Maybe.some(True))
+    Some((1, 'x', True))
+    >>> zip_many(Maybe.some(1), Maybe.nothing())
+    Nothing
+    >>> zip_many()
+    Some(())
+    """
+    for maybe in maybes:
+        if not isinstance(maybe, Maybe):
+            raise TypeError("arguments must be Maybe instances")
+    if any(m.is_nothing() for m in maybes):
+        return Maybe.nothing()
+    return Maybe.some(tuple(m.unwrap() for m in maybes))
+
+
 def zip_maybe(a: "Maybe[T]", b: "Maybe[U]") -> "Maybe[tuple[T, U]]":
     """Combine two ``Maybe`` values into a ``Maybe`` of a tuple.
 
@@ -325,6 +348,7 @@ def zip_maybe(a: "Maybe[T]", b: "Maybe[U]") -> "Maybe[tuple[T, U]]":
     if a.is_nothing() or b.is_nothing():
         return Maybe.nothing()
     return Maybe.some((a.unwrap(), b.unwrap()))
+
 
 
 def is_some(maybe: "Maybe[T]") -> bool:

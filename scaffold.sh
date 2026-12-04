@@ -81890,6 +81890,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `maybe_utils` with `zip_many`
+
+- **Extension — `maybe_utils.py`.** Added `zip_many(*maybes)`, the variadic counterpart of `zip_maybe` (which combines exactly two `Maybe` values). It returns `Some` of the tuple of unwrapped values only when every input is `Some`; otherwise `Nothing`. With no arguments it returns `Some(())`. Validates that every argument is a `Maybe` (`TypeError` otherwise). Listed in `__all__` with doctests.
+- **Functions added:** `zip_many`.
+- **Tests:** `tests/test_maybe_utils.py` — added `TestZipMany` covering all-`Some`, one-`Nothing`, empty input, and the `TypeError` path; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_maybe_utils.py` — 95 passed; `python -m doctest maybe_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `retry_utils` with `retry_if`
 
 - **Extension — `retry_utils.py`.** Added `retry_if(predicate, ...)`, a decorator that retries a function while a predicate on the caught exception returns ``True`` -- complementing :func:`retry`, which retries by exception *type*. The predicate alone gates each retry, so callers can retry on a specific error message or transient condition rather than an exception class. Validates that *predicate* is callable and that the numeric arguments are well-formed (`TypeError`/`ValueError` otherwise). Listed in `__all__` with doctests.
@@ -173597,6 +173605,7 @@ __all__ = [
     "traverse",
     "unwrap_or",
     "unwrap_or_else",
+    "zip_many",
     "zip_maybe",
 ]
 
@@ -173649,6 +173658,28 @@ def filter_map(items: list[Any], fn: Callable[[Any], "Maybe[U]"]) -> list[U]:
     return result
 
 
+def zip_many(*maybes: "Maybe[Any]") -> "Maybe[tuple[Any, ...]]":
+    """Combine any number of ``Maybe`` values into a ``Maybe`` of a tuple.
+
+    Returns ``Some`` of the tuple of unwrapped values only when every input
+    is ``Some``; otherwise returns ``Nothing``. With no arguments returns
+    ``Some(())``.
+
+    >>> zip_many(Maybe.some(1), Maybe.some("x"), Maybe.some(True))
+    Some((1, 'x', True))
+    >>> zip_many(Maybe.some(1), Maybe.nothing())
+    Nothing
+    >>> zip_many()
+    Some(())
+    """
+    for maybe in maybes:
+        if not isinstance(maybe, Maybe):
+            raise TypeError("arguments must be Maybe instances")
+    if any(m.is_nothing() for m in maybes):
+        return Maybe.nothing()
+    return Maybe.some(tuple(m.unwrap() for m in maybes))
+
+
 def zip_maybe(a: "Maybe[T]", b: "Maybe[U]") -> "Maybe[tuple[T, U]]":
     """Combine two ``Maybe`` values into a ``Maybe`` of a tuple.
 
@@ -173667,6 +173698,7 @@ def zip_maybe(a: "Maybe[T]", b: "Maybe[U]") -> "Maybe[tuple[T, U]]":
     if a.is_nothing() or b.is_nothing():
         return Maybe.nothing()
     return Maybe.some((a.unwrap(), b.unwrap()))
+
 
 
 def is_some(maybe: "Maybe[T]") -> bool:
@@ -173837,6 +173869,7 @@ from maybe_utils import (
     traverse,
     unwrap_or,
     unwrap_or_else,
+    zip_many,
     zip_maybe,
 )
 
@@ -174156,6 +174189,25 @@ class TestZipMaybe(unittest.TestCase):
             zip_maybe("no", Maybe.some(1))  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             zip_maybe(Maybe.some(1), 2)  # type: ignore[arg-type]
+
+
+class TestZipMany(unittest.TestCase):
+    def test_all_some(self) -> None:
+        self.assertEqual(
+            zip_many(Maybe.some(1), Maybe.some("x"), Maybe.some(True)),
+            Maybe.some((1, "x", True)),
+        )
+
+    def test_one_nothing(self) -> None:
+        self.assertEqual(zip_many(Maybe.some(1), Maybe.nothing()), Maybe.nothing())
+
+    def test_empty(self) -> None:
+        self.assertEqual(zip_many(), Maybe.some(()))
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            zip_many("no")  # type: ignore[arg-type]
+
 
 
 class TestIsSome(unittest.TestCase):

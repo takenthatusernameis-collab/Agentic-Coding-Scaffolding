@@ -1,3 +1,11 @@
+## Unreleased — extended `maybe_utils` with `zip_many`
+
+- **Extension — `maybe_utils.py`.** Added `zip_many(*maybes)`, the variadic counterpart of `zip_maybe` (which combines exactly two `Maybe` values). It returns `Some` of the tuple of unwrapped values only when every input is `Some`; otherwise `Nothing`. With no arguments it returns `Some(())`. Validates that every argument is a `Maybe` (`TypeError` otherwise). Listed in `__all__` with doctests.
+- **Functions added:** `zip_many`.
+- **Tests:** `tests/test_maybe_utils.py` — added `TestZipMany` covering all-`Some`, one-`Nothing`, empty input, and the `TypeError` path; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_maybe_utils.py` — 95 passed; `python -m doctest maybe_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `retry_utils` with `retry_if`
 
 - **Extension — `retry_utils.py`.** Added `retry_if(predicate, ...)`, a decorator that retries a function while a predicate on the caught exception returns ``True`` -- complementing :func:`retry`, which retries by exception *type*. The predicate alone gates each retry, so callers can retry on a specific error message or transient condition rather than an exception class. Validates that *predicate* is callable and that the numeric arguments are well-formed (`TypeError`/`ValueError` otherwise). Listed in `__all__` with doctests.

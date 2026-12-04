@@ -1,5 +1,21 @@
 ## This session
 
+Extended `maybe_utils.py` with `zip_many(*maybes)`, the variadic counterpart of `zip_maybe` (which combines exactly two `Maybe` values). It returns `Some` of the tuple of unwrapped values only when every input is `Some`; otherwise `Nothing` (with no arguments it returns `Some(())`). Validates that every argument is a `Maybe` (`TypeError` otherwise). Listed in `__all__` with doctests.
+
+- `maybe_utils.py`: added `zip_many` (listed in `__all__`, with validation and doctests).
+- `tests/test_maybe_utils.py`: added `TestZipMany` covering all-`Some`, one-`Nothing`, empty input, and the `TypeError` path; imported the new helper.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `maybe_utils.py`, `tests/test_maybe_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_maybe_utils` 95 passed; `python -m doctest maybe_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Extended `interval_utils.py` with `interval_intersection_all(intervals)`, the variadic counterpart of `interval_intersection` (which combines exactly two intervals) and the intersection analogue of `merge_intervals` (which merges a list into their union). It returns the interval covering the points common to every supplied interval, or `None` when there is no common point (an empty list also yields `None`). Validates that *intervals* is a list and that every element is a valid interval (`TypeError`/`ValueError` otherwise). Listed in `__all__` with doctests.
 
 Also restored a red tree to green: `tests/test_scaffold_sync.py` was failing at HEAD (`test_every_module_is_documented` and `test_the_embedded_changelog_documents_every_module`, 287 subtests each) because `CHANGELOG.md` had never documented 287 of the 290 wrapper modules. Appended a `Module index` section to `CHANGELOG.md` enumerating every `*_utils.py` module and its test, then re-ran `make refresh-scaffold` to re-embed the templated `CHANGELOG.md`.
