@@ -13,6 +13,7 @@ __all__ = [
     "median_even",
     "normalize",
     "percentile",
+    "quantiles",
     "z_score",
 ]
 
@@ -191,6 +192,47 @@ def percentile(numbers: List[T | float], p: float) -> float:
     except OverflowError:
         raise ValueError("result is too large to represent as a finite float")
     return lower_val + weight * (upper_val - lower_val)
+
+
+def quantiles(numbers: List[T | float], n: int = 4) -> List[float]:
+    """Return the ``n - 1`` cut points dividing *numbers* into *n* equal intervals.
+
+    The cut points are the ``100 * i / n`` percentiles for ``i`` in
+    ``1 .. n - 1``, computed with the same linear interpolation as
+    :func:`percentile`. This is the quantile counterpart of :func:`percentile`,
+    which returns a single cut point: ``quantiles(data, 4)`` returns the three
+    quartiles, ``quantiles(data, 10)`` the nine deciles, and so on. With
+    ``n == 1`` there are no interior cut points and an empty list is returned.
+
+    Args:
+        numbers: A list of numeric values.
+        n: The number of equal-probability intervals (at least one).
+
+    Returns:
+        A list of ``n - 1`` cut points in ascending order.
+
+    Raises:
+        ValueError: If the list is empty, contains non-finite values, or ``n``
+            is less than one.
+        TypeError: If ``n`` is not an int.
+
+    Examples:
+        >>> quantiles([1, 2, 3, 4, 5], 4)
+        [2.0, 3.0, 4.0]
+        >>> quantiles([1, 2, 3, 4], 2)
+        [2.5]
+        >>> quantiles([1, 2, 3, 4, 5], 1)
+        []
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate quantiles of empty list")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise TypeError("n must be an int")
+    if n < 1:
+        raise ValueError("n must be at least one")
+    return [percentile(numbers, 100.0 * i / n) for i in range(1, n)]
 
 
 def covariance(x: List[T | float], y: List[T | float]) -> float:

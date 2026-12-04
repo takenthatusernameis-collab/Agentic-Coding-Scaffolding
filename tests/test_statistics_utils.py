@@ -13,6 +13,7 @@ from statistics_utils import (
     median_even,
     normalize,
     percentile,
+    quantiles,
     z_score,
 )
 
@@ -145,6 +146,56 @@ class TestPercentile(unittest.TestCase):
             percentile([1, float("inf"), 3], 50)
         with self.assertRaises(ValueError):
             percentile([1, float("-inf"), 3], 50)
+
+
+class TestQuantiles(unittest.TestCase):
+    def test_quantiles_quartiles(self):
+        self.assertEqual(quantiles([1, 2, 3, 4, 5], 4), [2.0, 3.0, 4.0])
+
+    def test_quantiles_median(self):
+        self.assertEqual(quantiles([1, 2, 3, 4], 2), [2.5])
+
+    def test_quantiles_single_interval_is_empty(self):
+        self.assertEqual(quantiles([1, 2, 3, 4, 5], 1), [])
+
+    def test_quantiles_single_element(self):
+        self.assertEqual(quantiles([42], 4), [42.0, 42.0, 42.0])
+
+    def test_quantiles_agrees_with_percentile(self):
+        data = [1, 2, 3, 4, 5, 6, 7]
+        for n in (2, 4, 5, 10):
+            expected = [percentile(data, 100.0 * i / n) for i in range(1, n)]
+            self.assertEqual(quantiles(data, n), expected)
+
+    def test_quantiles_are_ascending(self):
+        result = quantiles([5, 1, 4, 2, 3], 4)
+        self.assertEqual(result, sorted(result))
+
+    def test_quantiles_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            quantiles([], 4)
+
+    def test_quantiles_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            quantiles([1, float("nan"), 3], 4)
+        with self.assertRaises(ValueError):
+            quantiles([1, float("inf"), 3], 4)
+        with self.assertRaises(ValueError):
+            quantiles([1, float("-inf"), 3], 4)
+
+    def test_quantiles_raises_on_non_positive_n(self):
+        with self.assertRaises(ValueError):
+            quantiles([1, 2, 3], 0)
+        with self.assertRaises(ValueError):
+            quantiles([1, 2, 3], -1)
+
+    def test_quantiles_rejects_non_int_n(self):
+        with self.assertRaises(TypeError):
+            quantiles([1, 2, 3], 2.0)
+        with self.assertRaises(TypeError):
+            quantiles([1, 2, 3], "4")
+        with self.assertRaises(TypeError):
+            quantiles([1, 2, 3], True)
 
 
 class TestCovariance(unittest.TestCase):

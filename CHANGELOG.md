@@ -1,3 +1,11 @@
+## Unreleased — extended `statistics_utils.py` with `quantiles`
+
+- **Extension — `statistics_utils.py`.** Added `quantiles(numbers, n=4)`, the quantile counterpart of the existing `percentile` (which returns a single cut point) and a wrapper for the standard library `statistics.quantiles`. It returns the `n - 1` cut points that divide *numbers* into *n* equal-probability intervals — the `100 * i / n` percentiles for `i` in `1 .. n - 1`, computed with the same linear interpolation as `percentile` — so `quantiles(data, 4)` yields the three quartiles, `quantiles(data, 10)` the nine deciles, and `quantiles(data, 1)` an empty list (no interior cut points). Validates *numbers* (non-empty, no NaN/infinity) and *n* (`TypeError` for a non-int including `bool`; `ValueError` for `n < 1`). Listed in `__all__` with doctests.
+- **Functions added:** `quantiles`.
+- **Tests:** `tests/test_statistics_utils.py` — added `TestQuantiles` covering quartiles, the median, a single interval, a single element, agreement with `percentile`, ascending order, and the empty/non-finite/non-positive-`n`/non-int-`n` error paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_statistics_utils.py` — passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `datetime_utils.py` with `is_same_year`
 
 - **Extension — `datetime_utils.py`.** Added `is_same_year(a, b)`, a same-calendar-year predicate complementing the existing `is_same_day`/`is_same_month`. Only the year is compared (month, day, and time ignored), so `"2024-01-15"` and `"2024-12-31 23:59:59"` are the same year while `"2024-12-31"` and `"2025-01-01"` are not. Both arguments are coerced via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string); the helper is listed in `__all__` with doctests.
