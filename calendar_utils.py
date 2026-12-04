@@ -20,6 +20,7 @@ __all__ = [
     "month_abbr",
     "month_calendar",
     "month_name",
+    "quarter",
     "weekdays_between",
     "weekdays_in_month",
     "weekend_days_in_month",
@@ -310,3 +311,33 @@ def weekdays_between(date1, date2) -> int:
             count += 1
         current += timedelta(days=1)
     return count
+
+
+def quarter(month: int) -> int:
+    """Return the calendar quarter (1-4) for a given month.
+
+    Args:
+        month: Month number (1-12).
+
+    Returns:
+        The quarter number in which the month falls.
+
+    Raises:
+        TypeError: If month is not an int.
+        ValueError: If month is out of range.
+
+    Examples:
+        >>> quarter(1)
+        1
+        >>> quarter(4)
+        2
+        >>> quarter(9)
+        3
+        >>> quarter(12)
+        4
+    """
+    if isinstance(month, bool) or not isinstance(month, int):
+        raise TypeError("month must be an int")
+    if month < 1 or month > 12:
+        raise ValueError("month must be between 1 and 12")
+    return (month - 1) // 3 + 1

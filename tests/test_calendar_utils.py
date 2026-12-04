@@ -372,3 +372,44 @@ class TestWeekendDaysInMonth(unittest.TestCase):
     def test_value_error(self):
         with self.assertRaises(ValueError):
             m.weekend_days_in_month(2024, 13)
+
+
+def test_quarter():
+    assert m.quarter(1) == 1
+    assert m.quarter(3) == 1
+    assert m.quarter(4) == 2
+    assert m.quarter(6) == 2
+    assert m.quarter(7) == 3
+    assert m.quarter(9) == 3
+    assert m.quarter(10) == 4
+    assert m.quarter(12) == 4
+
+
+def test_quarter_type_error():
+    try:
+        m.quarter(True)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+    try:
+        m.quarter("1")
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_quarter_value_error():
+    try:
+        m.quarter(0)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
+    try:
+        m.quarter(13)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
