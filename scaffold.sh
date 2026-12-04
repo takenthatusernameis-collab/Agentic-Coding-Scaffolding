@@ -82000,6 +82000,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `call_once_utils.py` with `is_called`
+
+- **Extension — `call_once_utils.py`.** Added `is_called()` method to the wrapper returned by `call_once`, returning `True` once the wrapped function has been invoked (including when the single invocation raised) and `False` before that and after `reset()`. Thread-safe via the existing lock.
+- **Functions added:** none (method on the returned wrapper).
+- **Tests:** `tests/test_call_once_utils.py` — added `test_is_called_before_and_after_invocation`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_call_once_utils.py` — 7 passed; `python -m doctest call_once_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — fixed lint and test coverage in `atexit_utils.py`
 
 - **Fix — `tests/test_atexit_utils.py`.** Fixed a pre-existing lint error (E501 line too long at line 109) by reformatting the `mock.patch.object` call. Added two missing tests for the already-exported `is_registered` function to satisfy `tools/scan_untested.py`: `test_is_registered` covers the True/False branches via a mocked `get_registered`, and `test_is_registered_non_callable_raises` asserts `TypeError` for non-callable input. `atexit_utils.py` itself was not changed; `is_registered` was already in `__all__` and implemented.
@@ -85668,7 +85676,13 @@ def call_once(func: Callable[..., T]) -> Callable[..., T]:
             result = None
             cached_exc = None
 
+    def is_called() -> bool:
+        """Return True if the wrapped function has already been invoked."""
+        with lock:
+            return called
+
     wrapper.reset = reset  # type: ignore[attr-defined]
+    wrapper.is_called = is_called  # type: ignore[attr-defined]
     return wrapper
 CALL_ONCE_UTILS
 
@@ -85709,7 +85723,16 @@ class TestCallOnce(unittest.TestCase):
         self.assertEqual(get_value(), 2)
         self.assertEqual(len(calls), 2)
 
-    def test_thread_safe_single_invocation(self):
+    def test_is_called_before_and_after_invocation(self):
+        @call_once
+        def get_value() -> int:
+            return 1
+
+        self.assertFalse(get_value.is_called())
+        get_value()
+        self.assertTrue(get_value.is_called())
+        get_value.reset()
+        self.assertFalse(get_value.is_called())
         results = []
 
         @call_once

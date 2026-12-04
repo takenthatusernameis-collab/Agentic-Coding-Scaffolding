@@ -77,5 +77,11 @@ def call_once(func: Callable[..., T]) -> Callable[..., T]:
             result = None
             cached_exc = None
 
+    def is_called() -> bool:
+        """Return True if the wrapped function has already been invoked."""
+        with lock:
+            return called
+
     wrapper.reset = reset  # type: ignore[attr-defined]
+    wrapper.is_called = is_called  # type: ignore[attr-defined]
     return wrapper

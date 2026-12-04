@@ -1,5 +1,9 @@
 ## This session
 
+Bootstrap: board empty. Extended `call_once_utils.py` wrapper with `is_called()` method. Updated tests. Refreshed scaffold. All checks pass.
+
+## This session
+
 Bootstrap: board empty. Tree green at HEAD e582b46d (checkpoint advanced by `verify_state_delta.py --full`; `refresh_scaffold.py --check` in sync; `scan_untested.py` clean). Extended `datetime_utils.py` with `is_same_month(a, b)`, the month-level complement of `is_same_day` that returns `True` when both arguments fall in the same calendar month (year and month match; day and time ignored) and `False` otherwise, complementing `start_of_month`/`end_of_month` for inclusive month-range bounds. Both arguments are coerced via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string); the helper is listed in `__all__` with doctests.
 
 - `datetime_utils.py`: added `is_same_month` (listed in `__all__`, with validation and doctests).

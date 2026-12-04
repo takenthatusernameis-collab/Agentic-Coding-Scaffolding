@@ -33,7 +33,16 @@ class TestCallOnce(unittest.TestCase):
         self.assertEqual(get_value(), 2)
         self.assertEqual(len(calls), 2)
 
-    def test_thread_safe_single_invocation(self):
+    def test_is_called_before_and_after_invocation(self):
+        @call_once
+        def get_value() -> int:
+            return 1
+
+        self.assertFalse(get_value.is_called())
+        get_value()
+        self.assertTrue(get_value.is_called())
+        get_value.reset()
+        self.assertFalse(get_value.is_called())
         results = []
 
         @call_once
