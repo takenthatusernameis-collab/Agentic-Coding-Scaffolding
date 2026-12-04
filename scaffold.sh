@@ -47403,6 +47403,7 @@ __all__ = [
     "omit_keys",
     "safe_get",
     "select_keys",
+    "set_nested",
     "values_equal",
     "values_not_equal",
     "unflatten_dict",
@@ -47550,6 +47551,48 @@ def safe_get(d: Dict[Any, Any], *keys: Any, default: Any = None) -> Any:
             return default
         current = current[key]
     return current
+
+
+def set_nested(d: Dict[K, V], *keys: Any, value: Any) -> Dict[K, V]:
+    """Set a value at a nested key path, creating intermediate dictionaries.
+
+    Traverses *keys* through *d*, creating empty intermediate dictionaries
+    as needed (and replacing any non-dict intermediate value) so that the
+    final key can be assigned. This is the write companion to
+    :func:`safe_get`, which reads a nested value by key path.
+
+    Args:
+        d: The dictionary to modify.
+        keys: The key path to traverse; at least one key is required.
+        value: The value to store at the final key.
+
+    Returns:
+        The modified dictionary (the same object, mutated in place).
+
+    Raises:
+        TypeError: If *d* is not a dict.
+        ValueError: If no *keys* are supplied.
+
+    Examples:
+        >>> d = {}
+        >>> set_nested(d, "a", "b", "c", value=1)
+        {'a': {'b': {'c': 1}}}
+        >>> set_nested(d, "a", "b", "d", value=2)
+        {'a': {'b': {'c': 1, 'd': 2}}}
+        >>> set_nested({"a": 1}, "a", "b", value=3)
+        {'a': {'b': 3}}
+    """
+    if not isinstance(d, dict):
+        raise TypeError("d must be a dict")
+    if not keys:
+        raise ValueError("at least one key is required")
+    current: Dict[Any, Any] = d
+    for key in keys[:-1]:
+        if key not in current or not isinstance(current[key], dict):
+            current[key] = {}
+        current = current[key]
+    current[keys[-1]] = value
+    return d
 
 
 def has_key(d: Dict[K, Any], key: K) -> bool:
@@ -63266,6 +63309,7 @@ from dict_utils import (
     omit_keys,
     safe_get,
     select_keys,
+    set_nested,
     unflatten_dict,
     values_equal,
     values_not_equal,
@@ -63442,6 +63486,43 @@ class TestSafeGet(unittest.TestCase):
             safe_get(123, "a")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             safe_get("x", "a", default="fallback")  # type: ignore[arg-type]
+
+
+class TestSetNested(unittest.TestCase):
+    def test_set_nested_creates_path(self) -> None:
+        d: dict = {}
+        self.assertEqual(set_nested(d, "a", "b", "c", value=1), {"a": {"b": {"c": 1}}})
+        self.assertEqual(d, {"a": {"b": {"c": 1}}})
+
+    def test_set_nested_adds_sibling(self) -> None:
+        d = {"a": {"b": {"c": 1}}}
+        self.assertEqual(set_nested(d, "a", "b", "d", value=2), {"a": {"b": {"c": 1, "d": 2}}})
+
+    def test_set_nested_replaces_non_dict_intermediate(self) -> None:
+        d = {"a": 1}
+        self.assertEqual(set_nested(d, "a", "b", value=3), {"a": {"b": 3}})
+
+    def test_set_nested_single_key(self) -> None:
+        d = {"x": 0}
+        self.assertEqual(set_nested(d, "x", value=9), {"x": 9})
+
+    def test_set_nested_mutates_in_place(self) -> None:
+        d: dict = {}
+        result = set_nested(d, "a", value=1)
+        self.assertIs(result, d)
+        self.assertEqual(d, {"a": 1})
+
+    def test_set_nested_rejects_non_dict(self) -> None:
+        with self.assertRaises(TypeError):
+            set_nested("x", "a", value=1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            set_nested(None, "a", value=1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            set_nested([1, 2], "a", value=1)  # type: ignore[arg-type]
+
+    def test_set_nested_rejects_empty_keys(self) -> None:
+        with self.assertRaises(ValueError):
+            set_nested({}, value=1)
 
 
 class TestHasKey(unittest.TestCase):
@@ -82417,6 +82498,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `dict_utils.py` with `set_nested`
+
+- **Extension — `dict_utils.py`.** Added `set_nested(d, *keys, value)`, the write companion to the existing `safe_get(d, *keys, default=None)`. It traverses the key path through *d*, creating empty intermediate dictionaries as needed (and replacing any non-dict intermediate value) so that the final key can be assigned, then returns the mutated dictionary. It validates *d* (`TypeError` for a non-dict) and requires at least one key (`ValueError` otherwise), and is listed in `__all__` with doctests.
+- **Functions added:** `set_nested`.
+- **Tests:** `tests/test_dict_utils.py` — added `TestSetNested` covering path creation, sibling addition, non-dict intermediate replacement, a single key, in-place mutation, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_dict_utils.py` — passed; `python -m doctest dict_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `statistics_utils.py` with `mean` and `median`
 
 - **Extension — `statistics_utils.py`.** Added two fundamental statistics functions:

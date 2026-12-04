@@ -1,3 +1,11 @@
+## Unreleased — extended `dict_utils.py` with `set_nested`
+
+- **Extension — `dict_utils.py`.** Added `set_nested(d, *keys, value)`, the write companion to the existing `safe_get(d, *keys, default=None)`. It traverses the key path through *d*, creating empty intermediate dictionaries as needed (and replacing any non-dict intermediate value) so that the final key can be assigned, then returns the mutated dictionary. It validates *d* (`TypeError` for a non-dict) and requires at least one key (`ValueError` otherwise), and is listed in `__all__` with doctests.
+- **Functions added:** `set_nested`.
+- **Tests:** `tests/test_dict_utils.py` — added `TestSetNested` covering path creation, sibling addition, non-dict intermediate replacement, a single key, in-place mutation, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_dict_utils.py` — passed; `python -m doctest dict_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `statistics_utils.py` with `mean` and `median`
 
 - **Extension — `statistics_utils.py`.** Added two fundamental statistics functions:

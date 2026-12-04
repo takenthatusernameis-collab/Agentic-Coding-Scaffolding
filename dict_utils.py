@@ -38,6 +38,7 @@ __all__ = [
     "omit_keys",
     "safe_get",
     "select_keys",
+    "set_nested",
     "values_equal",
     "values_not_equal",
     "unflatten_dict",
@@ -185,6 +186,48 @@ def safe_get(d: Dict[Any, Any], *keys: Any, default: Any = None) -> Any:
             return default
         current = current[key]
     return current
+
+
+def set_nested(d: Dict[K, V], *keys: Any, value: Any) -> Dict[K, V]:
+    """Set a value at a nested key path, creating intermediate dictionaries.
+
+    Traverses *keys* through *d*, creating empty intermediate dictionaries
+    as needed (and replacing any non-dict intermediate value) so that the
+    final key can be assigned. This is the write companion to
+    :func:`safe_get`, which reads a nested value by key path.
+
+    Args:
+        d: The dictionary to modify.
+        keys: The key path to traverse; at least one key is required.
+        value: The value to store at the final key.
+
+    Returns:
+        The modified dictionary (the same object, mutated in place).
+
+    Raises:
+        TypeError: If *d* is not a dict.
+        ValueError: If no *keys* are supplied.
+
+    Examples:
+        >>> d = {}
+        >>> set_nested(d, "a", "b", "c", value=1)
+        {'a': {'b': {'c': 1}}}
+        >>> set_nested(d, "a", "b", "d", value=2)
+        {'a': {'b': {'c': 1, 'd': 2}}}
+        >>> set_nested({"a": 1}, "a", "b", value=3)
+        {'a': {'b': 3}}
+    """
+    if not isinstance(d, dict):
+        raise TypeError("d must be a dict")
+    if not keys:
+        raise ValueError("at least one key is required")
+    current: Dict[Any, Any] = d
+    for key in keys[:-1]:
+        if key not in current or not isinstance(current[key], dict):
+            current[key] = {}
+        current = current[key]
+    current[keys[-1]] = value
+    return d
 
 
 def has_key(d: Dict[K, Any], key: K) -> bool:

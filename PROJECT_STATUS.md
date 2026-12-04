@@ -1,14 +1,15 @@
 ## This session
 
-Extended `statistics_utils.py` with `mean(numbers)` and `median(numbers)`, two fundamental statistics functions complementing the existing `geometric_mean`, `harmonic_mean`, `percentile`, and `quantiles`. Both validate the input list (non-empty, no NaN/inf) and are listed in `__all__` with doctests.
+Extended `dict_utils.py` with `set_nested(d, *keys, value)`, the write companion to the existing `safe_get(d, *keys, default=None)`. It traverses the key path through *d*, creating empty intermediate dictionaries as needed (and replacing any non-dict intermediate value) so the final key can be assigned, then returns the mutated dictionary. It validates *d* (`TypeError` for a non-dict) and requires at least one key (`ValueError` otherwise); listed in `__all__` with doctests.
 
-- `statistics_utils.py`: added `mean` (arithmetic mean) and `median` (middle value for odd-length lists, average of two middle values for even-length lists).
-- `tests/test_statistics_utils.py`: added `TestMean` and `TestMedian` covering basic behavior, edge cases, and error paths; imported the new helpers.
+- `dict_utils.py`: added `set_nested` (listed in `__all__`, with validation and doctests).
+- `tests/test_dict_utils.py`: added `TestSetNested` covering path creation, sibling addition, non-dict intermediate replacement, a single key, in-place mutation, and the `TypeError`/`ValueError` paths; imported the new helper.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `dict_utils.py`, `tests/test_dict_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
 
 ## Verification
 
-`tests.test_statistics_utils` 82 passed; `python -m doctest statistics_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files, no issues); `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `python tools/scan_untested.py` clean. No `.github/workflows/**` changes.
+`tests.test_dict_utils` passed; `python -m doctest dict_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `python tools/scan_untested.py` clean. No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 

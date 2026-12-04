@@ -36,6 +36,7 @@ from dict_utils import (
     omit_keys,
     safe_get,
     select_keys,
+    set_nested,
     unflatten_dict,
     values_equal,
     values_not_equal,
@@ -212,6 +213,43 @@ class TestSafeGet(unittest.TestCase):
             safe_get(123, "a")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             safe_get("x", "a", default="fallback")  # type: ignore[arg-type]
+
+
+class TestSetNested(unittest.TestCase):
+    def test_set_nested_creates_path(self) -> None:
+        d: dict = {}
+        self.assertEqual(set_nested(d, "a", "b", "c", value=1), {"a": {"b": {"c": 1}}})
+        self.assertEqual(d, {"a": {"b": {"c": 1}}})
+
+    def test_set_nested_adds_sibling(self) -> None:
+        d = {"a": {"b": {"c": 1}}}
+        self.assertEqual(set_nested(d, "a", "b", "d", value=2), {"a": {"b": {"c": 1, "d": 2}}})
+
+    def test_set_nested_replaces_non_dict_intermediate(self) -> None:
+        d = {"a": 1}
+        self.assertEqual(set_nested(d, "a", "b", value=3), {"a": {"b": 3}})
+
+    def test_set_nested_single_key(self) -> None:
+        d = {"x": 0}
+        self.assertEqual(set_nested(d, "x", value=9), {"x": 9})
+
+    def test_set_nested_mutates_in_place(self) -> None:
+        d: dict = {}
+        result = set_nested(d, "a", value=1)
+        self.assertIs(result, d)
+        self.assertEqual(d, {"a": 1})
+
+    def test_set_nested_rejects_non_dict(self) -> None:
+        with self.assertRaises(TypeError):
+            set_nested("x", "a", value=1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            set_nested(None, "a", value=1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            set_nested([1, 2], "a", value=1)  # type: ignore[arg-type]
+
+    def test_set_nested_rejects_empty_keys(self) -> None:
+        with self.assertRaises(ValueError):
+            set_nested({}, value=1)
 
 
 class TestHasKey(unittest.TestCase):
