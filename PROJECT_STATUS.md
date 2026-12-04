@@ -1,12 +1,12 @@
 ## This session
 
-Extended `either_utils.py` with module-level convenience functions `is_right` and `is_left` that delegate to the existing `Either` instance methods, each validating that the input is an `Either` (`TypeError` otherwise) and listed in `__all__` with doctests.
+Extended `operator_utils.py` with comparison, logical, and bitwise operators wrapping the standard library `operator` module. Added `eq`, `ne`, `lt`, `le`, `gt`, `ge` (comparison), `and_`, `or_`, `not_` (logical), and `invert`, `lshift`, `rshift`, `xor` (bitwise). Each validates inputs (`TypeError` for non-comparable/non-integer, `ValueError` for negative shifts) and is listed in `__all__` with doctests.
 
-- `either_utils.py`: added `is_right`, `is_left` (listed in `__all__`, with validation and doctests).
-- `tests/test_either_utils.py`: added `TestIsRight` and `TestIsLeft` covering Right/Left behavior and the `TypeError` paths; imported the new helpers.
+- `operator_utils.py`: added `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and_`, `or_`, `not_`, `invert`, `lshift`, `rshift`, `xor` (listed in `__all__`, with validation and doctests).
+- `tests/test_operator_utils.py`: added `TestEq`, `TestNe`, `TestLt`, `TestLe`, `TestGt`, `TestGe`, `TestAnd`, `TestOr`, `TestNot`, `TestInvert`, `TestLshift`, `TestRshift`, `TestXor` covering behavior and error paths; imported the new helpers.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `either_utils.py`, `tests/test_either_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
-- Verification: `tests.test_either_utils` 47 passed; `python -m doctest either_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+- Ran `make refresh-scaffold` to re-embed `operator_utils.py`, `tests/test_operator_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_operator_utils` 40 passed; `python -m doctest operator_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 

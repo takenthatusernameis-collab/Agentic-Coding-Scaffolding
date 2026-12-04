@@ -4,15 +4,28 @@ import unittest
 
 from operator_utils import (
     add,
+    and_,
     between,
     clamp,
     divide,
+    eq,
+    ge,
+    gt,
     identity,
+    invert,
+    le,
+    lshift,
+    lt,
     modulo,
     multiply,
+    ne,
     negate,
+    not_,
+    or_,
     power,
+    rshift,
     subtract,
+    xor,
 )
 
 
@@ -139,6 +152,137 @@ class TestOperatorUtils(unittest.TestCase):
             between(5, "0", 10)
         with self.assertRaises(TypeError):
             between(5, 0, True)
+
+    # Comparison operators
+    def test_eq(self):
+        self.assertTrue(eq(5, 5))
+        self.assertTrue(eq("a", "a"))
+        self.assertFalse(eq(5, 3))
+        self.assertFalse(eq("a", "b"))
+
+    def test_eq_rejects_non_comparable(self):
+        with self.assertRaises(TypeError):
+            eq(5, {})
+        with self.assertRaises(TypeError):
+            eq({}, 5)
+
+    def test_ne(self):
+        self.assertTrue(ne(5, 3))
+        self.assertTrue(ne("a", "b"))
+        self.assertFalse(ne(5, 5))
+        self.assertFalse(ne("a", "a"))
+
+    def test_lt(self):
+        self.assertTrue(lt(3, 5))
+        self.assertTrue(lt("a", "b"))
+        self.assertFalse(lt(5, 3))
+        self.assertFalse(lt(5, 5))
+
+    def test_lt_rejects_non_comparable(self):
+        with self.assertRaises(TypeError):
+            lt(5, {})
+
+    def test_le(self):
+        self.assertTrue(le(3, 5))
+        self.assertTrue(le(5, 5))
+        self.assertTrue(le("a", "b"))
+        self.assertFalse(le(5, 3))
+
+    def test_gt(self):
+        self.assertTrue(gt(5, 3))
+        self.assertTrue(gt("b", "a"))
+        self.assertFalse(gt(3, 5))
+        self.assertFalse(gt(5, 5))
+
+    def test_ge(self):
+        self.assertTrue(ge(5, 3))
+        self.assertTrue(ge(5, 5))
+        self.assertTrue(ge("b", "a"))
+        self.assertFalse(ge(3, 5))
+
+    # Logical operators
+    def test_and(self):
+        self.assertTrue(and_(True, True))
+        self.assertFalse(and_(True, False))
+        self.assertFalse(and_(False, True))
+        self.assertFalse(and_(False, False))
+        self.assertEqual(and_(1, 2), 2)
+        self.assertEqual(and_(0, 2), 0)
+
+    def test_or(self):
+        self.assertTrue(or_(True, True))
+        self.assertTrue(or_(True, False))
+        self.assertTrue(or_(False, True))
+        self.assertFalse(or_(False, False))
+        self.assertEqual(or_(0, 2), 2)
+        self.assertEqual(or_(1, 0), 1)
+
+    def test_not(self):
+        self.assertTrue(not_(False))
+        self.assertFalse(not_(True))
+        self.assertTrue(not_(0))
+        self.assertFalse(not_(1))
+
+    # Bitwise operators
+    def test_invert(self):
+        self.assertEqual(invert(0), -1)
+        self.assertEqual(invert(1), -2)
+        self.assertEqual(invert(-1), 0)
+
+    def test_invert_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            invert(1.5)
+        with self.assertRaises(TypeError):
+            invert("1")
+        with self.assertRaises(TypeError):
+            invert(True)
+
+    def test_lshift(self):
+        self.assertEqual(lshift(1, 1), 2)
+        self.assertEqual(lshift(3, 2), 12)
+        self.assertEqual(lshift(1, 0), 1)
+
+    def test_lshift_rejects_negative(self):
+        with self.assertRaises(ValueError):
+            lshift(1, -1)
+
+    def test_lshift_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            lshift(1.5, 1)
+        with self.assertRaises(TypeError):
+            lshift(1, "1")
+        with self.assertRaises(TypeError):
+            lshift(True, 1)
+
+    def test_rshift(self):
+        self.assertEqual(rshift(4, 1), 2)
+        self.assertEqual(rshift(12, 2), 3)
+        self.assertEqual(rshift(1, 0), 1)
+
+    def test_rshift_rejects_negative(self):
+        with self.assertRaises(ValueError):
+            rshift(4, -1)
+
+    def test_rshift_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            rshift(4.5, 1)
+        with self.assertRaises(TypeError):
+            rshift(4, "1")
+        with self.assertRaises(TypeError):
+            rshift(True, 1)
+
+    def test_xor(self):
+        self.assertEqual(xor(1, 2), 3)
+        self.assertEqual(xor(5, 3), 6)
+        self.assertEqual(xor(0, 0), 0)
+
+    def test_xor_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            xor(1.5, 2)
+        with self.assertRaises(TypeError):
+            xor(1, "2")
+        with self.assertRaises(TypeError):
+            xor(True, 1)
 
 
 if __name__ == "__main__":

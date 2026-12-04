@@ -59092,6 +59092,19 @@ __all__: list[str] = [
     "modulo",
     "clamp",
     "between",
+    "eq",
+    "ne",
+    "lt",
+    "le",
+    "gt",
+    "ge",
+    "and_",
+    "or_",
+    "not_",
+    "invert",
+    "lshift",
+    "rshift",
+    "xor",
 ]
 
 
@@ -59291,6 +59304,346 @@ def between(value: Any, low: Any, high: Any, *, inclusive: bool = True) -> bool:
     if inclusive:
         return bool(low <= value <= high)
     return bool(low < value < high)
+
+
+def _validate_comparable(value: Any, name: str) -> None:
+    """Validate that *value* is comparable (supports rich comparison)."""
+    try:
+        value < value  # type: ignore[comparison-overlap]
+    except TypeError:
+        raise TypeError(f"{name} must be comparable, got {type(value).__name__}")
+
+
+def _validate_integral(value: Any, name: str) -> None:
+    """Validate that *value* is an int (not bool)."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be an integer, got {type(value).__name__}")
+
+
+def eq(a: Any, b: Any) -> bool:
+    """Return ``a == b``.
+
+    Args:
+        a: The first operand.
+        b: The second operand.
+
+    Returns:
+        True if a equals b, False otherwise.
+
+    Raises:
+        TypeError: If operands are not comparable.
+
+    Examples:
+        >>> eq(5, 5)
+        True
+        >>> eq(5, 3)
+        False
+        >>> eq("a", "a")
+        True
+    """
+    _validate_comparable(a, "a")
+    _validate_comparable(b, "b")
+    return bool(a == b)
+
+
+def ne(a: Any, b: Any) -> bool:
+    """Return ``a != b``.
+
+    Args:
+        a: The first operand.
+        b: The second operand.
+
+    Returns:
+        True if a does not equal b, False otherwise.
+
+    Raises:
+        TypeError: If operands are not comparable.
+
+    Examples:
+        >>> ne(5, 3)
+        True
+        >>> ne(5, 5)
+        False
+        >>> ne("a", "b")
+        True
+    """
+    _validate_comparable(a, "a")
+    _validate_comparable(b, "b")
+    return bool(a != b)
+
+
+def lt(a: Any, b: Any) -> bool:
+    """Return ``a < b``.
+
+    Args:
+        a: The first operand.
+        b: The second operand.
+
+    Returns:
+        True if a is less than b, False otherwise.
+
+    Raises:
+        TypeError: If operands are not comparable.
+
+    Examples:
+        >>> lt(3, 5)
+        True
+        >>> lt(5, 3)
+        False
+        >>> lt("a", "b")
+        True
+    """
+    _validate_comparable(a, "a")
+    _validate_comparable(b, "b")
+    return bool(a < b)
+
+
+def le(a: Any, b: Any) -> bool:
+    """Return ``a <= b``.
+
+    Args:
+        a: The first operand.
+        b: The second operand.
+
+    Returns:
+        True if a is less than or equal to b, False otherwise.
+
+    Raises:
+        TypeError: If operands are not comparable.
+
+    Examples:
+        >>> le(3, 5)
+        True
+        >>> le(5, 5)
+        True
+        >>> le("a", "b")
+        True
+    """
+    _validate_comparable(a, "a")
+    _validate_comparable(b, "b")
+    return bool(a <= b)
+
+
+def gt(a: Any, b: Any) -> bool:
+    """Return ``a > b``.
+
+    Args:
+        a: The first operand.
+        b: The second operand.
+
+    Returns:
+        True if a is greater than b, False otherwise.
+
+    Raises:
+        TypeError: If operands are not comparable.
+
+    Examples:
+        >>> gt(5, 3)
+        True
+        >>> gt(3, 5)
+        False
+        >>> gt("b", "a")
+        True
+    """
+    _validate_comparable(a, "a")
+    _validate_comparable(b, "b")
+    return bool(a > b)
+
+
+def ge(a: Any, b: Any) -> bool:
+    """Return ``a >= b``.
+
+    Args:
+        a: The first operand.
+        b: The second operand.
+
+    Returns:
+        True if a is greater than or equal to b, False otherwise.
+
+    Raises:
+        TypeError: If operands are not comparable.
+
+    Examples:
+        >>> ge(5, 3)
+        True
+        >>> ge(5, 5)
+        True
+        >>> ge("b", "a")
+        True
+    """
+    _validate_comparable(a, "a")
+    _validate_comparable(b, "b")
+    return bool(a >= b)
+
+
+def and_(a: Any, b: Any) -> Any:
+    """Return ``a and b`` (logical AND).
+
+    Args:
+        a: The first operand.
+        b: The second operand.
+
+    Returns:
+        The logical AND of a and b.
+
+    Examples:
+        >>> and_(True, True)
+        True
+        >>> and_(True, False)
+        False
+        >>> and_(1, 2)
+        2
+    """
+    return a and b
+
+
+def or_(a: Any, b: Any) -> Any:
+    """Return ``a or b`` (logical OR).
+
+    Args:
+        a: The first operand.
+        b: The second operand.
+
+    Returns:
+        The logical OR of a and b.
+
+    Examples:
+        >>> or_(True, True)
+        True
+        >>> or_(True, False)
+        True
+        >>> or_(0, 2)
+        2
+    """
+    return a or b
+
+
+def not_(value: Any) -> bool:
+    """Return ``not value`` (logical NOT).
+
+    Args:
+        value: The operand.
+
+    Returns:
+        The logical NOT of value.
+
+    Examples:
+        >>> not_(False)
+        True
+        >>> not_(True)
+        False
+        >>> not_(0)
+        True
+    """
+    return not value
+
+
+def invert(value: Any) -> Any:
+    """Return ``~value`` (bitwise NOT/invert).
+
+    Args:
+        value: An integer value.
+
+    Returns:
+        The bitwise inversion of value.
+
+    Raises:
+        TypeError: If value is not an integer.
+
+    Examples:
+        >>> invert(0)
+        -1
+        >>> invert(1)
+        -2
+        >>> invert(-1)
+        0
+    """
+    _validate_integral(value, "value")
+    return ~value
+
+
+def lshift(a: Any, b: Any) -> Any:
+    """Return ``a << b`` (left shift).
+
+    Args:
+        a: The integer to shift.
+        b: The number of bits to shift (must be non-negative).
+
+    Returns:
+        The result of left-shifting a by b bits.
+
+    Raises:
+        TypeError: If a or b is not an integer.
+        ValueError: If b is negative.
+
+    Examples:
+        >>> lshift(1, 1)
+        2
+        >>> lshift(3, 2)
+        12
+        >>> lshift(1, 0)
+        1
+    """
+    _validate_integral(a, "a")
+    _validate_integral(b, "b")
+    if b < 0:
+        raise ValueError("shift count must be non-negative")
+    return a << b
+
+
+def rshift(a: Any, b: Any) -> Any:
+    """Return ``a >> b`` (right shift).
+
+    Args:
+        a: The integer to shift.
+        b: The number of bits to shift (must be non-negative).
+
+    Returns:
+        The result of right-shifting a by b bits.
+
+    Raises:
+        TypeError: If a or b is not an integer.
+        ValueError: If b is negative.
+
+    Examples:
+        >>> rshift(4, 1)
+        2
+        >>> rshift(12, 2)
+        3
+        >>> rshift(1, 0)
+        1
+    """
+    _validate_integral(a, "a")
+    _validate_integral(b, "b")
+    if b < 0:
+        raise ValueError("shift count must be non-negative")
+    return a >> b
+
+
+def xor(a: Any, b: Any) -> Any:
+    """Return ``a ^ b`` (bitwise XOR).
+
+    Args:
+        a: The first integer operand.
+        b: The second integer operand.
+
+    Returns:
+        The bitwise XOR of a and b.
+
+    Raises:
+        TypeError: If either operand is not an integer.
+
+    Examples:
+        >>> xor(1, 2)
+        3
+        >>> xor(5, 3)
+        6
+        >>> xor(0, 0)
+        0
+    """
+    _validate_integral(a, "a")
+    _validate_integral(b, "b")
+    return a ^ b
 OPUTILS
 
 # --- tests/test_operator_utils.py ---
@@ -59301,15 +59654,28 @@ import unittest
 
 from operator_utils import (
     add,
+    and_,
     between,
     clamp,
     divide,
+    eq,
+    ge,
+    gt,
     identity,
+    invert,
+    le,
+    lshift,
+    lt,
     modulo,
     multiply,
+    ne,
     negate,
+    not_,
+    or_,
     power,
+    rshift,
     subtract,
+    xor,
 )
 
 
@@ -59436,6 +59802,137 @@ class TestOperatorUtils(unittest.TestCase):
             between(5, "0", 10)
         with self.assertRaises(TypeError):
             between(5, 0, True)
+
+    # Comparison operators
+    def test_eq(self):
+        self.assertTrue(eq(5, 5))
+        self.assertTrue(eq("a", "a"))
+        self.assertFalse(eq(5, 3))
+        self.assertFalse(eq("a", "b"))
+
+    def test_eq_rejects_non_comparable(self):
+        with self.assertRaises(TypeError):
+            eq(5, {})
+        with self.assertRaises(TypeError):
+            eq({}, 5)
+
+    def test_ne(self):
+        self.assertTrue(ne(5, 3))
+        self.assertTrue(ne("a", "b"))
+        self.assertFalse(ne(5, 5))
+        self.assertFalse(ne("a", "a"))
+
+    def test_lt(self):
+        self.assertTrue(lt(3, 5))
+        self.assertTrue(lt("a", "b"))
+        self.assertFalse(lt(5, 3))
+        self.assertFalse(lt(5, 5))
+
+    def test_lt_rejects_non_comparable(self):
+        with self.assertRaises(TypeError):
+            lt(5, {})
+
+    def test_le(self):
+        self.assertTrue(le(3, 5))
+        self.assertTrue(le(5, 5))
+        self.assertTrue(le("a", "b"))
+        self.assertFalse(le(5, 3))
+
+    def test_gt(self):
+        self.assertTrue(gt(5, 3))
+        self.assertTrue(gt("b", "a"))
+        self.assertFalse(gt(3, 5))
+        self.assertFalse(gt(5, 5))
+
+    def test_ge(self):
+        self.assertTrue(ge(5, 3))
+        self.assertTrue(ge(5, 5))
+        self.assertTrue(ge("b", "a"))
+        self.assertFalse(ge(3, 5))
+
+    # Logical operators
+    def test_and(self):
+        self.assertTrue(and_(True, True))
+        self.assertFalse(and_(True, False))
+        self.assertFalse(and_(False, True))
+        self.assertFalse(and_(False, False))
+        self.assertEqual(and_(1, 2), 2)
+        self.assertEqual(and_(0, 2), 0)
+
+    def test_or(self):
+        self.assertTrue(or_(True, True))
+        self.assertTrue(or_(True, False))
+        self.assertTrue(or_(False, True))
+        self.assertFalse(or_(False, False))
+        self.assertEqual(or_(0, 2), 2)
+        self.assertEqual(or_(1, 0), 1)
+
+    def test_not(self):
+        self.assertTrue(not_(False))
+        self.assertFalse(not_(True))
+        self.assertTrue(not_(0))
+        self.assertFalse(not_(1))
+
+    # Bitwise operators
+    def test_invert(self):
+        self.assertEqual(invert(0), -1)
+        self.assertEqual(invert(1), -2)
+        self.assertEqual(invert(-1), 0)
+
+    def test_invert_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            invert(1.5)
+        with self.assertRaises(TypeError):
+            invert("1")
+        with self.assertRaises(TypeError):
+            invert(True)
+
+    def test_lshift(self):
+        self.assertEqual(lshift(1, 1), 2)
+        self.assertEqual(lshift(3, 2), 12)
+        self.assertEqual(lshift(1, 0), 1)
+
+    def test_lshift_rejects_negative(self):
+        with self.assertRaises(ValueError):
+            lshift(1, -1)
+
+    def test_lshift_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            lshift(1.5, 1)
+        with self.assertRaises(TypeError):
+            lshift(1, "1")
+        with self.assertRaises(TypeError):
+            lshift(True, 1)
+
+    def test_rshift(self):
+        self.assertEqual(rshift(4, 1), 2)
+        self.assertEqual(rshift(12, 2), 3)
+        self.assertEqual(rshift(1, 0), 1)
+
+    def test_rshift_rejects_negative(self):
+        with self.assertRaises(ValueError):
+            rshift(4, -1)
+
+    def test_rshift_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            rshift(4.5, 1)
+        with self.assertRaises(TypeError):
+            rshift(4, "1")
+        with self.assertRaises(TypeError):
+            rshift(True, 1)
+
+    def test_xor(self):
+        self.assertEqual(xor(1, 2), 3)
+        self.assertEqual(xor(5, 3), 6)
+        self.assertEqual(xor(0, 0), 0)
+
+    def test_xor_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            xor(1.5, 2)
+        with self.assertRaises(TypeError):
+            xor(1, "2")
+        with self.assertRaises(TypeError):
+            xor(True, 1)
 
 
 if __name__ == "__main__":
