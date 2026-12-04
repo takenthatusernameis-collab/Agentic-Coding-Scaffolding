@@ -102,6 +102,13 @@ def run_exit_handlers() -> None:
     atexit._run_exitfuncs()  # type: ignore[attr-defined]
 
 
+def is_registered(func: Callable[..., Any]) -> bool:
+    """Return True if func is currently registered as an exit handler."""
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return func in get_registered()
+
+
 # Convenience function aliases
 def add(func: Callable[..., Any], *args: Any, **kwargs: Any) -> Callable[..., Any]:
     """Alias for register()."""
@@ -121,4 +128,5 @@ __all__ = [
     "run_exit_handlers",
     "add",
     "remove",
+    "is_registered",
 ]
