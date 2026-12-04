@@ -21,6 +21,7 @@ __all__ = [
     "get_weekday_name",
     "is_leap_year",
     "is_same_day",
+    "is_same_month",
     "parse_date",
     "parse_datetime",
     "start_of_day",
@@ -585,3 +586,42 @@ def is_same_day(a: DateTimeLike, b: DateTimeLike) -> bool:
     a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     return a_val.date() == b_val.date()
+
+
+def is_same_month(a: DateTimeLike, b: DateTimeLike) -> bool:
+    """Return True if *a* and *b* fall on the same calendar month.
+
+    Only the year and month are compared; the day and time components are
+    ignored, so ``"2024-02-15"`` and ``"2024-02-28"`` are the same month while
+    ``"2024-02-15"`` and ``"2024-03-01"`` are not. Both arguments are coerced
+    with :func:`_coerce_datetime`, so a string is parsed with
+    ``%Y-%m-%d`` or ``%Y-%m-%d %H:%M:%S``.
+
+    Args:
+        a: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+        b: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        True if both arguments represent the same calendar month, False otherwise.
+
+    Raises:
+        TypeError: If either argument is neither a string nor a datetime.
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> is_same_month("2024-02-15 09:00:00", "2024-02-28 23:59:59")
+        True
+        >>> is_same_month("2024-02-15", "2024-02-01")
+        True
+        >>> is_same_month("2024-02-15", "2024-03-01")
+        False
+        >>> is_same_month("2024-01-15", "2024-02-15")
+        False
+        >>> is_same_month("2024-02-15", "2025-02-15")
+        False
+    """
+    a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return a_val.year == b_val.year and a_val.month == b_val.month

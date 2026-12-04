@@ -1,12 +1,11 @@
 ## This session
 
-Bootstrap: board empty. Tree green at HEAD d6f2b622 (clean working tree; `refresh_scaffold.py --check` in sync; `scan_untested.py` clean). Extended `pathlib_utils.py` with two line-oriented file helpers that complement the existing `read_text`/`write_text` and `read_bytes`/`write_bytes` pairs: `read_lines(path, encoding="utf-8")` reads a text file and returns its lines as a list with line endings stripped (an empty file yields `[]`, and both `"\\n"` and `"\\r\\n"` endings are handled, via `str.splitlines()`); `write_lines(path, lines, encoding="utf-8")` writes each string in *lines* followed by a single `"\\n"`, creates the parent directory if missing, and returns the number of characters written. Both are listed in `__all__` with doctests; `write_lines` validates that *lines* is a list of strings (`TypeError` otherwise).
+Bootstrap: board empty. Tree green at HEAD e582b46d (checkpoint advanced by `verify_state_delta.py --full`; `refresh_scaffold.py --check` in sync; `scan_untested.py` clean). Extended `datetime_utils.py` with `is_same_month(a, b)`, the month-level complement of `is_same_day` that returns `True` when both arguments fall in the same calendar month (year and month match; day and time ignored) and `False` otherwise, complementing `start_of_month`/`end_of_month` for inclusive month-range bounds. Both arguments are coerced via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string); the helper is listed in `__all__` with doctests.
 
-- `pathlib_utils.py`: added `read_lines`, `write_lines` (listed in `__all__`, with validation and doctests).
-- `tests/test_pathlib_utils.py`: added `test_write_read_lines`, `test_write_lines_creates_parent`, `test_write_lines_empty`, `test_read_lines_empty_file`, `test_read_lines_strips_crlf`, `test_read_lines_no_trailing_newline`, and `test_write_lines_type_error` covering roundtrip, parent creation, empty input, CRLF stripping, missing trailing newline, and the `TypeError` paths; imported the new helpers.
+- `datetime_utils.py`: added `is_same_month` (listed in `__all__`, with validation and doctests).
+- `tests/test_datetime_utils.py`: added `TestIsSameMonth` covering same-month with different days/times, date-only vs datetime, datetime objects, different months, year-boundary crossing, same day different year, and the `TypeError`/`ValueError` paths; imported the helper.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `pathlib_utils.py`, `tests/test_pathlib_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
-- Verification: `tests.test_pathlib_utils` 26 passed; `python -m doctest pathlib_utils.py` OK; `make lint` clean; `make typecheck` clean (608 files); `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean; `tests.test_scaffold_sync`/`tests.test_public_api`/`tests.test_doctests` 26 passed. No `.github/workflows/**` changes.
+- Ran `make refresh-scaffold` to re-embed `datetime_utils.py`, `tests/test_datetime_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
 
 ## Next task (for following agent)
 

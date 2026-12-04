@@ -29730,6 +29730,7 @@ __all__ = [
     "get_weekday_name",
     "is_leap_year",
     "is_same_day",
+    "is_same_month",
     "parse_date",
     "parse_datetime",
     "start_of_day",
@@ -30294,6 +30295,45 @@ def is_same_day(a: DateTimeLike, b: DateTimeLike) -> bool:
     a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     return a_val.date() == b_val.date()
+
+
+def is_same_month(a: DateTimeLike, b: DateTimeLike) -> bool:
+    """Return True if *a* and *b* fall on the same calendar month.
+
+    Only the year and month are compared; the day and time components are
+    ignored, so ``"2024-02-15"`` and ``"2024-02-28"`` are the same month while
+    ``"2024-02-15"`` and ``"2024-03-01"`` are not. Both arguments are coerced
+    with :func:`_coerce_datetime`, so a string is parsed with
+    ``%Y-%m-%d`` or ``%Y-%m-%d %H:%M:%S``.
+
+    Args:
+        a: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+        b: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        True if both arguments represent the same calendar month, False otherwise.
+
+    Raises:
+        TypeError: If either argument is neither a string nor a datetime.
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> is_same_month("2024-02-15 09:00:00", "2024-02-28 23:59:59")
+        True
+        >>> is_same_month("2024-02-15", "2024-02-01")
+        True
+        >>> is_same_month("2024-02-15", "2024-03-01")
+        False
+        >>> is_same_month("2024-01-15", "2024-02-15")
+        False
+        >>> is_same_month("2024-02-15", "2025-02-15")
+        False
+    """
+    a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return a_val.year == b_val.year and a_val.month == b_val.month
 DATETIME
 # --- tests/test_json_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_json_utils.py" <<'TESTJSONUTILS'
@@ -37978,6 +38018,7 @@ from datetime_utils import (
     get_weekday_name,
     is_leap_year,
     is_same_day,
+    is_same_month,
     parse_date,
     parse_datetime,
     start_of_day,
@@ -38474,6 +38515,38 @@ class TestIsSameDay(unittest.TestCase):
             is_same_day(12345, "2024-02-15")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_same_day("2024-02-15", None)  # type: ignore[arg-type]
+
+
+class TestIsSameMonth(unittest.TestCase):
+    def test_same_month_different_days(self) -> None:
+        self.assertTrue(is_same_month("2024-02-15 09:00:00", "2024-02-28 23:59:59"))
+
+    def test_same_month_date_only_and_datetime(self) -> None:
+        self.assertTrue(is_same_month("2024-02-15", "2024-02-01 00:00:00"))
+
+    def test_same_month_with_datetime_objects(self) -> None:
+        self.assertTrue(
+            is_same_month(datetime(2024, 2, 15, 12, 30), datetime(2024, 2, 28, 8, 0))
+        )
+
+    def test_different_months(self) -> None:
+        self.assertFalse(is_same_month("2024-02-15", "2024-03-01"))
+
+    def test_different_months_across_year_boundary(self) -> None:
+        self.assertFalse(is_same_month("2024-12-31", "2025-01-01"))
+
+    def test_different_months_same_day_different_year(self) -> None:
+        self.assertFalse(is_same_month("2024-02-15", "2025-02-15"))
+
+    def test_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            is_same_month("not-a-date", "2024-02-15")
+
+    def test_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            is_same_month(12345, "2024-02-15")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_same_month("2024-02-15", None)  # type: ignore[arg-type]
 
 
 class TestGetWeekdayName(unittest.TestCase):
@@ -81890,6 +81963,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `datetime_utils.py` with `is_same_month`
+
+- **Extension — `datetime_utils.py`.** Added `is_same_month(a, b)`, the month-level counterpart of `is_same_day` (which compares exactly one calendar day). It returns `True` when both arguments fall in the same calendar month (year and month match; day and time are ignored) and `False` otherwise, complementing `start_of_month`/`end_of_month` for building inclusive month-range bounds. Both arguments are coerced via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string). Listed in `__all__` with doctests.
+- **Functions added:** `is_same_month`.
+- **Tests:** `tests/test_datetime_utils.py` — added `TestIsSameMonth` covering same-month with different days/times, date-only vs datetime, datetime objects, different months, year-boundary crossing, same day different year, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_datetime_utils.py` — passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `pathlib_utils` with `read_lines`, `write_lines`
 
 - **Extension — `pathlib_utils.py`.** Added two line-oriented file helpers that complement the existing `read_text`/`write_text` and `read_bytes`/`write_bytes` pairs: `read_lines(path, encoding="utf-8")` reads a text file and returns its lines as a list with line endings stripped (an empty file yields `[]`, and both `"\\n"` and `"\\r\\n"` endings are handled); `write_lines(path, lines, encoding="utf-8")` writes each string in *lines* followed by a single `"\\n"`, creating the parent directory if missing and returning the number of characters written. Both are listed in `__all__` with doctests; `write_lines` validates that *lines* is a list of strings (`TypeError` otherwise).

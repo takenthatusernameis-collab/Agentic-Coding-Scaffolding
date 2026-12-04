@@ -1,3 +1,11 @@
+## Unreleased — extended `datetime_utils.py` with `is_same_month`
+
+- **Extension — `datetime_utils.py`.** Added `is_same_month(a, b)`, the month-level counterpart of `is_same_day` (which compares exactly one calendar day). It returns `True` when both arguments fall in the same calendar month (year and month match; day and time are ignored) and `False` otherwise, complementing `start_of_month`/`end_of_month` for building inclusive month-range bounds. Both arguments are coerced via the existing `_coerce_datetime` helper (`TypeError` for a non-str/non-datetime, `ValueError` for an unparseable string). Listed in `__all__` with doctests.
+- **Functions added:** `is_same_month`.
+- **Tests:** `tests/test_datetime_utils.py` — added `TestIsSameMonth` covering same-month with different days/times, date-only vs datetime, datetime objects, different months, year-boundary crossing, same day different year, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_datetime_utils.py` — passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `pathlib_utils` with `read_lines`, `write_lines`
 
 - **Extension — `pathlib_utils.py`.** Added two line-oriented file helpers that complement the existing `read_text`/`write_text` and `read_bytes`/`write_bytes` pairs: `read_lines(path, encoding="utf-8")` reads a text file and returns its lines as a list with line endings stripped (an empty file yields `[]`, and both `"\\n"` and `"\\r\\n"` endings are handled); `write_lines(path, lines, encoding="utf-8")` writes each string in *lines* followed by a single `"\\n"`, creating the parent directory if missing and returning the number of characters written. Both are listed in `__all__` with doctests; `write_lines` validates that *lines* is a list of strings (`TypeError` otherwise).
