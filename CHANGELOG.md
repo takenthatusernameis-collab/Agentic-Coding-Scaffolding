@@ -1,3 +1,11 @@
+## Unreleased — extended `pathlib_utils` with `read_lines`, `write_lines`
+
+- **Extension — `pathlib_utils.py`.** Added two line-oriented file helpers that complement the existing `read_text`/`write_text` and `read_bytes`/`write_bytes` pairs: `read_lines(path, encoding="utf-8")` reads a text file and returns its lines as a list with line endings stripped (an empty file yields `[]`, and both `"\\n"` and `"\\r\\n"` endings are handled); `write_lines(path, lines, encoding="utf-8")` writes each string in *lines* followed by a single `"\\n"`, creating the parent directory if missing and returning the number of characters written. Both are listed in `__all__` with doctests; `write_lines` validates that *lines* is a list of strings (`TypeError` otherwise).
+- **Functions added:** `read_lines`, `write_lines`.
+- **Tests:** `tests/test_pathlib_utils.py` — added `test_write_read_lines`, `test_write_lines_creates_parent`, `test_write_lines_empty`, `test_read_lines_empty_file`, `test_read_lines_strips_crlf`, `test_read_lines_no_trailing_newline`, and `test_write_lines_type_error`; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_pathlib_utils.py` — passed; `python -m doctest pathlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `pathlib_utils` with `absolute`, `expanduser`, `match`
 
 - **Extension — `pathlib_utils.py`.** Added three path manipulation helpers: `absolute(path)` returns an absolute version of a path without resolving symlinks or `..` components (unlike `resolve`); `expanduser(path)` expands leading `~` and `~user` constructs to the user's home directory; `match(path, pattern)` tests whether a path matches a glob pattern (matching the entire path string with `*` matching any characters including separators). All three are listed in `__all__` with doctests.

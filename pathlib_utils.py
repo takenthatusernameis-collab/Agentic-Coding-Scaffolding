@@ -15,6 +15,8 @@ __all__ = [
     "write_text",
     "read_bytes",
     "write_bytes",
+    "read_lines",
+    "write_lines",
     "glob",
     "rglob",
     "suffix",
@@ -81,6 +83,75 @@ def write_bytes(path: Union[str, Path], content: bytes) -> int:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     return p.write_bytes(content)
+
+
+def read_lines(path: Union[str, Path], encoding: str = "utf-8") -> List[str]:
+    """Read a text file and return its contents as a list of lines.
+
+    Line endings are stripped from each line (both ``"\\n"`` and ``"\\r\\n"``
+    are handled); an empty file yields an empty list. This is the
+    line-oriented counterpart of :func:`read_text`, which returns the whole
+    file as a single string.
+
+    Args:
+        path: File path to read.
+        encoding: Text encoding to use (default ``"utf-8"``).
+
+    Returns:
+        A list of the file's lines, without trailing line endings.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "lines.txt"
+        ...     _ = p.write_text("alpha\\nbeta\\n", encoding="utf-8")
+        ...     read_lines(p)
+        ['alpha', 'beta']
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "empty.txt"
+        ...     _ = p.write_text("", encoding="utf-8")
+        ...     read_lines(p)
+        []
+    """
+    return Path(path).read_text(encoding=encoding).splitlines()
+
+
+def write_lines(
+    path: Union[str, Path], lines: List[str], encoding: str = "utf-8"
+) -> int:
+    """Write *lines* to a text file, appending a newline after each one.
+
+    The parent directory is created if it does not exist. Each element of
+    *lines* is written verbatim followed by a single ``"\\n"``, so the result
+    always ends with a trailing newline (an empty *lines* writes an empty
+    file). This is the line-oriented counterpart of :func:`write_text`.
+
+    Args:
+        path: File path to write.
+        lines: The lines to write; each must be a string.
+        encoding: Text encoding to use (default ``"utf-8"``).
+
+    Returns:
+        The number of characters written.
+
+    Raises:
+        TypeError: If *lines* is not a list of strings.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "out.txt"
+        ...     _ = write_lines(p, ["alpha", "beta"])
+        ...     p.read_text(encoding="utf-8")
+        'alpha\\nbeta\\n'
+    """
+    if not isinstance(lines, list) or not all(isinstance(line, str) for line in lines):
+        raise TypeError("lines must be a list of strings")
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    return p.write_text("".join(line + "\n" for line in lines), encoding=encoding)
 
 
 def glob(path: Union[str, Path], pattern: str) -> list[Path]:

@@ -17,6 +17,7 @@ from pathlib_utils import (
     mkdir,
     parent,
     read_bytes,
+    read_lines,
     read_text,
     relative_to,
     resolve,
@@ -29,6 +30,7 @@ from pathlib_utils import (
     with_stem,
     with_suffix,
     write_bytes,
+    write_lines,
     write_text,
 )
 
@@ -57,6 +59,59 @@ def test_write_read_text(tmp_path):
     assert read_text(p) == "hello"
     assert exists(p)
     assert is_file(p)
+
+
+def test_write_read_lines(tmp_path):
+    p = tmp_path / "lines.txt"
+    n = write_lines(p, ["alpha", "beta", "gamma"])
+    assert n == len("alpha\nbeta\ngamma\n")
+    assert read_lines(p) == ["alpha", "beta", "gamma"]
+
+
+def test_write_lines_creates_parent(tmp_path):
+    p = tmp_path / "nested" / "dir" / "out.txt"
+    write_lines(p, ["x"])
+    assert p.is_file()
+    assert read_lines(p) == ["x"]
+
+
+def test_write_lines_empty(tmp_path):
+    p = tmp_path / "empty.txt"
+    n = write_lines(p, [])
+    assert n == 0
+    assert read_lines(p) == []
+
+
+def test_read_lines_empty_file(tmp_path):
+    p = tmp_path / "empty.txt"
+    p.write_text("", encoding="utf-8")
+    assert read_lines(p) == []
+
+
+def test_read_lines_strips_crlf(tmp_path):
+    p = tmp_path / "crlf.txt"
+    p.write_bytes(b"alpha\r\nbeta\r\n")
+    assert read_lines(p) == ["alpha", "beta"]
+
+
+def test_read_lines_no_trailing_newline(tmp_path):
+    p = tmp_path / "no_trailing.txt"
+    p.write_text("alpha\nbeta", encoding="utf-8")
+    assert read_lines(p) == ["alpha", "beta"]
+
+
+def test_write_lines_type_error(tmp_path):
+    p = tmp_path / "out.txt"
+    try:
+        write_lines(p, "not a list")
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        write_lines(p, ["ok", 123])
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
 
 
 def test_glob_rglob(tmp_path):

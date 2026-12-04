@@ -81890,6 +81890,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `pathlib_utils` with `read_lines`, `write_lines`
+
+- **Extension — `pathlib_utils.py`.** Added two line-oriented file helpers that complement the existing `read_text`/`write_text` and `read_bytes`/`write_bytes` pairs: `read_lines(path, encoding="utf-8")` reads a text file and returns its lines as a list with line endings stripped (an empty file yields `[]`, and both `"\\n"` and `"\\r\\n"` endings are handled); `write_lines(path, lines, encoding="utf-8")` writes each string in *lines* followed by a single `"\\n"`, creating the parent directory if missing and returning the number of characters written. Both are listed in `__all__` with doctests; `write_lines` validates that *lines* is a list of strings (`TypeError` otherwise).
+- **Functions added:** `read_lines`, `write_lines`.
+- **Tests:** `tests/test_pathlib_utils.py` — added `test_write_read_lines`, `test_write_lines_creates_parent`, `test_write_lines_empty`, `test_read_lines_empty_file`, `test_read_lines_strips_crlf`, `test_read_lines_no_trailing_newline`, and `test_write_lines_type_error`; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_pathlib_utils.py` — passed; `python -m doctest pathlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/audit_contracts.py` — 0 issues; `make refresh-scaffold` + `python tools/refresh_scaffold.py --check` in sync; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `pathlib_utils` with `absolute`, `expanduser`, `match`
 
 - **Extension — `pathlib_utils.py`.** Added three path manipulation helpers: `absolute(path)` returns an absolute version of a path without resolving symlinks or `..` components (unlike `resolve`); `expanduser(path)` expands leading `~` and `~user` constructs to the user's home directory; `match(path, pattern)` tests whether a path matches a glob pattern (matching the entire path string with `*` matching any characters including separators). All three are listed in `__all__` with doctests.
@@ -117167,6 +117175,8 @@ __all__ = [
     "write_text",
     "read_bytes",
     "write_bytes",
+    "read_lines",
+    "write_lines",
     "glob",
     "rglob",
     "suffix",
@@ -117233,6 +117243,75 @@ def write_bytes(path: Union[str, Path], content: bytes) -> int:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     return p.write_bytes(content)
+
+
+def read_lines(path: Union[str, Path], encoding: str = "utf-8") -> List[str]:
+    """Read a text file and return its contents as a list of lines.
+
+    Line endings are stripped from each line (both ``"\\n"`` and ``"\\r\\n"``
+    are handled); an empty file yields an empty list. This is the
+    line-oriented counterpart of :func:`read_text`, which returns the whole
+    file as a single string.
+
+    Args:
+        path: File path to read.
+        encoding: Text encoding to use (default ``"utf-8"``).
+
+    Returns:
+        A list of the file's lines, without trailing line endings.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "lines.txt"
+        ...     _ = p.write_text("alpha\\nbeta\\n", encoding="utf-8")
+        ...     read_lines(p)
+        ['alpha', 'beta']
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "empty.txt"
+        ...     _ = p.write_text("", encoding="utf-8")
+        ...     read_lines(p)
+        []
+    """
+    return Path(path).read_text(encoding=encoding).splitlines()
+
+
+def write_lines(
+    path: Union[str, Path], lines: List[str], encoding: str = "utf-8"
+) -> int:
+    """Write *lines* to a text file, appending a newline after each one.
+
+    The parent directory is created if it does not exist. Each element of
+    *lines* is written verbatim followed by a single ``"\\n"``, so the result
+    always ends with a trailing newline (an empty *lines* writes an empty
+    file). This is the line-oriented counterpart of :func:`write_text`.
+
+    Args:
+        path: File path to write.
+        lines: The lines to write; each must be a string.
+        encoding: Text encoding to use (default ``"utf-8"``).
+
+    Returns:
+        The number of characters written.
+
+    Raises:
+        TypeError: If *lines* is not a list of strings.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "out.txt"
+        ...     _ = write_lines(p, ["alpha", "beta"])
+        ...     p.read_text(encoding="utf-8")
+        'alpha\\nbeta\\n'
+    """
+    if not isinstance(lines, list) or not all(isinstance(line, str) for line in lines):
+        raise TypeError("lines must be a list of strings")
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    return p.write_text("".join(line + "\n" for line in lines), encoding=encoding)
 
 
 def glob(path: Union[str, Path], pattern: str) -> list[Path]:
@@ -117586,6 +117665,7 @@ from pathlib_utils import (
     mkdir,
     parent,
     read_bytes,
+    read_lines,
     read_text,
     relative_to,
     resolve,
@@ -117598,6 +117678,7 @@ from pathlib_utils import (
     with_stem,
     with_suffix,
     write_bytes,
+    write_lines,
     write_text,
 )
 
@@ -117626,6 +117707,59 @@ def test_write_read_text(tmp_path):
     assert read_text(p) == "hello"
     assert exists(p)
     assert is_file(p)
+
+
+def test_write_read_lines(tmp_path):
+    p = tmp_path / "lines.txt"
+    n = write_lines(p, ["alpha", "beta", "gamma"])
+    assert n == len("alpha\nbeta\ngamma\n")
+    assert read_lines(p) == ["alpha", "beta", "gamma"]
+
+
+def test_write_lines_creates_parent(tmp_path):
+    p = tmp_path / "nested" / "dir" / "out.txt"
+    write_lines(p, ["x"])
+    assert p.is_file()
+    assert read_lines(p) == ["x"]
+
+
+def test_write_lines_empty(tmp_path):
+    p = tmp_path / "empty.txt"
+    n = write_lines(p, [])
+    assert n == 0
+    assert read_lines(p) == []
+
+
+def test_read_lines_empty_file(tmp_path):
+    p = tmp_path / "empty.txt"
+    p.write_text("", encoding="utf-8")
+    assert read_lines(p) == []
+
+
+def test_read_lines_strips_crlf(tmp_path):
+    p = tmp_path / "crlf.txt"
+    p.write_bytes(b"alpha\r\nbeta\r\n")
+    assert read_lines(p) == ["alpha", "beta"]
+
+
+def test_read_lines_no_trailing_newline(tmp_path):
+    p = tmp_path / "no_trailing.txt"
+    p.write_text("alpha\nbeta", encoding="utf-8")
+    assert read_lines(p) == ["alpha", "beta"]
+
+
+def test_write_lines_type_error(tmp_path):
+    p = tmp_path / "out.txt"
+    try:
+        write_lines(p, "not a list")
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        write_lines(p, ["ok", 123])
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
 
 
 def test_glob_rglob(tmp_path):

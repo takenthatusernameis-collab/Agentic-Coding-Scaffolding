@@ -1,5 +1,21 @@
 ## This session
 
+Bootstrap: board empty. Tree green at HEAD d6f2b622 (clean working tree; `refresh_scaffold.py --check` in sync; `scan_untested.py` clean). Extended `pathlib_utils.py` with two line-oriented file helpers that complement the existing `read_text`/`write_text` and `read_bytes`/`write_bytes` pairs: `read_lines(path, encoding="utf-8")` reads a text file and returns its lines as a list with line endings stripped (an empty file yields `[]`, and both `"\\n"` and `"\\r\\n"` endings are handled, via `str.splitlines()`); `write_lines(path, lines, encoding="utf-8")` writes each string in *lines* followed by a single `"\\n"`, creates the parent directory if missing, and returns the number of characters written. Both are listed in `__all__` with doctests; `write_lines` validates that *lines* is a list of strings (`TypeError` otherwise).
+
+- `pathlib_utils.py`: added `read_lines`, `write_lines` (listed in `__all__`, with validation and doctests).
+- `tests/test_pathlib_utils.py`: added `test_write_read_lines`, `test_write_lines_creates_parent`, `test_write_lines_empty`, `test_read_lines_empty_file`, `test_read_lines_strips_crlf`, `test_read_lines_no_trailing_newline`, and `test_write_lines_type_error` covering roundtrip, parent creation, empty input, CRLF stripping, missing trailing newline, and the `TypeError` paths; imported the new helpers.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `pathlib_utils.py`, `tests/test_pathlib_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+- Verification: `tests.test_pathlib_utils` 26 passed; `python -m doctest pathlib_utils.py` OK; `make lint` clean; `make typecheck` clean (608 files); `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean; `tests.test_scaffold_sync`/`tests.test_public_api`/`tests.test_doctests` 26 passed. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Extended `pathlib_utils.py` with three path manipulation helpers: `absolute(path)` returns an absolute version of a path without resolving symlinks or `..` components (unlike `resolve`); `expanduser(path)` expands leading `~` and `~user` constructs to the user's home directory; `match(path, pattern)` tests whether a path matches a glob pattern (matching the entire path string with `*` matching any characters including separators). All three are listed in `__all__` with doctests.
 
 - `pathlib_utils.py`: added `absolute`, `expanduser`, `match` (listed in `__all__`, with validation and doctests).
