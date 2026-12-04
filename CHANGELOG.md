@@ -1,3 +1,17 @@
+## Unreleased — extended `statistics_utils.py` with `mode`, `stdev`, `pstdev`, `variance`, `pvariance`
+
+- **Extension — `statistics_utils.py`.** Added five fundamental statistics functions wrapping the standard library `statistics` module semantics with validation:
+  - `mode(numbers)` returns the most common value (first encountered wins on ties); raises `ValueError` on an empty list.
+  - `variance(numbers)` returns the sample variance (sum of squared deviations divided by n - 1); requires at least two elements (`ValueError` otherwise).
+  - `pvariance(numbers)` returns the population variance (divided by n); raises `ValueError` on an empty list.
+  - `stdev(numbers)` returns the sample standard deviation (square root of `variance`).
+  - `pstdev(numbers)` returns the population standard deviation (square root of `pvariance`).
+  All validate that the input contains no NaN/infinity and are listed in `__all__` with doctests.
+- **Functions added:** `mode`, `variance`, `pvariance`, `stdev`, `pstdev`.
+- **Tests:** `tests/test_statistics_utils.py` — added `TestMode`, `TestVariance`, `TestPvariance`, `TestStdev`, `TestPstdev` covering basic behavior, edge cases, and error paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_statistics_utils.py` — passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `dict_utils.py` with `set_nested`
 
 - **Extension — `dict_utils.py`.** Added `set_nested(d, *keys, value)`, the write companion to the existing `safe_get(d, *keys, default=None)`. It traverses the key path through *d*, creating empty intermediate dictionaries as needed (and replacing any non-dict intermediate value) so that the final key can be assigned, then returns the mutated dictionary. It validates *d* (`TypeError` for a non-dict) and requires at least one key (`ValueError` otherwise), and is listed in `__all__` with doctests.

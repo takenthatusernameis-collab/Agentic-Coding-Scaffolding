@@ -31604,9 +31604,14 @@ from statistics_utils import (
     mean,
     median,
     median_even,
+    mode,
     normalize,
     percentile,
+    pstdev,
+    pvariance,
     quantiles,
+    stdev,
+    variance,
     z_score,
 )
 
@@ -32025,6 +32030,99 @@ class TestNormalize(unittest.TestCase):
         for value in normalize([1, 2, 3, 4, 5]):
             self.assertTrue(math.isfinite(value))
             self.assertTrue(0.0 <= value <= 1.0)
+
+
+class TestMode(unittest.TestCase):
+    def test_mode_basic(self):
+        self.assertEqual(mode([1, 2, 2, 3, 3, 3]), 3)
+
+    def test_mode_tie_first_encountered(self):
+        self.assertEqual(mode([1, 1, 2, 2]), 1)
+
+    def test_mode_single_element(self):
+        self.assertEqual(mode([5]), 5)
+
+    def test_mode_negative(self):
+        self.assertEqual(mode([-3, -3, -1]), -3)
+
+    def test_mode_floats(self):
+        self.assertEqual(mode([1.5, 1.5, 2.5]), 1.5)
+
+    def test_mode_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            mode([])
+
+
+class TestVariance(unittest.TestCase):
+    def test_variance_basic(self):
+        self.assertEqual(variance([1, 2, 3, 4, 5]), 2.5)
+
+    def test_variance_two_elements(self):
+        self.assertEqual(variance([1, 3]), 2.0)
+
+    def test_variance_constant(self):
+        self.assertEqual(variance([5, 5, 5]), 0.0)
+
+    def test_variance_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            variance([])
+
+    def test_variance_raises_on_single_element(self):
+        with self.assertRaises(ValueError):
+            variance([1])
+
+    def test_variance_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            variance([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            variance([1, float("inf"), 3])
+
+
+class TestPvariance(unittest.TestCase):
+    def test_pvariance_basic(self):
+        self.assertEqual(pvariance([1, 2, 3, 4, 5]), 2.0)
+
+    def test_pvariance_single_element(self):
+        self.assertEqual(pvariance([5]), 0.0)
+
+    def test_pvariance_constant(self):
+        self.assertEqual(pvariance([5, 5, 5]), 0.0)
+
+    def test_pvariance_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            pvariance([])
+
+    def test_pvariance_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            pvariance([1, float("nan"), 3])
+
+
+class TestStdev(unittest.TestCase):
+    def test_stdev_basic(self):
+        self.assertAlmostEqual(stdev([1, 2, 3, 4, 5]), 1.5811388300841898)
+
+    def test_stdev_two_elements(self):
+        self.assertEqual(stdev([1, 3]), math.sqrt(2))
+
+    def test_stdev_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            stdev([])
+
+    def test_stdev_raises_on_single_element(self):
+        with self.assertRaises(ValueError):
+            stdev([1])
+
+
+class TestPstdev(unittest.TestCase):
+    def test_pstdev_basic(self):
+        self.assertAlmostEqual(pstdev([1, 2, 3, 4, 5]), 1.4142135623730951)
+
+    def test_pstdev_single_element(self):
+        self.assertEqual(pstdev([5]), 0.0)
+
+    def test_pstdev_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            pstdev([])
 
 
 class TestExportedTypeVars(unittest.TestCase):
@@ -49282,9 +49380,14 @@ __all__ = [
     "mean",
     "median",
     "median_even",
+    "mode",
     "normalize",
+    "pstdev",
+    "pvariance",
     "percentile",
     "quantiles",
+    "stdev",
+    "variance",
     "z_score",
 ]
 
@@ -49744,6 +49847,134 @@ def normalize(numbers: List[T | float]) -> List[float]:
         return [0.0 for _ in numbers]
     scale = max_val - min_val
     return [(x - min_val) / scale for x in numbers]
+
+
+def mode(numbers: List[T | float]) -> T | float:
+    """Return the most common value in a list of numbers.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The most common value. When several values tie for most common,
+        the first one encountered is returned.
+
+    Raises:
+        ValueError: If the list is empty.
+
+    Examples:
+        >>> mode([1, 2, 2, 3, 3, 3])
+        3
+        >>> mode([1, 1, 2, 2])
+        1
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate mode of empty list")
+    counts: dict[T | float, int] = {}
+    for x in numbers:
+        counts[x] = counts.get(x, 0) + 1
+    best: T | float = numbers[0]
+    best_count = 0
+    for x in numbers:
+        if counts[x] > best_count:
+            best = x
+            best_count = counts[x]
+    return best
+
+
+def variance(numbers: List[T | float]) -> float:
+    """Return the sample variance of a list of numbers.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The sample variance (sum of squared deviations divided by n - 1).
+
+    Raises:
+        ValueError: If the list has fewer than two elements or contains
+            non-finite values.
+
+    Examples:
+        >>> variance([1, 2, 3, 4, 5])
+        2.5
+    """
+    if len(numbers) < 2:
+        raise ValueError("variance requires at least two elements")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    mean_val = sum(numbers) / len(numbers)
+    try:
+        return sum((x - mean_val) ** 2 for x in numbers) / (len(numbers) - 1)
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")
+
+
+def pvariance(numbers: List[T | float]) -> float:
+    """Return the population variance of a list of numbers.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The population variance (sum of squared deviations divided by n).
+
+    Raises:
+        ValueError: If the list is empty or contains non-finite values.
+
+    Examples:
+        >>> pvariance([1, 2, 3, 4, 5])
+        2.0
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate pvariance of empty list")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    mean_val = sum(numbers) / len(numbers)
+    try:
+        return sum((x - mean_val) ** 2 for x in numbers) / len(numbers)
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")
+
+
+def stdev(numbers: List[T | float]) -> float:
+    """Return the sample standard deviation of a list of numbers.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The sample standard deviation (square root of the sample variance).
+
+    Raises:
+        ValueError: If the list has fewer than two elements or contains
+            non-finite values.
+
+    Examples:
+        >>> stdev([1, 2, 3, 4, 5])
+        1.5811388300841898
+    """
+    return math.sqrt(variance(numbers))
+
+
+def pstdev(numbers: List[T | float]) -> float:
+    """Return the population standard deviation of a list of numbers.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The population standard deviation (square root of the population
+        variance).
+
+    Raises:
+        ValueError: If the list is empty or contains non-finite values.
+
+    Examples:
+        >>> pstdev([1, 2, 3, 4, 5])
+        1.4142135623730951
+    """
+    return math.sqrt(pvariance(numbers))
 STATISTICS
 # --- string_utils.py ---
 cat > "$OUTPUT_DIR/string_utils.py" <<'STRINGUTILS'
@@ -82498,6 +82729,20 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `statistics_utils.py` with `mode`, `stdev`, `pstdev`, `variance`, `pvariance`
+
+- **Extension — `statistics_utils.py`.** Added five fundamental statistics functions wrapping the standard library `statistics` module semantics with validation:
+  - `mode(numbers)` returns the most common value (first encountered wins on ties); raises `ValueError` on an empty list.
+  - `variance(numbers)` returns the sample variance (sum of squared deviations divided by n - 1); requires at least two elements (`ValueError` otherwise).
+  - `pvariance(numbers)` returns the population variance (divided by n); raises `ValueError` on an empty list.
+  - `stdev(numbers)` returns the sample standard deviation (square root of `variance`).
+  - `pstdev(numbers)` returns the population standard deviation (square root of `pvariance`).
+  All validate that the input contains no NaN/infinity and are listed in `__all__` with doctests.
+- **Functions added:** `mode`, `variance`, `pvariance`, `stdev`, `pstdev`.
+- **Tests:** `tests/test_statistics_utils.py` — added `TestMode`, `TestVariance`, `TestPvariance`, `TestStdev`, `TestPstdev` covering basic behavior, edge cases, and error paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_statistics_utils.py` — passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `dict_utils.py` with `set_nested`
 
 - **Extension — `dict_utils.py`.** Added `set_nested(d, *keys, value)`, the write companion to the existing `safe_get(d, *keys, default=None)`. It traverses the key path through *d*, creating empty intermediate dictionaries as needed (and replacing any non-dict intermediate value) so that the final key can be assigned, then returns the mutated dictionary. It validates *d* (`TypeError` for a non-dict) and requires at least one key (`ValueError` otherwise), and is listed in `__all__` with doctests.
@@ -83116,7 +83361,7 @@ csv_utils.py             # CSV utility functions (read/write/append as dicts or 
 set_utils.py             # Set operation utilities (subset, not_subset, superset, not_superset, proper_subset, not_proper_subset, proper_superset, not_proper_superset, disjoint, has_intersection, is_equal, is_not_equal, intersection, count_intersection, union, count_union, difference, count_difference, symmetric_difference, count_symmetric_difference, cartesian_product, power_set)
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
-statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, median_even, percentile, quantiles, covariance, correlation, z-score, normalize)
+statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, median_even, percentile, quantiles, covariance, correlation, z-score, normalize, mode, stdev, pstdev, variance, pvariance)
 string_utils.py            # Advanced string manipulation utilities (slugify, camel_to_snake, snake_to_camel, pluralize, truncate, wrap_text, wrap_words, indent_text, remove_extra_whitespace, remove_blank_lines, truncate_words, title_case, dedent_text, is_isogram, is_anagram, reverse_words, split_paragraphs, count_words, has_words, levenshtein_distance, hamming_distance, damerau_levenshtein_distance, is_pangram)
 tree_utils.py              # Tree and nested structure utilities (get/set/delete nested, flatten/unflatten, map/filter)
 type_utils.py              # Type introspection utilities (is_optional, is_union, is_generic, get_type_args, type_name, is_subclass_safe, is_literal, is_type_var, is_class_var, is_callable, is_tuple, is_list_type, is_dict_type, is_none_type, is_any, unwrap_optional, get_origin_name)
@@ -83858,7 +84103,7 @@ The project includes a stat utilities module in `stat_utils.py` with functions f
 
 ## Statistical Utilities Module
 
-The project includes a statistical utilities module in `statistics_utils.py` with functions for data analysis beyond `stats.py`: `harmonic_mean`, `geometric_mean`, `median_even`, `percentile`, `quantiles`, `covariance`, `correlation`, `z_score`, and `normalize`. The module is tested in `tests/test_statistics_utils.py`.
+The project includes a statistical utilities module in `statistics_utils.py` with functions for data analysis beyond `stats.py`: `harmonic_mean`, `geometric_mean`, `median_even`, `percentile`, `quantiles`, `covariance`, `correlation`, `z_score`, `normalize`, `mode`, `stdev`, `pstdev`, `variance`, and `pvariance`. The module is tested in `tests/test_statistics_utils.py`.
 
 ## String Utilities Module
 

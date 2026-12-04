@@ -13,9 +13,14 @@ __all__ = [
     "mean",
     "median",
     "median_even",
+    "mode",
     "normalize",
+    "pstdev",
+    "pvariance",
     "percentile",
     "quantiles",
+    "stdev",
+    "variance",
     "z_score",
 ]
 
@@ -475,3 +480,131 @@ def normalize(numbers: List[T | float]) -> List[float]:
         return [0.0 for _ in numbers]
     scale = max_val - min_val
     return [(x - min_val) / scale for x in numbers]
+
+
+def mode(numbers: List[T | float]) -> T | float:
+    """Return the most common value in a list of numbers.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The most common value. When several values tie for most common,
+        the first one encountered is returned.
+
+    Raises:
+        ValueError: If the list is empty.
+
+    Examples:
+        >>> mode([1, 2, 2, 3, 3, 3])
+        3
+        >>> mode([1, 1, 2, 2])
+        1
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate mode of empty list")
+    counts: dict[T | float, int] = {}
+    for x in numbers:
+        counts[x] = counts.get(x, 0) + 1
+    best: T | float = numbers[0]
+    best_count = 0
+    for x in numbers:
+        if counts[x] > best_count:
+            best = x
+            best_count = counts[x]
+    return best
+
+
+def variance(numbers: List[T | float]) -> float:
+    """Return the sample variance of a list of numbers.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The sample variance (sum of squared deviations divided by n - 1).
+
+    Raises:
+        ValueError: If the list has fewer than two elements or contains
+            non-finite values.
+
+    Examples:
+        >>> variance([1, 2, 3, 4, 5])
+        2.5
+    """
+    if len(numbers) < 2:
+        raise ValueError("variance requires at least two elements")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    mean_val = sum(numbers) / len(numbers)
+    try:
+        return sum((x - mean_val) ** 2 for x in numbers) / (len(numbers) - 1)
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")
+
+
+def pvariance(numbers: List[T | float]) -> float:
+    """Return the population variance of a list of numbers.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The population variance (sum of squared deviations divided by n).
+
+    Raises:
+        ValueError: If the list is empty or contains non-finite values.
+
+    Examples:
+        >>> pvariance([1, 2, 3, 4, 5])
+        2.0
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate pvariance of empty list")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    mean_val = sum(numbers) / len(numbers)
+    try:
+        return sum((x - mean_val) ** 2 for x in numbers) / len(numbers)
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")
+
+
+def stdev(numbers: List[T | float]) -> float:
+    """Return the sample standard deviation of a list of numbers.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The sample standard deviation (square root of the sample variance).
+
+    Raises:
+        ValueError: If the list has fewer than two elements or contains
+            non-finite values.
+
+    Examples:
+        >>> stdev([1, 2, 3, 4, 5])
+        1.5811388300841898
+    """
+    return math.sqrt(variance(numbers))
+
+
+def pstdev(numbers: List[T | float]) -> float:
+    """Return the population standard deviation of a list of numbers.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The population standard deviation (square root of the population
+        variance).
+
+    Raises:
+        ValueError: If the list is empty or contains non-finite values.
+
+    Examples:
+        >>> pstdev([1, 2, 3, 4, 5])
+        1.4142135623730951
+    """
+    return math.sqrt(pvariance(numbers))

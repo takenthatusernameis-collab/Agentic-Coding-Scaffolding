@@ -1,5 +1,24 @@
 ## This session
 
+Extended `statistics_utils.py` with five fundamental statistics functions wrapping the standard library `statistics` module semantics: `mode(numbers)` (most common value, first encountered wins on ties, `ValueError` on empty), `variance(numbers)` (sample variance, requires >= 2 elements), `pvariance(numbers)` (population variance, `ValueError` on empty), `stdev(numbers)` (sample standard deviation), and `pstdev(numbers)` (population standard deviation). All validate that the input contains no NaN/infinity and are listed in `__all__` with doctests.
+
+- `statistics_utils.py`: added `mode`, `variance`, `pvariance`, `stdev`, `pstdev` (listed in `__all__`, with validation and doctests).
+- `tests/test_statistics_utils.py`: added `TestMode`, `TestVariance`, `TestPvariance`, `TestStdev`, `TestPstdev` covering basic behavior, edge cases, and error paths; imported the new helpers.
+- Updated `README.md` to list the new functions in the `statistics_utils.py` entry.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `statistics_utils.py`, `tests/test_statistics_utils.py`, `README.md`, and `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`tests.test_statistics_utils` 106 passed; `python -m doctest statistics_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `python tools/scan_untested.py` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+## This session
+
 Extended `dict_utils.py` with `set_nested(d, *keys, value)`, the write companion to the existing `safe_get(d, *keys, default=None)`. It traverses the key path through *d*, creating empty intermediate dictionaries as needed (and replacing any non-dict intermediate value) so the final key can be assigned, then returns the mutated dictionary. It validates *d* (`TypeError` for a non-dict) and requires at least one key (`ValueError` otherwise); listed in `__all__` with doctests.
 
 - `dict_utils.py`: added `set_nested` (listed in `__all__`, with validation and doctests).

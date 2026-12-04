@@ -13,9 +13,14 @@ from statistics_utils import (
     mean,
     median,
     median_even,
+    mode,
     normalize,
     percentile,
+    pstdev,
+    pvariance,
     quantiles,
+    stdev,
+    variance,
     z_score,
 )
 
@@ -434,6 +439,99 @@ class TestNormalize(unittest.TestCase):
         for value in normalize([1, 2, 3, 4, 5]):
             self.assertTrue(math.isfinite(value))
             self.assertTrue(0.0 <= value <= 1.0)
+
+
+class TestMode(unittest.TestCase):
+    def test_mode_basic(self):
+        self.assertEqual(mode([1, 2, 2, 3, 3, 3]), 3)
+
+    def test_mode_tie_first_encountered(self):
+        self.assertEqual(mode([1, 1, 2, 2]), 1)
+
+    def test_mode_single_element(self):
+        self.assertEqual(mode([5]), 5)
+
+    def test_mode_negative(self):
+        self.assertEqual(mode([-3, -3, -1]), -3)
+
+    def test_mode_floats(self):
+        self.assertEqual(mode([1.5, 1.5, 2.5]), 1.5)
+
+    def test_mode_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            mode([])
+
+
+class TestVariance(unittest.TestCase):
+    def test_variance_basic(self):
+        self.assertEqual(variance([1, 2, 3, 4, 5]), 2.5)
+
+    def test_variance_two_elements(self):
+        self.assertEqual(variance([1, 3]), 2.0)
+
+    def test_variance_constant(self):
+        self.assertEqual(variance([5, 5, 5]), 0.0)
+
+    def test_variance_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            variance([])
+
+    def test_variance_raises_on_single_element(self):
+        with self.assertRaises(ValueError):
+            variance([1])
+
+    def test_variance_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            variance([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            variance([1, float("inf"), 3])
+
+
+class TestPvariance(unittest.TestCase):
+    def test_pvariance_basic(self):
+        self.assertEqual(pvariance([1, 2, 3, 4, 5]), 2.0)
+
+    def test_pvariance_single_element(self):
+        self.assertEqual(pvariance([5]), 0.0)
+
+    def test_pvariance_constant(self):
+        self.assertEqual(pvariance([5, 5, 5]), 0.0)
+
+    def test_pvariance_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            pvariance([])
+
+    def test_pvariance_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            pvariance([1, float("nan"), 3])
+
+
+class TestStdev(unittest.TestCase):
+    def test_stdev_basic(self):
+        self.assertAlmostEqual(stdev([1, 2, 3, 4, 5]), 1.5811388300841898)
+
+    def test_stdev_two_elements(self):
+        self.assertEqual(stdev([1, 3]), math.sqrt(2))
+
+    def test_stdev_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            stdev([])
+
+    def test_stdev_raises_on_single_element(self):
+        with self.assertRaises(ValueError):
+            stdev([1])
+
+
+class TestPstdev(unittest.TestCase):
+    def test_pstdev_basic(self):
+        self.assertAlmostEqual(pstdev([1, 2, 3, 4, 5]), 1.4142135623730951)
+
+    def test_pstdev_single_element(self):
+        self.assertEqual(pstdev([5]), 0.0)
+
+    def test_pstdev_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            pstdev([])
 
 
 class TestExportedTypeVars(unittest.TestCase):
