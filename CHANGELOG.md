@@ -1,3 +1,17 @@
+## Unreleased — extended `fractions_utils.py` with `limit_denominator`, `floor`, `ceil`, `trunc`, `reciprocal`, `from_decimal`, `as_integer_ratio`
+
+- **Extension — `fractions_utils.py`.** Added seven new functions wrapping ``fractions.Fraction`` methods:
+  - ``limit_denominator(value, max_denominator=1_000_000)`` returns the closest Fraction with denominator at most *max_denominator*.
+  - ``floor(value)``, ``ceil(value)``, ``trunc(value)`` return the floor, ceiling, and truncation (towards zero) as ints.
+  - ``reciprocal(value)`` returns ``1 / value`` as a Fraction.
+  - ``from_decimal(value)`` converts a Decimal (or value convertible to Decimal) to an exact Fraction.
+  - ``as_integer_ratio(value)`` returns the (numerator, denominator) pair in lowest terms.
+  All validate inputs, reject ``bool``, raise ``TypeError``/``ValueError``/``ZeroDivisionError`` as appropriate, and are listed in ``__all__`` with doctests.
+- **Functions added:** ``limit_denominator``, ``floor``, ``ceil``, ``trunc``, ``reciprocal``, ``from_decimal``, ``as_integer_ratio``.
+- **Tests:** ``tests/test_fractions_utils.py`` — added ``TestLimitDenominator``, ``TestFloor``, ``TestCeil``, ``TestTrunc``, ``TestReciprocal``, ``TestFromDecimal``, ``TestAsIntegerRatio`` covering behavior and error paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** ``python -m pytest tests/test_fractions_utils.py`` — 54 passed; ``python -m doctest fractions_utils.py`` — OK; ``make lint`` — clean; ``make typecheck`` — clean; ``make audit-contracts`` — 0 issues; ``python tools/scan_untested.py`` — no exported-but-untested callables. No ``.github/workflows/**`` changes.
+
 ## Unreleased — extended `string_utils.py` with `remove_punctuation`
 
 - **Extension — `string_utils.py`.** Added `remove_punctuation(text)`, which removes all punctuation characters from *text* using `str.translate`. Listed in `__all__` with doctests.

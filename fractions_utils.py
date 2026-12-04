@@ -30,6 +30,13 @@ __all__: list[str] = [
     "denominator",
     "to_float",
     "from_float",
+    "limit_denominator",
+    "floor",
+    "ceil",
+    "trunc",
+    "reciprocal",
+    "from_decimal",
+    "as_integer_ratio",
 ]
 
 Numeric = Union[int, float, str, Fraction]
@@ -254,3 +261,187 @@ def from_float(value: Any) -> Fraction:
             # audit-ignore: ValueError
     """
     return _to_fraction(value)
+
+
+def limit_denominator(value: Any, max_denominator: int = 1000000) -> Fraction:
+    """Return the closest Fraction to *value* with denominator at most *max_denominator*.
+
+    This is useful for finding rational approximations of floats.
+
+    Args:
+        value: The value to approximate.
+        max_denominator: The maximum allowed denominator (default: 1_000_000).
+
+    Returns:
+        A Fraction with denominator <= *max_denominator* that is closest to *value*.
+
+    Raises:
+        TypeError: If *max_denominator* is not an int.
+        ValueError: If *max_denominator* < 1 or *value* cannot be converted to a Fraction.
+
+    Examples:
+        >>> limit_denominator(3.141592653589793, 100)
+        Fraction(311, 99)
+        >>> limit_denominator("0.3333333333", 10)
+        Fraction(1, 3)
+    """
+    if isinstance(max_denominator, bool) or not isinstance(max_denominator, int):
+        raise TypeError(f"max_denominator must be an integer, got {type(max_denominator).__name__}")
+    if max_denominator < 1:
+        raise ValueError("max_denominator must be >= 1")
+    return _to_fraction(value).limit_denominator(max_denominator)
+
+
+def floor(value: Any) -> int:
+    """Return the floor of *value* as an int (the greatest integer <= *value*).
+
+    Args:
+        value: The value to floor.
+
+    Returns:
+        The floor of *value* as an int.
+
+    Raises:
+        ValueError: If *value* cannot be converted to a Fraction.
+
+    Examples:
+        >>> floor("7/3")
+        2
+        >>> floor("-7/3")
+        -3
+    """
+    return _to_fraction(value).__floor__()
+
+
+def ceil(value: Any) -> int:
+    """Return the ceiling of *value* as an int (the least integer >= *value*).
+
+    Args:
+        value: The value to ceil.
+
+    Returns:
+        The ceiling of *value* as an int.
+
+    Raises:
+        ValueError: If *value* cannot be converted to a Fraction.
+
+    Examples:
+        >>> ceil("7/3")
+        3
+        >>> ceil("-7/3")
+        -2
+    """
+    return _to_fraction(value).__ceil__()
+
+
+def trunc(value: Any) -> int:
+    """Return the truncated value of *value* as an int (round towards zero).
+
+    Args:
+        value: The value to truncate.
+
+    Returns:
+        The truncated value of *value* as an int.
+
+    Raises:
+        ValueError: If *value* cannot be converted to a Fraction.
+
+    Examples:
+        >>> trunc("7/3")
+        2
+        >>> trunc("-7/3")
+        -2
+    """
+    return _to_fraction(value).__trunc__()
+
+
+def reciprocal(value: Any) -> Fraction:
+    """Return the reciprocal (1 / *value*) as a Fraction.
+
+    Args:
+        value: The value to invert.
+
+    Returns:
+        The reciprocal of *value* as a Fraction.
+
+    Raises:
+        ZeroDivisionError: If *value* is zero.
+        ValueError: If *value* cannot be converted to a Fraction.
+
+    Examples:
+        >>> reciprocal("3/4")
+        Fraction(4, 3)
+        >>> reciprocal(5)
+        Fraction(1, 5)
+    """
+    frac = _to_fraction(value)
+    if frac == 0:
+        raise ZeroDivisionError("reciprocal of zero is undefined")
+    return Fraction(1) / frac
+
+
+def from_decimal(value: Any) -> Fraction:
+    """Convert a Decimal to an exact Fraction.
+
+    Args:
+        value: A Decimal, or a value convertible to Decimal.
+
+    Returns:
+        The exact Fraction representation of the Decimal.
+
+    Raises:
+        TypeError: If *value* is not a numeric type, numeric string, or Decimal.
+        ValueError: If *value* cannot be converted to a Fraction (e.g. NaN/inf).
+
+    Examples:
+        >>> from_decimal("0.1")
+        Fraction(1, 10)
+        >>> from_decimal("0.33333333333333333333")
+        Fraction(33333333333333333333, 100000000000000000000)
+    """
+    from decimal import Decimal
+    if isinstance(value, bool):
+        raise TypeError(f"value must be a number, got {type(value).__name__}")
+    if isinstance(value, (int, float, str, Fraction)):
+        value = _to_fraction(value)
+        return Fraction(value.numerator, value.denominator)
+    if isinstance(value, Decimal):
+        # Decimal.as_tuple() gives sign, digits, exponent
+        sign, digits, exponent = value.as_tuple()
+        if sign not in (0, 1) or exponent == "F" or exponent == "n" or exponent == "N":
+            raise ValueError(f"cannot convert {value!r} to Fraction: NaN or infinity")
+        num = 0
+        for d in digits:
+            num = num * 10 + d
+        if exponent >= 0:
+            num *= 10 ** exponent
+            return Fraction(num if sign == 0 else -num, 1)
+        else:
+            den = 10 ** (-exponent)
+            return Fraction(num if sign == 0 else -num, den)
+    raise TypeError(
+        "value must be a number, numeric string, or Decimal, "
+        f"got {type(value).__name__}"
+    )
+
+
+def as_integer_ratio(value: Any) -> tuple[int, int]:
+    """Return a pair (numerator, denominator) of *value* in lowest terms.
+
+    Args:
+        value: The value to convert.
+
+    Returns:
+        A tuple (numerator, denominator) with denominator > 0.
+
+    Raises:
+        ValueError: If *value* cannot be converted to a Fraction.
+
+    Examples:
+        >>> as_integer_ratio("3/4")
+        (3, 4)
+        >>> as_integer_ratio(-2)
+        (-2, 1)
+    """
+    frac = _to_fraction(value)
+    return (frac.numerator, frac.denominator)

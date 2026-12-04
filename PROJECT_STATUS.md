@@ -1,16 +1,23 @@
 ## This session
 
-Extended `string_utils.py` with `remove_punctuation(text)`, which removes all punctuation characters using `str.translate`. Listed in `__all__` with doctests.
+Extended `fractions_utils.py` with seven new functions wrapping `fractions.Fraction` methods: `limit_denominator`, `floor`, `ceil`, `trunc`, `reciprocal`, `from_decimal`, and `as_integer_ratio`. All validate inputs, reject `bool`, raise `TypeError`/`ValueError`/`ZeroDivisionError` as appropriate, and are listed in `__all__` with doctests.
 
-- `string_utils.py`: added `remove_punctuation`.
-- `tests/test_string_utils.py`: added `TestRemovePunctuation`.
-- Ran `make refresh-scaffold`.
+- `fractions_utils.py`: added `limit_denominator`, `floor`, `ceil`, `trunc`, `reciprocal`, `from_decimal`, `as_integer_ratio` (listed in `__all__`, with validation and doctests).
+- `tests/test_fractions_utils.py`: added `TestLimitDenominator`, `TestFloor`, `TestCeil`, `TestTrunc`, `TestReciprocal`, `TestFromDecimal`, `TestAsIntegerRatio` covering behavior and error paths; imported the new helpers.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `fractions_utils.py`, `tests/test_fractions_utils.py`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`tests.test_fractions_utils` 54 passed; `python -m doctest fractions_utils.py` OK (17 tests); `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `python tools/scan_untested.py` clean. No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 
-Repository green. Suggested follow-up: another genuinely additive improvement.
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
 
 ---
+
+## This session
 
 ## This session
 
