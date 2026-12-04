@@ -1,5 +1,9 @@
 ## Unreleased
 
+- Extended `calendar_utils.py` with `is_weekday(d)` (the complement of `is_weekend`) and `weekdays_between(date1, date2)` (the weekday-counting counterpart of `days_between`), with validation and doctests.
+
+## Unreleased
+
 - Extended `enum_utils.py` with `get_member_by_value(enum_cls, value)` returning the member whose value equals *value* (raises `ValueError` when absent, `TypeError` for non-enum class), with validation and doctests.
 
 ## Unreleased

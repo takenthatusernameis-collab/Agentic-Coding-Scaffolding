@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import calendar
-from datetime import date
+from datetime import date, timedelta
 from typing import List
 
 __all__ = [
@@ -14,11 +14,13 @@ __all__ = [
     "days_in_month",
     "first_day_of_month",
     "is_leap_year",
+    "is_weekday",
     "is_weekend",
     "leapdays",
     "month_abbr",
     "month_calendar",
     "month_name",
+    "weekdays_between",
     "weekdays_in_month",
     "weekend_days_in_month",
 ]
@@ -198,6 +200,33 @@ def is_weekend(d) -> bool:
     return bool(d.weekday() >= 5)
 
 
+def is_weekday(d) -> bool:
+    """Return ``True`` when *d* falls on a weekday (Monday through Friday).
+
+    This is the complement of :func:`is_weekend`: it returns ``True`` exactly
+    when :func:`is_weekend` returns ``False``.
+
+    Args:
+        d: A :class:`~datetime.date` or :class:`~datetime.datetime`.
+
+    Returns:
+        ``True`` when the weekday is Monday (0) through Friday (4), ``False``
+        for Saturday (5) and Sunday (6).
+
+    Raises:
+        TypeError: If *d* is not a date or datetime.
+
+    Examples:
+        >>> is_weekday(date(2024, 1, 1))
+        True
+        >>> is_weekday(date(2024, 1, 6))
+        False
+    """
+    if not hasattr(d, "weekday"):
+        raise TypeError("d must be a date or datetime")
+    return bool(d.weekday() < 5)
+
+
 def add_months(d, months: int):
     if not hasattr(d, "year") or not hasattr(d, "month") or not hasattr(d, "day"):
         raise TypeError("d must be a date or datetime")
@@ -238,3 +267,46 @@ def days_between(date1, date2) -> int:
     start = date(date1.year, date1.month, date1.day)
     end = date(date2.year, date2.month, date2.day)
     return (end - start).days
+
+
+def weekdays_between(date1, date2) -> int:
+    """Return the number of weekdays (Monday through Friday) in ``[date1, date2)``.
+
+    Counts every weekday from *date1* (inclusive) up to *date2* (exclusive),
+    ignoring Saturdays and Sundays. When *date2* is before *date1* the result is
+    the negation of the count for the reversed range, so the sign matches
+    :func:`days_between`. Time components are ignored.
+
+    Args:
+        date1: The start date (a :class:`~datetime.date` or :class:`~datetime.datetime`).
+        date2: The end date (a :class:`~datetime.date` or :class:`~datetime.datetime`).
+
+    Returns:
+        The number of weekdays in ``[date1, date2)``, positive when *date2* is
+        after *date1* and negative when it is before.
+
+    Raises:
+        TypeError: If either argument is not a date or datetime.
+
+    Examples:
+        >>> weekdays_between(date(2024, 1, 1), date(2024, 1, 8))
+        5
+        >>> weekdays_between(date(2024, 1, 6), date(2024, 1, 8))
+        0
+        >>> weekdays_between(date(2024, 1, 8), date(2024, 1, 1))
+        -5
+    """
+    for value, name in ((date1, "date1"), (date2, "date2")):
+        if not (hasattr(value, "year") and hasattr(value, "month") and hasattr(value, "day")):
+            raise TypeError(f"{name} must be a date or datetime")
+    start = date(date1.year, date1.month, date1.day)
+    end = date(date2.year, date2.month, date2.day)
+    if end < start:
+        return -weekdays_between(end, start)
+    count = 0
+    current = start
+    while current < end:
+        if current.weekday() < 5:
+            count += 1
+        current += timedelta(days=1)
+    return count

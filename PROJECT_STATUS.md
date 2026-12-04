@@ -1,6 +1,24 @@
 ## This session
 
-Extended `enum_utils.py` with `get_member_by_value(enum_cls, value)` returning the member whose value equals *value* (raises `ValueError` when absent, `TypeError` for non-enum class), with validation and doctests.
+Extended `calendar_utils.py` with two genuinely complementary helpers: `is_weekday(d)` (the complement of `is_weekend`, returning `True` for Monday–Friday) and `weekdays_between(date1, date2)` (the weekday-counting counterpart of `days_between`, counting Monday–Friday in the half-open range `[date1, date2)` with sign matching `days_between` when reversed). Both validate their inputs (`TypeError` for a non-date/non-datetime) and are listed in `__all__` with doctests.
+
+- `calendar_utils.py`: added `is_weekday` and `weekdays_between` (listed in `__all__`, with validation and doctests); imported `timedelta`.
+- `tests/test_calendar_utils.py`: added `test_is_weekday`, `test_is_weekday_type_error`, `test_is_weekday_complement_of_weekend`, and `TestWeekdaysBetween` covering a full week, weekend-only span, reversed (negative) span, same day, datetime inputs, and the `TypeError` paths.
+- Updated `README.md` to list the new functions in the `calendar_utils.py` entry and prose.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `calendar_utils.py`, `tests/test_calendar_utils.py`, `README.md`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`tests.test_calendar_utils` 74 passed; `python -m doctest calendar_utils.py` OK (16 tests); `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `python tools/scan_untested.py` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
 
 - `enum_utils.py`: added `get_member_by_value` (listed in `__all__`, with validation and doctests).
 - `tests/test_enum_utils.py`: added tests covering found, missing, and TypeError paths; imported helper.

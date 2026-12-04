@@ -116,6 +116,71 @@ def test_weekend():
     assert m.is_weekend(datetime.date(2024, 10, 12)) is True
 
 
+def test_is_weekday():
+    assert m.is_weekday(datetime.date(2024, 1, 1)) is True
+    assert m.is_weekday(datetime.date(2024, 1, 5)) is True
+    assert m.is_weekday(datetime.date(2024, 1, 6)) is False
+    assert m.is_weekday(datetime.date(2024, 1, 7)) is False
+
+
+def test_is_weekday_type_error():
+    try:
+        m.is_weekday("x")
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_is_weekday_complement_of_weekend():
+    for day in range(1, 29):
+        d = datetime.date(2024, 1, day)
+        assert m.is_weekday(d) is (not m.is_weekend(d))
+
+
+class TestWeekdaysBetween(unittest.TestCase):
+    def test_full_week(self):
+        self.assertEqual(
+            m.weekdays_between(datetime.date(2024, 1, 1), datetime.date(2024, 1, 8)),
+            5,
+        )
+
+    def test_weekend_only_span(self):
+        self.assertEqual(
+            m.weekdays_between(datetime.date(2024, 1, 6), datetime.date(2024, 1, 8)),
+            0,
+        )
+
+    def test_negative_when_reversed(self):
+        self.assertEqual(
+            m.weekdays_between(datetime.date(2024, 1, 8), datetime.date(2024, 1, 1)),
+            -5,
+        )
+
+    def test_same_day(self):
+        self.assertEqual(
+            m.weekdays_between(datetime.date(2024, 1, 1), datetime.date(2024, 1, 1)),
+            0,
+        )
+
+    def test_datetime_inputs(self):
+        self.assertEqual(
+            m.weekdays_between(
+                datetime.datetime(2024, 1, 1, 12, 0),
+                datetime.datetime(2024, 1, 8, 9, 30),
+            ),
+            5,
+        )
+
+    def test_type_error_date1(self):
+        with self.assertRaises(TypeError):
+            m.weekdays_between("x", datetime.date(2024, 1, 8))
+
+    def test_type_error_date2(self):
+        with self.assertRaises(TypeError):
+            m.weekdays_between(datetime.date(2024, 1, 1), "x")
+
+
 def test_add_months():
     assert m.add_months(datetime.date(2024, 1, 31), 1) == datetime.date(2024, 2, 29)
 
