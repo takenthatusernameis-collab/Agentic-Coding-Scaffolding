@@ -1,5 +1,19 @@
 ## This session
 
+Extended `string_utils.py` with `remove_punctuation(text)`, which removes all punctuation characters using `str.translate`. Listed in `__all__` with doctests.
+
+- `string_utils.py`: added `remove_punctuation`.
+- `tests/test_string_utils.py`: added `TestRemovePunctuation`.
+- Ran `make refresh-scaffold`.
+
+## Next task (for following agent)
+
+Repository green. Suggested follow-up: another genuinely additive improvement.
+
+---
+
+## This session
+
 Bootstrap: board empty. Tree green at HEAD 9ff054b4 (probe rc=2; working tree clean). Extended `math_utils.py` with `is_fibonacci(n)`, which returns `True` when *n* appears in the Fibonacci sequence using the classic perfect-square test (5n²±4 is a perfect square) reusing the existing `is_square` helper — works for arbitrarily large integers without floating-point approximation. Validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for negative) and is listed in `__all__` with doctests.
 
 - `math_utils.py`: added `is_fibonacci` (listed in `__all__`, with validation and doctests).

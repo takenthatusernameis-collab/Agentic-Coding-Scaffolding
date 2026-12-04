@@ -27,6 +27,7 @@ from string_utils import (
     pluralize,
     remove_blank_lines,
     remove_extra_whitespace,
+    remove_punctuation,
     remove_vowels,
     reverse_words,
     slugify,
@@ -1387,3 +1388,18 @@ class TestRemoveVowels(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(TypeError):
                     remove_vowels(value)  # type: ignore[arg-type]
+
+
+class TestRemovePunctuation(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(remove_punctuation("Hello, world!"), "Hello world")
+
+    def test_no_punctuation(self):
+        self.assertEqual(remove_punctuation("No punctuation here"), "No punctuation here")
+
+    def test_empty(self):
+        self.assertEqual(remove_punctuation(""), "")
+
+    def test_type_error(self):
+        with self.assertRaises(TypeError):
+            remove_punctuation(123)

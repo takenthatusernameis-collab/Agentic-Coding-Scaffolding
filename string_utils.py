@@ -41,6 +41,7 @@ __all__: List[str] = [
     "jaccard_similarity",
     "jaccard_distance",
     "cosine_distance",
+    "remove_punctuation",
 ]
 
 _SMALL_WORDS = {
@@ -1267,3 +1268,27 @@ def is_pangram(text: str) -> bool:
     alphabet = set(string.ascii_lowercase)
     letters = {ch.lower() for ch in text if ch.isalpha()}
     return alphabet.issubset(letters)
+
+
+def remove_punctuation(text: str) -> str:
+    """Return *text* with all punctuation characters removed.
+
+    Args:
+        text: The string to process.
+
+    Returns:
+        A new string with punctuation removed.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> remove_punctuation("Hello, world!")
+        'Hello world'
+        >>> remove_punctuation("No punctuation here")
+        'No punctuation here'
+        >>> remove_punctuation("")
+        ''
+    """
+    _require_string(text, "text")
+    return text.translate(str.maketrans("", "", string.punctuation))

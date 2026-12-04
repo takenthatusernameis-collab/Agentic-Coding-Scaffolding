@@ -1,3 +1,11 @@
+## Unreleased — extended `string_utils.py` with `remove_punctuation`
+
+- **Extension — `string_utils.py`.** Added `remove_punctuation(text)`, which removes all punctuation characters from *text* using `str.translate`. Listed in `__all__` with doctests.
+- **Functions added:** `remove_punctuation`.
+- **Tests:** `tests/test_string_utils.py` — added `TestRemovePunctuation`.
+- **Defect class:** additive extension.
+- **Validation:** `python -m pytest tests/test_string_utils.py` — 318 passed; `python -m doctest string_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `math_utils.py` with `is_fibonacci`
 
 - **Extension — `math_utils.py`.** Added `is_fibonacci(n)`, which returns `True` when *n* appears in the Fibonacci sequence (0, 1, 1, 2, 3, 5, 8, ...). A classic theorem states that *n* is Fibonacci iff ``5 * n**2 + 4`` or ``5 * n**2 - 4`` is a perfect square, so the check reuses the existing :func:`is_square` and works for arbitrarily large integers without any floating-point approximation. It validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for a negative value) and is listed in `__all__` with doctests.

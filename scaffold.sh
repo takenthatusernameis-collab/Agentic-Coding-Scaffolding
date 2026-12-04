@@ -31918,6 +31918,7 @@ from string_utils import (
     pluralize,
     remove_blank_lines,
     remove_extra_whitespace,
+    remove_punctuation,
     remove_vowels,
     reverse_words,
     slugify,
@@ -33278,6 +33279,21 @@ class TestRemoveVowels(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(TypeError):
                     remove_vowels(value)  # type: ignore[arg-type]
+
+
+class TestRemovePunctuation(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(remove_punctuation("Hello, world!"), "Hello world")
+
+    def test_no_punctuation(self):
+        self.assertEqual(remove_punctuation("No punctuation here"), "No punctuation here")
+
+    def test_empty(self):
+        self.assertEqual(remove_punctuation(""), "")
+
+    def test_type_error(self):
+        with self.assertRaises(TypeError):
+            remove_punctuation(123)
 TESTSTRINGUTILS
 # --- tests/test_uuid_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_uuid_utils.py" <<'TESTUUIDUTILS'
@@ -49436,6 +49452,7 @@ __all__: List[str] = [
     "jaccard_similarity",
     "jaccard_distance",
     "cosine_distance",
+    "remove_punctuation",
 ]
 
 _SMALL_WORDS = {
@@ -50662,6 +50679,30 @@ def is_pangram(text: str) -> bool:
     alphabet = set(string.ascii_lowercase)
     letters = {ch.lower() for ch in text if ch.isalpha()}
     return alphabet.issubset(letters)
+
+
+def remove_punctuation(text: str) -> str:
+    """Return *text* with all punctuation characters removed.
+
+    Args:
+        text: The string to process.
+
+    Returns:
+        A new string with punctuation removed.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> remove_punctuation("Hello, world!")
+        'Hello world'
+        >>> remove_punctuation("No punctuation here")
+        'No punctuation here'
+        >>> remove_punctuation("")
+        ''
+    """
+    _require_string(text, "text")
+    return text.translate(str.maketrans("", "", string.punctuation))
 STRINGUTILS
 # --- tree_utils.py ---
 cat > "$OUTPUT_DIR/tree_utils.py" <<'TREEUTILS'
@@ -82081,6 +82122,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased — extended `string_utils.py` with `remove_punctuation`
+
+- **Extension — `string_utils.py`.** Added `remove_punctuation(text)`, which removes all punctuation characters from *text* using `str.translate`. Listed in `__all__` with doctests.
+- **Functions added:** `remove_punctuation`.
+- **Tests:** `tests/test_string_utils.py` — added `TestRemovePunctuation`.
+- **Defect class:** additive extension.
+- **Validation:** `python -m pytest tests/test_string_utils.py` — 318 passed; `python -m doctest string_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
 ## Unreleased — extended `math_utils.py` with `is_fibonacci`
 
 - **Extension — `math_utils.py`.** Added `is_fibonacci(n)`, which returns `True` when *n* appears in the Fibonacci sequence (0, 1, 1, 2, 3, 5, 8, ...). A classic theorem states that *n* is Fibonacci iff ``5 * n**2 + 4`` or ``5 * n**2 - 4`` is a perfect square, so the check reuses the existing :func:`is_square` and works for arbitrarily large integers without any floating-point approximation. It validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for a negative value) and is listed in `__all__` with doctests.
