@@ -28,6 +28,7 @@ __all__ = [
     "as_list",
     "has_name",
     "has_value",
+    "get_member_by_value",
 ]
 
 
@@ -214,3 +215,25 @@ def has_value(enum_cls: Type[enum.Enum], value: Any) -> bool:
     if not isinstance(enum_cls, enum.EnumMeta):
         raise TypeError("enum_cls must be an Enum class")
     return any(m.value == value for m in enum_cls)
+
+
+def get_member_by_value(enum_cls: Type[enum.Enum], value: Any) -> enum.Enum:
+    """Return the enum member whose value equals *value*.
+
+    Args:
+        enum_cls: The enum class to look up in.
+        value: The value to match.
+
+    Returns:
+        The matching enum member.
+
+    Raises:
+        TypeError: If enum_cls is not an Enum class.
+        ValueError: If no member has the given value.
+    """
+    if not isinstance(enum_cls, enum.EnumMeta):
+        raise TypeError("enum_cls must be an Enum class")
+    for member in enum_cls:
+        if member.value == value:
+            return member  # type: ignore[no-any-return]
+    raise ValueError(f"{enum_cls.__name__} has no member with value {value!r}")

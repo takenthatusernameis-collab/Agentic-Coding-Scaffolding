@@ -82947,6 +82947,10 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- Extended `enum_utils.py` with `get_member_by_value(enum_cls, value)` returning the member whose value equals *value* (raises `ValueError` when absent, `TypeError` for non-enum class), with validation and doctests.
+
+## Unreleased
+
 - Extended `list_utils.py` with `rotate(lst, n)` (left rotation, supports negative, modulo reduction) with validation and doctests.
 
 ## Unreleased — extended `dict_utils.py` with `delete_nested`
@@ -93074,6 +93078,7 @@ __all__ = [
     "as_list",
     "has_name",
     "has_value",
+    "get_member_by_value",
 ]
 
 
@@ -93260,6 +93265,28 @@ def has_value(enum_cls: Type[enum.Enum], value: Any) -> bool:
     if not isinstance(enum_cls, enum.EnumMeta):
         raise TypeError("enum_cls must be an Enum class")
     return any(m.value == value for m in enum_cls)
+
+
+def get_member_by_value(enum_cls: Type[enum.Enum], value: Any) -> enum.Enum:
+    """Return the enum member whose value equals *value*.
+
+    Args:
+        enum_cls: The enum class to look up in.
+        value: The value to match.
+
+    Returns:
+        The matching enum member.
+
+    Raises:
+        TypeError: If enum_cls is not an Enum class.
+        ValueError: If no member has the given value.
+    """
+    if not isinstance(enum_cls, enum.EnumMeta):
+        raise TypeError("enum_cls must be an Enum class")
+    for member in enum_cls:
+        if member.value == value:
+            return member  # type: ignore[no-any-return]
+    raise ValueError(f"{enum_cls.__name__} has no member with value {value!r}")
 ENUM_UTILS
 
 # --- tests/test_enum_utils.py ---
@@ -93276,6 +93303,7 @@ from enum_utils import (
     as_list,
     auto,
     get_member,
+    get_member_by_value,
     get_member_name,
     get_member_value,
     has_name,
@@ -93433,7 +93461,24 @@ def test_auto():
     assert AutoEnum.FIRST.value != AutoEnum.SECOND.value
 
 
-def test_get_member_type_errors():
+def test_get_member_by_value():
+    assert get_member_by_value(Color, 2) is Color.GREEN
+
+
+def test_get_member_by_value_missing_raises():
+    try:
+        get_member_by_value(Color, 99)
+        assert False
+    except ValueError:
+        pass
+
+
+def test_get_member_by_value_type_error():
+    try:
+        get_member_by_value("not_enum", 1)
+        assert False
+    except TypeError:
+        pass
     try:
         get_member("not_enum", "X")
         assert False

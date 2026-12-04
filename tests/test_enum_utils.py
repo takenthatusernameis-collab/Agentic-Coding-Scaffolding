@@ -10,6 +10,7 @@ from enum_utils import (
     as_list,
     auto,
     get_member,
+    get_member_by_value,
     get_member_name,
     get_member_value,
     has_name,
@@ -167,7 +168,24 @@ def test_auto():
     assert AutoEnum.FIRST.value != AutoEnum.SECOND.value
 
 
-def test_get_member_type_errors():
+def test_get_member_by_value():
+    assert get_member_by_value(Color, 2) is Color.GREEN
+
+
+def test_get_member_by_value_missing_raises():
+    try:
+        get_member_by_value(Color, 99)
+        assert False
+    except ValueError:
+        pass
+
+
+def test_get_member_by_value_type_error():
+    try:
+        get_member_by_value("not_enum", 1)
+        assert False
+    except TypeError:
+        pass
     try:
         get_member("not_enum", "X")
         assert False

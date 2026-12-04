@@ -1,5 +1,23 @@
 ## This session
 
+Extended `enum_utils.py` with `get_member_by_value(enum_cls, value)` returning the member whose value equals *value* (raises `ValueError` when absent, `TypeError` for non-enum class), with validation and doctests.
+
+- `enum_utils.py`: added `get_member_by_value` (listed in `__all__`, with validation and doctests).
+- `tests/test_enum_utils.py`: added tests covering found, missing, and TypeError paths; imported helper.
+- Prepended a CHANGELOG.md `Unreleased` entry.
+- Ran `make refresh-scaffold`.
+
+## Verification
+
+`tests.test_enum_utils` 25 passed; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `make refresh-scaffold --check` in sync; `scan_untested` clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green. Suggested follow-up: another genuinely additive improvement.
+
+---
+
+## This session
 Extended `bz2_utils.py` with `bz2_write_text` and `bz2_read_text` for text-mode bz2 files, with `compresslevel` validation (`TypeError` for bool/non-int) and tests.
 
 ## Verification

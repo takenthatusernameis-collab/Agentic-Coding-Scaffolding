@@ -1,5 +1,9 @@
 ## Unreleased
 
+- Extended `enum_utils.py` with `get_member_by_value(enum_cls, value)` returning the member whose value equals *value* (raises `ValueError` when absent, `TypeError` for non-enum class), with validation and doctests.
+
+## Unreleased
+
 - Extended `list_utils.py` with `rotate(lst, n)` (left rotation, supports negative, modulo reduction) with validation and doctests.
 
 ## Unreleased — extended `dict_utils.py` with `delete_nested`
