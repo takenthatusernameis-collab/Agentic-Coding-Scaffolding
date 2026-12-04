@@ -43276,6 +43276,7 @@ __all__ = [
     "last_or_default",
     "none_where",
     "partition",
+    "rotate",
     "safe_get",
     "take",
     "unique_preserve_order",
@@ -44301,6 +44302,38 @@ def last_or_default(lst: List[T], default: Optional[T] = None) -> Optional[T]:
     if not isinstance(lst, list):
         raise TypeError("lst must be a list")
     return lst[-1] if lst else default
+
+
+def rotate(lst: List[T], n: int) -> List[T]:
+    """Rotate a list left by ``n`` positions and return a new list.
+
+    Args:
+        lst: The list to rotate.
+        n: The number of positions to rotate left (may be negative for
+            right rotation; reduced modulo the list length).
+
+    Returns:
+        A new rotated list. Empty lists are returned unchanged.
+
+    Raises:
+        TypeError: If ``lst`` is not a list or ``n`` is not an integer.
+
+    Examples:
+        >>> rotate([1, 2, 3, 4, 5], 2)
+        [3, 4, 5, 1, 2]
+        >>> rotate([1, 2, 3, 4, 5], -1)
+        [5, 1, 2, 3, 4]
+        >>> rotate([], 3)
+        []
+    """
+    if not isinstance(lst, list):
+        raise TypeError("lst must be a list")
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise TypeError("n must be an integer")
+    if not lst:
+        return []
+    n %= len(lst)
+    return lst[n:] + lst[:n]
 LISTUTILS
 # --- tests/test_list_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_list_utils.py" <<'TESTLISTUTILS'
@@ -44344,6 +44377,7 @@ from list_utils import (
     last_or_default,
     none_where,
     partition,
+    rotate,
     safe_get,
     take,
     unique_preserve_order,
@@ -45187,6 +45221,23 @@ class TestExportedSymbols(unittest.TestCase):
 
     def test_supports_rich_comparison_is_protocol(self) -> None:
         self.assertTrue(getattr(SupportsRichComparison, "_is_protocol", False))
+
+
+class TestRotate(unittest.TestCase):
+    def test_rotate_left(self) -> None:
+        self.assertEqual(rotate([1, 2, 3, 4, 5], 2), [3, 4, 5, 1, 2])
+
+    def test_rotate_right(self) -> None:
+        self.assertEqual(rotate([1, 2, 3, 4, 5], -1), [5, 1, 2, 3, 4])
+
+    def test_rotate_empty(self) -> None:
+        self.assertEqual(rotate([], 3), [])
+
+    def test_rotate_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            rotate("abc", 1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            rotate([1, 2, 3], True)  # type: ignore[arg-type]
 TESTLISTUTILS
 
 # --- locale_utils.py ---
@@ -82894,6 +82945,10 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased
+
+- Extended `list_utils.py` with `rotate(lst, n)` (left rotation, supports negative, modulo reduction) with validation and doctests.
+
 ## Unreleased — extended `dict_utils.py` with `delete_nested`
 
 - **Extension — `dict_utils.py`.** Added `delete_nested(d, *keys)` removing a value at a nested key path, returning bool. Type/ValueError validation.

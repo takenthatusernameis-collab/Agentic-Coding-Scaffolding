@@ -38,6 +38,7 @@ from list_utils import (
     last_or_default,
     none_where,
     partition,
+    rotate,
     safe_get,
     take,
     unique_preserve_order,
@@ -881,3 +882,20 @@ class TestExportedSymbols(unittest.TestCase):
 
     def test_supports_rich_comparison_is_protocol(self) -> None:
         self.assertTrue(getattr(SupportsRichComparison, "_is_protocol", False))
+
+
+class TestRotate(unittest.TestCase):
+    def test_rotate_left(self) -> None:
+        self.assertEqual(rotate([1, 2, 3, 4, 5], 2), [3, 4, 5, 1, 2])
+
+    def test_rotate_right(self) -> None:
+        self.assertEqual(rotate([1, 2, 3, 4, 5], -1), [5, 1, 2, 3, 4])
+
+    def test_rotate_empty(self) -> None:
+        self.assertEqual(rotate([], 3), [])
+
+    def test_rotate_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            rotate("abc", 1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            rotate([1, 2, 3], True)  # type: ignore[arg-type]

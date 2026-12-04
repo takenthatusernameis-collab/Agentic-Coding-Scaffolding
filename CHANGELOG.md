@@ -1,3 +1,7 @@
+## Unreleased
+
+- Extended `list_utils.py` with `rotate(lst, n)` (left rotation, supports negative, modulo reduction) with validation and doctests.
+
 ## Unreleased — extended `dict_utils.py` with `delete_nested`
 
 - **Extension — `dict_utils.py`.** Added `delete_nested(d, *keys)` removing a value at a nested key path, returning bool. Type/ValueError validation.

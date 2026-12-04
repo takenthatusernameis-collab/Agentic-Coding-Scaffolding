@@ -49,6 +49,7 @@ __all__ = [
     "last_or_default",
     "none_where",
     "partition",
+    "rotate",
     "safe_get",
     "take",
     "unique_preserve_order",
@@ -1074,3 +1075,35 @@ def last_or_default(lst: List[T], default: Optional[T] = None) -> Optional[T]:
     if not isinstance(lst, list):
         raise TypeError("lst must be a list")
     return lst[-1] if lst else default
+
+
+def rotate(lst: List[T], n: int) -> List[T]:
+    """Rotate a list left by ``n`` positions and return a new list.
+
+    Args:
+        lst: The list to rotate.
+        n: The number of positions to rotate left (may be negative for
+            right rotation; reduced modulo the list length).
+
+    Returns:
+        A new rotated list. Empty lists are returned unchanged.
+
+    Raises:
+        TypeError: If ``lst`` is not a list or ``n`` is not an integer.
+
+    Examples:
+        >>> rotate([1, 2, 3, 4, 5], 2)
+        [3, 4, 5, 1, 2]
+        >>> rotate([1, 2, 3, 4, 5], -1)
+        [5, 1, 2, 3, 4]
+        >>> rotate([], 3)
+        []
+    """
+    if not isinstance(lst, list):
+        raise TypeError("lst must be a list")
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise TypeError("n must be an integer")
+    if not lst:
+        return []
+    n %= len(lst)
+    return lst[n:] + lst[:n]
