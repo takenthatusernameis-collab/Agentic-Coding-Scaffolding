@@ -104,5 +104,7 @@ class TestAtexitUtils(unittest.TestCase):
         mock_run.assert_called_once_with()
 
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_count_registered(self):
+        """Test counting registered handlers."""
+        with mock.patch.object(atexit_utils, "get_registered", return_value=[lambda: None, lambda: None]):
+            assert atexit_utils.count_registered() == 2

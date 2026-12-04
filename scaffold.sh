@@ -8602,6 +8602,11 @@ def is_registered(func: Callable[..., Any]) -> bool:
     return func in get_registered()
 
 
+def count_registered() -> int:
+    """Return the number of currently registered exit handlers."""
+    return len(get_registered())
+
+
 # Convenience function aliases
 def add(func: Callable[..., Any], *args: Any, **kwargs: Any) -> Callable[..., Any]:
     """Alias for register()."""
@@ -8622,6 +8627,7 @@ __all__ = [
     "add",
     "remove",
     "is_registered",
+    "count_registered",
 ]
 ATEXIT_UTILS
 
@@ -9027,8 +9033,10 @@ class TestAtexitUtils(unittest.TestCase):
         mock_run.assert_called_once_with()
 
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_count_registered(self):
+        """Test counting registered handlers."""
+        with mock.patch.object(atexit_utils, "get_registered", return_value=[lambda: None, lambda: None]):
+            assert atexit_utils.count_registered() == 2
 TEST_ATEXIT_UTILS
 
 # --- multiprocessing_utils.py ---
