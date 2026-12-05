@@ -31,6 +31,7 @@ __all__ = [
     "singledispatch",
     "singledispatchmethod",
     "total_ordering",
+    "wraps",
 ]
 
 
@@ -548,3 +549,58 @@ def singledispatchmethod(func: Callable[..., R]) -> Any:
     if not callable(func):
         raise TypeError("func must be callable")
     return _functools.singledispatchmethod(func)
+
+
+def wraps(
+    wrapped: Callable[..., Any],
+    assigned: Iterable[str] = _functools.WRAPPER_ASSIGNMENTS,
+    updated: Iterable[str] = _functools.WRAPPER_UPDATES,
+) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Return a decorator that copies *wrapped*'s metadata onto the wrapper.
+
+    A thin wrapper around :func:`functools.wraps` (itself :func:`functools.partial`
+    of :func:`functools.update_wrapper`). When applied to a wrapper function, it
+    copies ``__module__``, ``__name__``, ``__qualname__``, ``__annotations__``,
+    ``__doc__`` (by default) and updates ``__dict__`` so the wrapper appears to be
+    the wrapped function for introspection purposes.
+
+    Args:
+        wrapped: The function whose metadata will be copied onto the wrapper.
+        assigned: Tuple of attribute names assigned directly from *wrapped* to the
+            wrapper. Defaults to :data:`functools.WRAPPER_ASSIGNMENTS`.
+        updated: Tuple of attribute names merged from *wrapped* into the wrapper's
+            ``__dict__``. Defaults to :data:`functools.WRAPPER_UPDATES`.
+
+    Returns:
+        A decorator that, when applied to a wrapper function, updates the wrapper
+        in place and returns it.
+
+    Raises:
+        TypeError: If ``wrapped`` is not callable.
+
+    Examples:
+        >>> def my_decorator(func):
+        ...     @wraps(func)
+        ...     def wrapper(*args, **kwargs):
+        ...         \"\"\"Wrapper docstring.\"\"\"
+        ...         return func(*args, **kwargs)
+        ...     return wrapper
+        >>> @my_decorator
+        ... def original(x: int) -> int:
+        ...     \"\"\"Original docstring.\"\"\"
+        ...     return x * 2
+        >>> original.__name__
+        'original'
+        >>> original.__doc__
+        'Original docstring.'
+        >>> original(5)
+        10
+    """
+    if not callable(wrapped):
+        raise TypeError("wrapped must be callable")
+    return _functools.partial(
+        _functools.update_wrapper,
+        wrapped=wrapped,
+        assigned=assigned,
+        updated=updated,
+    )

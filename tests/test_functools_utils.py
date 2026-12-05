@@ -21,6 +21,7 @@ from functools_utils import (
     singledispatch,
     singledispatchmethod,
     total_ordering,
+    wraps,
 )
 
 
@@ -724,6 +725,30 @@ class TestSingledispatchMethod(unittest.TestCase):
         o = OurNegator()
         self.assertEqual(s.neg(5), o.neg(5))
         self.assertEqual(s.neg(True), o.neg(True))
+
+
+class TestWraps(unittest.TestCase):
+    def test_wraps_copies_metadata(self) -> None:
+        def my_decorator(func):
+            @wraps(func)
+            def wrapper(*args, **kwargs):
+                """Wrapper docstring."""
+                return func(*args, **kwargs)
+
+            return wrapper
+
+        @my_decorator
+        def original(x):
+            """Original docstring."""
+            return x * 2
+
+        self.assertEqual(original.__name__, "original")
+        self.assertEqual(original.__doc__, "Original docstring.")
+        self.assertEqual(original(5), 10)
+
+    def test_wraps_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            wraps("not callable")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
