@@ -4,7 +4,7 @@ import shutil
 import tempfile
 import unittest
 
-from zipfile_utils import create_archive, extract_all, is_zipfile, list_names
+from zipfile_utils import create_archive, extract_all, is_zipfile, list_names, read_member
 
 
 class TestZipfileUtils(unittest.TestCase):
@@ -222,6 +222,20 @@ class TestZipfileUtilsBoundary(unittest.TestCase):
         with self.assertRaises(ValueError):
             is_zipfile(pathlib.Path(""))
 
+
+    def test_read_member(self):
+        create_archive(self.archive, [self.src])
+        names = list_names(self.archive)
+        data = read_member(self.archive, names[0])
+        self.assertEqual(data, b"hello")
+
+    def test_read_member_type_errors(self):
+        with self.assertRaises(TypeError):
+            read_member(123, "a")
+        with self.assertRaises(TypeError):
+            read_member(self.archive, 123)
+        with self.assertRaises(ValueError):
+            read_member(self.archive, "")
 
 if __name__ == "__main__":
     unittest.main()

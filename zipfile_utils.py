@@ -15,6 +15,7 @@ __all__ = [
     "extract_all",
     "is_zipfile",
     "list_names",
+    "read_member",
 ]
 
 
@@ -161,3 +162,26 @@ def is_zipfile(path: Union[str, Path]) -> bool:
     """
     path_str = _as_path_str(path, "path")
     return _zipfile.is_zipfile(path_str)
+
+
+def read_member(path: Union[str, Path], member: str) -> bytes:
+    """Read the contents of *member* from the archive at *path*.
+
+    Args:
+        path: Path to a ZIP archive.
+        member: Name of the member to read.
+
+    Returns:
+        The raw bytes of the member.
+
+    Raises:
+        TypeError: If *path* is not a str or Path or *member* is not a str.
+        ValueError: If *path* or *member* is empty.
+    """
+    path_str = _as_path_str(path, "path")
+    if not isinstance(member, str):
+        raise TypeError(f"member must be a str, got {type(member).__name__}")
+    if member == "":
+        raise ValueError("member must not be empty")
+    with _zipfile.ZipFile(path_str, "r") as zf:
+        return zf.read(member)
