@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `http_utils.py`.** Added `parse_accept(value)`, a validated wrapper for the standard `Accept` request header (RFC 9110 section 12.2.1). It parses a comma-separated list of media ranges (``type/subtype``, ``type/*``, ``*/*``) each carrying an optional quality (``q``) weight and accept-extension parameters, returning a list of dicts with keys ``"type"``, ``"subtype"``, ``"quality"``, and ``"params"`` sorted by descending quality. It validates *value* (`TypeError` for a non-string, `ValueError` for empty, malformed input, or a ``q`` outside ``[0, 1]``) and is listed in `__all__` with doctests.
+- **Functions added:** `parse_accept`.
+- **Tests:** `tests/test_http_utils.py` — added `TestParseAccept` covering single media types, wildcards, quality ordering, accept extensions, whitespace, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_http_utils` — passed; `python -m doctest http_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `ip_utils.py`.** Added `is_global_ip(ip_str)` and `is_unspecified_ip(ip_str)`, validated wrappers for the standard `ipaddress` module's `is_global` and `is_unspecified` properties. Each validates *ip_str* (`TypeError`/`ValueError` for non-string or invalid input, surfaced as `ValueError`) and is listed in `__all__` with doctests.
 - **Functions added:** `is_global_ip`, `is_unspecified_ip`.
 - **Tests:** `tests/test_ip_utils.py` — added `TestIsGlobalIP` and `TestIsUnspecifiedIP` covering global/non-global and unspecified addresses plus the `ValueError` paths; imported the new helpers.

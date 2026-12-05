@@ -14,6 +14,7 @@ from http_utils import (
     is_redirection,
     is_server_error,
     is_success,
+    parse_accept,
     parse_accept_ranges,
     parse_cache_control,
     parse_content_disposition,
@@ -632,6 +633,72 @@ class TestParseRange(unittest.TestCase):
     def test_value_error_malformed(self):
         with self.assertRaises(ValueError):
             parse_range("bytes")
+
+
+class TestParseAccept(unittest.TestCase):
+    def test_single_media_type(self):
+        self.assertEqual(
+            parse_accept("text/html"),
+            [{"type": "text", "subtype": "html", "quality": 1.0, "params": {}}],
+        )
+
+    def test_wildcard(self):
+        self.assertEqual(
+            parse_accept("*/*"),
+            [{"type": "*", "subtype": "*", "quality": 1.0, "params": {}}],
+        )
+
+    def test_type_wildcard(self):
+        self.assertEqual(
+            parse_accept("text/*"),
+            [{"type": "text", "subtype": "*", "quality": 1.0, "params": {}}],
+        )
+
+    def test_multiple_sorted_by_quality(self):
+        self.assertEqual(
+            parse_accept("text/html, application/json;q=0.9, */*;q=0.1"),
+            [
+                {"type": "text", "subtype": "html", "quality": 1.0, "params": {}},
+                {"type": "application", "subtype": "json", "quality": 0.9, "params": {}},
+                {"type": "*", "subtype": "*", "quality": 0.1, "params": {}},
+            ],
+        )
+
+    def test_quality_zero_and_whitespace(self):
+        self.assertEqual(
+            parse_accept("text/*;q=0.5, text/html"),
+            [
+                {"type": "text", "subtype": "html", "quality": 1.0, "params": {}},
+                {"type": "text", "subtype": "*", "quality": 0.5, "params": {}},
+            ],
+        )
+
+    def test_accept_extensions(self):
+        self.assertEqual(
+            parse_accept("text/html; level=1; q=0.8"),
+            [
+                {
+                    "type": "text",
+                    "subtype": "html",
+                    "quality": 0.8,
+                    "params": {"level": "1"},
+                }
+            ],
+        )
+
+    def test_type_error(self):
+        with self.assertRaises(TypeError):
+            parse_accept(123)  # type: ignore[arg-type]
+
+    def test_value_error_empty(self):
+        with self.assertRaises(ValueError):
+            parse_accept("")
+
+    def test_value_error_malformed(self):
+        for invalid in ["text", "text/", "/html", "text/html;q=abc", "text/html;q=1.5"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_accept(invalid)
 
 
 if __name__ == "__main__":

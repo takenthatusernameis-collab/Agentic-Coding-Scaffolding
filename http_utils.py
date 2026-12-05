@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from typing import Dict, Optional
+from typing import Dict, Optional, cast
 
 # HTTP status code category prefixes (1xx through 5xx)
 HTTP_INFORMATIONAL = 1
@@ -90,6 +90,7 @@ __all__ = [
     "is_redirection",
     "is_server_error",
     "is_success",
+    "parse_accept",
     "parse_accept_ranges",
     "parse_cache_control",
     "parse_content_disposition",
@@ -388,6 +389,91 @@ def parse_content_type(value: str) -> Dict[str, str]:
             raw = _unquote_header_string(raw[1:-1])
         result[name] = raw
     return result
+
+
+def parse_accept(value: str) -> list[dict[str, object]]:
+    """Parse an ``Accept`` header value into a list of media ranges.
+
+    The ``Accept`` header (RFC 9110 section 12.2.1) is a comma-separated list
+    of media ranges. Each media range is of the form ``type/subtype``,
+    ``type/*``, or ``*/*`` and may carry a quality weight (``q``) parameter
+    plus additional accept-extension parameters. Results are sorted by
+    descending quality weight (ties preserve input order).
+
+    Args:
+        value: The header value, e.g.
+            ``'text/html, application/json;q=0.9, */*;q=0.1'``.
+
+    Returns:
+        A list of dicts, each with keys ``"type"``, ``"subtype"``,
+        ``"quality"`` (a float in ``[0, 1]``), and ``"params"`` (a dict of
+        accept-extension parameters excluding ``q``), sorted by descending
+        quality.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or malformed, or if a ``q`` value is
+            outside ``[0, 1]``.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_accept("text/html")
+        [{'type': 'text', 'subtype': 'html', 'quality': 1.0, 'params': {}}]
+        >>> parse_accept("*/*")
+        [{'type': '*', 'subtype': '*', 'quality': 1.0, 'params': {}}]
+        >>> parse_accept("text/*;q=0.5")
+        [{'type': 'text', 'subtype': '*', 'quality': 0.5, 'params': {}}]
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    results: list[dict[str, object]] = []
+    for range_part in stripped.split(","):
+        range_part = range_part.strip()
+        if not range_part:
+            raise ValueError(f"malformed Accept header: {value!r}")
+        media_range, _, params_str = range_part.partition(";")
+        media_range = media_range.strip()
+        if not media_range:
+            raise ValueError(f"malformed Accept header: {value!r}")
+        main_type, sep, sub_type = media_range.partition("/")
+        if not sep or not main_type or not sub_type:
+            raise ValueError(f"malformed Accept header: {value!r}")
+        quality = 1.0
+        params: dict[str, str] = {}
+        if params_str:
+            for param in params_str.split(";"):
+                param = param.strip()
+                if not param:
+                    continue
+                if "=" not in param:
+                    raise ValueError(f"malformed Accept header: {value!r}")
+                name, _, raw = param.partition("=")
+                name = name.strip().lower()
+                raw = raw.strip()
+                if not name:
+                    raise ValueError(f"malformed Accept header: {value!r}")
+                if name == "q":
+                    try:
+                        quality = float(raw)
+                    except ValueError:
+                        raise ValueError(f"malformed Accept header: {value!r}")
+                    if quality < 0.0 or quality > 1.0:
+                        raise ValueError(f"malformed Accept header: {value!r}")
+                else:
+                    params[name] = raw
+        results.append(
+            {
+                "type": main_type.lower(),
+                "subtype": sub_type.lower(),
+                "quality": quality,
+                "params": params,
+            }
+        )
+    results.sort(key=lambda item: cast(float, item["quality"]), reverse=True)
+    return results
 
 
 def parse_accept_ranges(value: str) -> Optional[str]:

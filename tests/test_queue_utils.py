@@ -1,6 +1,17 @@
 import unittest
 
-from queue_utils import Queue, clear, create, dequeue, enqueue, from_list, is_empty, peek, size, to_list
+from queue_utils import (
+    Queue,
+    clear,
+    create,
+    dequeue,
+    enqueue,
+    from_list,
+    is_empty,
+    peek,
+    size,
+    to_list,
+)
 
 
 class TestQueueUtils(unittest.TestCase):

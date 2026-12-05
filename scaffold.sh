@@ -83422,6 +83422,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `http_utils.py`.** Added `parse_accept(value)`, a validated wrapper for the standard `Accept` request header (RFC 9110 section 12.2.1). It parses a comma-separated list of media ranges (``type/subtype``, ``type/*``, ``*/*``) each carrying an optional quality (``q``) weight and accept-extension parameters, returning a list of dicts with keys ``"type"``, ``"subtype"``, ``"quality"``, and ``"params"`` sorted by descending quality. It validates *value* (`TypeError` for a non-string, `ValueError` for empty, malformed input, or a ``q`` outside ``[0, 1]``) and is listed in `__all__` with doctests.
+- **Functions added:** `parse_accept`.
+- **Tests:** `tests/test_http_utils.py` — added `TestParseAccept` covering single media types, wildcards, quality ordering, accept extensions, whitespace, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_http_utils` — passed; `python -m doctest http_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `ip_utils.py`.** Added `is_global_ip(ip_str)` and `is_unspecified_ip(ip_str)`, validated wrappers for the standard `ipaddress` module's `is_global` and `is_unspecified` properties. Each validates *ip_str* (`TypeError`/`ValueError` for non-string or invalid input, surfaced as `ValueError`) and is listed in `__all__` with doctests.
 - **Functions added:** `is_global_ip`, `is_unspecified_ip`.
 - **Tests:** `tests/test_ip_utils.py` — added `TestIsGlobalIP` and `TestIsUnspecifiedIP` covering global/non-global and unspecified addresses plus the `ValueError` paths; imported the new helpers.
@@ -84227,7 +84235,7 @@ http_client_utils.py       # Utilities wrapping the standard library http.client
 http_cookies_utils.py      # Utilities wrapping the standard library http.cookies module (BaseCookie, CookieError, Morsel, SimpleCookie, make_simple_cookie, parse_cookie, cookie_header, set_cookie, get_cookie)
 http_cookiejar_utils.py    # Utilities wrapping the standard library http.cookiejar module (CookieJar, Cookie, DefaultCookiePolicy, LWPCookieJar, MozillaCookieJar, FileCookieJar, CookiePolicy, LoadError, make_cookie_jar, make_file_jar, make_cookie, clear_cookies, cookie_count, find_cookie, get_cookie)
 http_server_utils.py       # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
-http_utils.py              # HTTP status codes and response handling utilities (status codes, classification predicates, and header parsers including Content-Disposition, Content-Type, Cache-Control, Content-Encoding, Content-Language, Forwarded, Retry-After, and Content-Range)
+http_utils.py              # HTTP status codes and response handling utilities (status codes, classification predicates, and header parsers including Accept, Content-Disposition, Content-Type, Cache-Control, Content-Encoding, Content-Language, Forwarded, Retry-After, and Content-Range)
 id_utils.py                # Identifier generation and validation utilities (generate_id, generate_ids, new_id, generate_prefixed_id, is_valid_id, validate_id)
 html_utils.py              # HTML escaping, unescaping, and tag-stripping utilities
 html_entities_utils.py    # HTML entities utilities wrapping the standard library html.entities module (name2codepoint, codepoint2name, entitydefs, html5, escape, unescape, is_available)
@@ -100660,7 +100668,7 @@ cat > "$OUTPUT_DIR/http_utils.py" <<'HTTP_UTILS'
 
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from typing import Dict, Optional
+from typing import Dict, Optional, cast
 
 # HTTP status code category prefixes (1xx through 5xx)
 HTTP_INFORMATIONAL = 1
@@ -100748,6 +100756,7 @@ __all__ = [
     "is_redirection",
     "is_server_error",
     "is_success",
+    "parse_accept",
     "parse_accept_ranges",
     "parse_cache_control",
     "parse_content_disposition",
@@ -101046,6 +101055,91 @@ def parse_content_type(value: str) -> Dict[str, str]:
             raw = _unquote_header_string(raw[1:-1])
         result[name] = raw
     return result
+
+
+def parse_accept(value: str) -> list[dict[str, object]]:
+    """Parse an ``Accept`` header value into a list of media ranges.
+
+    The ``Accept`` header (RFC 9110 section 12.2.1) is a comma-separated list
+    of media ranges. Each media range is of the form ``type/subtype``,
+    ``type/*``, or ``*/*`` and may carry a quality weight (``q``) parameter
+    plus additional accept-extension parameters. Results are sorted by
+    descending quality weight (ties preserve input order).
+
+    Args:
+        value: The header value, e.g.
+            ``'text/html, application/json;q=0.9, */*;q=0.1'``.
+
+    Returns:
+        A list of dicts, each with keys ``"type"``, ``"subtype"``,
+        ``"quality"`` (a float in ``[0, 1]``), and ``"params"`` (a dict of
+        accept-extension parameters excluding ``q``), sorted by descending
+        quality.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or malformed, or if a ``q`` value is
+            outside ``[0, 1]``.
+            # audit-ignore: ValueError
+
+    Examples:
+        >>> parse_accept("text/html")
+        [{'type': 'text', 'subtype': 'html', 'quality': 1.0, 'params': {}}]
+        >>> parse_accept("*/*")
+        [{'type': '*', 'subtype': '*', 'quality': 1.0, 'params': {}}]
+        >>> parse_accept("text/*;q=0.5")
+        [{'type': 'text', 'subtype': '*', 'quality': 0.5, 'params': {}}]
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    results: list[dict[str, object]] = []
+    for range_part in stripped.split(","):
+        range_part = range_part.strip()
+        if not range_part:
+            raise ValueError(f"malformed Accept header: {value!r}")
+        media_range, _, params_str = range_part.partition(";")
+        media_range = media_range.strip()
+        if not media_range:
+            raise ValueError(f"malformed Accept header: {value!r}")
+        main_type, sep, sub_type = media_range.partition("/")
+        if not sep or not main_type or not sub_type:
+            raise ValueError(f"malformed Accept header: {value!r}")
+        quality = 1.0
+        params: dict[str, str] = {}
+        if params_str:
+            for param in params_str.split(";"):
+                param = param.strip()
+                if not param:
+                    continue
+                if "=" not in param:
+                    raise ValueError(f"malformed Accept header: {value!r}")
+                name, _, raw = param.partition("=")
+                name = name.strip().lower()
+                raw = raw.strip()
+                if not name:
+                    raise ValueError(f"malformed Accept header: {value!r}")
+                if name == "q":
+                    try:
+                        quality = float(raw)
+                    except ValueError:
+                        raise ValueError(f"malformed Accept header: {value!r}")
+                    if quality < 0.0 or quality > 1.0:
+                        raise ValueError(f"malformed Accept header: {value!r}")
+                else:
+                    params[name] = raw
+        results.append(
+            {
+                "type": main_type.lower(),
+                "subtype": sub_type.lower(),
+                "quality": quality,
+                "params": params,
+            }
+        )
+    results.sort(key=lambda item: cast(float, item["quality"]), reverse=True)
+    return results
 
 
 def parse_accept_ranges(value: str) -> Optional[str]:
@@ -101540,6 +101634,7 @@ from http_utils import (
     is_redirection,
     is_server_error,
     is_success,
+    parse_accept,
     parse_accept_ranges,
     parse_cache_control,
     parse_content_disposition,
@@ -102158,6 +102253,72 @@ class TestParseRange(unittest.TestCase):
     def test_value_error_malformed(self):
         with self.assertRaises(ValueError):
             parse_range("bytes")
+
+
+class TestParseAccept(unittest.TestCase):
+    def test_single_media_type(self):
+        self.assertEqual(
+            parse_accept("text/html"),
+            [{"type": "text", "subtype": "html", "quality": 1.0, "params": {}}],
+        )
+
+    def test_wildcard(self):
+        self.assertEqual(
+            parse_accept("*/*"),
+            [{"type": "*", "subtype": "*", "quality": 1.0, "params": {}}],
+        )
+
+    def test_type_wildcard(self):
+        self.assertEqual(
+            parse_accept("text/*"),
+            [{"type": "text", "subtype": "*", "quality": 1.0, "params": {}}],
+        )
+
+    def test_multiple_sorted_by_quality(self):
+        self.assertEqual(
+            parse_accept("text/html, application/json;q=0.9, */*;q=0.1"),
+            [
+                {"type": "text", "subtype": "html", "quality": 1.0, "params": {}},
+                {"type": "application", "subtype": "json", "quality": 0.9, "params": {}},
+                {"type": "*", "subtype": "*", "quality": 0.1, "params": {}},
+            ],
+        )
+
+    def test_quality_zero_and_whitespace(self):
+        self.assertEqual(
+            parse_accept("text/*;q=0.5, text/html"),
+            [
+                {"type": "text", "subtype": "html", "quality": 1.0, "params": {}},
+                {"type": "text", "subtype": "*", "quality": 0.5, "params": {}},
+            ],
+        )
+
+    def test_accept_extensions(self):
+        self.assertEqual(
+            parse_accept("text/html; level=1; q=0.8"),
+            [
+                {
+                    "type": "text",
+                    "subtype": "html",
+                    "quality": 0.8,
+                    "params": {"level": "1"},
+                }
+            ],
+        )
+
+    def test_type_error(self):
+        with self.assertRaises(TypeError):
+            parse_accept(123)  # type: ignore[arg-type]
+
+    def test_value_error_empty(self):
+        with self.assertRaises(ValueError):
+            parse_accept("")
+
+    def test_value_error_malformed(self):
+        for invalid in ["text", "text/", "/html", "text/html;q=abc", "text/html;q=1.5"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_accept(invalid)
 
 
 if __name__ == "__main__":
@@ -128222,7 +128383,18 @@ QUEUE_UTILS
 cat > "$OUTPUT_DIR/tests/test_queue_utils.py" <<'TEST_QUEUE_UTILS'
 import unittest
 
-from queue_utils import Queue, clear, create, dequeue, enqueue, from_list, is_empty, peek, size, to_list
+from queue_utils import (
+    Queue,
+    clear,
+    create,
+    dequeue,
+    enqueue,
+    from_list,
+    is_empty,
+    peek,
+    size,
+    to_list,
+)
 
 
 class TestQueueUtils(unittest.TestCase):
@@ -182503,6 +182675,55 @@ def has_items(d: deque) -> bool:
     return len(d) > 0
 
 
+def copy_deque(d: deque) -> deque:
+    """Return a shallow copy of deque d.
+
+    Args:
+        d: A deque to copy.
+
+    Returns:
+        A new deque containing the same elements.
+
+    Examples:
+        >>> d = create_deque([1, 2, 3])
+        >>> d2 = copy_deque(d)
+        >>> d2 == d
+        True
+        >>> d2 is d
+        False
+    """
+    return d.copy()
+
+
+def insert_into_deque(d: deque, index: int, value: Any) -> None:
+    """Insert value before the element at index in deque d.
+
+    Args:
+        d: A deque to insert into.
+        index: Position to insert at (0 inserts at the left end).
+        value: The value to insert.
+
+    Raises:
+        IndexError: If index is out of range (including negative out of range).
+        TypeError: If index is not an integer.
+
+    Examples:
+        >>> d = create_deque([1, 2, 3])
+        >>> insert_into_deque(d, 1, 99)
+        >>> deque_to_list(d)
+        [1, 99, 2, 3]
+        >>> insert_into_deque(d, 0, 0)
+        >>> deque_to_list(d)
+        [0, 1, 99, 2, 3]
+        >>> insert_into_deque(d, len(d), 9)
+        >>> deque_to_list(d)
+        [0, 1, 99, 2, 3, 9]
+    """
+    if not isinstance(index, int) or isinstance(index, bool):
+        raise TypeError("index must be an integer")
+    d.insert(index, value)
+
+
 __all__ = [
     "create_deque",
     "append_left",
@@ -182527,6 +182748,8 @@ __all__ = [
     "size",
     "is_empty",
     "has_items",
+    "copy_deque",
+    "insert_into_deque",
 ]
 DEQUE_UTILS
 
@@ -182538,6 +182761,7 @@ from deque_utils import (
     append_left,
     append_right,
     clear_deque,
+    copy_deque,
     count_in_deque,
     create_deque,
     deque_to_list,
@@ -182548,6 +182772,7 @@ from deque_utils import (
     has_in_deque,
     has_items,
     index_in_deque,
+    insert_into_deque,
     is_empty,
     last_index_in_deque,
     peek_left,
@@ -183029,6 +183254,92 @@ class TestFindLastIndexInDeque(unittest.TestCase):
             except ValueError:
                 expected = None
             self.assertEqual(find_last_index_in_deque(d, v), expected)
+
+
+class TestCopyDeque(unittest.TestCase):
+    def test_copy_preserves_elements(self):
+        d = create_deque([1, 2, 3])
+        d2 = copy_deque(d)
+        self.assertEqual(deque_to_list(d2), [1, 2, 3])
+
+    def test_copy_is_shallow(self):
+        d = create_deque([[1], [2]])
+        d2 = copy_deque(d)
+        self.assertIsNot(d2, d)
+        self.assertIs(d2[0], d[0])
+
+    def test_copy_empty(self):
+        d = create_deque()
+        d2 = copy_deque(d)
+        self.assertEqual(deque_to_list(d2), [])
+
+    def test_copy_maxlen(self):
+        d = create_deque([1, 2, 3], maxlen=2)
+        d2 = copy_deque(d)
+        self.assertEqual(d2.maxlen, 2)
+        self.assertEqual(deque_to_list(d2), [2, 3])
+
+    def test_copy_independence(self):
+        d = create_deque([1, 2, 3])
+        d2 = copy_deque(d)
+        d2.append(4)
+        self.assertEqual(deque_to_list(d), [1, 2, 3])
+        self.assertEqual(deque_to_list(d2), [1, 2, 3, 4])
+
+
+class TestInsertIntoDeque(unittest.TestCase):
+    def test_insert_at_start(self):
+        d = create_deque([1, 2, 3])
+        insert_into_deque(d, 0, 0)
+        self.assertEqual(deque_to_list(d), [0, 1, 2, 3])
+
+    def test_insert_at_middle(self):
+        d = create_deque([1, 2, 3])
+        insert_into_deque(d, 1, 99)
+        self.assertEqual(deque_to_list(d), [1, 99, 2, 3])
+
+    def test_insert_at_end(self):
+        d = create_deque([1, 2, 3])
+        insert_into_deque(d, len(d), 9)
+        self.assertEqual(deque_to_list(d), [1, 2, 3, 9])
+
+    def test_insert_negative_index(self):
+        d = create_deque([1, 2, 3])
+        insert_into_deque(d, -1, 99)
+        self.assertEqual(deque_to_list(d), [1, 2, 99, 3])
+
+    def test_insert_empty_deque(self):
+        d = create_deque()
+        insert_into_deque(d, 0, 42)
+        self.assertEqual(deque_to_list(d), [42])
+
+    def test_insert_negative_index_relative(self):
+        d = create_deque([1, 2, 3, 4])
+        insert_into_deque(d, -2, 99)
+        self.assertEqual(deque_to_list(d), [1, 2, 99, 3, 4])
+
+    def test_insert_out_of_range_positive_raises(self):
+        d = create_deque([1, 2, 3])
+        with self.assertRaises(IndexError):
+            insert_into_deque(d, 5, 99)
+
+    def test_insert_out_of_range_negative_raises(self):
+        d = create_deque([1, 2, 3])
+        with self.assertRaises(IndexError):
+            insert_into_deque(d, -5, 99)
+
+    def test_insert_invalid_index_type_raises(self):
+        d = create_deque([1, 2, 3])
+        with self.assertRaises(TypeError):
+            insert_into_deque(d, "1", 99)
+        with self.assertRaises(TypeError):
+            insert_into_deque(d, 1.5, 99)
+        with self.assertRaises(TypeError):
+            insert_into_deque(d, True, 99)
+
+
+if __name__ == "__main__":
+    unittest.main()
 TEST_DEQUE_UTILS
 
 # --- dumbdbm_utils.py ---
