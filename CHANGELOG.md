@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `csv_utils.py`.** Added `detect_delimiter(sample, delimiters=None)`, a validated wrapper for :func:`csv.Sniffer.sniff` that inspects a CSV sample string and returns the detected single-character field delimiter (``,``, ``;``, ``\\t``, etc.). It validates *sample* (``TypeError`` for a non-string, ``ValueError`` for an empty sample) and *delimiters* (``TypeError`` for a non-string/non-``None``), surfaces an undetectable delimiter as ``ValueError``, and is listed in `__all__` with doctests.
+- **Functions added:** `detect_delimiter`.
+- **Tests:** `tests/test_csv_utils.py` — added `TestDetectDelimiter` covering comma/semicolon/tab/pipe detection, the ``delimiters`` argument, and the ``TypeError``/``ValueError`` paths (including an unsniffable sample); imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_csv_utils` — passed; `python -m doctest csv_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `secrets_utils.py`.** Added `SystemRandom`, a wrapper for :class:`secrets.SystemRandom` that provides a cryptographically secure random number generator drawing entropy from the operating system. It exposes `random`, `randint`, `randrange`, `choice`, `uniform`, `triangular`, `gauss`, `getrandbits`, and `seed`, each validating its arguments (:class:`TypeError` for wrong types including `bool`, :class:`ValueError` for out-of-range input) and is listed in `__all__` with doctests.
 - **Classes added:** `SystemRandom`.
 - **Tests:** `tests/test_secrets_utils.py` — added `TestSystemRandom` covering `random` range, `randint`, `randrange`, `choice`, `uniform`, `getrandbits`, `gauss`, `triangular`, validation/`TypeError`/`ValueError` paths, and that `seed` is accepted; imported the new class.

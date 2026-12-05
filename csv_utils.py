@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional
 
 __all__ = [
     "append_csv_row",
+    "detect_delimiter",
     "read_csv",
     "read_csv_as_lists",
     "write_csv",
@@ -105,3 +106,47 @@ def append_csv_row(
         if not file_exists:
             writer.writeheader()
         writer.writerow(row)
+
+
+def detect_delimiter(sample: str, delimiters: Optional[str] = None) -> str:
+    """Detect the field delimiter of a CSV *sample* using :mod:`csv` sniffing.
+
+    Inspects a sample of CSV-formatted text and returns the detected single
+    character field delimiter (``,``, ``;``, ``\\t``, etc.). Useful when the
+    delimiter of an incoming CSV file is unknown.
+
+    Args:
+        sample: A non-empty string containing enough CSV rows to infer the
+            delimiter from.
+        delimiters: Optional string of candidate delimiter characters to
+            consider. When ``None``, the sniffer's default candidate set is
+            used.
+
+    Returns:
+        The detected single-character delimiter.
+
+    Raises:
+        TypeError: If *sample* is not a string, or *delimiters* is not a
+            string or ``None``.
+        ValueError: If *sample* is empty, or the delimiter cannot be
+            determined from the sample.
+
+    Examples:
+        >>> detect_delimiter("name,age\\nAlice,30\\n")
+        ','
+        >>> detect_delimiter("name;age\\nAlice;30\\n")
+        ';'
+        >>> detect_delimiter("name,age\\nAlice,30\\n", delimiters=",;")
+        ','
+    """
+    if not isinstance(sample, str):
+        raise TypeError("sample must be a string")
+    if not sample:
+        raise ValueError("sample must be a non-empty string")
+    if delimiters is not None and not isinstance(delimiters, str):
+        raise TypeError("delimiters must be a string or None")
+    try:
+        dialect = csv.Sniffer().sniff(sample, delimiters=delimiters)
+    except csv.Error as exc:
+        raise ValueError("could not determine delimiter from sample") from exc
+    return dialect.delimiter

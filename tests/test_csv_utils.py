@@ -6,6 +6,7 @@ import unittest
 
 from csv_utils import (
     append_csv_row,
+    detect_delimiter,
     read_csv,
     read_csv_as_lists,
     write_csv,
@@ -138,3 +139,43 @@ class TestReadWriteCSV(unittest.TestCase):
         finally:
             if os.path.exists(path):
                 os.unlink(path)
+
+
+class TestDetectDelimiter(unittest.TestCase):
+    def test_detects_comma(self) -> None:
+        self.assertEqual(detect_delimiter("name,age\nAlice,30\n"), ",")
+
+    def test_detects_semicolon(self) -> None:
+        self.assertEqual(detect_delimiter("name;age\nAlice;30\n"), ";")
+
+    def test_detects_tab(self) -> None:
+        self.assertEqual(detect_delimiter("name\tage\nAlice\t30\n"), "\t")
+
+    def test_detects_pipe(self) -> None:
+        self.assertEqual(detect_delimiter("name|age\nAlice|30\n"), "|")
+
+    def test_respects_delimiters_argument(self) -> None:
+        self.assertEqual(
+            detect_delimiter("a,b,c\n1,2,3\n", delimiters=",;"),
+            ",",
+        )
+        self.assertEqual(
+            detect_delimiter("a;b;c\n1;2;3\n", delimiters=";"),
+            ";",
+        )
+
+    def test_rejects_non_string_sample(self) -> None:
+        with self.assertRaises(TypeError):
+            detect_delimiter(["a,b\n", "1,2\n"])  # type: ignore[arg-type]
+
+    def test_rejects_empty_sample(self) -> None:
+        with self.assertRaises(ValueError):
+            detect_delimiter("")
+
+    def test_rejects_non_string_delimiters(self) -> None:
+        with self.assertRaises(TypeError):
+            detect_delimiter("a,b\n", delimiters=5)  # type: ignore[arg-type]
+
+    def test_unsniffable_sample_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            detect_delimiter("aaaa\nbbbb\n")

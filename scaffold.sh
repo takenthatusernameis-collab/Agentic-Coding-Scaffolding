@@ -31018,6 +31018,7 @@ import unittest
 
 from csv_utils import (
     append_csv_row,
+    detect_delimiter,
     read_csv,
     read_csv_as_lists,
     write_csv,
@@ -31150,6 +31151,46 @@ class TestReadWriteCSV(unittest.TestCase):
         finally:
             if os.path.exists(path):
                 os.unlink(path)
+
+
+class TestDetectDelimiter(unittest.TestCase):
+    def test_detects_comma(self) -> None:
+        self.assertEqual(detect_delimiter("name,age\nAlice,30\n"), ",")
+
+    def test_detects_semicolon(self) -> None:
+        self.assertEqual(detect_delimiter("name;age\nAlice;30\n"), ";")
+
+    def test_detects_tab(self) -> None:
+        self.assertEqual(detect_delimiter("name\tage\nAlice\t30\n"), "\t")
+
+    def test_detects_pipe(self) -> None:
+        self.assertEqual(detect_delimiter("name|age\nAlice|30\n"), "|")
+
+    def test_respects_delimiters_argument(self) -> None:
+        self.assertEqual(
+            detect_delimiter("a,b,c\n1,2,3\n", delimiters=",;"),
+            ",",
+        )
+        self.assertEqual(
+            detect_delimiter("a;b;c\n1;2;3\n", delimiters=";"),
+            ";",
+        )
+
+    def test_rejects_non_string_sample(self) -> None:
+        with self.assertRaises(TypeError):
+            detect_delimiter(["a,b\n", "1,2\n"])  # type: ignore[arg-type]
+
+    def test_rejects_empty_sample(self) -> None:
+        with self.assertRaises(ValueError):
+            detect_delimiter("")
+
+    def test_rejects_non_string_delimiters(self) -> None:
+        with self.assertRaises(TypeError):
+            detect_delimiter("a,b\n", delimiters=5)  # type: ignore[arg-type]
+
+    def test_unsniffable_sample_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            detect_delimiter("aaaa\nbbbb\n")
 TESTCSVUTILS
 # --- tests/test_set_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_set_utils.py" <<'TESTSETUTILS'
@@ -49266,6 +49307,7 @@ from typing import Any, Dict, List, Optional
 
 __all__ = [
     "append_csv_row",
+    "detect_delimiter",
     "read_csv",
     "read_csv_as_lists",
     "write_csv",
@@ -49366,6 +49408,50 @@ def append_csv_row(
         if not file_exists:
             writer.writeheader()
         writer.writerow(row)
+
+
+def detect_delimiter(sample: str, delimiters: Optional[str] = None) -> str:
+    """Detect the field delimiter of a CSV *sample* using :mod:`csv` sniffing.
+
+    Inspects a sample of CSV-formatted text and returns the detected single
+    character field delimiter (``,``, ``;``, ``\\t``, etc.). Useful when the
+    delimiter of an incoming CSV file is unknown.
+
+    Args:
+        sample: A non-empty string containing enough CSV rows to infer the
+            delimiter from.
+        delimiters: Optional string of candidate delimiter characters to
+            consider. When ``None``, the sniffer's default candidate set is
+            used.
+
+    Returns:
+        The detected single-character delimiter.
+
+    Raises:
+        TypeError: If *sample* is not a string, or *delimiters* is not a
+            string or ``None``.
+        ValueError: If *sample* is empty, or the delimiter cannot be
+            determined from the sample.
+
+    Examples:
+        >>> detect_delimiter("name,age\\nAlice,30\\n")
+        ','
+        >>> detect_delimiter("name;age\\nAlice;30\\n")
+        ';'
+        >>> detect_delimiter("name,age\\nAlice,30\\n", delimiters=",;")
+        ','
+    """
+    if not isinstance(sample, str):
+        raise TypeError("sample must be a string")
+    if not sample:
+        raise ValueError("sample must be a non-empty string")
+    if delimiters is not None and not isinstance(delimiters, str):
+        raise TypeError("delimiters must be a string or None")
+    try:
+        dialect = csv.Sniffer().sniff(sample, delimiters=delimiters)
+    except csv.Error as exc:
+        raise ValueError("could not determine delimiter from sample") from exc
+    return dialect.delimiter
 CSVUTILS
 # --- set_utils.py ---
 cat > "$OUTPUT_DIR/set_utils.py" <<'SETUTILS'
@@ -84504,6 +84590,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `csv_utils.py`.** Added `detect_delimiter(sample, delimiters=None)`, a validated wrapper for :func:`csv.Sniffer.sniff` that inspects a CSV sample string and returns the detected single-character field delimiter (``,``, ``;``, ``\\t``, etc.). It validates *sample* (``TypeError`` for a non-string, ``ValueError`` for an empty sample) and *delimiters* (``TypeError`` for a non-string/non-``None``), surfaces an undetectable delimiter as ``ValueError``, and is listed in `__all__` with doctests.
+- **Functions added:** `detect_delimiter`.
+- **Tests:** `tests/test_csv_utils.py` — added `TestDetectDelimiter` covering comma/semicolon/tab/pipe detection, the ``delimiters`` argument, and the ``TypeError``/``ValueError`` paths (including an unsniffable sample); imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_csv_utils` — passed; `python -m doctest csv_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `secrets_utils.py`.** Added `SystemRandom`, a wrapper for :class:`secrets.SystemRandom` that provides a cryptographically secure random number generator drawing entropy from the operating system. It exposes `random`, `randint`, `randrange`, `choice`, `uniform`, `triangular`, `gauss`, `getrandbits`, and `seed`, each validating its arguments (:class:`TypeError` for wrong types including `bool`, :class:`ValueError` for out-of-range input) and is listed in `__all__` with doctests.
 - **Classes added:** `SystemRandom`.
 - **Tests:** `tests/test_secrets_utils.py` — added `TestSystemRandom` covering `random` range, `randint`, `randrange`, `choice`, `uniform`, `getrandbits`, `gauss`, `triangular`, validation/`TypeError`/`ValueError` paths, and that `seed` is accepted; imported the new class.
@@ -85291,7 +85385,7 @@ dict_utils.py            # Dictionary utilities (deep merge, shallow merge, flat
 json_utils.py            # JSON utility functions (read/write/parse/dump/validate)
 collections_abc_utils.py  # Abstract base class utilities wrapping collections.abc (get_abc, is_iterable, is_iterator, is_reversible, is_collection, is_sequence, is_mutable_sequence, is_set, is_mutable_set, is_mapping, is_mutable_mapping, is_container, is_sized, is_hashable, is_callable, is_awaitable, is_coroutine, is_async_iterable, is_async_iterator, is_generator, is_async_generator)
 collections_utils.py     # Collection utilities (chunk, flatten, frequency, merge_dicts, uniq, and more)
-csv_utils.py             # CSV utility functions (read/write/append as dicts or lists)
+csv_utils.py             # CSV utility functions (read/write/append as dicts or lists, detect_delimiter)
 set_utils.py             # Set operation utilities (subset, not_subset, superset, not_superset, proper_subset, not_proper_subset, proper_superset, not_proper_superset, disjoint, has_intersection, is_equal, is_not_equal, intersection, count_intersection, union, count_union, difference, count_difference, symmetric_difference, count_symmetric_difference, cartesian_product, power_set)
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
@@ -86025,7 +86119,7 @@ The project includes a JSON utilities module in `json_utils.py` with functions f
 
 ## CSV Utilities Module
 
-The project includes a CSV utilities module in `csv_utils.py` with functions for reading and writing CSV files as dictionaries or lists, and appending rows. The module is tested in `tests/test_csv_utils.py`.
+The project includes a CSV utilities module in `csv_utils.py` with functions for reading and writing CSV files as dictionaries or lists, appending rows, and detecting an unknown field delimiter (`detect_delimiter`). The module is tested in `tests/test_csv_utils.py`.
 
 ## Set Utilities Module
 
