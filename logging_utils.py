@@ -17,6 +17,7 @@ __all__ = [
     "configure_logging",
     "get_logger",
     "log_calls",
+    "set_level",
 ]
 
 _DEFAULT_FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -152,3 +153,32 @@ def log_calls(
         return cast(F, wrapper)
 
     return decorator
+
+
+def set_level(logger: logging.Logger, level: int) -> None:
+    """Set the level on *logger*.
+
+    A thin wrapper around :meth:`logging.Logger.setLevel` that validates its
+    arguments before the standard library is reached.
+
+    Args:
+        logger: The logger whose level to set.
+        level: The logging level (e.g. ``logging.DEBUG``).
+
+    Raises:
+        TypeError: If ``logger`` is not a ``logging.Logger`` instance or
+            ``level`` is not an integer.
+
+    Example:
+        >>> import logging
+        >>> logger = logging.getLogger("logging_utils_set_level")
+        >>> logger.setLevel(logging.CRITICAL)
+        >>> set_level(logger, logging.DEBUG)
+        >>> logger.level
+        10
+    """
+    if not isinstance(logger, logging.Logger):
+        raise TypeError("logger must be a logging.Logger instance")
+    if not isinstance(level, int) or isinstance(level, bool):
+        raise TypeError("level must be an integer")
+    logger.setLevel(level)

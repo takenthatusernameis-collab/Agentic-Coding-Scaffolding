@@ -4,7 +4,7 @@ import logging
 import unittest
 from typing import TypeVar
 
-from logging_utils import F, configure_logging, get_logger, log_calls
+from logging_utils import F, configure_logging, get_logger, log_calls, set_level
 
 
 class TestGetLogger(unittest.TestCase):
@@ -169,6 +169,33 @@ class TestConfigureLoggingBoolLevel(unittest.TestCase):
             configure_logging(level=True, force=True)
         with self.assertRaises(TypeError):
             configure_logging(level=False, force=True)
+
+
+class TestSetLevel(unittest.TestCase):
+    def test_sets_logger_level(self) -> None:
+        logger = logging.getLogger("logging_utils.set_level.test")
+        logger.setLevel(logging.CRITICAL)
+        set_level(logger, logging.DEBUG)
+        self.assertEqual(logger.level, logging.DEBUG)
+
+    def test_sets_level_to_warning(self) -> None:
+        logger = logging.getLogger("logging_utils.set_level.warning")
+        set_level(logger, logging.WARNING)
+        self.assertEqual(logger.level, logging.WARNING)
+
+    def test_non_logger_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            set_level("not-a-logger", logging.DEBUG)  # type: ignore[arg-type]
+
+    def test_non_integer_level_raises(self) -> None:
+        logger = logging.getLogger("logging_utils.set_level.badlevel")
+        with self.assertRaises(TypeError):
+            set_level(logger, "DEBUG")  # type: ignore[arg-type]
+
+    def test_bool_level_raises(self) -> None:
+        logger = logging.getLogger("logging_utils.set_level.bool")
+        with self.assertRaises(TypeError):
+            set_level(logger, True)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

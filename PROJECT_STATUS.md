@@ -1,5 +1,26 @@
 ## This session
 
+Bootstrap: board empty (self-post to `main` refused). Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean, and the pre-existing `typing_utils.py:92` mypy note unrelated to this session. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+
+- `logging_utils.py`: added `set_level(logger, level)`, a validated wrapper for `logging.Logger.setLevel` that sets the level on an existing logger. It validates *logger* (`TypeError` for a non-`logging.Logger`) and *level* (`TypeError` for a non-integer including `bool`) and is listed in `__all__` with a doctest.
+- `tests/test_logging_utils.py`: added `TestSetLevel` covering level changes, a non-logger rejection, a non-integer level rejection, and a bool-level rejection; imported the new helper.
+- Updated `README.md` to mention `set_level` in the `logging_utils.py` prose and prepended a CHANGELOG.md `Unreleased` entry.
+- Ran `make refresh-scaffold` to re-embed `logging_utils.py`, `tests/test_logging_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`tests.test_logging_utils` 27 passed; `python -m doctest logging_utils.py` OK; `make lint` clean; `make typecheck` clean (only the pre-existing `typing_utils.py:92` note unrelated to this session); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `tests.test_public_api` + `tests.test_doctests` OK. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (candidates: `logging_utils` another helper, `typing_utils` additional re-exports, or wrap a remaining high-value stdlib submodule), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. NOTE: `tests/test_scaffold_sync.py` requires every `*_utils.py` module to be mentioned in `CHANGELOG.md` — when you add a NEW module, also add a line for it (and its test) to the `Module index` section at the bottom of `CHANGELOG.md`, or the sync test fails. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 The board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff (bootstrap). Tree green at HEAD with all embedded copies in sync and `scan_untested.py` clean, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):

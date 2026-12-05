@@ -46170,6 +46170,7 @@ __all__ = [
     "configure_logging",
     "get_logger",
     "log_calls",
+    "set_level",
 ]
 
 _DEFAULT_FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -46305,6 +46306,35 @@ def log_calls(
         return cast(F, wrapper)
 
     return decorator
+
+
+def set_level(logger: logging.Logger, level: int) -> None:
+    """Set the level on *logger*.
+
+    A thin wrapper around :meth:`logging.Logger.setLevel` that validates its
+    arguments before the standard library is reached.
+
+    Args:
+        logger: The logger whose level to set.
+        level: The logging level (e.g. ``logging.DEBUG``).
+
+    Raises:
+        TypeError: If ``logger`` is not a ``logging.Logger`` instance or
+            ``level`` is not an integer.
+
+    Example:
+        >>> import logging
+        >>> logger = logging.getLogger("logging_utils_set_level")
+        >>> logger.setLevel(logging.CRITICAL)
+        >>> set_level(logger, logging.DEBUG)
+        >>> logger.level
+        10
+    """
+    if not isinstance(logger, logging.Logger):
+        raise TypeError("logger must be a logging.Logger instance")
+    if not isinstance(level, int) or isinstance(level, bool):
+        raise TypeError("level must be an integer")
+    logger.setLevel(level)
 LOGUTILS
 # --- cache_utils.py ---
 cat > "$OUTPUT_DIR/cache_utils.py" <<'CACHEUTILS'
@@ -62849,7 +62879,7 @@ import logging
 import unittest
 from typing import TypeVar
 
-from logging_utils import F, configure_logging, get_logger, log_calls
+from logging_utils import F, configure_logging, get_logger, log_calls, set_level
 
 
 class TestGetLogger(unittest.TestCase):
@@ -63014,6 +63044,33 @@ class TestConfigureLoggingBoolLevel(unittest.TestCase):
             configure_logging(level=True, force=True)
         with self.assertRaises(TypeError):
             configure_logging(level=False, force=True)
+
+
+class TestSetLevel(unittest.TestCase):
+    def test_sets_logger_level(self) -> None:
+        logger = logging.getLogger("logging_utils.set_level.test")
+        logger.setLevel(logging.CRITICAL)
+        set_level(logger, logging.DEBUG)
+        self.assertEqual(logger.level, logging.DEBUG)
+
+    def test_sets_level_to_warning(self) -> None:
+        logger = logging.getLogger("logging_utils.set_level.warning")
+        set_level(logger, logging.WARNING)
+        self.assertEqual(logger.level, logging.WARNING)
+
+    def test_non_logger_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            set_level("not-a-logger", logging.DEBUG)  # type: ignore[arg-type]
+
+    def test_non_integer_level_raises(self) -> None:
+        logger = logging.getLogger("logging_utils.set_level.badlevel")
+        with self.assertRaises(TypeError):
+            set_level(logger, "DEBUG")  # type: ignore[arg-type]
+
+    def test_bool_level_raises(self) -> None:
+        logger = logging.getLogger("logging_utils.set_level.bool")
+        with self.assertRaises(TypeError):
+            set_level(logger, True)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
@@ -79385,6 +79442,7 @@ CONTEXTLIB_UTILS
 cat > "$OUTPUT_DIR/tests/test_contextlib_utils.py" <<'TEST_CONTEXTLIB_UTILS'
 """Tests for contextlib_utils."""
 
+import asyncio
 import io
 import os
 import tempfile
@@ -79393,6 +79451,8 @@ import unittest
 from contextlib_utils import (
     ContextDecorator,
     ExitStack,
+    aclosing,
+    asynccontextmanager,
     chdir,
     closing,
     nullcontext,
@@ -79460,6 +79520,30 @@ class TestContextlibUtils(unittest.TestCase):
             return 42
 
         self.assertEqual(func(), 42)
+
+
+    def test_aclosing(self):
+        async def main():
+            async with aclosing(self._agen()) as agen:
+                values = [x async for x in agen]
+            self.assertEqual(values, [1, 2])
+
+        asyncio.run(main())
+
+    async def _agen(self):
+        for i in (1, 2):
+            yield i
+
+    def test_asynccontextmanager(self):
+        @asynccontextmanager
+        async def ctx():
+            yield 7
+
+        async def main():
+            async with ctx() as v:
+                self.assertEqual(v, 7)
+
+        asyncio.run(main())
 
 
 if __name__ == "__main__":
@@ -83980,6 +84064,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `logging_utils.py`.** Added `set_level(logger, level)`, a validated wrapper for `logging.Logger.setLevel` that sets the level on an existing logger. It validates *logger* (`TypeError` for a non-`logging.Logger` instance) and *level* (`TypeError` for a non-integer, including `bool`) and is listed in `__all__` with a doctest.
+- **Functions added:** `set_level`.
+- **Tests:** `tests/test_logging_utils.py` — added `TestSetLevel` covering level changes, a non-logger rejection, a non-integer level rejection, and a bool-level rejection; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_logging_utils` — passed; `python -m doctest logging_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `statistics_utils.py`.** Added `median_grouped(numbers, interval=1.0)`, a validated wrapper for the standard `statistics.median_grouped` semantics. It estimates the median of grouped continuous data by treating each data point as the midpoint of a bin of width *interval*, then interpolating within the bin containing the middle position. It validates *numbers* (`ValueError` for an empty list or non-finite values) and *interval* (`TypeError` for a non-real number including `bool`; `ValueError` for a non-positive value) and is listed in `__all__` with doctests.
 - **Functions added:** `median_grouped`.
 - **Tests:** `tests/test_statistics_utils.py` — added `TestMedianGrouped` covering basic/even/single-element/custom-interval/even-count/constant/unsorted inputs and the `TypeError`/`ValueError` paths; imported the new helper.
@@ -85394,7 +85486,7 @@ The project includes an environment variable utilities module in `env_utils.py` 
 
 ## Logging Utilities Module
 
-The project includes a logging utilities module in `logging_utils.py` with helpers for logging configuration and function-call tracing: `get_logger` returns a named logger (or the root logger), `configure_logging` configures the root logger with a consistent format, handlers, and level, and `log_calls` is a decorator factory that logs function entry and return values using `functools.wraps` to preserve metadata. The module is tested in `tests/test_logging_utils.py`.
+The project includes a logging utilities module in `logging_utils.py` with helpers for logging configuration and function-call tracing: `get_logger` returns a named logger (or the root logger), `configure_logging` configures the root logger with a consistent format, handlers, and level, `log_calls` is a decorator factory that logs function entry and return values using `functools.wraps` to preserve metadata, and `set_level` sets the level on an existing logger. The module is tested in `tests/test_logging_utils.py`.
 
 The project includes a logging handlers module in `logging_handlers_utils.py` wrapping the standard library `logging.handlers` module: `RotatingFileHandler`, `TimedRotatingFileHandler`, `WatchedFileHandler`, `MemoryHandler`, `BufferingHandler`, `QueueHandler`, `QueueListener`, and the network/syslog/smtp handlers are re-exported, along with the validated factory helpers `make_rotating_file_handler`, `make_timed_rotating_handler`, `make_watched_file_handler`, `make_memory_handler`, `make_queue_handler`, and `set_handler_level`, each of which validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_logging_handlers_utils.py`.
 
@@ -149559,6 +149651,9 @@ class TestTypingUtils(unittest.TestCase):
         self.assertEqual(get_args(List[int]), (int,))
         self.assertEqual(get_args(dict), ())
         self.assertEqual(get_args(Optional[str]), (str, type(None)))
+
+    def test_assert_type(self):
+        self.assertIs(assert_type(1, int), 1)
 
     def test_is_typeddict(self):
         class Point(TypedDict):

@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `logging_utils.py`.** Added `set_level(logger, level)`, a validated wrapper for `logging.Logger.setLevel` that sets the level on an existing logger. It validates *logger* (`TypeError` for a non-`logging.Logger` instance) and *level* (`TypeError` for a non-integer, including `bool`) and is listed in `__all__` with a doctest.
+- **Functions added:** `set_level`.
+- **Tests:** `tests/test_logging_utils.py` — added `TestSetLevel` covering level changes, a non-logger rejection, a non-integer level rejection, and a bool-level rejection; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_logging_utils` — passed; `python -m doctest logging_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `statistics_utils.py`.** Added `median_grouped(numbers, interval=1.0)`, a validated wrapper for the standard `statistics.median_grouped` semantics. It estimates the median of grouped continuous data by treating each data point as the midpoint of a bin of width *interval*, then interpolating within the bin containing the middle position. It validates *numbers* (`ValueError` for an empty list or non-finite values) and *interval* (`TypeError` for a non-real number including `bool`; `ValueError` for a non-positive value) and is listed in `__all__` with doctests.
 - **Functions added:** `median_grouped`.
 - **Tests:** `tests/test_statistics_utils.py` — added `TestMedianGrouped` covering basic/even/single-element/custom-interval/even-count/constant/unsorted inputs and the `TypeError`/`ValueError` paths; imported the new helper.
