@@ -4,6 +4,7 @@ from deque_utils import (
     append_left,
     append_right,
     clear_deque,
+    copy_deque,
     count_in_deque,
     create_deque,
     deque_to_list,
@@ -14,6 +15,7 @@ from deque_utils import (
     has_in_deque,
     has_items,
     index_in_deque,
+    insert_into_deque,
     is_empty,
     last_index_in_deque,
     peek_left,
@@ -495,3 +497,89 @@ class TestFindLastIndexInDeque(unittest.TestCase):
             except ValueError:
                 expected = None
             self.assertEqual(find_last_index_in_deque(d, v), expected)
+
+
+class TestCopyDeque(unittest.TestCase):
+    def test_copy_preserves_elements(self):
+        d = create_deque([1, 2, 3])
+        d2 = copy_deque(d)
+        self.assertEqual(deque_to_list(d2), [1, 2, 3])
+
+    def test_copy_is_shallow(self):
+        d = create_deque([[1], [2]])
+        d2 = copy_deque(d)
+        self.assertIsNot(d2, d)
+        self.assertIs(d2[0], d[0])
+
+    def test_copy_empty(self):
+        d = create_deque()
+        d2 = copy_deque(d)
+        self.assertEqual(deque_to_list(d2), [])
+
+    def test_copy_maxlen(self):
+        d = create_deque([1, 2, 3], maxlen=2)
+        d2 = copy_deque(d)
+        self.assertEqual(d2.maxlen, 2)
+        self.assertEqual(deque_to_list(d2), [2, 3])
+
+    def test_copy_independence(self):
+        d = create_deque([1, 2, 3])
+        d2 = copy_deque(d)
+        d2.append(4)
+        self.assertEqual(deque_to_list(d), [1, 2, 3])
+        self.assertEqual(deque_to_list(d2), [1, 2, 3, 4])
+
+
+class TestInsertIntoDeque(unittest.TestCase):
+    def test_insert_at_start(self):
+        d = create_deque([1, 2, 3])
+        insert_into_deque(d, 0, 0)
+        self.assertEqual(deque_to_list(d), [0, 1, 2, 3])
+
+    def test_insert_at_middle(self):
+        d = create_deque([1, 2, 3])
+        insert_into_deque(d, 1, 99)
+        self.assertEqual(deque_to_list(d), [1, 99, 2, 3])
+
+    def test_insert_at_end(self):
+        d = create_deque([1, 2, 3])
+        insert_into_deque(d, len(d), 9)
+        self.assertEqual(deque_to_list(d), [1, 2, 3, 9])
+
+    def test_insert_negative_index(self):
+        d = create_deque([1, 2, 3])
+        insert_into_deque(d, -1, 99)
+        self.assertEqual(deque_to_list(d), [1, 2, 99, 3])
+
+    def test_insert_empty_deque(self):
+        d = create_deque()
+        insert_into_deque(d, 0, 42)
+        self.assertEqual(deque_to_list(d), [42])
+
+    def test_insert_negative_index_relative(self):
+        d = create_deque([1, 2, 3, 4])
+        insert_into_deque(d, -2, 99)
+        self.assertEqual(deque_to_list(d), [1, 2, 99, 3, 4])
+
+    def test_insert_out_of_range_positive_raises(self):
+        d = create_deque([1, 2, 3])
+        with self.assertRaises(IndexError):
+            insert_into_deque(d, 5, 99)
+
+    def test_insert_out_of_range_negative_raises(self):
+        d = create_deque([1, 2, 3])
+        with self.assertRaises(IndexError):
+            insert_into_deque(d, -5, 99)
+
+    def test_insert_invalid_index_type_raises(self):
+        d = create_deque([1, 2, 3])
+        with self.assertRaises(TypeError):
+            insert_into_deque(d, "1", 99)
+        with self.assertRaises(TypeError):
+            insert_into_deque(d, 1.5, 99)
+        with self.assertRaises(TypeError):
+            insert_into_deque(d, True, 99)
+
+
+if __name__ == "__main__":
+    unittest.main()

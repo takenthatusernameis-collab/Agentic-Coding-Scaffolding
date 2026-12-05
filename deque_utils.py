@@ -335,6 +335,55 @@ def has_items(d: deque) -> bool:
     return len(d) > 0
 
 
+def copy_deque(d: deque) -> deque:
+    """Return a shallow copy of deque d.
+
+    Args:
+        d: A deque to copy.
+
+    Returns:
+        A new deque containing the same elements.
+
+    Examples:
+        >>> d = create_deque([1, 2, 3])
+        >>> d2 = copy_deque(d)
+        >>> d2 == d
+        True
+        >>> d2 is d
+        False
+    """
+    return d.copy()
+
+
+def insert_into_deque(d: deque, index: int, value: Any) -> None:
+    """Insert value before the element at index in deque d.
+
+    Args:
+        d: A deque to insert into.
+        index: Position to insert at (0 inserts at the left end).
+        value: The value to insert.
+
+    Raises:
+        IndexError: If index is out of range (including negative out of range).
+        TypeError: If index is not an integer.
+
+    Examples:
+        >>> d = create_deque([1, 2, 3])
+        >>> insert_into_deque(d, 1, 99)
+        >>> deque_to_list(d)
+        [1, 99, 2, 3]
+        >>> insert_into_deque(d, 0, 0)
+        >>> deque_to_list(d)
+        [0, 1, 99, 2, 3]
+        >>> insert_into_deque(d, len(d), 9)
+        >>> deque_to_list(d)
+        [0, 1, 99, 2, 3, 9]
+    """
+    if not isinstance(index, int) or isinstance(index, bool):
+        raise TypeError("index must be an integer")
+    d.insert(index, value)
+
+
 __all__ = [
     "create_deque",
     "append_left",
@@ -359,4 +408,6 @@ __all__ = [
     "size",
     "is_empty",
     "has_items",
+    "copy_deque",
+    "insert_into_deque",
 ]
