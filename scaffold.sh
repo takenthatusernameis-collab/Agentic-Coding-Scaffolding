@@ -83140,6 +83140,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `http_utils.py`.** Added `parse_range(value)`, a validated wrapper for the `Range` request header (RFC 9110 section 14.1.2). It parses ``bytes=start-end``, ``bytes=start-`` (open-ended), and ``bytes=-suffix`` (suffix range), with multiple ranges separated by commas, returning a dict with keys ``"unit"`` and ``"ranges"``. It validates *value* (`TypeError` for a non-string, `ValueError` for empty or malformed input) and is listed in `__all__` with doctests.
+- **Functions added:** `parse_range`.
+- **Tests:** `tests/test_http_utils.py` — added `TestParseRange` covering single, open-ended, suffix, multiple, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_http_utils` — passed; `python -m doctest http_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `base64_utils.py`.** Added `base32hex_encode(data)` and `base32hex_decode(encoded)`, validated wrappers for the RFC 4648 base32hex (extended hexadecimal) alphabet exposed by `base64.b32hexencode` / `base64.b32hexdecode`. Encoding accepts `str` or `bytes` (`TypeError` otherwise); decoding accepts `str` (`TypeError` otherwise) and raises `ValueError` for malformed input. Both are listed in `__all__` with doctests.
 - **Functions added:** `base32hex_encode`, `base32hex_decode`.
 - **Tests:** `tests/test_base64_utils.py` — added `TestBase32HexEncode` and `TestBase32HexDecode` covering string/bytes encoding, empty input, roundtrip, invalid input, and the `TypeError` paths; imported the new helpers.
@@ -100456,6 +100464,7 @@ __all__ = [
     "parse_content_encoding",
     "parse_content_language",
     "parse_content_range",
+    "parse_range",
     "parse_content_type",
     "parse_forwarded",
     "parse_retry_after",
@@ -101001,6 +101010,62 @@ def parse_content_range(value: str) -> Dict[str, object]:
     return {"unit": unit, "start": start, "end": end, "length": length}
 
 
+def parse_range(value: str) -> Dict[str, object]:
+    """Parse a ``Range`` request header value (RFC 9110 section 14.1.2).
+
+    Supports byte ranges of the form ``bytes=start-end``, ``bytes=start-``
+    (open-ended), and ``bytes=-suffix`` (suffix range). Multiple ranges may be
+    separated by commas.
+
+    Args:
+        value: The header value, e.g. ``"bytes=0-499"``.
+
+    Returns:
+        A dict with keys ``"unit"`` (the range unit, lower-cased) and
+        ``"ranges"`` (a list of ``(start, end)`` tuples where either bound may
+        be ``None`` for an open-ended or suffix range).
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or malformed.
+
+    Examples:
+        >>> parse_range("bytes=0-499")
+        {'unit': 'bytes', 'ranges': [(0, 499)]}
+        >>> parse_range("bytes=500-")
+        {'unit': 'bytes', 'ranges': [(500, None)]}
+        >>> parse_range("bytes=-500")
+        {'unit': 'bytes', 'ranges': [(None, 500)]}
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    if "=" not in stripped:
+        raise ValueError(f"Malformed Range header: {value!r}")
+    unit, _, spec = stripped.partition("=")
+    unit = unit.strip().lower()
+    if not unit:
+        raise ValueError(f"Malformed Range header: {value!r}")
+    ranges: list[tuple[Optional[int], Optional[int]]] = []
+    for part in spec.split(","):
+        part = part.strip()
+        if not part:
+            raise ValueError(f"Malformed Range header: {value!r}")
+        if "-" not in part:
+            raise ValueError(f"Malformed Range header: {value!r}")
+        left, _, right = part.partition("-")
+        left = left.strip()
+        right = right.strip()
+        if not left and not right:
+            raise ValueError(f"Malformed Range header: {value!r}")
+        start = int(left) if left else None
+        end = int(right) if right else None
+        ranges.append((start, end))
+    return {"unit": unit, "ranges": ranges}
+
+
 def parse_forwarded(value: str) -> Dict[str, str]:
     """Parse a single ``Forwarded`` header element into a mapping.
 
@@ -101193,6 +101258,7 @@ from http_utils import (
     parse_content_range,
     parse_content_type,
     parse_forwarded,
+    parse_range,
     parse_retry_after,
     status_code_category,
     status_message,
@@ -101775,6 +101841,33 @@ class TestParseContentRange(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_content_range(invalid)
+
+
+class TestParseRange(unittest.TestCase):
+    def test_single_range(self):
+        self.assertEqual(parse_range("bytes=0-499"), {"unit": "bytes", "ranges": [(0, 499)]})
+
+    def test_open_ended(self):
+        self.assertEqual(parse_range("bytes=500-"), {"unit": "bytes", "ranges": [(500, None)]})
+
+    def test_suffix(self):
+        self.assertEqual(parse_range("bytes=-500"), {"unit": "bytes", "ranges": [(None, 500)]})
+
+    def test_multiple(self):
+        expected = {"unit": "bytes", "ranges": [(0, 1), (2, 3)]}
+        self.assertEqual(parse_range("bytes=0-1, 2-3"), expected)
+
+    def test_type_error(self):
+        with self.assertRaises(TypeError):
+            parse_range(123)  # type: ignore[arg-type]
+
+    def test_value_error_empty(self):
+        with self.assertRaises(ValueError):
+            parse_range("")
+
+    def test_value_error_malformed(self):
+        with self.assertRaises(ValueError):
+            parse_range("bytes")
 
 
 if __name__ == "__main__":

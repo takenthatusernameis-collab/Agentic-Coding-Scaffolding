@@ -96,6 +96,7 @@ __all__ = [
     "parse_content_encoding",
     "parse_content_language",
     "parse_content_range",
+    "parse_range",
     "parse_content_type",
     "parse_forwarded",
     "parse_retry_after",
@@ -639,6 +640,62 @@ def parse_content_range(value: str) -> Dict[str, object]:
         if start < 0 or end < 0 or start > end:
             raise ValueError(f"malformed Content-Range value: {value!r}")
     return {"unit": unit, "start": start, "end": end, "length": length}
+
+
+def parse_range(value: str) -> Dict[str, object]:
+    """Parse a ``Range`` request header value (RFC 9110 section 14.1.2).
+
+    Supports byte ranges of the form ``bytes=start-end``, ``bytes=start-``
+    (open-ended), and ``bytes=-suffix`` (suffix range). Multiple ranges may be
+    separated by commas.
+
+    Args:
+        value: The header value, e.g. ``"bytes=0-499"``.
+
+    Returns:
+        A dict with keys ``"unit"`` (the range unit, lower-cased) and
+        ``"ranges"`` (a list of ``(start, end)`` tuples where either bound may
+        be ``None`` for an open-ended or suffix range).
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or malformed.
+
+    Examples:
+        >>> parse_range("bytes=0-499")
+        {'unit': 'bytes', 'ranges': [(0, 499)]}
+        >>> parse_range("bytes=500-")
+        {'unit': 'bytes', 'ranges': [(500, None)]}
+        >>> parse_range("bytes=-500")
+        {'unit': 'bytes', 'ranges': [(None, 500)]}
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    if "=" not in stripped:
+        raise ValueError(f"Malformed Range header: {value!r}")
+    unit, _, spec = stripped.partition("=")
+    unit = unit.strip().lower()
+    if not unit:
+        raise ValueError(f"Malformed Range header: {value!r}")
+    ranges: list[tuple[Optional[int], Optional[int]]] = []
+    for part in spec.split(","):
+        part = part.strip()
+        if not part:
+            raise ValueError(f"Malformed Range header: {value!r}")
+        if "-" not in part:
+            raise ValueError(f"Malformed Range header: {value!r}")
+        left, _, right = part.partition("-")
+        left = left.strip()
+        right = right.strip()
+        if not left and not right:
+            raise ValueError(f"Malformed Range header: {value!r}")
+        start = int(left) if left else None
+        end = int(right) if right else None
+        ranges.append((start, end))
+    return {"unit": unit, "ranges": ranges}
 
 
 def parse_forwarded(value: str) -> Dict[str, str]:

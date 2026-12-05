@@ -22,6 +22,7 @@ from http_utils import (
     parse_content_range,
     parse_content_type,
     parse_forwarded,
+    parse_range,
     parse_retry_after,
     status_code_category,
     status_message,
@@ -604,6 +605,33 @@ class TestParseContentRange(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_content_range(invalid)
+
+
+class TestParseRange(unittest.TestCase):
+    def test_single_range(self):
+        self.assertEqual(parse_range("bytes=0-499"), {"unit": "bytes", "ranges": [(0, 499)]})
+
+    def test_open_ended(self):
+        self.assertEqual(parse_range("bytes=500-"), {"unit": "bytes", "ranges": [(500, None)]})
+
+    def test_suffix(self):
+        self.assertEqual(parse_range("bytes=-500"), {"unit": "bytes", "ranges": [(None, 500)]})
+
+    def test_multiple(self):
+        expected = {"unit": "bytes", "ranges": [(0, 1), (2, 3)]}
+        self.assertEqual(parse_range("bytes=0-1, 2-3"), expected)
+
+    def test_type_error(self):
+        with self.assertRaises(TypeError):
+            parse_range(123)  # type: ignore[arg-type]
+
+    def test_value_error_empty(self):
+        with self.assertRaises(ValueError):
+            parse_range("")
+
+    def test_value_error_malformed(self):
+        with self.assertRaises(ValueError):
+            parse_range("bytes")
 
 
 if __name__ == "__main__":

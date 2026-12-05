@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `http_utils.py`.** Added `parse_range(value)`, a validated wrapper for the `Range` request header (RFC 9110 section 14.1.2). It parses ``bytes=start-end``, ``bytes=start-`` (open-ended), and ``bytes=-suffix`` (suffix range), with multiple ranges separated by commas, returning a dict with keys ``"unit"`` and ``"ranges"``. It validates *value* (`TypeError` for a non-string, `ValueError` for empty or malformed input) and is listed in `__all__` with doctests.
+- **Functions added:** `parse_range`.
+- **Tests:** `tests/test_http_utils.py` — added `TestParseRange` covering single, open-ended, suffix, multiple, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_http_utils` — passed; `python -m doctest http_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `base64_utils.py`.** Added `base32hex_encode(data)` and `base32hex_decode(encoded)`, validated wrappers for the RFC 4648 base32hex (extended hexadecimal) alphabet exposed by `base64.b32hexencode` / `base64.b32hexdecode`. Encoding accepts `str` or `bytes` (`TypeError` otherwise); decoding accepts `str` (`TypeError` otherwise) and raises `ValueError` for malformed input. Both are listed in `__all__` with doctests.
 - **Functions added:** `base32hex_encode`, `base32hex_decode`.
 - **Tests:** `tests/test_base64_utils.py` — added `TestBase32HexEncode` and `TestBase32HexDecode` covering string/bytes encoding, empty input, roundtrip, invalid input, and the `TypeError` paths; imported the new helpers.
