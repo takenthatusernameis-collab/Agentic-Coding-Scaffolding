@@ -5,6 +5,7 @@ from typing import TypeVar
 import threading_utils
 from threading_utils import (
     active_count,
+    create_barrier,
     create_bounded_semaphore,
     create_condition,
     create_event,
@@ -50,6 +51,54 @@ class TestSemaphores(unittest.TestCase):
             create_semaphore(-1)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             create_semaphore("1")  # type: ignore[arg-type]
+
+
+class TestBarrier(unittest.TestCase):
+    def test_create_barrier_default(self):
+        barrier = create_barrier(2)
+        self.assertIsInstance(barrier, threading.Barrier)
+        self.assertEqual(barrier.parties, 2)
+        self.assertEqual(barrier.n_waiting, 0)
+
+    def test_create_barrier_with_action_and_timeout(self):
+        action_called = []
+
+        def action() -> None:
+            action_called.append(True)
+
+        barrier = create_barrier(1, action=action, timeout=5.0)
+        self.assertEqual(barrier.parties, 1)
+        self.assertEqual(barrier.timeout, 5.0)
+        barrier.wait()
+        self.assertTrue(action_called)
+
+    def test_create_barrier_invalid_parties(self):
+        with self.assertRaises(TypeError):
+            create_barrier(0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(-1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier("2")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(True)  # type: ignore[arg-type]
+
+    def test_create_barrier_invalid_action(self):
+        with self.assertRaises(TypeError):
+            create_barrier(2, action="not callable")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(2, action=123)  # type: ignore[arg-type]
+
+    def test_create_barrier_invalid_timeout(self):
+        with self.assertRaises(TypeError):
+            create_barrier(2, timeout="5")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(2, timeout=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(2, timeout=float("nan"))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(2, timeout=float("inf"))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(2, timeout=float("-inf"))  # type: ignore[arg-type]
 
 
 class TestEvent(unittest.TestCase):

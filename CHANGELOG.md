@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `threading_utils.py`.** Added `create_barrier(parties, action=None, timeout=None)`, a validated wrapper around :class:`threading.Barrier` that releases *parties* threads simultaneously once they all call :meth:`wait`. It validates *parties* (:class:`TypeError` for a non-positive-int including bool; :class:`TypeError` for < 1), *action* (:class:`TypeError` when not callable or ``None``), and *timeout* (:class:`TypeError` when not a non-negative number or ``None``), and is listed in `__all__` with a doctest.
+- **Functions added:** `create_barrier`.
+- **Tests:** `tests/test_threading_utils.py` — added `TestBarrier` covering default construction, action/timeout, and the invalid *parties*, *action*, and *timeout* paths; imported `create_barrier`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_threading_utils` — passed; `python -m doctest threading_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `typing_utils.py`.** Added five validated wrappers for standard library `typing` module functions and decorators: `assert_never` raises an `AssertionError` for exhaustive type narrowing, `final` marks classes/methods as final (no subclassing/overriding), `runtime_checkable` makes protocols support `isinstance`/`issubclass` checks, `clear_overloads` clears the overload registry, and `no_type_check` disables type checking for a function or class. Also promoted the existing re-exports `overload`, `Final`, `Literal`, `ClassVar`, and `Self` to `__all__` for explicit public API. All new helpers are listed in `__all__` with doctests.
 - **Functions added:** `assert_never`, `final`, `runtime_checkable`, `clear_overloads`, `no_type_check`.
 - **Re-exports promoted to `__all__`:** `overload`, `Final`, `Literal`, `ClassVar`, `Self`.

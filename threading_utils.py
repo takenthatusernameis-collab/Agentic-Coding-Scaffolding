@@ -18,6 +18,7 @@ _LockType = type(threading.Lock())
 __all__ = [
     "T",
     "active_count",
+    "create_barrier",
     "create_bounded_semaphore",
     "create_condition",
     "create_event",
@@ -151,6 +152,50 @@ def create_bounded_semaphore(value: int = 1) -> threading.BoundedSemaphore:
     """
     _validate_non_negative_int(value, "value")
     return threading.BoundedSemaphore(value)
+
+
+def create_barrier(
+    parties: int,
+    action: Optional[Callable[[], None]] = None,
+    timeout: Optional[float] = None,
+) -> threading.Barrier:
+    """Return a new :class:`threading.Barrier` for *parties* threads.
+
+    A barrier blocks until *parties* threads have called :meth:`wait`, at which
+    point all threads are released simultaneously. An optional *action* callable
+    is invoked by one of the threads once all parties are assembled, before the
+    threads are released.
+
+    Args:
+        parties: The number of threads that must call :meth:`wait` before the
+            barrier is released.
+        action: An optional callable invoked by one thread once all parties are
+            assembled, before the threads are released. Must be callable or
+            ``None``.
+        timeout: An optional default timeout in seconds for :meth:`wait`.
+            Must be a non-negative number or ``None``.
+
+    Returns:
+        A new barrier object.
+
+    Raises:
+        TypeError: If *parties* is not a positive integer, *action* is not
+            callable or ``None``, or *timeout* is not a non-negative number or
+            ``None``.
+
+    Examples:
+        >>> barrier = create_barrier(2)
+        >>> barrier.parties
+        2
+        >>> barrier.n_waiting
+        0
+    """
+    _validate_positive_int(parties, "parties")
+    if action is not None and not callable(action):
+        raise TypeError("action must be callable or None")
+    if timeout is not None:
+        _validate_non_negative_float(timeout, "timeout")
+    return threading.Barrier(parties, action=action, timeout=timeout)
 
 
 def create_event() -> threading.Event:
