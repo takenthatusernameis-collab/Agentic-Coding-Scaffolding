@@ -19,6 +19,7 @@ from asyncio_utils import (
     iscoroutine,
     iscoroutinefunction,
     run,
+    shield,
     sleep,
     to_thread,
     wait_for,
@@ -79,6 +80,18 @@ class TestWaitFor(unittest.IsolatedAsyncioTestCase):
 
         with self.assertRaises(asyncio.TimeoutError):
             await wait_for(never(), timeout=0.01)
+
+
+class TestShield(unittest.IsolatedAsyncioTestCase):
+    async def test_shield_returns_result(self):
+        async def get_value():
+            return 9
+
+        self.assertEqual(await shield(get_value()), 9)
+
+    async def test_shield_rejects_non_awaitable(self):
+        with self.assertRaises(TypeError):
+            await shield(5)
 
 
 class TestPrimitives(unittest.TestCase):

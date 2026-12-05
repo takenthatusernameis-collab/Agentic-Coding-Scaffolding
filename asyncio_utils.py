@@ -28,6 +28,7 @@ __all__ = [
     "iscoroutinefunction",
     "run",
     "sleep",
+    "shield",
     "to_thread",
     "wait_for",
 ]
@@ -80,6 +81,36 @@ async def sleep(seconds: float) -> None:
         seconds: Number of seconds to sleep.
     """
     await _asyncio.sleep(seconds)
+
+
+async def shield(fut: Any) -> Any:
+    """Run *fut* while shielding it from external cancellation.
+
+    The wrapped awaitable keeps running even if the surrounding scope cancels
+    the await on the shield itself; cancellation of the shield does not
+    propagate to *fut*.
+
+    Args:
+        fut: An awaitable (coroutine, Task, or Future) to shield.
+
+    Returns:
+        An awaitable that yields *fut*'s result.
+
+    Raises:
+        TypeError: If *fut* is not an awaitable.
+
+    Examples:
+        >>> async def get_value():
+        ...     return 42
+        >>> run(shield(get_value()))
+        42
+    """
+    if not (
+        isinstance(fut, (_asyncio.Future, _asyncio.Task))
+        or _asyncio.iscoroutine(fut)
+    ):
+        raise TypeError("fut must be an awaitable (coroutine, Task, or Future)")
+    return await _asyncio.shield(fut)
 
 
 async def to_thread(func: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:

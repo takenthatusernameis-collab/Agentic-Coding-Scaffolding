@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `asyncio_utils.py`.** Added `shield(fut)`, a validated wrapper around :func:`asyncio.shield` that runs an awaitable while protecting it from external cancellation. It validates *fut* (`TypeError` for a non-awaitable) and is listed in `__all__` with a doctest.
+- **Functions added:** `shield`.
+- **Tests:** `tests/test_asyncio_utils.py` — added `TestShield` covering successful shielding and the non-awaitable `TypeError` path; imported `shield`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_asyncio_utils` — passed; `python -m doctest asyncio_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `contextlib_utils.py`.** Enhanced `ContextDecorator` with a doctest demonstrating context manager usage (``with`` statement) alongside the existing decorator usage example. Added test `test_contextdecorator_as_context_manager` in `tests/test_contextlib_utils.py` verifying the context manager protocol. Updated `README.md` module index and prose to include `ContextDecorator`, `contextmanager`, `asynccontextmanager`, and `aclosing` which were already in `__all__` but missing from documentation.
 - **Tests:** `tests/test_contextlib_utils.py` — added `test_contextdecorator_as_context_manager`; imported `ContextDecorator`.
 - **Documentation:** Updated `contextlib_utils.py` doctest, `README.md` module index and prose.

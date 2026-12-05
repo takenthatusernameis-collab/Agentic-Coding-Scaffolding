@@ -1617,3 +1617,21 @@ Repository green. Suggested follow-up: another genuinely additive improvement â€
 ## This session (2026-12-01, HEAD 2583f9d5)
 
 - Extended `pathlib_utils.py` with `read_bytes` and `write_bytes`.
+
+---
+
+## This session
+
+- `asyncio_utils.py`: added `shield(fut)`, a validated wrapper around :func:`asyncio.shield` that runs an awaitable while protecting it from external cancellation. It validates *fut* (`TypeError` for a non-awaitable) and is listed in `__all__` with a doctest.
+- `tests/test_asyncio_utils.py`: added `TestShield` covering successful shielding and the non-awaitable `TypeError` path; imported `shield`.
+- Updated `README.md` module index and prose to list `shield`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `asyncio_utils.py`, `tests/test_asyncio_utils.py`, `README.md`, and `CHANGELOG.md`.
+
+## Verification
+
+`tests.test_asyncio_utils` 16 passed; `python -m doctest asyncio_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` OK. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement â€” extend an existing module with a missing helper (candidates: `contextlib_utils` `ContextDecorator`, `typing_utils` additional re-exports), or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.

@@ -3546,6 +3546,7 @@ __all__ = [
     "iscoroutinefunction",
     "run",
     "sleep",
+    "shield",
     "to_thread",
     "wait_for",
 ]
@@ -3598,6 +3599,36 @@ async def sleep(seconds: float) -> None:
         seconds: Number of seconds to sleep.
     """
     await _asyncio.sleep(seconds)
+
+
+async def shield(fut: Any) -> Any:
+    """Run *fut* while shielding it from external cancellation.
+
+    The wrapped awaitable keeps running even if the surrounding scope cancels
+    the await on the shield itself; cancellation of the shield does not
+    propagate to *fut*.
+
+    Args:
+        fut: An awaitable (coroutine, Task, or Future) to shield.
+
+    Returns:
+        An awaitable that yields *fut*'s result.
+
+    Raises:
+        TypeError: If *fut* is not an awaitable.
+
+    Examples:
+        >>> async def get_value():
+        ...     return 42
+        >>> run(shield(get_value()))
+        42
+    """
+    if not (
+        isinstance(fut, (_asyncio.Future, _asyncio.Task))
+        or _asyncio.iscoroutine(fut)
+    ):
+        raise TypeError("fut must be an awaitable (coroutine, Task, or Future)")
+    return await _asyncio.shield(fut)
 
 
 async def to_thread(func: Callable[..., T], /, *args: Any, **kwargs: Any) -> T:
@@ -3702,6 +3733,7 @@ from asyncio_utils import (
     iscoroutine,
     iscoroutinefunction,
     run,
+    shield,
     sleep,
     to_thread,
     wait_for,
@@ -3762,6 +3794,18 @@ class TestWaitFor(unittest.IsolatedAsyncioTestCase):
 
         with self.assertRaises(asyncio.TimeoutError):
             await wait_for(never(), timeout=0.01)
+
+
+class TestShield(unittest.IsolatedAsyncioTestCase):
+    async def test_shield_returns_result(self):
+        async def get_value():
+            return 9
+
+        self.assertEqual(await shield(get_value()), 9)
+
+    async def test_shield_rejects_non_awaitable(self):
+        with self.assertRaises(TypeError):
+            await shield(5)
 
 
 class TestPrimitives(unittest.TestCase):
@@ -85189,6 +85233,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `asyncio_utils.py`.** Added `shield(fut)`, a validated wrapper around :func:`asyncio.shield` that runs an awaitable while protecting it from external cancellation. It validates *fut* (`TypeError` for a non-awaitable) and is listed in `__all__` with a doctest.
+- **Functions added:** `shield`.
+- **Tests:** `tests/test_asyncio_utils.py` — added `TestShield` covering successful shielding and the non-awaitable `TypeError` path; imported `shield`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_asyncio_utils` — passed; `python -m doctest asyncio_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `contextlib_utils.py`.** Enhanced `ContextDecorator` with a doctest demonstrating context manager usage (``with`` statement) alongside the existing decorator usage example. Added test `test_contextdecorator_as_context_manager` in `tests/test_contextlib_utils.py` verifying the context manager protocol. Updated `README.md` module index and prose to include `ContextDecorator`, `contextmanager`, `asynccontextmanager`, and `aclosing` which were already in `__all__` but missing from documentation.
 - **Tests:** `tests/test_contextlib_utils.py` — added `test_contextdecorator_as_context_manager`; imported `ContextDecorator`.
 - **Documentation:** Updated `contextlib_utils.py` doctest, `README.md` module index and prose.
@@ -86052,7 +86104,7 @@ timing_utils.py           # Performance measurement helpers
 timeit_utils.py           # Wrapper for stdlib timeit
 ttl_cache_utils.py          # Time-to-live cache utilities with automatic expiry
 async_utils.py            # Asynchronous utility functions
-asyncio_utils.py     # Utilities wrapping the standard library asyncio module (run, create_task, gather, sleep, to_thread, wait_for)
+asyncio_utils.py     # Utilities wrapping the standard library asyncio module (run, create_task, gather, sleep, shield, to_thread, wait_for)
 asyncio_subprocess_utils.py  # Utilities wrapping the standard library asyncio.subprocess module (DEVNULL, PIPE, Process, STDOUT, run_subprocess, run_shell, read_subprocess_output, create_subprocess_exec, create_subprocess_shell)
 asyncio_streams_utils.py   # Utilities wrapping the standard library asyncio.streams module (StreamReader, StreamWriter, connect, connect_unix, read_exactly, read_line, read_until, write_and_drain, start_server, start_unix_server)
 bit_utils.py              # Bitwise utility functions for working with binary representations (set/leading/trailing zero counts, power-of-two, shifts, rotates, bit access, parity)
@@ -87501,7 +87553,7 @@ The project includes utilities wrapping the standard library `unittest.mock` mod
 
 ## Asyncio Utilities Module
 
-The project includes utilities wrapping the standard library `asyncio` module in `asyncio_utils.py`: `run`, `create_task`, `gather`, `sleep`, `to_thread`, `wait_for`, `current_task`, `all_tasks`, `iscoroutinefunction`, `iscoroutine`, `get_event_loop`, and `get_running_loop`, along with re-exports of `Event`, `Lock`, `Queue`, and `Semaphore`. The module is tested in `tests/test_asyncio_utils.py`.
+The project includes utilities wrapping the standard library `asyncio` module in `asyncio_utils.py`: `run`, `create_task`, `gather`, `sleep`, `shield`, `to_thread`, `wait_for`, `current_task`, `all_tasks`, `iscoroutinefunction`, `iscoroutine`, `get_event_loop`, and `get_running_loop`, along with re-exports of `Event`, `Lock`, `Queue`, and `Semaphore`. The module is tested in `tests/test_asyncio_utils.py`.
 
 ## Asyncio Subprocess Utilities Module
 
