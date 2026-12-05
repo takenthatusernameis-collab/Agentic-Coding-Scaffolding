@@ -10,8 +10,10 @@ from io_utils import (
     count_lines,
     has_lines,
     iter_lines,
+    read_bytes,
     read_lines,
     stream_copy,
+    write_bytes,
     write_lines,
 )
 
@@ -218,6 +220,46 @@ class TestHasLines(unittest.TestCase):
     def test_has_lines_invalid_type(self):
         with self.assertRaises(TypeError):
             has_lines(123)
+
+
+class TestReadWriteBytes(unittest.TestCase):
+    def test_write_and_read_bytes(self):
+        data = b"\x00\x01\x02binary\xff"
+        with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+            path = f.name
+        try:
+            write_bytes(path, data)
+            self.assertEqual(read_bytes(path), data)
+        finally:
+            Path(path).unlink()
+
+    def test_write_bytes_creates_directories(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir) / "nested" / "data.bin"
+            write_bytes(path, b"hello")
+            self.assertTrue(path.exists())
+            self.assertEqual(read_bytes(path), b"hello")
+
+    def test_write_bytes_invalid_type(self):
+        with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+            path = f.name
+        try:
+            with self.assertRaises(TypeError):
+                write_bytes(path, "not bytes")
+        finally:
+            Path(path).unlink()
+
+    def test_write_bytes_invalid_path_type(self):
+        with self.assertRaises(TypeError):
+            write_bytes(123, b"data")
+
+    def test_read_bytes_file_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            read_bytes("/nonexistent/path/file.bin")
+
+    def test_read_bytes_invalid_type(self):
+        with self.assertRaises(TypeError):
+            read_bytes(123)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `io_utils.py`.** Added `read_bytes(path)` and `write_bytes(path, data)`, validated wrappers for binary file read/write. `read_bytes` returns the entire file contents as :class:`bytes`; `write_bytes` writes raw bytes to a file, creating parent directories as needed. Both validate *path* (`TypeError` for a non-str/non-Path) and *data* (`TypeError` for non-bytes) and are listed in `__all__` with doctests.
+- **Functions added:** `read_bytes`, `write_bytes`.
+- **Tests:** `tests/test_io_utils.py` — added `TestReadWriteBytes` covering roundtrip, directory creation, non-bytes rejection, file-not-found, and the `TypeError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_io_utils.py` — passed; `python -m doctest io_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `functools_utils.py`.** Added `singledispatch(func)` and `singledispatchmethod(func)`, validated wrappers for :func:`functools.singledispatch` and :func:`functools.singledispatchmethod` that create single-dispatch generic functions and methods. Both validate that *func* is callable (`TypeError` otherwise) and are listed in `__all__` with doctests.
 - **Functions added:** `singledispatch`, `singledispatchmethod`.
 - **Tests:** `tests/test_functools_utils.py` — added `TestSingledispatch` (basic dispatch, register-with-type, MRO resolution, non-callable rejection, consistency with stdlib) and `TestSingledispatchMethod` (basic method dispatch, register-with-type, inheritance, non-callable rejection, consistency with stdlib); imported the new helpers.

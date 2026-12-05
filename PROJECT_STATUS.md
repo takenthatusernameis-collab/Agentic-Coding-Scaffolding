@@ -1,5 +1,22 @@
 ## This session
 
+Board empty (bootstrap). Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+
+- `io_utils.py`: added `read_bytes(path)` and `write_bytes(path, data)`, validated wrappers for binary file read/write. `read_bytes` returns the entire file contents as :class:`bytes`; `write_bytes` writes raw bytes to a file, creating parent directories as needed. Both validate *path* (`TypeError` for a non-str/non-Path) and *data* (`TypeError` for non-bytes) and are listed in `__all__` with doctests.
+- `tests/test_io_utils.py`: added `TestReadWriteBytes` covering roundtrip, directory creation, non-bytes rejection, file-not-found, and the `TypeError` paths; imported the new helpers (27 tests total, all passing).
+- Updated `README.md` to list `read_bytes`/`write_bytes` in the `io_utils.py` entry; prepended a CHANGELOG.md `Unreleased` entry.
+- Ran `make refresh-scaffold` to re-embed `io_utils.py`, `tests/test_io_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`tests.test_io_utils` 27 passed; `python -m doctest io_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` OK (26 tests). No `.github/workflows/**` changes.
+
+---
+
+## This session
+
 Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
 
 This session's work (genuine, additive):

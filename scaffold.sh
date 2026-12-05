@@ -84323,6 +84323,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `io_utils.py`.** Added `read_bytes(path)` and `write_bytes(path, data)`, validated wrappers for binary file read/write. `read_bytes` returns the entire file contents as :class:`bytes`; `write_bytes` writes raw bytes to a file, creating parent directories as needed. Both validate *path* (`TypeError` for a non-str/non-Path) and *data* (`TypeError` for non-bytes) and are listed in `__all__` with doctests.
+- **Functions added:** `read_bytes`, `write_bytes`.
+- **Tests:** `tests/test_io_utils.py` — added `TestReadWriteBytes` covering roundtrip, directory creation, non-bytes rejection, file-not-found, and the `TypeError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_io_utils.py` — passed; `python -m doctest io_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `functools_utils.py`.** Added `singledispatch(func)` and `singledispatchmethod(func)`, validated wrappers for :func:`functools.singledispatch` and :func:`functools.singledispatchmethod` that create single-dispatch generic functions and methods. Both validate that *func* is callable (`TypeError` otherwise) and are listed in `__all__` with doctests.
 - **Functions added:** `singledispatch`, `singledispatchmethod`.
 - **Tests:** `tests/test_functools_utils.py` — added `TestSingledispatch` (basic dispatch, register-with-type, MRO resolution, non-callable rejection, consistency with stdlib) and `TestSingledispatchMethod` (basic method dispatch, register-with-type, inheritance, non-callable rejection, consistency with stdlib); imported the new helpers.
@@ -85248,7 +85256,7 @@ email_mime_utils.py         # Utilities wrapping the standard library email.mime
 email_parser_utils.py       # Utilities wrapping the standard library email.parser module (Parser, BytesParser, HeaderParser, BytesHeaderParser, parse_email, parse_email_bytes)
 email_utils.py             # Email utilities wrapping the standard library email.utils module
 enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, member/nonmember/verify, names/values, as_dict/as_list)
-io_utils.py                # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines)
+io_utils.py            # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines, read_bytes, write_bytes)
 ini_utils.py                 # INI configuration file utilities (load, save, get, set, merge sections)
 weakref_utils.py            # Weak reference utilities for managing weak references to objects
 argparse_utils.py           # Argument parsing utilities
@@ -106116,6 +106124,67 @@ def has_lines(path: Union[str, Path]) -> bool:
     return count_lines(path) > 0
 
 
+def read_bytes(path: Union[str, Path]) -> bytes:
+    """Read the entire contents of a file as raw bytes.
+
+    Args:
+        path: Path to the file to read.
+
+    Returns:
+        The file contents as a :class:`bytes` object.
+
+    Raises:
+        TypeError: If *path* is not a string or path-like object.
+        FileNotFoundError: If the file does not exist.  # audit-ignore: FileNotFoundError
+        OSError: If there is an issue reading the file.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+        ...     _ = f.write(b"binary data")
+        ...     p = f.name
+        >>> read_bytes(p)
+        b'binary data'
+        >>> os.unlink(p)
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a string or path-like object")
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def write_bytes(path: Union[str, Path], data: bytes) -> None:
+    """Write raw bytes to a file, creating parent directories as needed.
+
+    Args:
+        path: Path to the file to write.
+        data: The bytes to write.
+
+    Raises:
+        TypeError: If *path* is not a string or path-like object, or *data*
+            is not bytes.
+        OSError: If there is an issue writing to the file.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+        ...     p = f.name
+        >>> write_bytes(p, b"binary data")
+        >>> read_bytes(p)
+        b'binary data'
+        >>> os.unlink(p)
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a string or path-like object")
+    if not isinstance(data, (bytes, bytearray)):
+        raise TypeError("data must be bytes")
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
+
+
 __all__ = [
     "read_lines",
     "write_lines",
@@ -106125,6 +106194,8 @@ __all__ = [
     "count_lines",
     "has_lines",
     "iter_lines",
+    "read_bytes",
+    "write_bytes",
 ]
 IO_UTILS
 
@@ -106142,8 +106213,10 @@ from io_utils import (
     count_lines,
     has_lines,
     iter_lines,
+    read_bytes,
     read_lines,
     stream_copy,
+    write_bytes,
     write_lines,
 )
 
@@ -106350,6 +106423,46 @@ class TestHasLines(unittest.TestCase):
     def test_has_lines_invalid_type(self):
         with self.assertRaises(TypeError):
             has_lines(123)
+
+
+class TestReadWriteBytes(unittest.TestCase):
+    def test_write_and_read_bytes(self):
+        data = b"\x00\x01\x02binary\xff"
+        with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+            path = f.name
+        try:
+            write_bytes(path, data)
+            self.assertEqual(read_bytes(path), data)
+        finally:
+            Path(path).unlink()
+
+    def test_write_bytes_creates_directories(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir) / "nested" / "data.bin"
+            write_bytes(path, b"hello")
+            self.assertTrue(path.exists())
+            self.assertEqual(read_bytes(path), b"hello")
+
+    def test_write_bytes_invalid_type(self):
+        with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+            path = f.name
+        try:
+            with self.assertRaises(TypeError):
+                write_bytes(path, "not bytes")
+        finally:
+            Path(path).unlink()
+
+    def test_write_bytes_invalid_path_type(self):
+        with self.assertRaises(TypeError):
+            write_bytes(123, b"data")
+
+    def test_read_bytes_file_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            read_bytes("/nonexistent/path/file.bin")
+
+    def test_read_bytes_invalid_type(self):
+        with self.assertRaises(TypeError):
+            read_bytes(123)
 
 
 if __name__ == "__main__":

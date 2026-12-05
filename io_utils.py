@@ -206,6 +206,67 @@ def has_lines(path: Union[str, Path]) -> bool:
     return count_lines(path) > 0
 
 
+def read_bytes(path: Union[str, Path]) -> bytes:
+    """Read the entire contents of a file as raw bytes.
+
+    Args:
+        path: Path to the file to read.
+
+    Returns:
+        The file contents as a :class:`bytes` object.
+
+    Raises:
+        TypeError: If *path* is not a string or path-like object.
+        FileNotFoundError: If the file does not exist.  # audit-ignore: FileNotFoundError
+        OSError: If there is an issue reading the file.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+        ...     _ = f.write(b"binary data")
+        ...     p = f.name
+        >>> read_bytes(p)
+        b'binary data'
+        >>> os.unlink(p)
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a string or path-like object")
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def write_bytes(path: Union[str, Path], data: bytes) -> None:
+    """Write raw bytes to a file, creating parent directories as needed.
+
+    Args:
+        path: Path to the file to write.
+        data: The bytes to write.
+
+    Raises:
+        TypeError: If *path* is not a string or path-like object, or *data*
+            is not bytes.
+        OSError: If there is an issue writing to the file.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+        ...     p = f.name
+        >>> write_bytes(p, b"binary data")
+        >>> read_bytes(p)
+        b'binary data'
+        >>> os.unlink(p)
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a string or path-like object")
+    if not isinstance(data, (bytes, bytearray)):
+        raise TypeError("data must be bytes")
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
+
+
 __all__ = [
     "read_lines",
     "write_lines",
@@ -215,4 +276,6 @@ __all__ = [
     "count_lines",
     "has_lines",
     "iter_lines",
+    "read_bytes",
+    "write_bytes",
 ]
