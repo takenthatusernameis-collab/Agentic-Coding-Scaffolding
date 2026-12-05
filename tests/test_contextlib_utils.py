@@ -113,6 +113,10 @@ class TestContextlibUtils(unittest.TestCase):
         for i in (1, 2):
             yield i
 
+    def test_asynccontextmanager_type_error(self):
+        with self.assertRaises(TypeError):
+            asynccontextmanager(123)
+
     def test_asynccontextmanager(self):
         @asynccontextmanager
         async def ctx():

@@ -80406,6 +80406,8 @@ def contextmanager(func: Any) -> Any:
 
 
 def asynccontextmanager(func: Any) -> Any:
+    if not callable(func):
+        raise TypeError("func must be callable")
     return contextlib.asynccontextmanager(func)
 
 
@@ -80414,7 +80416,18 @@ def aclosing(thing: Any) -> contextlib.aclosing:
 
 
 class ExitStack(contextlib.ExitStack):
-    pass
+    """Context manager for managing a stack of callbacks and context managers.
+
+    Wraps :class:`contextlib.ExitStack`, allowing multiple context managers
+    to be entered and exited in a controlled order, with cleanup callbacks.
+
+    Example:
+        >>> with ExitStack() as stack:
+        ...     buf = __import__("io").StringIO()
+        ...     _ = stack.callback(buf.close)
+        >>> buf.closed
+        True
+    """
 
 
 class AsyncExitStack(contextlib.AsyncExitStack):
@@ -80439,7 +80452,24 @@ class AsyncExitStack(contextlib.AsyncExitStack):
 
 
 class ContextDecorator(contextlib.ContextDecorator):
-    pass
+    """Base class for context managers that can also be used as decorators.
+
+    Wraps :class:`contextlib.ContextDecorator`. Subclass and implement
+    ``__enter__``/``__exit__`` to create a context manager usable both
+    with ``with`` and as a function decorator.
+
+    Example:
+        >>> class MyDecorator(ContextDecorator):
+        ...     def __enter__(self):
+        ...         return self
+        ...     def __exit__(self, *exc):
+        ...         return False
+        >>> @MyDecorator()
+        ... def func():
+        ...     return 42
+        >>> func()
+        42
+    """
 
 
 class AbstractContextManager(contextlib.AbstractContextManager):
@@ -80590,6 +80620,10 @@ class TestContextlibUtils(unittest.TestCase):
     async def _agen(self):
         for i in (1, 2):
             yield i
+
+    def test_asynccontextmanager_type_error(self):
+        with self.assertRaises(TypeError):
+            asynccontextmanager(123)
 
     def test_asynccontextmanager(self):
         @asynccontextmanager
