@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `file_utils.py`.** Added `read_lines(path)` and `write_lines(path, lines)`, validated whole-file line-oriented IO counterparts to the existing `read_text`/`write_text` helpers. `read_lines` returns the file's lines as a list of strings with line endings stripped; `write_lines` writes each element of *lines* followed by a newline, creating parent directories as needed. Both validate *path* (`TypeError` for a non-str/non-Path) and `write_lines` validates *lines* (`TypeError` for a non-list or non-string element), and both are listed in `__all__` with doctests.
+- **Functions added:** `read_lines`, `write_lines`.
+- **Tests:** `tests/test_file_utils.py` — added `TestReadWriteLines` covering roundtrip, directory creation, empty list, str-path acceptance, and the `TypeError`/`ValueError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_file_utils` — passed; `python -m doctest file_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `functools_utils.py`.** Added `update_wrapper(wrapper, wrapped, assigned=..., updated=...)`, a validated wrapper around :func:`functools.update_wrapper` that copies a wrapped function's metadata (`__module__`, `__name__`, `__qualname__`, `__annotations__`, `__doc__`) onto a wrapper function in place and merges `__dict__`, returning the wrapper. It validates *wrapper* and *wrapped* (`TypeError` for a non-callable), is listed in `__all__` with a doctest, and mirrors stdlib :data:`functools.WRAPPER_ASSIGNMENTS`/`:data:`functools.WRAPPER_UPDATES` defaults.
 - **Functions added:** `update_wrapper`.
 - **Tests:** `tests/test_functools_utils.py` — added `TestUpdateWrapper` covering metadata copy (`__name__`, `__doc__`, call-through), returning the wrapper itself, custom `assigned`/`updated`, and the non-callable `TypeError` paths; imported `update_wrapper`.

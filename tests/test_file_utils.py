@@ -18,9 +18,11 @@ from file_utils import (
     move_file,
     read_bytes,
     read_json,
+    read_lines,
     read_text,
     write_bytes,
     write_json,
+    write_lines,
     write_text,
 )
 
@@ -133,6 +135,26 @@ class TestFileUtils(unittest.TestCase):
         append_text(file_path, "content")
         self.assertTrue(file_path.exists())
         self.assertEqual(read_text(file_path), "content")
+
+    def test_read_write_lines(self) -> None:
+        file_path = Path(self.temp_dir) / "lines.txt"
+        write_lines(file_path, ["first", "second", "third"])
+        self.assertTrue(file_path.exists())
+        self.assertEqual(read_lines(file_path), ["first", "second", "third"])
+        # Accepts str paths too.
+        str_path = str(Path(self.temp_dir) / "lines_str.txt")
+        write_lines(str_path, ["x", "y"])
+        self.assertEqual(read_lines(str_path), ["x", "y"])
+        # Empty list yields an empty file.
+        empty = Path(self.temp_dir) / "empty.txt"
+        write_lines(empty, [])
+        self.assertEqual(read_lines(empty), [])
+
+    def test_read_write_lines_creates_parent_dirs(self) -> None:
+        file_path = Path(self.temp_dir) / "nested" / "dir" / "lines.txt"
+        write_lines(file_path, ["nested line"])
+        self.assertTrue(file_path.exists())
+        self.assertEqual(read_lines(file_path), ["nested line"])
 
     def test_read_write_bytes(self) -> None:
         file_path = Path(self.temp_dir) / "data.bin"
@@ -275,6 +297,36 @@ class TestFileUtilsBoundary(unittest.TestCase):
             append_text(None, "x")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             append_text([], "x")  # type: ignore[arg-type]
+
+    def test_read_lines_missing_file(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            read_lines(Path(self.temp_dir) / "missing.txt")
+
+    def test_read_lines_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            read_lines(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            read_lines(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            read_lines([])  # type: ignore[arg-type]
+
+    def test_write_lines_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            write_lines(123, ["x"])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_lines(None, ["x"])  # type: ignore[arg-type]
+
+    def test_write_lines_non_list_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            write_lines(Path(self.temp_dir) / "x.txt", "not a list")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_lines(Path(self.temp_dir) / "x.txt", None)  # type: ignore[arg-type]
+
+    def test_write_lines_non_string_element_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            write_lines(Path(self.temp_dir) / "x.txt", ["ok", 1])  # type: ignore[list-item]
+        with self.assertRaises(TypeError):
+            write_lines(Path(self.temp_dir) / "x.txt", ["ok", None])  # type: ignore[list-item]
 
     def test_read_json_missing_file(self) -> None:
         with self.assertRaises(FileNotFoundError):
