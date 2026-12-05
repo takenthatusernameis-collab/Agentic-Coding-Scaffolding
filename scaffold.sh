@@ -85233,6 +85233,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `signal_utils.py`.** Added `signal_strsignal(sig)`, a validated wrapper around :func:`signal.strsignal` that returns a signal's human-readable textual description (or ``None`` when the signal has no description on this platform). It validates *sig* (`TypeError` for a non-int including `bool`; `ValueError` for an invalid signal number) and is listed in `__all__` with a deterministic doctest.
+- **Functions added:** `signal_strsignal`.
+- **Tests:** `tests/test_signal_utils.py` — added `TestSignalUtils` methods covering stdlib delegation, the `str`/`None` result, the non-int and invalid-signal `TypeError`/`ValueError` paths, and `bool` rejection; imported `signal_strsignal`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_signal_utils` — passed; `python -m doctest signal_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `asyncio_utils.py`.** Added `shield(fut)`, a validated wrapper around :func:`asyncio.shield` that runs an awaitable while protecting it from external cancellation. It validates *fut* (`TypeError` for a non-awaitable) and is listed in `__all__` with a doctest.
 - **Functions added:** `shield`.
 - **Tests:** `tests/test_asyncio_utils.py` — added `TestShield` covering successful shielding and the non-awaitable `TypeError` path; imported `shield`.
@@ -87049,7 +87057,7 @@ The project includes platform utilities in `platform_utils.py` wrapping the stan
 
 ## Signal Utilities Module
 
-The project includes signal utilities in `signal_utils.py` wrapping the standard library `signal` module: `is_valid_signal` checks whether a number is a valid signal, `get_signal_name` returns the name of a signal, and `signal_names` lists all available signal names. Handlers can be inspected with `get_handler`, set with `set_handler`, registered with `register_handler`, and reset to default with `unregister_handler`. Convenience helpers `register_int_handler` and `register_term_handler` register handlers for `SIGINT` and `SIGTERM` respectively, while `interrupt_handler` and `suspend_handler` provide common handler implementations. `alarm` schedules a `SIGALRM`, `pause` waits for the next signal, and `signal_info` returns a summary dictionary. All functions validate inputs and raise `TypeError` or `ValueError` for invalid arguments. The module is tested in `tests/test_signal_utils.py`.
+The project includes signal utilities in `signal_utils.py` wrapping the standard library `signal` module: `is_valid_signal` checks whether a number is a valid signal, `get_signal_name` returns the name of a signal, `signal_names` lists all available signal names, and `signal_strsignal` returns a signal's human-readable textual description. Handlers can be inspected with `get_handler`, set with `set_handler`, registered with `register_handler`, and reset to default with `unregister_handler`. Convenience helpers `register_int_handler` and `register_term_handler` register handlers for `SIGINT` and `SIGTERM` respectively, while `interrupt_handler` and `suspend_handler` provide common handler implementations. `alarm` schedules a `SIGALRM`, `pause` waits for the next signal, and `signal_info` returns a summary dictionary. All functions validate inputs and raise `TypeError` or `ValueError` for invalid arguments. The module is tested in `tests/test_signal_utils.py`.
 
 ## INI Configuration Utilities Module
 
@@ -137546,6 +137554,7 @@ __all__: list[str] = [
     "set_handler",
     "signal_info",
     "signal_names",
+    "signal_strsignal",
     "suspend_handler",
     "unregister_handler",
 ]
@@ -137596,6 +137605,31 @@ def get_signal_name(sig: int) -> str:
 def signal_names() -> List[str]:
     """Return a sorted list of all signal names available on this platform."""
     return sorted(s.name for s in signal.Signals)
+
+
+def signal_strsignal(sig: int) -> str | None:
+    """Return the textual description of ``sig``.
+
+    Args:
+        sig: Signal number.
+
+    Returns:
+        The system's textual description of ``sig`` (e.g. ``"Interrupt"`` for
+        ``SIGINT``), or ``None`` when the signal has no description on this
+        platform.
+
+    Raises:
+        TypeError: If ``sig`` is not an int.
+        ValueError: If ``sig`` is not a valid signal number.
+
+    Examples:
+        >>> signal_strsignal(signal.SIGINT) == signal.strsignal(signal.SIGINT)
+        True
+    """
+    sig = _require_signal(sig)
+    if not is_valid_signal(sig):
+        raise ValueError(f"invalid signal number: {sig!r}")
+    return signal.strsignal(sig)
 
 
 def get_handler(sig: int) -> Any:
@@ -137761,6 +137795,7 @@ from signal_utils import (
     set_handler,
     signal_info,
     signal_names,
+    signal_strsignal,
     suspend_handler,
     unregister_handler,
 )
@@ -137907,6 +137942,29 @@ class TestSignalUtils(unittest.TestCase):
                 alarm(True)  # type: ignore[arg-type]
         finally:
             signal.alarm(previous)
+
+    def test_signal_strsignal(self):
+        # The wrapper delegates to signal.strsignal for every valid signal.
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            if hasattr(signal, "SIGINT") and is_valid_signal(sig):
+                self.assertEqual(signal_strsignal(sig), signal.strsignal(sig))
+        self.assertIsInstance(signal_strsignal(signal.SIGINT), (str, type(None)))
+
+    def test_signal_strsignal_type_errors(self):
+        with self.assertRaises(TypeError):
+            signal_strsignal("SIGINT")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            signal_strsignal(None)  # type: ignore[arg-type]
+
+    def test_signal_strsignal_value_error(self):
+        with self.assertRaises(ValueError):
+            signal_strsignal(999999)
+
+    def test_signal_strsignal_rejects_bool(self):
+        with self.assertRaises(TypeError):
+            signal_strsignal(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            signal_strsignal(False)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

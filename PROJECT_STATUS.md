@@ -1,5 +1,25 @@
 ## This session
 
+Board empty (bootstrap). Tree green at HEAD with all embedded copies in sync and `scan_untested.py` clean. Extended `signal_utils.py` with `signal_strsignal(sig)`, a validated wrapper around :func:`signal.strsignal` that returns a signal's human-readable textual description (or `None` when the signal has no description on this platform). It validates *sig* (`TypeError` for a non-int including `bool`; `ValueError` for an invalid signal number) and is listed in `__all__` with a deterministic doctest.
+
+- `signal_utils.py`: added `signal_strsignal` (listed in `__all__`, with validation and doctest).
+- `tests/test_signal_utils.py`: added tests covering stdlib delegation, the `str`/`None` result, non-int/invalid-signal `TypeError`/`ValueError` paths, and `bool` rejection; imported `signal_strsignal`.
+- Updated `README.md` to mention `signal_strsignal` in the `signal_utils.py` prose.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `signal_utils.py`, `tests/test_signal_utils.py`, `README.md`, and `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`tests.test_signal_utils` 26 passed; `python -m doctest signal_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` OK (26 tests). No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 The board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `PROJECT_STATUS.md`. `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):

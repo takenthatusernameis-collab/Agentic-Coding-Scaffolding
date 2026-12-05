@@ -16,6 +16,7 @@ from signal_utils import (
     set_handler,
     signal_info,
     signal_names,
+    signal_strsignal,
     suspend_handler,
     unregister_handler,
 )
@@ -162,6 +163,29 @@ class TestSignalUtils(unittest.TestCase):
                 alarm(True)  # type: ignore[arg-type]
         finally:
             signal.alarm(previous)
+
+    def test_signal_strsignal(self):
+        # The wrapper delegates to signal.strsignal for every valid signal.
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            if hasattr(signal, "SIGINT") and is_valid_signal(sig):
+                self.assertEqual(signal_strsignal(sig), signal.strsignal(sig))
+        self.assertIsInstance(signal_strsignal(signal.SIGINT), (str, type(None)))
+
+    def test_signal_strsignal_type_errors(self):
+        with self.assertRaises(TypeError):
+            signal_strsignal("SIGINT")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            signal_strsignal(None)  # type: ignore[arg-type]
+
+    def test_signal_strsignal_value_error(self):
+        with self.assertRaises(ValueError):
+            signal_strsignal(999999)
+
+    def test_signal_strsignal_rejects_bool(self):
+        with self.assertRaises(TypeError):
+            signal_strsignal(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            signal_strsignal(False)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

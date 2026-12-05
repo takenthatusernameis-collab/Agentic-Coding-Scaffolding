@@ -24,6 +24,7 @@ __all__: list[str] = [
     "set_handler",
     "signal_info",
     "signal_names",
+    "signal_strsignal",
     "suspend_handler",
     "unregister_handler",
 ]
@@ -74,6 +75,31 @@ def get_signal_name(sig: int) -> str:
 def signal_names() -> List[str]:
     """Return a sorted list of all signal names available on this platform."""
     return sorted(s.name for s in signal.Signals)
+
+
+def signal_strsignal(sig: int) -> str | None:
+    """Return the textual description of ``sig``.
+
+    Args:
+        sig: Signal number.
+
+    Returns:
+        The system's textual description of ``sig`` (e.g. ``"Interrupt"`` for
+        ``SIGINT``), or ``None`` when the signal has no description on this
+        platform.
+
+    Raises:
+        TypeError: If ``sig`` is not an int.
+        ValueError: If ``sig`` is not a valid signal number.
+
+    Examples:
+        >>> signal_strsignal(signal.SIGINT) == signal.strsignal(signal.SIGINT)
+        True
+    """
+    sig = _require_signal(sig)
+    if not is_valid_signal(sig):
+        raise ValueError(f"invalid signal number: {sig!r}")
+    return signal.strsignal(sig)
 
 
 def get_handler(sig: int) -> Any:
