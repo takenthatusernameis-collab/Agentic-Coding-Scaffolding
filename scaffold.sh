@@ -79313,6 +79313,7 @@ __all__: list[str] = [
     "redirect_stderr",
     "chdir",
     "ExitStack",
+    "ContextDecorator",
 ]
 
 
@@ -79364,6 +79365,10 @@ def chdir(path: Any) -> Iterator[None]:
 
 class ExitStack(contextlib.ExitStack):
     pass
+
+
+class ContextDecorator(contextlib.ContextDecorator):
+    pass
 CONTEXTLIB_UTILS
 
 # --- tests/test_contextlib_utils.py ---
@@ -79376,6 +79381,7 @@ import tempfile
 import unittest
 
 from contextlib_utils import (
+    ContextDecorator,
     ExitStack,
     chdir,
     closing,
@@ -79430,6 +79436,20 @@ class TestContextlibUtils(unittest.TestCase):
             buf = io.StringIO()
             stack.callback(buf.close)
         self.assertTrue(buf.closed)
+
+    def test_contextdecorator(self):
+        class MyDecorator(ContextDecorator):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        @MyDecorator()
+        def func():
+            return 42
+
+        self.assertEqual(func(), 42)
 
 
 if __name__ == "__main__":

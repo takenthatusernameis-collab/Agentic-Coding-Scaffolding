@@ -15,6 +15,7 @@ __all__: list[str] = [
     "redirect_stderr",
     "chdir",
     "ExitStack",
+    "ContextDecorator",
 ]
 
 
@@ -65,4 +66,8 @@ def chdir(path: Any) -> Iterator[None]:
 
 
 class ExitStack(contextlib.ExitStack):
+    pass
+
+
+class ContextDecorator(contextlib.ContextDecorator):
     pass
