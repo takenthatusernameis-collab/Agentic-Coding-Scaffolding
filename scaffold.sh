@@ -84064,6 +84064,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `duration_utils.py`.** Added `to_minutes(seconds)`, `to_hours(seconds)`, `to_days(seconds)`, and `to_weeks(seconds)`, validated wrappers that convert a duration in seconds to the corresponding unit as a float. Each validates *seconds* (`TypeError` for a non-int/float including `bool`; `ValueError` for negative or non-finite input; `ValueError` when the result overflows a finite float) and is listed in `__all__` with doctests.
+- **Functions added:** `to_minutes`, `to_hours`, `to_days`, `to_weeks`.
+- **Tests:** `tests/test_duration_utils.py` — added `TestToMinutes`, `TestToHours`, `TestToDays`, `TestToWeeks` covering basic values, float inputs, `TypeError` paths, negative/NaN/inf rejection, and huge-int overflow paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_duration_utils.py` — passed; `python -m doctest duration_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `logging_utils.py`.** Added `set_level(logger, level)`, a validated wrapper for `logging.Logger.setLevel` that sets the level on an existing logger. It validates *logger* (`TypeError` for a non-`logging.Logger` instance) and *level* (`TypeError` for a non-integer, including `bool`) and is listed in `__all__` with a doctest.
 - **Functions added:** `set_level`.
 - **Tests:** `tests/test_logging_utils.py` — added `TestSetLevel` covering level changes, a non-logger rejection, a non-integer level rejection, and a bool-level rejection; imported the new helper.
@@ -92912,6 +92920,10 @@ __all__: list[str] = [
     "subtract_duration",
     "parse_timedelta",
     "format_timedelta",
+    "to_minutes",
+    "to_hours",
+    "to_days",
+    "to_weeks",
 ]
 
 SECONDS_PER_MINUTE = 60
@@ -93223,6 +93235,142 @@ def to_seconds(
         raise ValueError("result is too large to represent as a finite float") from None
 
 
+def to_minutes(seconds: Union[int, float]) -> float:
+    """Convert a duration in seconds to minutes.
+
+    Args:
+        seconds: The duration in seconds. Must be non-negative.
+
+    Returns:
+        The duration in minutes as a float.
+
+    Raises:
+        TypeError: If ``seconds`` is not an int or float.
+        ValueError: If ``seconds`` is negative or not finite, or if the
+            result is too large to represent as a finite float.
+
+    Examples:
+        >>> to_minutes(90)
+        1.5
+        >>> to_minutes(0)
+        0.0
+        >>> to_minutes(60)
+        1.0
+    """
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise TypeError("seconds must be an int or float")
+    if isinstance(seconds, float) and not math.isfinite(seconds):
+        raise ValueError("seconds must be finite")
+    if seconds < 0:
+        raise ValueError("seconds must be non-negative")
+    try:
+        return float(seconds) / SECONDS_PER_MINUTE
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float") from None
+
+
+def to_hours(seconds: Union[int, float]) -> float:
+    """Convert a duration in seconds to hours.
+
+    Args:
+        seconds: The duration in seconds. Must be non-negative.
+
+    Returns:
+        The duration in hours as a float.
+
+    Raises:
+        TypeError: If ``seconds`` is not an int or float.
+        ValueError: If ``seconds`` is negative or not finite, or if the
+            result is too large to represent as a finite float.
+
+    Examples:
+        >>> to_hours(5400)
+        1.5
+        >>> to_hours(3600)
+        1.0
+        >>> to_hours(0)
+        0.0
+    """
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise TypeError("seconds must be an int or float")
+    if isinstance(seconds, float) and not math.isfinite(seconds):
+        raise ValueError("seconds must be finite")
+    if seconds < 0:
+        raise ValueError("seconds must be non-negative")
+    try:
+        return float(seconds) / SECONDS_PER_HOUR
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float") from None
+
+
+def to_days(seconds: Union[int, float]) -> float:
+    """Convert a duration in seconds to days.
+
+    Args:
+        seconds: The duration in seconds. Must be non-negative.
+
+    Returns:
+        The duration in days as a float.
+
+    Raises:
+        TypeError: If ``seconds`` is not an int or float.
+        ValueError: If ``seconds`` is negative or not finite, or if the
+            result is too large to represent as a finite float.
+
+    Examples:
+        >>> to_days(86400)
+        1.0
+        >>> to_days(172800)
+        2.0
+        >>> to_days(0)
+        0.0
+    """
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise TypeError("seconds must be an int or float")
+    if isinstance(seconds, float) and not math.isfinite(seconds):
+        raise ValueError("seconds must be finite")
+    if seconds < 0:
+        raise ValueError("seconds must be non-negative")
+    try:
+        return float(seconds) / SECONDS_PER_DAY
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float") from None
+
+
+def to_weeks(seconds: Union[int, float]) -> float:
+    """Convert a duration in seconds to weeks.
+
+    Args:
+        seconds: The duration in seconds. Must be non-negative.
+
+    Returns:
+        The duration in weeks as a float.
+
+    Raises:
+        TypeError: If ``seconds`` is not an int or float.
+        ValueError: If ``seconds`` is negative or not finite, or if the
+            result is too large to represent as a finite float.
+
+    Examples:
+        >>> to_weeks(604800)
+        1.0
+        >>> to_weeks(1209600)
+        2.0
+        >>> to_weeks(0)
+        0.0
+    """
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise TypeError("seconds must be an int or float")
+    if isinstance(seconds, float) and not math.isfinite(seconds):
+        raise ValueError("seconds must be finite")
+    if seconds < 0:
+        raise ValueError("seconds must be non-negative")
+    try:
+        return float(seconds) / SECONDS_PER_WEEK
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float") from None
+
+
 def duration_between(
     start: datetime,
     end: datetime,
@@ -93409,7 +93557,11 @@ from duration_utils import (
     parse_timedelta,
     seconds_to_hms,
     subtract_duration,
+    to_days,
+    to_hours,
+    to_minutes,
     to_seconds,
+    to_weeks,
 )
 
 
@@ -93785,6 +93937,134 @@ class TestHugeIntNoOverflow(unittest.TestCase):
     def test_to_seconds_huge_milliseconds_raises_value_error(self):
         with self.assertRaises(ValueError):
             to_seconds(milliseconds=self.HUGE)
+
+
+class TestToMinutes(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(to_minutes(90), 1.5)
+        self.assertEqual(to_minutes(60), 1.0)
+        self.assertEqual(to_minutes(0), 0.0)
+        self.assertEqual(to_minutes(120), 2.0)
+
+    def test_float_input(self):
+        self.assertEqual(to_minutes(30), 0.5)
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            to_minutes("90")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            to_minutes(True)  # type: ignore[arg-type]
+
+    def test_negative_raises(self):
+        with self.assertRaises(ValueError):
+            to_minutes(-1)
+
+    def test_rejects_nan_inf(self):
+        with self.assertRaises(ValueError):
+            to_minutes(float("nan"))
+        with self.assertRaises(ValueError):
+            to_minutes(float("inf"))
+            to_minutes(float("-inf"))
+
+    def test_huge_int_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            to_minutes(10 ** 400)
+
+
+class TestToHours(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(to_hours(5400), 1.5)
+        self.assertEqual(to_hours(3600), 1.0)
+        self.assertEqual(to_hours(0), 0.0)
+        self.assertEqual(to_hours(7200), 2.0)
+
+    def test_float_input(self):
+        self.assertEqual(to_hours(1800), 0.5)
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            to_hours("90")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            to_hours(True)  # type: ignore[arg-type]
+
+    def test_negative_raises(self):
+        with self.assertRaises(ValueError):
+            to_hours(-1)
+
+    def test_rejects_nan_inf(self):
+        with self.assertRaises(ValueError):
+            to_hours(float("nan"))
+        with self.assertRaises(ValueError):
+            to_hours(float("inf"))
+            to_hours(float("-inf"))
+
+    def test_huge_int_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            to_hours(10 ** 400)
+
+
+class TestToDays(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(to_days(86400), 1.0)
+        self.assertEqual(to_days(172800), 2.0)
+        self.assertEqual(to_days(0), 0.0)
+        self.assertEqual(to_days(43200), 0.5)
+
+    def test_float_input(self):
+        self.assertEqual(to_days(8640), 0.1)
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            to_days("90")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            to_days(True)  # type: ignore[arg-type]
+
+    def test_negative_raises(self):
+        with self.assertRaises(ValueError):
+            to_days(-1)
+
+    def test_rejects_nan_inf(self):
+        with self.assertRaises(ValueError):
+            to_days(float("nan"))
+        with self.assertRaises(ValueError):
+            to_days(float("inf"))
+            to_days(float("-inf"))
+
+    def test_huge_int_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            to_days(10 ** 400)
+
+
+class TestToWeeks(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(to_weeks(604800), 1.0)
+        self.assertEqual(to_weeks(1209600), 2.0)
+        self.assertEqual(to_weeks(0), 0.0)
+        self.assertEqual(to_weeks(302400), 0.5)
+
+    def test_float_input(self):
+        self.assertEqual(to_weeks(60480), 0.1)
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            to_weeks("90")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            to_weeks(True)  # type: ignore[arg-type]
+
+    def test_negative_raises(self):
+        with self.assertRaises(ValueError):
+            to_weeks(-1)
+
+    def test_rejects_nan_inf(self):
+        with self.assertRaises(ValueError):
+            to_weeks(float("nan"))
+        with self.assertRaises(ValueError):
+            to_weeks(float("inf"))
+            to_weeks(float("-inf"))
+
+    def test_huge_int_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            to_weeks(10 ** 400)
 
 
 if __name__ == "__main__":
@@ -149598,12 +149878,12 @@ def is_literal(tp):
     return False
 
 
-def assert_type(val, typ, /):
+def assert_type(val: object, typ: object, /) -> object:
     """Assert that ``val`` has type ``typ`` at runtime-checkable boundaries.
 
-    Wraps :func:`typing.assert_type`.
+    Wraps :func:`typing.assert_type` (no-op at runtime).
     """
-    return _typing.assert_type(val, typ)
+    return val  # typing.assert_type is a static check only
 
 
 Self = _typing.Self

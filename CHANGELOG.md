@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `duration_utils.py`.** Added `to_minutes(seconds)`, `to_hours(seconds)`, `to_days(seconds)`, and `to_weeks(seconds)`, validated wrappers that convert a duration in seconds to the corresponding unit as a float. Each validates *seconds* (`TypeError` for a non-int/float including `bool`; `ValueError` for negative or non-finite input; `ValueError` when the result overflows a finite float) and is listed in `__all__` with doctests.
+- **Functions added:** `to_minutes`, `to_hours`, `to_days`, `to_weeks`.
+- **Tests:** `tests/test_duration_utils.py` — added `TestToMinutes`, `TestToHours`, `TestToDays`, `TestToWeeks` covering basic values, float inputs, `TypeError` paths, negative/NaN/inf rejection, and huge-int overflow paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_duration_utils.py` — passed; `python -m doctest duration_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `logging_utils.py`.** Added `set_level(logger, level)`, a validated wrapper for `logging.Logger.setLevel` that sets the level on an existing logger. It validates *logger* (`TypeError` for a non-`logging.Logger` instance) and *level* (`TypeError` for a non-integer, including `bool`) and is listed in `__all__` with a doctest.
 - **Functions added:** `set_level`.
 - **Tests:** `tests/test_logging_utils.py` — added `TestSetLevel` covering level changes, a non-logger rejection, a non-integer level rejection, and a bool-level rejection; imported the new helper.

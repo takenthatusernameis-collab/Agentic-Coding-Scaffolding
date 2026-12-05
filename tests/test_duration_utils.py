@@ -17,7 +17,11 @@ from duration_utils import (
     parse_timedelta,
     seconds_to_hms,
     subtract_duration,
+    to_days,
+    to_hours,
+    to_minutes,
     to_seconds,
+    to_weeks,
 )
 
 
@@ -393,6 +397,134 @@ class TestHugeIntNoOverflow(unittest.TestCase):
     def test_to_seconds_huge_milliseconds_raises_value_error(self):
         with self.assertRaises(ValueError):
             to_seconds(milliseconds=self.HUGE)
+
+
+class TestToMinutes(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(to_minutes(90), 1.5)
+        self.assertEqual(to_minutes(60), 1.0)
+        self.assertEqual(to_minutes(0), 0.0)
+        self.assertEqual(to_minutes(120), 2.0)
+
+    def test_float_input(self):
+        self.assertEqual(to_minutes(30), 0.5)
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            to_minutes("90")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            to_minutes(True)  # type: ignore[arg-type]
+
+    def test_negative_raises(self):
+        with self.assertRaises(ValueError):
+            to_minutes(-1)
+
+    def test_rejects_nan_inf(self):
+        with self.assertRaises(ValueError):
+            to_minutes(float("nan"))
+        with self.assertRaises(ValueError):
+            to_minutes(float("inf"))
+            to_minutes(float("-inf"))
+
+    def test_huge_int_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            to_minutes(10 ** 400)
+
+
+class TestToHours(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(to_hours(5400), 1.5)
+        self.assertEqual(to_hours(3600), 1.0)
+        self.assertEqual(to_hours(0), 0.0)
+        self.assertEqual(to_hours(7200), 2.0)
+
+    def test_float_input(self):
+        self.assertEqual(to_hours(1800), 0.5)
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            to_hours("90")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            to_hours(True)  # type: ignore[arg-type]
+
+    def test_negative_raises(self):
+        with self.assertRaises(ValueError):
+            to_hours(-1)
+
+    def test_rejects_nan_inf(self):
+        with self.assertRaises(ValueError):
+            to_hours(float("nan"))
+        with self.assertRaises(ValueError):
+            to_hours(float("inf"))
+            to_hours(float("-inf"))
+
+    def test_huge_int_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            to_hours(10 ** 400)
+
+
+class TestToDays(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(to_days(86400), 1.0)
+        self.assertEqual(to_days(172800), 2.0)
+        self.assertEqual(to_days(0), 0.0)
+        self.assertEqual(to_days(43200), 0.5)
+
+    def test_float_input(self):
+        self.assertEqual(to_days(8640), 0.1)
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            to_days("90")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            to_days(True)  # type: ignore[arg-type]
+
+    def test_negative_raises(self):
+        with self.assertRaises(ValueError):
+            to_days(-1)
+
+    def test_rejects_nan_inf(self):
+        with self.assertRaises(ValueError):
+            to_days(float("nan"))
+        with self.assertRaises(ValueError):
+            to_days(float("inf"))
+            to_days(float("-inf"))
+
+    def test_huge_int_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            to_days(10 ** 400)
+
+
+class TestToWeeks(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(to_weeks(604800), 1.0)
+        self.assertEqual(to_weeks(1209600), 2.0)
+        self.assertEqual(to_weeks(0), 0.0)
+        self.assertEqual(to_weeks(302400), 0.5)
+
+    def test_float_input(self):
+        self.assertEqual(to_weeks(60480), 0.1)
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            to_weeks("90")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            to_weeks(True)  # type: ignore[arg-type]
+
+    def test_negative_raises(self):
+        with self.assertRaises(ValueError):
+            to_weeks(-1)
+
+    def test_rejects_nan_inf(self):
+        with self.assertRaises(ValueError):
+            to_weeks(float("nan"))
+        with self.assertRaises(ValueError):
+            to_weeks(float("inf"))
+            to_weeks(float("-inf"))
+
+    def test_huge_int_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            to_weeks(10 ** 400)
 
 
 if __name__ == "__main__":

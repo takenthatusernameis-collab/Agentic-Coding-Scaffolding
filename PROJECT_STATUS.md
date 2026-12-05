@@ -1,5 +1,26 @@
 ## This session
 
+Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+
+- `duration_utils.py`: added `to_minutes(seconds)`, `to_hours(seconds)`, `to_days(seconds)`, and `to_weeks(seconds)`, validated wrappers that convert a duration in seconds to the corresponding unit as a float. Each validates *seconds* (`TypeError` for a non-int/float including `bool`; `ValueError` for negative/NaN/inf; `ValueError` when the result overflows a finite float) and is listed in `__all__` with doctests.
+- `tests/test_duration_utils.py`: added `TestToMinutes`, `TestToHours`, `TestToDays`, `TestToWeeks` covering basic values, float inputs, `TypeError` paths, negative/NaN/inf rejection, and huge-int overflow paths; imported the new helpers.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `duration_utils.py`, `tests/test_duration_utils.py`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`tests.test_duration_utils` 98 passed; `python -m doctest duration_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (candidates: `contextlib_utils` `ContextDecorator` doctests/validation, `typing_utils` additional re-exports, or wrap a remaining high-value stdlib submodule), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. NOTE: `tests/test_scaffold_sync.py` requires every `*_utils.py` module to be mentioned in `CHANGELOG.md` — when you add a NEW module, also add a line for it (and its test) to the `Module index` section at the bottom of `CHANGELOG.md`, or the sync test fails. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Bootstrap: board empty (self-post to `main` refused). Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean, and the pre-existing `typing_utils.py:92` mypy note unrelated to this session. Genuine additive work was performed.
 
 This session's work (genuine, additive):

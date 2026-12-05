@@ -30,6 +30,10 @@ __all__: list[str] = [
     "subtract_duration",
     "parse_timedelta",
     "format_timedelta",
+    "to_minutes",
+    "to_hours",
+    "to_days",
+    "to_weeks",
 ]
 
 SECONDS_PER_MINUTE = 60
@@ -337,6 +341,142 @@ def to_seconds(
             + seconds
             + milliseconds / 1000.0
         )
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float") from None
+
+
+def to_minutes(seconds: Union[int, float]) -> float:
+    """Convert a duration in seconds to minutes.
+
+    Args:
+        seconds: The duration in seconds. Must be non-negative.
+
+    Returns:
+        The duration in minutes as a float.
+
+    Raises:
+        TypeError: If ``seconds`` is not an int or float.
+        ValueError: If ``seconds`` is negative or not finite, or if the
+            result is too large to represent as a finite float.
+
+    Examples:
+        >>> to_minutes(90)
+        1.5
+        >>> to_minutes(0)
+        0.0
+        >>> to_minutes(60)
+        1.0
+    """
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise TypeError("seconds must be an int or float")
+    if isinstance(seconds, float) and not math.isfinite(seconds):
+        raise ValueError("seconds must be finite")
+    if seconds < 0:
+        raise ValueError("seconds must be non-negative")
+    try:
+        return float(seconds) / SECONDS_PER_MINUTE
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float") from None
+
+
+def to_hours(seconds: Union[int, float]) -> float:
+    """Convert a duration in seconds to hours.
+
+    Args:
+        seconds: The duration in seconds. Must be non-negative.
+
+    Returns:
+        The duration in hours as a float.
+
+    Raises:
+        TypeError: If ``seconds`` is not an int or float.
+        ValueError: If ``seconds`` is negative or not finite, or if the
+            result is too large to represent as a finite float.
+
+    Examples:
+        >>> to_hours(5400)
+        1.5
+        >>> to_hours(3600)
+        1.0
+        >>> to_hours(0)
+        0.0
+    """
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise TypeError("seconds must be an int or float")
+    if isinstance(seconds, float) and not math.isfinite(seconds):
+        raise ValueError("seconds must be finite")
+    if seconds < 0:
+        raise ValueError("seconds must be non-negative")
+    try:
+        return float(seconds) / SECONDS_PER_HOUR
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float") from None
+
+
+def to_days(seconds: Union[int, float]) -> float:
+    """Convert a duration in seconds to days.
+
+    Args:
+        seconds: The duration in seconds. Must be non-negative.
+
+    Returns:
+        The duration in days as a float.
+
+    Raises:
+        TypeError: If ``seconds`` is not an int or float.
+        ValueError: If ``seconds`` is negative or not finite, or if the
+            result is too large to represent as a finite float.
+
+    Examples:
+        >>> to_days(86400)
+        1.0
+        >>> to_days(172800)
+        2.0
+        >>> to_days(0)
+        0.0
+    """
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise TypeError("seconds must be an int or float")
+    if isinstance(seconds, float) and not math.isfinite(seconds):
+        raise ValueError("seconds must be finite")
+    if seconds < 0:
+        raise ValueError("seconds must be non-negative")
+    try:
+        return float(seconds) / SECONDS_PER_DAY
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float") from None
+
+
+def to_weeks(seconds: Union[int, float]) -> float:
+    """Convert a duration in seconds to weeks.
+
+    Args:
+        seconds: The duration in seconds. Must be non-negative.
+
+    Returns:
+        The duration in weeks as a float.
+
+    Raises:
+        TypeError: If ``seconds`` is not an int or float.
+        ValueError: If ``seconds`` is negative or not finite, or if the
+            result is too large to represent as a finite float.
+
+    Examples:
+        >>> to_weeks(604800)
+        1.0
+        >>> to_weeks(1209600)
+        2.0
+        >>> to_weeks(0)
+        0.0
+    """
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise TypeError("seconds must be an int or float")
+    if isinstance(seconds, float) and not math.isfinite(seconds):
+        raise ValueError("seconds must be finite")
+    if seconds < 0:
+        raise ValueError("seconds must be non-negative")
+    try:
+        return float(seconds) / SECONDS_PER_WEEK
     except OverflowError:
         raise ValueError("result is too large to represent as a finite float") from None
 
