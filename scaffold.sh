@@ -31840,6 +31840,7 @@ import statistics_utils
 from statistics_utils import (
     correlation,
     covariance,
+    fmean,
     geometric_mean,
     harmonic_mean,
     mean,
@@ -31884,6 +31885,77 @@ class TestMean(unittest.TestCase):
             mean([1, float("inf"), 3])
         with self.assertRaises(ValueError):
             mean([1, float("-inf"), 3])
+
+
+class TestFmean(unittest.TestCase):
+    def test_fmean_basic(self):
+        self.assertEqual(fmean([1, 2, 3, 4, 5]), 3.0)
+
+    def test_fmean_single_element(self):
+        self.assertEqual(fmean([10]), 10.0)
+
+    def test_fmean_returns_float(self):
+        self.assertIsInstance(fmean([1, 2, 3]), float)
+
+    def test_fmean_floats(self):
+        self.assertAlmostEqual(fmean([1.5, 2.5, 3.0]), 2.3333333333333335)
+
+    def test_fmean_negative(self):
+        self.assertEqual(fmean([-5, -3, -1]), -3.0)
+
+    def test_fmean_mixed(self):
+        self.assertEqual(fmean([-2, 0, 2]), 0.0)
+
+    def test_fmean_weighted(self):
+        self.assertEqual(fmean([1, 2, 3], weights=[3, 1, 1]), 1.6)
+
+    def test_fmean_equal_weights_match_mean(self):
+        self.assertEqual(fmean([1, 2, 3, 4], weights=[2, 2, 2, 2]), mean([1, 2, 3, 4]))
+
+    def test_fmean_weighted_single(self):
+        self.assertEqual(fmean([7], weights=[5]), 7.0)
+
+    def test_fmean_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            fmean([])
+
+    def test_fmean_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            fmean([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            fmean([1, float("inf"), 3])
+
+    def test_fmean_rejects_non_list(self):
+        with self.assertRaises(TypeError):
+            fmean((1, 2, 3))
+
+    def test_fmean_rejects_non_numeric(self):
+        with self.assertRaises(TypeError):
+            fmean([1, "2", 3])
+
+    def test_fmean_rejects_bool(self):
+        with self.assertRaises(TypeError):
+            fmean([True, 2, 3])
+
+    def test_fmean_weights_wrong_length(self):
+        with self.assertRaises(ValueError):
+            fmean([1, 2, 3], weights=[1, 1])
+
+    def test_fmean_weights_not_a_list(self):
+        with self.assertRaises(TypeError):
+            fmean([1, 2, 3], weights=(1, 1, 1))
+
+    def test_fmean_weights_negative(self):
+        with self.assertRaises(ValueError):
+            fmean([1, 2, 3], weights=[1, -1, 1])
+
+    def test_fmean_weights_non_finite(self):
+        with self.assertRaises(ValueError):
+            fmean([1, 2, 3], weights=[1, float("inf"), 1])
+
+    def test_fmean_weights_sum_zero(self):
+        with self.assertRaises(ValueError):
+            fmean([1, 2, 3], weights=[0, 0, 0])
 
 
 class TestMedian(unittest.TestCase):
@@ -49835,6 +49907,7 @@ __all__ = [
     "T",
     "correlation",
     "covariance",
+    "fmean",
     "geometric_mean",
     "harmonic_mean",
     "mean",
@@ -49877,6 +49950,75 @@ def mean(numbers: List[T | float]) -> float:
     if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
         raise ValueError("numbers must not contain NaN or infinite values")
     return sum(numbers) / len(numbers)
+
+
+def fmean(
+    numbers: List[T | float],
+    weights: List[T | float] | None = None,
+) -> float:
+    """Return the arithmetic mean of *numbers* as a float.
+
+    Unlike :func:`mean`, the result is always a :class:`float` and the
+    summation is performed with :func:`math.fsum` for improved accuracy
+    with large or mixed-magnitude inputs. This mirrors
+    :func:`statistics.fmean`.
+
+    Args:
+        numbers: A list of numeric values.
+        weights: An optional list of non-negative weights, one per value.
+            When given, the result is the weighted arithmetic mean.
+
+    Returns:
+        The (weighted) arithmetic mean as a float.
+
+    Raises:
+        TypeError: If *numbers* or *weights* is not a list, or contains a
+            non-numeric entry.
+        ValueError: If *numbers* is empty or contains NaN/inf, *weights*
+            has a different length than *numbers*, contains a negative or
+            non-finite value, or the weights sum to zero.
+
+    Examples:
+        >>> fmean([1, 2, 3, 4, 5])
+        3.0
+        >>> fmean([1, 2, 3], weights=[3, 1, 1])
+        1.6
+        >>> fmean([2.5, 3.5])
+        3.0
+    """
+    if not isinstance(numbers, list):
+        raise TypeError("numbers must be a list")
+    if not numbers:
+        raise ValueError("Cannot calculate fmean of empty list")
+    for x in numbers:
+        if isinstance(x, bool) or not isinstance(x, (int, float)):
+            raise TypeError("numbers must contain only int or float values")
+        if isinstance(x, float) and (math.isnan(x) or math.isinf(x)):
+            raise ValueError("numbers must not contain NaN or infinite values")
+    if weights is None:
+        try:
+            return float(math.fsum(numbers) / len(numbers))
+        except OverflowError:
+            raise ValueError("result is too large to represent as a finite float")
+    if not isinstance(weights, list):
+        raise TypeError("weights must be a list")
+    if len(weights) != len(numbers):
+        raise ValueError("weights must have the same length as numbers")
+    for w in weights:
+        if isinstance(w, bool) or not isinstance(w, (int, float)):
+            raise TypeError("weights must contain only int or float values")
+        if isinstance(w, float) and (math.isnan(w) or math.isinf(w)):
+            raise ValueError("weights must not contain NaN or infinite values")
+        if w < 0:
+            raise ValueError("weights must not be negative")
+    total_weight = math.fsum(weights)
+    if total_weight == 0:
+        raise ValueError("weights must sum to a positive value")
+    weighted_sum = math.fsum(x * w for x, w in zip(numbers, weights))
+    try:
+        return float(weighted_sum / total_weight)
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")
 
 
 def median(numbers: List[T | float]) -> float:
@@ -83695,6 +83837,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `statistics_utils.py`.** Added `fmean(numbers, weights=None)`, a validated wrapper for the standard :func:`statistics.fmean` semantics. It returns the arithmetic mean as a :class:`float`, using :func:`math.fsum` for accuracy with large or mixed-magnitude inputs, and accepts an optional list of non-negative *weights* (one per value) for a weighted mean. It validates *numbers*/*weights* (`TypeError` for a non-list or non-numeric entry, `ValueError` for an empty list, NaN/inf, a length mismatch, negative weights, or weights that sum to zero) and is listed in `__all__` with doctests.
+- **Functions added:** `fmean`.
+- **Tests:** `tests/test_statistics_utils.py` — added `TestFmean` covering basic/single/float/negative/mixed values, weighted means, equal-weights equivalence with `mean`, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_statistics_utils` — passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `math_utils.py`.** Added `integer_root(n)` (exact integer square root via `math.isqrt`), `product(values)` (product of a list of numbers, empty list yields `1`), `distance(point_a, point_b)` (Euclidean distance between two equal-length points), and `hypot(*values)` (Euclidean norm of arbitrary coordinates). All validate their inputs (`TypeError` for non-int/non-numeric entries, `ValueError` for negative/NaN/infinite values or length mismatch) and are listed in `__all__` with doctests.
 - **Functions added:** `integer_root`, `product`, `distance`, `hypot`.
 - **Tests:** `tests/test_math_utils.py` — added `TestIntegerRoot`, `TestProduct`, `TestDistance`, `TestHypot` covering basic values, boundaries (empty list, no args, 3-4-5 triangle), and the `TypeError`/`ValueError` paths; imported the new helpers.
@@ -84406,7 +84556,7 @@ csv_utils.py             # CSV utility functions (read/write/append as dicts or 
 set_utils.py             # Set operation utilities (subset, not_subset, superset, not_superset, proper_subset, not_proper_subset, proper_superset, not_proper_superset, disjoint, has_intersection, is_equal, is_not_equal, intersection, count_intersection, union, count_union, difference, count_difference, symmetric_difference, count_symmetric_difference, cartesian_product, power_set)
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
-statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, median_even, percentile, quantiles, covariance, correlation, z-score, normalize, mode, stdev, pstdev, variance, pvariance)
+statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, fmean, median_even, percentile, quantiles, covariance, correlation, z-score, normalize, mode, stdev, pstdev, variance, pvariance)
 string_utils.py            # Advanced string manipulation utilities (slugify, camel_to_snake, snake_to_camel, pluralize, truncate, wrap_text, wrap_words, indent_text, remove_extra_whitespace, remove_blank_lines, truncate_words, title_case, dedent_text, is_isogram, is_anagram, reverse_words, split_paragraphs, count_words, has_words, levenshtein_distance, hamming_distance, damerau_levenshtein_distance, is_pangram)
 tree_utils.py              # Tree and nested structure utilities (get/set/delete nested, flatten/unflatten, map/filter)
 type_utils.py              # Type introspection utilities (is_optional, is_union, is_generic, get_type_args, type_name, is_subclass_safe, is_literal, is_type_var, is_class_var, is_callable, is_tuple, is_list_type, is_dict_type, is_none_type, is_any, unwrap_optional, get_origin_name)
@@ -85148,7 +85298,7 @@ The project includes a stat utilities module in `stat_utils.py` with functions f
 
 ## Statistical Utilities Module
 
-The project includes a statistical utilities module in `statistics_utils.py` with functions for data analysis beyond `stats.py`: `harmonic_mean`, `geometric_mean`, `median_even`, `percentile`, `quantiles`, `covariance`, `correlation`, `z_score`, `normalize`, `mode`, `stdev`, `pstdev`, `variance`, and `pvariance`. The module is tested in `tests/test_statistics_utils.py`.
+The project includes a statistical utilities module in `statistics_utils.py` with functions for data analysis beyond `stats.py`: `harmonic_mean`, `geometric_mean`, `fmean`, `median_even`, `percentile`, `quantiles`, `covariance`, `correlation`, `z_score`, `normalize`, `mode`, `stdev`, `pstdev`, `variance`, and `pvariance`. The module is tested in `tests/test_statistics_utils.py`.
 
 ## String Utilities Module
 

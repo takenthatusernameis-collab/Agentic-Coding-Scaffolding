@@ -8,6 +8,7 @@ import statistics_utils
 from statistics_utils import (
     correlation,
     covariance,
+    fmean,
     geometric_mean,
     harmonic_mean,
     mean,
@@ -52,6 +53,77 @@ class TestMean(unittest.TestCase):
             mean([1, float("inf"), 3])
         with self.assertRaises(ValueError):
             mean([1, float("-inf"), 3])
+
+
+class TestFmean(unittest.TestCase):
+    def test_fmean_basic(self):
+        self.assertEqual(fmean([1, 2, 3, 4, 5]), 3.0)
+
+    def test_fmean_single_element(self):
+        self.assertEqual(fmean([10]), 10.0)
+
+    def test_fmean_returns_float(self):
+        self.assertIsInstance(fmean([1, 2, 3]), float)
+
+    def test_fmean_floats(self):
+        self.assertAlmostEqual(fmean([1.5, 2.5, 3.0]), 2.3333333333333335)
+
+    def test_fmean_negative(self):
+        self.assertEqual(fmean([-5, -3, -1]), -3.0)
+
+    def test_fmean_mixed(self):
+        self.assertEqual(fmean([-2, 0, 2]), 0.0)
+
+    def test_fmean_weighted(self):
+        self.assertEqual(fmean([1, 2, 3], weights=[3, 1, 1]), 1.6)
+
+    def test_fmean_equal_weights_match_mean(self):
+        self.assertEqual(fmean([1, 2, 3, 4], weights=[2, 2, 2, 2]), mean([1, 2, 3, 4]))
+
+    def test_fmean_weighted_single(self):
+        self.assertEqual(fmean([7], weights=[5]), 7.0)
+
+    def test_fmean_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            fmean([])
+
+    def test_fmean_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            fmean([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            fmean([1, float("inf"), 3])
+
+    def test_fmean_rejects_non_list(self):
+        with self.assertRaises(TypeError):
+            fmean((1, 2, 3))
+
+    def test_fmean_rejects_non_numeric(self):
+        with self.assertRaises(TypeError):
+            fmean([1, "2", 3])
+
+    def test_fmean_rejects_bool(self):
+        with self.assertRaises(TypeError):
+            fmean([True, 2, 3])
+
+    def test_fmean_weights_wrong_length(self):
+        with self.assertRaises(ValueError):
+            fmean([1, 2, 3], weights=[1, 1])
+
+    def test_fmean_weights_not_a_list(self):
+        with self.assertRaises(TypeError):
+            fmean([1, 2, 3], weights=(1, 1, 1))
+
+    def test_fmean_weights_negative(self):
+        with self.assertRaises(ValueError):
+            fmean([1, 2, 3], weights=[1, -1, 1])
+
+    def test_fmean_weights_non_finite(self):
+        with self.assertRaises(ValueError):
+            fmean([1, 2, 3], weights=[1, float("inf"), 1])
+
+    def test_fmean_weights_sum_zero(self):
+        with self.assertRaises(ValueError):
+            fmean([1, 2, 3], weights=[0, 0, 0])
 
 
 class TestMedian(unittest.TestCase):

@@ -133,7 +133,7 @@ csv_utils.py             # CSV utility functions (read/write/append as dicts or 
 set_utils.py             # Set operation utilities (subset, not_subset, superset, not_superset, proper_subset, not_proper_subset, proper_superset, not_proper_superset, disjoint, has_intersection, is_equal, is_not_equal, intersection, count_intersection, union, count_union, difference, count_difference, symmetric_difference, count_symmetric_difference, cartesian_product, power_set)
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
-statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, median_even, percentile, quantiles, covariance, correlation, z-score, normalize, mode, stdev, pstdev, variance, pvariance)
+statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, fmean, median_even, percentile, quantiles, covariance, correlation, z-score, normalize, mode, stdev, pstdev, variance, pvariance)
 string_utils.py            # Advanced string manipulation utilities (slugify, camel_to_snake, snake_to_camel, pluralize, truncate, wrap_text, wrap_words, indent_text, remove_extra_whitespace, remove_blank_lines, truncate_words, title_case, dedent_text, is_isogram, is_anagram, reverse_words, split_paragraphs, count_words, has_words, levenshtein_distance, hamming_distance, damerau_levenshtein_distance, is_pangram)
 tree_utils.py              # Tree and nested structure utilities (get/set/delete nested, flatten/unflatten, map/filter)
 type_utils.py              # Type introspection utilities (is_optional, is_union, is_generic, get_type_args, type_name, is_subclass_safe, is_literal, is_type_var, is_class_var, is_callable, is_tuple, is_list_type, is_dict_type, is_none_type, is_any, unwrap_optional, get_origin_name)
@@ -875,7 +875,7 @@ The project includes a stat utilities module in `stat_utils.py` with functions f
 
 ## Statistical Utilities Module
 
-The project includes a statistical utilities module in `statistics_utils.py` with functions for data analysis beyond `stats.py`: `harmonic_mean`, `geometric_mean`, `median_even`, `percentile`, `quantiles`, `covariance`, `correlation`, `z_score`, `normalize`, `mode`, `stdev`, `pstdev`, `variance`, and `pvariance`. The module is tested in `tests/test_statistics_utils.py`.
+The project includes a statistical utilities module in `statistics_utils.py` with functions for data analysis beyond `stats.py`: `harmonic_mean`, `geometric_mean`, `fmean`, `median_even`, `percentile`, `quantiles`, `covariance`, `correlation`, `z_score`, `normalize`, `mode`, `stdev`, `pstdev`, `variance`, and `pvariance`. The module is tested in `tests/test_statistics_utils.py`.
 
 ## String Utilities Module
 

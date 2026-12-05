@@ -8,6 +8,7 @@ __all__ = [
     "T",
     "correlation",
     "covariance",
+    "fmean",
     "geometric_mean",
     "harmonic_mean",
     "mean",
@@ -50,6 +51,75 @@ def mean(numbers: List[T | float]) -> float:
     if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
         raise ValueError("numbers must not contain NaN or infinite values")
     return sum(numbers) / len(numbers)
+
+
+def fmean(
+    numbers: List[T | float],
+    weights: List[T | float] | None = None,
+) -> float:
+    """Return the arithmetic mean of *numbers* as a float.
+
+    Unlike :func:`mean`, the result is always a :class:`float` and the
+    summation is performed with :func:`math.fsum` for improved accuracy
+    with large or mixed-magnitude inputs. This mirrors
+    :func:`statistics.fmean`.
+
+    Args:
+        numbers: A list of numeric values.
+        weights: An optional list of non-negative weights, one per value.
+            When given, the result is the weighted arithmetic mean.
+
+    Returns:
+        The (weighted) arithmetic mean as a float.
+
+    Raises:
+        TypeError: If *numbers* or *weights* is not a list, or contains a
+            non-numeric entry.
+        ValueError: If *numbers* is empty or contains NaN/inf, *weights*
+            has a different length than *numbers*, contains a negative or
+            non-finite value, or the weights sum to zero.
+
+    Examples:
+        >>> fmean([1, 2, 3, 4, 5])
+        3.0
+        >>> fmean([1, 2, 3], weights=[3, 1, 1])
+        1.6
+        >>> fmean([2.5, 3.5])
+        3.0
+    """
+    if not isinstance(numbers, list):
+        raise TypeError("numbers must be a list")
+    if not numbers:
+        raise ValueError("Cannot calculate fmean of empty list")
+    for x in numbers:
+        if isinstance(x, bool) or not isinstance(x, (int, float)):
+            raise TypeError("numbers must contain only int or float values")
+        if isinstance(x, float) and (math.isnan(x) or math.isinf(x)):
+            raise ValueError("numbers must not contain NaN or infinite values")
+    if weights is None:
+        try:
+            return float(math.fsum(numbers) / len(numbers))
+        except OverflowError:
+            raise ValueError("result is too large to represent as a finite float")
+    if not isinstance(weights, list):
+        raise TypeError("weights must be a list")
+    if len(weights) != len(numbers):
+        raise ValueError("weights must have the same length as numbers")
+    for w in weights:
+        if isinstance(w, bool) or not isinstance(w, (int, float)):
+            raise TypeError("weights must contain only int or float values")
+        if isinstance(w, float) and (math.isnan(w) or math.isinf(w)):
+            raise ValueError("weights must not contain NaN or infinite values")
+        if w < 0:
+            raise ValueError("weights must not be negative")
+    total_weight = math.fsum(weights)
+    if total_weight == 0:
+        raise ValueError("weights must sum to a positive value")
+    weighted_sum = math.fsum(x * w for x, w in zip(numbers, weights))
+    try:
+        return float(weighted_sum / total_weight)
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")
 
 
 def median(numbers: List[T | float]) -> float:

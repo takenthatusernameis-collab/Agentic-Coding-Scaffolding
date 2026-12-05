@@ -1,5 +1,26 @@
 ## This session
 
+The board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff (bootstrap). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, and `refresh_scaffold.py --check` reported all embedded copies in sync, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
+- `statistics_utils.py`: added `fmean(numbers, weights=None)`, a validated wrapper for the standard :func:`statistics.fmean` semantics. It returns the arithmetic mean as a `float` (using `math.fsum` for accuracy with large/mixed-magnitude inputs) and accepts an optional list of non-negative *weights* for a weighted mean. Validates *numbers*/*weights* (`TypeError` for a non-list or non-numeric/bool entry, `ValueError` for an empty list, NaN/inf, a length mismatch, negative weights, or weights summing to zero) and is listed in `__all__` with doctests.
+- `tests/test_statistics_utils.py`: added `TestFmean` covering basic/single/float/negative/mixed values, weighted means, equal-weights equivalence with `mean`, and the `TypeError`/`ValueError` paths; imported the new helper.
+- Updated `README.md` to list `fmean` in the `statistics_utils.py` entry and prose; prepended a CHANGELOG.md `Unreleased` entry.
+- Ran `make refresh-scaffold` to re-embed `statistics_utils.py`, `tests/test_statistics_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`tests.test_statistics_utils` 125 passed; `python -m doctest statistics_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `tests.test_scaffold_sync` + `tests.test_public_api` OK (24 tests). No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (candidates: `enum_utils` `verify`/`member`/`nonmember`, `typing_utils` `Self`/`assert_type`, `contextlib_utils` `chdir` already exists so pick another), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 The board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff (bootstrap). `make verify` passed and advanced the checkpoint to 1a690e90, noting `tests/` changed since the last recorded full-suite run, so genuine additive work plus a full-suite run were performed.
 
 This session's work (genuine, additive):

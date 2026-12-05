@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `statistics_utils.py`.** Added `fmean(numbers, weights=None)`, a validated wrapper for the standard :func:`statistics.fmean` semantics. It returns the arithmetic mean as a :class:`float`, using :func:`math.fsum` for accuracy with large or mixed-magnitude inputs, and accepts an optional list of non-negative *weights* (one per value) for a weighted mean. It validates *numbers*/*weights* (`TypeError` for a non-list or non-numeric entry, `ValueError` for an empty list, NaN/inf, a length mismatch, negative weights, or weights that sum to zero) and is listed in `__all__` with doctests.
+- **Functions added:** `fmean`.
+- **Tests:** `tests/test_statistics_utils.py` — added `TestFmean` covering basic/single/float/negative/mixed values, weighted means, equal-weights equivalence with `mean`, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_statistics_utils` — passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `math_utils.py`.** Added `integer_root(n)` (exact integer square root via `math.isqrt`), `product(values)` (product of a list of numbers, empty list yields `1`), `distance(point_a, point_b)` (Euclidean distance between two equal-length points), and `hypot(*values)` (Euclidean norm of arbitrary coordinates). All validate their inputs (`TypeError` for non-int/non-numeric entries, `ValueError` for negative/NaN/infinite values or length mismatch) and are listed in `__all__` with doctests.
 - **Functions added:** `integer_root`, `product`, `distance`, `hypot`.
 - **Tests:** `tests/test_math_utils.py` — added `TestIntegerRoot`, `TestProduct`, `TestDistance`, `TestHypot` covering basic values, boundaries (empty list, no args, 3-4-5 triangle), and the `TypeError`/`ValueError` paths; imported the new helpers.
