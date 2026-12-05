@@ -4,6 +4,24 @@ Board empty (bootstrap). Tree green at HEAD with all embedded copies in sync, `s
 
 This session's work (genuine, additive):
 
+- `hashlib_utils.py`: added `file_digest(file_obj, algorithm="sha256")`, a validated wrapper for :func:`hashlib.file_digest` that reads a binary file object and returns a :class:`hashlib.hash` object for its contents. It validates *algorithm* (`TypeError` for a non-string, `ValueError` for an unsupported algorithm) and *file_obj* (`TypeError` for a non-readable object) and is listed in `__all__` with a doctest.
+- `tests/test_hashlib_utils.py`: added `TestFileDigest` covering hashlib equivalence, the default algorithm, another algorithm, unsupported-algorithm rejection, and the `TypeError` paths; imported the new helper.
+- `contextlib_utils.py`: removed a stray blank line between import groups so the module is ruff-isort clean (no behavior change).
+- Updated `README.md` to mention `file_digest` in the `hashlib_utils.py` entry; prepended a CHANGELOG.md `Unreleased` entry.
+- Ran `make refresh-scaffold` to re-embed `hashlib_utils.py`, `tests/test_hashlib_utils.py`, `contextlib_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`tests.test_hashlib_utils` 14 passed; `python -m doctest hashlib_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` OK; `python tools/verify_state_delta.py` advanced the checkpoint. No `.github/workflows/**` changes.
+
+---
+
+## This session
+
+Board empty (bootstrap). Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+
 - `io_utils.py`: added `read_bytes(path)` and `write_bytes(path, data)`, validated wrappers for binary file read/write. `read_bytes` returns the entire file contents as :class:`bytes`; `write_bytes` writes raw bytes to a file, creating parent directories as needed. Both validate *path* (`TypeError` for a non-str/non-Path) and *data* (`TypeError` for non-bytes) and are listed in `__all__` with doctests.
 - `tests/test_io_utils.py`: added `TestReadWriteBytes` covering roundtrip, directory creation, non-bytes rejection, file-not-found, and the `TypeError` paths; imported the new helpers (27 tests total, all passing).
 - Updated `README.md` to list `read_bytes`/`write_bytes` in the `io_utils.py` entry; prepended a CHANGELOG.md `Unreleased` entry.

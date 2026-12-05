@@ -135,6 +135,49 @@ def file_hash(path: str, algorithm: str = "sha256", chunk_size: int = 8192) -> b
     return h.digest()
 
 
+def file_digest(file_obj, algorithm: str = "sha256"):
+    """Return a hash object for the contents of a binary file object.
+
+    Wraps :func:`hashlib.file_digest`, reading ``file_obj`` (opened in binary
+    mode) and returning a :class:`hashlib.hash` object whose ``digest()`` /
+    ``hexdigest()`` reflect the file contents.
+
+    Args:
+        file_obj: A readable binary file object.
+        algorithm: Name of the hashlib algorithm (default ``"sha256"``).
+
+    Returns:
+        A hash object for the file contents.
+
+    Raises:
+        TypeError: If ``algorithm`` is not a string or ``file_obj`` is not
+            readable.
+        ValueError: If ``algorithm`` is not supported by :mod:`hashlib`.
+
+    >>> import tempfile, hashlib as _hashlib
+    >>> data = b"hello world"
+    >>> with tempfile.NamedTemporaryFile() as fh:
+    ...     _ = fh.write(data)
+    ...     fh.flush()
+    ...     _ = fh.seek(0)
+    ...     digest = file_digest(fh).hexdigest()
+    ...     print(digest)
+    ...     print(digest == _hashlib.sha256(data).hexdigest())
+    b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9
+    True
+    """
+    import hashlib
+
+    if not isinstance(algorithm, str):
+        raise TypeError("algorithm must be a string")
+    if not hasattr(file_obj, "read") or not callable(file_obj.read):
+        raise TypeError("file_obj must be a readable file object")
+    try:
+        return hashlib.file_digest(file_obj, algorithm)
+    except ValueError:
+        raise ValueError(f"unsupported hash algorithm: {algorithm!r}")
+
+
 __all__ = [
     "md5",
     "sha1",
@@ -161,4 +204,5 @@ __all__ = [
     "blake2b_hash",
     "blake2s_hash",
     "file_hash",
+    "file_digest",
 ]

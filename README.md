@@ -244,7 +244,7 @@ timezone_utils.py          # Time zone utilities (IANA lookups, conversion, form
 cli_utils.py               # Command-line interface utilities (argparse parser, argument parsing, exit-code wrapping)
 hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA256, SHA512, CRC32, file hashing)
 hmac_utils.py              # HMAC-based message authentication utilities (MD5, SHA1, SHA256, SHA512) with constant-time verification
-hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2)
+hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2, file_digest)
 platform_utils.py          # Platform utilities wrapping the standard library platform module
 signal_utils.py            # Signal utilities wrapping the standard library signal module
 http_client_utils.py       # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)

@@ -53143,6 +53143,49 @@ def file_hash(path: str, algorithm: str = "sha256", chunk_size: int = 8192) -> b
     return h.digest()
 
 
+def file_digest(file_obj, algorithm: str = "sha256"):
+    """Return a hash object for the contents of a binary file object.
+
+    Wraps :func:`hashlib.file_digest`, reading ``file_obj`` (opened in binary
+    mode) and returning a :class:`hashlib.hash` object whose ``digest()`` /
+    ``hexdigest()`` reflect the file contents.
+
+    Args:
+        file_obj: A readable binary file object.
+        algorithm: Name of the hashlib algorithm (default ``"sha256"``).
+
+    Returns:
+        A hash object for the file contents.
+
+    Raises:
+        TypeError: If ``algorithm`` is not a string or ``file_obj`` is not
+            readable.
+        ValueError: If ``algorithm`` is not supported by :mod:`hashlib`.
+
+    >>> import tempfile, hashlib as _hashlib
+    >>> data = b"hello world"
+    >>> with tempfile.NamedTemporaryFile() as fh:
+    ...     _ = fh.write(data)
+    ...     fh.flush()
+    ...     _ = fh.seek(0)
+    ...     digest = file_digest(fh).hexdigest()
+    ...     print(digest)
+    ...     print(digest == _hashlib.sha256(data).hexdigest())
+    b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9
+    True
+    """
+    import hashlib
+
+    if not isinstance(algorithm, str):
+        raise TypeError("algorithm must be a string")
+    if not hasattr(file_obj, "read") or not callable(file_obj.read):
+        raise TypeError("file_obj must be a readable file object")
+    try:
+        return hashlib.file_digest(file_obj, algorithm)
+    except ValueError:
+        raise ValueError(f"unsupported hash algorithm: {algorithm!r}")
+
+
 __all__ = [
     "md5",
     "sha1",
@@ -53169,6 +53212,7 @@ __all__ = [
     "blake2b_hash",
     "blake2s_hash",
     "file_hash",
+    "file_digest",
 ]
 HASHLIBUTILS
 cat > "$OUTPUT_DIR/tests/test_hashlib_utils.py" <<'HASHLIBUTESTS'
@@ -53181,6 +53225,7 @@ import hashlib_utils
 from hashlib_utils import (
     blake2b_hash,
     blake2s_hash,
+    file_digest,
     file_hash,
     md5_hash,
     sha1_hash,
@@ -53308,6 +53353,53 @@ class TestBoolRejection(unittest.TestCase):
                 file_hash(path, chunk_size=True)  # type: ignore[arg-type]
         finally:
             os.unlink(path)
+
+
+class TestFileDigest(unittest.TestCase):
+    def test_matches_hashlib(self):
+        data = b"hello world"
+        with tempfile.NamedTemporaryFile() as fh:
+            fh.write(data)
+            fh.flush()
+            fh.seek(0)
+            digest = file_digest(fh)
+        self.assertEqual(digest.hexdigest(), hashlib.sha256(data).hexdigest())
+        self.assertEqual(digest.digest(), hashlib.sha256(data).digest())
+
+    def test_default_algorithm_is_sha256(self):
+        data = b"default algorithm"
+        with tempfile.NamedTemporaryFile() as fh:
+            fh.write(data)
+            fh.flush()
+            fh.seek(0)
+            self.assertEqual(file_digest(fh).hexdigest(), hashlib.sha256(data).hexdigest())
+
+    def test_other_algorithm(self):
+        data = b"algorithm md5"
+        with tempfile.NamedTemporaryFile() as fh:
+            fh.write(data)
+            fh.flush()
+            fh.seek(0)
+            digest = file_digest(fh, algorithm="md5").hexdigest()
+        self.assertEqual(digest, hashlib.md5(data).hexdigest())
+
+    def test_unsupported_algorithm_raises(self):
+        with tempfile.NamedTemporaryFile() as fh:
+            fh.write(b"data")
+            fh.flush()
+            fh.seek(0)
+            with self.assertRaises(ValueError):
+                file_digest(fh, algorithm="not_a_real_algorithm")
+
+    def test_type_errors(self):
+        with tempfile.NamedTemporaryFile() as fh:
+            fh.write(b"data")
+            fh.flush()
+            fh.seek(0)
+            with self.assertRaises(TypeError):
+                file_digest(fh, algorithm=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            file_digest(object())  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
@@ -79618,7 +79710,6 @@ from __future__ import annotations
 
 import contextlib
 import os
-
 from typing import Any, Iterator
 
 __all__: list[str] = [
@@ -84344,6 +84435,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `hashlib_utils.py`.** Added `file_digest(file_obj, algorithm="sha256")`, a validated wrapper for :func:`hashlib.file_digest` that reads a binary file object and returns a :class:`hashlib.hash` object for its contents. It validates *algorithm* (`TypeError` for a non-string, `ValueError` for an unsupported algorithm) and *file_obj* (`TypeError` for a non-readable object) and is listed in `__all__` with a doctest.
+- **Functions added:** `file_digest`.
+- **Tests:** `tests/test_hashlib_utils.py` — added `TestFileDigest` covering hashlib equivalence, the default algorithm, another algorithm, unsupported-algorithm rejection, and the `TypeError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_hashlib_utils.py` — passed; `python -m doctest hashlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `io_utils.py`.** Added `read_bytes(path)` and `write_bytes(path, data)`, validated wrappers for binary file read/write. `read_bytes` returns the entire file contents as :class:`bytes`; `write_bytes` writes raw bytes to a file, creating parent directories as needed. Both validate *path* (`TypeError` for a non-str/non-Path) and *data* (`TypeError` for non-bytes) and are listed in `__all__` with doctests.
 - **Functions added:** `read_bytes`, `write_bytes`.
 - **Tests:** `tests/test_io_utils.py` — added `TestReadWriteBytes` covering roundtrip, directory creation, non-bytes rejection, file-not-found, and the `TypeError` paths; imported the new helpers.
@@ -85222,7 +85321,7 @@ timezone_utils.py          # Time zone utilities (IANA lookups, conversion, form
 cli_utils.py               # Command-line interface utilities (argparse parser, argument parsing, exit-code wrapping)
 hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA256, SHA512, CRC32, file hashing)
 hmac_utils.py              # HMAC-based message authentication utilities (MD5, SHA1, SHA256, SHA512) with constant-time verification
-hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2)
+hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2, file_digest)
 platform_utils.py          # Platform utilities wrapping the standard library platform module
 signal_utils.py            # Signal utilities wrapping the standard library signal module
 http_client_utils.py       # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)

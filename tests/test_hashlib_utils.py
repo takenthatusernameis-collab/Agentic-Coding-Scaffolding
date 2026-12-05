@@ -7,6 +7,7 @@ import hashlib_utils
 from hashlib_utils import (
     blake2b_hash,
     blake2s_hash,
+    file_digest,
     file_hash,
     md5_hash,
     sha1_hash,
@@ -134,6 +135,53 @@ class TestBoolRejection(unittest.TestCase):
                 file_hash(path, chunk_size=True)  # type: ignore[arg-type]
         finally:
             os.unlink(path)
+
+
+class TestFileDigest(unittest.TestCase):
+    def test_matches_hashlib(self):
+        data = b"hello world"
+        with tempfile.NamedTemporaryFile() as fh:
+            fh.write(data)
+            fh.flush()
+            fh.seek(0)
+            digest = file_digest(fh)
+        self.assertEqual(digest.hexdigest(), hashlib.sha256(data).hexdigest())
+        self.assertEqual(digest.digest(), hashlib.sha256(data).digest())
+
+    def test_default_algorithm_is_sha256(self):
+        data = b"default algorithm"
+        with tempfile.NamedTemporaryFile() as fh:
+            fh.write(data)
+            fh.flush()
+            fh.seek(0)
+            self.assertEqual(file_digest(fh).hexdigest(), hashlib.sha256(data).hexdigest())
+
+    def test_other_algorithm(self):
+        data = b"algorithm md5"
+        with tempfile.NamedTemporaryFile() as fh:
+            fh.write(data)
+            fh.flush()
+            fh.seek(0)
+            digest = file_digest(fh, algorithm="md5").hexdigest()
+        self.assertEqual(digest, hashlib.md5(data).hexdigest())
+
+    def test_unsupported_algorithm_raises(self):
+        with tempfile.NamedTemporaryFile() as fh:
+            fh.write(b"data")
+            fh.flush()
+            fh.seek(0)
+            with self.assertRaises(ValueError):
+                file_digest(fh, algorithm="not_a_real_algorithm")
+
+    def test_type_errors(self):
+        with tempfile.NamedTemporaryFile() as fh:
+            fh.write(b"data")
+            fh.flush()
+            fh.seek(0)
+            with self.assertRaises(TypeError):
+                file_digest(fh, algorithm=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            file_digest(object())  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
