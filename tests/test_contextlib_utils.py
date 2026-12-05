@@ -92,6 +92,17 @@ class TestContextlibUtils(unittest.TestCase):
 
         self.assertEqual(func(), 42)
 
+    def test_contextdecorator_as_context_manager(self):
+        class MyDecorator(ContextDecorator):
+            def __enter__(self):
+                return "entered"
+
+            def __exit__(self, *exc):
+                return False
+
+        with MyDecorator() as value:
+            self.assertEqual(value, "entered")
+
     def test_abstract_context_manager(self):
         self.assertTrue(issubclass(AbstractContextManager, contextlib.AbstractContextManager))
 

@@ -80458,7 +80458,7 @@ class ContextDecorator(contextlib.ContextDecorator):
     ``__enter__``/``__exit__`` to create a context manager usable both
     with ``with`` and as a function decorator.
 
-    Example:
+    Example (as a decorator):
         >>> class MyDecorator(ContextDecorator):
         ...     def __enter__(self):
         ...         return self
@@ -80469,6 +80469,16 @@ class ContextDecorator(contextlib.ContextDecorator):
         ...     return 42
         >>> func()
         42
+
+    Example (as a context manager):
+        >>> class MyDecorator(ContextDecorator):
+        ...     def __enter__(self):
+        ...         return "entered"
+        ...     def __exit__(self, *exc):
+        ...         return False
+        >>> with MyDecorator() as value:
+        ...     print(value)
+        entered
     """
 
 
@@ -80599,6 +80609,17 @@ class TestContextlibUtils(unittest.TestCase):
             return 42
 
         self.assertEqual(func(), 42)
+
+    def test_contextdecorator_as_context_manager(self):
+        class MyDecorator(ContextDecorator):
+            def __enter__(self):
+                return "entered"
+
+            def __exit__(self, *exc):
+                return False
+
+        with MyDecorator() as value:
+            self.assertEqual(value, "entered")
 
     def test_abstract_context_manager(self):
         self.assertTrue(issubclass(AbstractContextManager, contextlib.AbstractContextManager))
@@ -85168,6 +85189,20 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `contextlib_utils.py`.** Enhanced `ContextDecorator` with a doctest demonstrating context manager usage (``with`` statement) alongside the existing decorator usage example. Added test `test_contextdecorator_as_context_manager` in `tests/test_contextlib_utils.py` verifying the context manager protocol. Updated `README.md` module index and prose to include `ContextDecorator`, `contextmanager`, `asynccontextmanager`, and `aclosing` which were already in `__all__` but missing from documentation.
+- **Tests:** `tests/test_contextlib_utils.py` — added `test_contextdecorator_as_context_manager`; imported `ContextDecorator`.
+- **Documentation:** Updated `contextlib_utils.py` doctest, `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_contextlib_utils` — passed; `python -m doctest contextlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
+- **Extension — `threading_utils.py`.** Added `create_barrier(parties, action=None, timeout=None)`, a validated wrapper around :class:`threading.Barrier` that releases *parties* threads simultaneously once they all call :meth:`wait`. It validates *parties* (:class:`TypeError` for a non-positive-int including bool; :class:`TypeError` for < 1), *action* (:class:`TypeError` when not callable or ``None``), and *timeout* (:class:`TypeError` when not a non-negative number or ``None``), and is listed in `__all__` with a doctest.
+- **Functions added:** `create_barrier`.
+- **Tests:** `tests/test_threading_utils.py` — added `TestBarrier` covering default construction, action/timeout, and the invalid *parties*, *action*, and *timeout* paths; imported `create_barrier`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_threading_utils` — passed; `python -m doctest threading_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
 - **Extension — `typing_utils.py`.** Added five validated wrappers for standard library `typing` module functions and decorators: `assert_never` raises an `AssertionError` for exhaustive type narrowing, `final` marks classes/methods as final (no subclassing/overriding), `runtime_checkable` makes protocols support `isinstance`/`issubclass` checks, `clear_overloads` clears the overload registry, and `no_type_check` disables type checking for a function or class. Also promoted the existing re-exports `overload`, `Final`, `Literal`, `ClassVar`, and `Self` to `__all__` for explicit public API. All new helpers are listed in `__all__` with doctests.
 - **Functions added:** `assert_never`, `final`, `runtime_checkable`, `clear_overloads`, `no_type_check`.
 - **Re-exports promoted to `__all__`:** `overload`, `Final`, `Literal`, `ClassVar`, `Self`.
@@ -86010,7 +86045,7 @@ memoize_utils.py          # Memoization utilities (memoize decorator) with cache
 maybe_utils.py             # Maybe/Option type utilities for functional programming patterns (Maybe, some, nothing, from_optional, map, flat_map, etc.)
 either_utils.py            # Either/Result type utilities for functional programming patterns (Either, right, left, ok, err, from_optional, map, map_left, flat_map, and_then, filter, or_else, fold, swap, unwrap, unwrap_left, unwrap_or, unwrap_or_else, is_right, is_left, is_ok, is_err)
 context_utils.py          # Context manager utilities for temporarily altering the runtime environment (working directory, environment variables, standard streams)
-contextlib_utils.py        # Contextlib utility functions wrapping stdlib contextlib (suppress, nullcontext, closing, redirect_stdout/stderr, chdir, ExitStack, AsyncExitStack, AbstractContextManager, AbstractAsyncContextManager)
+contextlib_utils.py        # Contextlib utility functions wrapping stdlib contextlib (suppress, nullcontext, closing, redirect_stdout/stderr, chdir, ExitStack, AsyncExitStack, ContextDecorator, AbstractContextManager, AbstractAsyncContextManager, contextmanager, asynccontextmanager, aclosing)
 itertools_utils.py         # Iteration helpers wrapping itertools (chain, flatten, chunk, product, combinations, permutations, partition, zip_longest, unique_everseen, unique_justseen, sliding_window/window, grouper, roundrobin, padnone, ncycles, count_from, count_if, has_any, is_empty_iterable, batched_iterable, etc.)
 
 timing_utils.py           # Performance measurement helpers
@@ -87182,7 +87217,7 @@ The project includes warnings utilities in `warnings_utils.py` wrapping the stan
 
 ## Threading Utilities Module
 
-The project includes threading utilities in `threading_utils.py` wrapping the standard library `threading` module: `create_lock` and `create_rlock` return new lock and reentrant lock objects, `create_semaphore` and `create_bounded_semaphore` return semaphores with a validated initial counter, `create_event` returns an event, `create_condition` returns a condition variable, `create_timer` and `create_thread` build configured timer and thread objects, `current_thread` returns the caller's thread, `active_count` reports the number of alive threads, `enumerate_threads` lists alive threads, and `synchronized` is a decorator that serializes calls using a lock. All functions validate their inputs and raise `TypeError` for invalid arguments. The module is tested in `tests/test_threading_utils.py`.
+The project includes threading utilities in `threading_utils.py` wrapping the standard library `threading` module: `create_lock` and `create_rlock` return new lock and reentrant lock objects, `create_semaphore` and `create_bounded_semaphore` return semaphores with a validated initial counter, `create_barrier` returns a barrier that releases *parties* threads simultaneously, `create_event` returns an event, `create_condition` returns a condition variable, `create_timer` and `create_thread` build configured timer and thread objects, `current_thread` returns the caller's thread, `active_count` reports the number of alive threads, `enumerate_threads` lists alive threads, and `synchronized` is a decorator that serializes calls using a lock. All functions validate their inputs and raise `TypeError` for invalid arguments. The module is tested in `tests/test_threading_utils.py`.
 
 ## Selectors Utilities Module
 
@@ -87206,7 +87241,7 @@ The project includes simple lexical analysis utilities in `shlex_utils.py` wrapp
 
 ## Contextlib Utilities Module
 
-The project includes contextlib utility functions in `contextlib_utils.py` for wrapping the standard library `contextlib` module: `suppress` returns a context manager that silences listed exceptions, `nullcontext` returns a context manager that yields a given value, `closing` ensures an object's `close()` method is called on exit, `redirect_stdout` and `redirect_stderr` temporarily redirect the standard streams, `chdir` temporarily changes the current working directory, `ExitStack` is a re-export of the standard library exit stack, `AsyncExitStack` provides an asynchronous exit stack for managing multiple async context managers, and `AbstractContextManager` / `AbstractAsyncContextManager` are the abstract base classes for the context manager and async context manager protocols. All functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_contextlib_utils.py`.
+The project includes contextlib utility functions in `contextlib_utils.py` for wrapping the standard library `contextlib` module: `suppress` returns a context manager that silences listed exceptions, `nullcontext` returns a context manager that yields a given value, `closing` ensures an object's `close()` method is called on exit, `redirect_stdout` and `redirect_stderr` temporarily redirect the standard streams, `chdir` temporarily changes the current working directory, `ExitStack` is a re-export of the standard library exit stack, `AsyncExitStack` provides an asynchronous exit stack for managing multiple async context managers, `ContextDecorator` is a base class for context managers usable as decorators, `AbstractContextManager` / `AbstractAsyncContextManager` are the abstract base classes for the context manager and async context manager protocols, `contextmanager` and `asynccontextmanager` are decorators for creating context managers from generators, and `aclosing` manages asynchronous cleanup. All functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_contextlib_utils.py`.
 
 ## Typing Utilities Module
 
@@ -148819,6 +148854,7 @@ _LockType = type(threading.Lock())
 __all__ = [
     "T",
     "active_count",
+    "create_barrier",
     "create_bounded_semaphore",
     "create_condition",
     "create_event",
@@ -148952,6 +148988,50 @@ def create_bounded_semaphore(value: int = 1) -> threading.BoundedSemaphore:
     """
     _validate_non_negative_int(value, "value")
     return threading.BoundedSemaphore(value)
+
+
+def create_barrier(
+    parties: int,
+    action: Optional[Callable[[], None]] = None,
+    timeout: Optional[float] = None,
+) -> threading.Barrier:
+    """Return a new :class:`threading.Barrier` for *parties* threads.
+
+    A barrier blocks until *parties* threads have called :meth:`wait`, at which
+    point all threads are released simultaneously. An optional *action* callable
+    is invoked by one of the threads once all parties are assembled, before the
+    threads are released.
+
+    Args:
+        parties: The number of threads that must call :meth:`wait` before the
+            barrier is released.
+        action: An optional callable invoked by one thread once all parties are
+            assembled, before the threads are released. Must be callable or
+            ``None``.
+        timeout: An optional default timeout in seconds for :meth:`wait`.
+            Must be a non-negative number or ``None``.
+
+    Returns:
+        A new barrier object.
+
+    Raises:
+        TypeError: If *parties* is not a positive integer, *action* is not
+            callable or ``None``, or *timeout* is not a non-negative number or
+            ``None``.
+
+    Examples:
+        >>> barrier = create_barrier(2)
+        >>> barrier.parties
+        2
+        >>> barrier.n_waiting
+        0
+    """
+    _validate_positive_int(parties, "parties")
+    if action is not None and not callable(action):
+        raise TypeError("action must be callable or None")
+    if timeout is not None:
+        _validate_non_negative_float(timeout, "timeout")
+    return threading.Barrier(parties, action=action, timeout=timeout)
 
 
 def create_event() -> threading.Event:
@@ -149106,6 +149186,7 @@ from typing import TypeVar
 import threading_utils
 from threading_utils import (
     active_count,
+    create_barrier,
     create_bounded_semaphore,
     create_condition,
     create_event,
@@ -149151,6 +149232,54 @@ class TestSemaphores(unittest.TestCase):
             create_semaphore(-1)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             create_semaphore("1")  # type: ignore[arg-type]
+
+
+class TestBarrier(unittest.TestCase):
+    def test_create_barrier_default(self):
+        barrier = create_barrier(2)
+        self.assertIsInstance(barrier, threading.Barrier)
+        self.assertEqual(barrier.parties, 2)
+        self.assertEqual(barrier.n_waiting, 0)
+
+    def test_create_barrier_with_action_and_timeout(self):
+        action_called = []
+
+        def action() -> None:
+            action_called.append(True)
+
+        barrier = create_barrier(1, action=action, timeout=5.0)
+        self.assertEqual(barrier.parties, 1)
+        self.assertEqual(barrier.timeout, 5.0)
+        barrier.wait()
+        self.assertTrue(action_called)
+
+    def test_create_barrier_invalid_parties(self):
+        with self.assertRaises(TypeError):
+            create_barrier(0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(-1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier("2")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(True)  # type: ignore[arg-type]
+
+    def test_create_barrier_invalid_action(self):
+        with self.assertRaises(TypeError):
+            create_barrier(2, action="not callable")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(2, action=123)  # type: ignore[arg-type]
+
+    def test_create_barrier_invalid_timeout(self):
+        with self.assertRaises(TypeError):
+            create_barrier(2, timeout="5")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(2, timeout=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(2, timeout=float("nan"))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(2, timeout=float("inf"))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_barrier(2, timeout=float("-inf"))  # type: ignore[arg-type]
 
 
 class TestEvent(unittest.TestCase):

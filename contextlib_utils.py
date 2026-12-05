@@ -129,7 +129,7 @@ class ContextDecorator(contextlib.ContextDecorator):
     ``__enter__``/``__exit__`` to create a context manager usable both
     with ``with`` and as a function decorator.
 
-    Example:
+    Example (as a decorator):
         >>> class MyDecorator(ContextDecorator):
         ...     def __enter__(self):
         ...         return self
@@ -140,6 +140,16 @@ class ContextDecorator(contextlib.ContextDecorator):
         ...     return 42
         >>> func()
         42
+
+    Example (as a context manager):
+        >>> class MyDecorator(ContextDecorator):
+        ...     def __enter__(self):
+        ...         return "entered"
+        ...     def __exit__(self, *exc):
+        ...         return False
+        >>> with MyDecorator() as value:
+        ...     print(value)
+        entered
     """
 
 
