@@ -18,6 +18,7 @@ __all__ = [
     "runtime_checkable",
     "Final",
     "Literal",
+    "cast",
     "ClassVar",
 ]
 
@@ -196,3 +197,16 @@ overload = _typing.overload
 Final = _typing.Final
 Literal = _typing.Literal
 ClassVar = _typing.ClassVar
+
+
+def cast(typ, val):
+    """Cast a value to a type without changing it at runtime.
+
+    Wraps :func:`typing.cast`. At runtime this returns ``val`` unchanged;
+    static type checkers treat the result as having type ``typ``.
+
+    Example:
+        >>> cast(int, "42")
+        '42'
+    """
+    return _typing.cast(typ, val)

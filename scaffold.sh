@@ -151904,6 +151904,7 @@ __all__ = [
     "runtime_checkable",
     "Final",
     "Literal",
+    "cast",
     "ClassVar",
 ]
 
@@ -152082,6 +152083,19 @@ overload = _typing.overload
 Final = _typing.Final
 Literal = _typing.Literal
 ClassVar = _typing.ClassVar
+
+
+def cast(typ, val):
+    """Cast a value to a type without changing it at runtime.
+
+    Wraps :func:`typing.cast`. At runtime this returns ``val`` unchanged;
+    static type checkers treat the result as having type ``typ``.
+
+    Example:
+        >>> cast(int, "42")
+        '42'
+    """
+    return _typing.cast(typ, val)
 TYPING_UTILS
 
 # --- tests/test_typing_utils.py ---
@@ -152097,6 +152111,7 @@ from typing_utils import (
     Self,
     assert_never,
     assert_type,
+    cast,
     clear_overloads,
     final,
     get_args,
@@ -152209,6 +152224,8 @@ class TestTypingUtils(unittest.TestCase):
         self.assertIs(ClassVar, typing.ClassVar)
         self.assertIs(Self, typing.Self)
 
+    def test_cast(self):
+        self.assertEqual(cast(int, "42"), "42")
 
 if __name__ == "__main__":
     unittest.main()

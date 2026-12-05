@@ -9,6 +9,7 @@ from typing_utils import (
     Self,
     assert_never,
     assert_type,
+    cast,
     clear_overloads,
     final,
     get_args,
@@ -121,6 +122,8 @@ class TestTypingUtils(unittest.TestCase):
         self.assertIs(ClassVar, typing.ClassVar)
         self.assertIs(Self, typing.Self)
 
+    def test_cast(self):
+        self.assertEqual(cast(int, "42"), "42")
 
 if __name__ == "__main__":
     unittest.main()
