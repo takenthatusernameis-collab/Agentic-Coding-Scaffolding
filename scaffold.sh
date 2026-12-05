@@ -52186,6 +52186,27 @@ def is_unspecified_ip(ip_str: str) -> bool:
         raise ValueError(f"Invalid IP address: {ip_str}")
 
 
+def is_site_local_ip(ip_str: str) -> bool:
+    """Check if an IP address is site-local (deprecated but still defined for IPv6).
+
+    >>> is_site_local_ip("fec0::1")
+    True
+    >>> is_site_local_ip("2001:db8::1")
+    False
+    >>> is_site_local_ip("invalid")
+    Traceback (most recent call last):
+    ...
+    ValueError: Invalid IP address: invalid
+    """
+    try:
+        ip = ipaddress.ip_address(ip_str)
+        if ip.version != 6:
+            return False
+        return ip.is_site_local
+    except (ValueError, TypeError):
+        raise ValueError(f"Invalid IP address: {ip_str}")
+
+
 __all__ = [
     "is_valid_ip",
     "is_valid_ipv4",
@@ -52202,6 +52223,7 @@ __all__ = [
     "in_subnet",
     "is_global_ip",
     "is_unspecified_ip",
+    "is_site_local_ip",
 ]
 IPUTILS
 
@@ -52222,6 +52244,7 @@ from ip_utils import (
     is_multicast_ip,
     is_private_ip,
     is_reserved_ip,
+    is_site_local_ip,
     is_unspecified_ip,
     is_valid_ip,
     is_valid_ipv4,
@@ -52406,6 +52429,18 @@ class TestIsUnspecifiedIP(unittest.TestCase):
         with self.assertRaises(ValueError):
             is_unspecified_ip("invalid")
 
+
+
+class TestIsSiteLocalIP(unittest.TestCase):
+    def test_site_local_ips(self) -> None:
+        self.assertTrue(is_site_local_ip("fec0::1"))
+
+    def test_non_site_local_ips(self) -> None:
+        self.assertFalse(is_site_local_ip("2001:db8::1"))
+
+    def test_invalid_site_local_ip(self) -> None:
+        with self.assertRaises(ValueError):
+            is_site_local_ip("invalid")
 
 if __name__ == "__main__":
     unittest.main()

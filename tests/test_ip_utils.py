@@ -13,6 +13,7 @@ from ip_utils import (
     is_multicast_ip,
     is_private_ip,
     is_reserved_ip,
+    is_site_local_ip,
     is_unspecified_ip,
     is_valid_ip,
     is_valid_ipv4,
@@ -197,6 +198,18 @@ class TestIsUnspecifiedIP(unittest.TestCase):
         with self.assertRaises(ValueError):
             is_unspecified_ip("invalid")
 
+
+
+class TestIsSiteLocalIP(unittest.TestCase):
+    def test_site_local_ips(self) -> None:
+        self.assertTrue(is_site_local_ip("fec0::1"))
+
+    def test_non_site_local_ips(self) -> None:
+        self.assertFalse(is_site_local_ip("2001:db8::1"))
+
+    def test_invalid_site_local_ip(self) -> None:
+        with self.assertRaises(ValueError):
+            is_site_local_ip("invalid")
 
 if __name__ == "__main__":
     unittest.main()
