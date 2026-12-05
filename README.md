@@ -298,7 +298,7 @@ email_header_utils.py       # Utilities wrapping the standard library email.head
 email_mime_utils.py         # Utilities wrapping the standard library email.mime module (MIMEText, MIMEMultipart, MIMEBase, MIMEImage, MIMEAudio, MIMEApplication, make_text_part, make_html_part, make_multipart, make_attachment, set_content_disposition)
 email_parser_utils.py       # Utilities wrapping the standard library email.parser module (Parser, BytesParser, HeaderParser, BytesHeaderParser, parse_email, parse_email_bytes)
 email_utils.py             # Email utilities wrapping the standard library email.utils module
-enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, names/values, as_dict/as_list)
+enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, member/nonmember/verify, names/values, as_dict/as_list)
 io_utils.py                # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines)
 ini_utils.py                 # INI configuration file utilities (load, save, get, set, merge sections)
 weakref_utils.py            # Weak reference utilities for managing weak references to objects
@@ -965,7 +965,7 @@ The project includes an email parser module in `email_parser_utils.py` wrapping 
 
 ## Enum Utilities Module
 
-The project includes enum utilities in `enum_utils.py` for working with Python `enum.Enum` classes: `enum_to_dict` converts an enum class to a name-to-value dictionary, `get_enum_member` looks up a member by name or value, `is_enum_member` checks whether a value matches a member, `list_enum_members` returns all members in declaration order, `enum_value_from_name` returns a member's value by name, and `enum_name_from_value` returns a member's name by value. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_enum_utils.py`.
+The project includes enum utilities in `enum_utils.py` for working with Python `enum.Enum` classes: `enum_to_dict` converts an enum class to a name-to-value dictionary, `get_enum_member` looks up a member by name or value, `is_enum_member` checks whether a value matches a member, `list_enum_members` returns all members in declaration order, `enum_value_from_name` returns a member's value by name, `enum_name_from_value` returns a member's name by value, `member` returns a member by name with a default for misses, `nonmember` is the complement of `has_name`, and `verify` confirms a member belongs to a given enum class. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_enum_utils.py`.
 
 ## IO Utilities Module
 

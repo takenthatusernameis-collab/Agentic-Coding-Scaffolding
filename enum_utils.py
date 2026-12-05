@@ -29,6 +29,9 @@ __all__ = [
     "has_name",
     "has_value",
     "get_member_by_value",
+    "member",
+    "nonmember",
+    "verify",
 ]
 
 
@@ -237,3 +240,106 @@ def get_member_by_value(enum_cls: Type[enum.Enum], value: Any) -> enum.Enum:
         if member.value == value:
             return member  # type: ignore[no-any-return]
     raise ValueError(f"{enum_cls.__name__} has no member with value {value!r}")
+
+
+def member(enum_cls: Type[enum.Enum], name: str, default: Any = None) -> Any:
+    """Return the enum member named *name*, or *default* when absent.
+
+    Unlike :func:`get_member`, which raises :class:`AttributeError` when the
+    name does not name a member, this helper never raises for a missing name:
+    it returns *default* (``None`` by default) instead.
+
+    Args:
+        enum_cls: The enum class to look up in.
+        name: The name of the member.
+        default: The value returned when no member matches (default None).
+
+    Returns:
+        The matching enum member, or *default* when absent.
+
+    Raises:
+        TypeError: If enum_cls is not an Enum class or name is not a string.
+
+    Examples:
+        >>> from enum import Enum
+        >>> class Color(Enum):
+        ...     RED = 1
+        ...     GREEN = 2
+        ...     BLUE = 3
+        >>> member(Color, "RED") is Color.RED
+        True
+        >>> member(Color, "YELLOW") is None
+        True
+        >>> member(Color, "YELLOW", default=-1)
+        -1
+    """
+    if not isinstance(enum_cls, enum.EnumMeta):
+        raise TypeError("enum_cls must be an Enum class")
+    if not isinstance(name, str):
+        raise TypeError("name must be a string")
+    return enum_cls.__members__.get(name, default)
+
+
+def nonmember(enum_cls: Type[enum.Enum], name: str) -> bool:
+    """Return True if *name* is NOT a member of *enum_cls*.
+
+    This is the complement of :func:`has_name`: it returns ``True`` when the
+    enum class has no member with the given name.
+
+    Args:
+        enum_cls: The enum class to check.
+        name: The name to check.
+
+    Returns:
+        True if no member has *name*, False otherwise.
+
+    Raises:
+        TypeError: If enum_cls is not an Enum class or name is not a string.
+
+    Examples:
+        >>> from enum import Enum
+        >>> class Color(Enum):
+        ...     RED = 1
+        ...     GREEN = 2
+        >>> nonmember(Color, "RED")
+        False
+        >>> nonmember(Color, "YELLOW")
+        True
+    """
+    if not isinstance(enum_cls, enum.EnumMeta):
+        raise TypeError("enum_cls must be an Enum class")
+    if not isinstance(name, str):
+        raise TypeError("name must be a string")
+    return name not in enum_cls.__members__
+
+
+def verify(member: enum.Enum, enum_cls: Type[enum.Enum]) -> enum.Enum:
+    """Verify that *member* belongs to *enum_cls* and return it.
+
+    Args:
+        member: The enum member to verify.
+        enum_cls: The enum class the member should belong to.
+
+    Returns:
+        *member* when it is a member of *enum_cls*.
+
+    Raises:
+        TypeError: If *member* is not an Enum member or *enum_cls* is not an
+            Enum class.
+        ValueError: If *member* belongs to a different enum class.
+
+    Examples:
+        >>> from enum import Enum
+        >>> class Color(Enum):
+        ...     RED = 1
+        ...     GREEN = 2
+        >>> verify(Color.RED, Color) is Color.RED
+        True
+    """
+    if not isinstance(member, enum.Enum) or isinstance(member, enum.EnumMeta):
+        raise TypeError("member must be an Enum member")
+    if not isinstance(enum_cls, enum.EnumMeta):
+        raise TypeError("enum_cls must be an Enum class")
+    if member.__class__ is not enum_cls:
+        raise ValueError(f"{member} does not belong to {enum_cls.__name__}")
+    return member

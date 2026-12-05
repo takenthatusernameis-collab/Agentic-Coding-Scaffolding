@@ -83837,6 +83837,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `enum_utils.py`.** Added `member(enum_cls, name, default=None)` (safe member lookup by name returning *default* when absent instead of raising), `nonmember(enum_cls, name)` (the complement of `has_name`, returning True when no member has the given name), and `verify(member, enum_cls)` (confirming a member belongs to a given enum class, raising `ValueError` when it belongs to a different class). All validate their inputs (`TypeError` for a non-Enum class/non-string name/non-member value, `ValueError` for a cross-enum membership mismatch) and are listed in `__all__` with doctests.
+- **Functions added:** `member`, `nonmember`, `verify`.
+- **Tests:** `tests/test_enum_utils.py` — added `test_member_found`, `test_member_missing_returns_default`, `test_member_missing_returns_none_by_default`, `test_member_type_error`, `test_nonmember_true`, `test_nonmember_false`, `test_nonmember_type_error`, `test_verify_same_enum`, `test_verify_different_enum_raises`, `test_verify_type_error`; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_enum_utils` — passed; `python -m doctest enum_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `statistics_utils.py`.** Added `fmean(numbers, weights=None)`, a validated wrapper for the standard :func:`statistics.fmean` semantics. It returns the arithmetic mean as a :class:`float`, using :func:`math.fsum` for accuracy with large or mixed-magnitude inputs, and accepts an optional list of non-negative *weights* (one per value) for a weighted mean. It validates *numbers*/*weights* (`TypeError` for a non-list or non-numeric entry, `ValueError` for an empty list, NaN/inf, a length mismatch, negative weights, or weights that sum to zero) and is listed in `__all__` with doctests.
 - **Functions added:** `fmean`.
 - **Tests:** `tests/test_statistics_utils.py` — added `TestFmean` covering basic/single/float/negative/mixed values, weighted means, equal-weights equivalence with `mean`, and the `TypeError`/`ValueError` paths; imported the new helper.
@@ -84721,7 +84729,7 @@ email_header_utils.py       # Utilities wrapping the standard library email.head
 email_mime_utils.py         # Utilities wrapping the standard library email.mime module (MIMEText, MIMEMultipart, MIMEBase, MIMEImage, MIMEAudio, MIMEApplication, make_text_part, make_html_part, make_multipart, make_attachment, set_content_disposition)
 email_parser_utils.py       # Utilities wrapping the standard library email.parser module (Parser, BytesParser, HeaderParser, BytesHeaderParser, parse_email, parse_email_bytes)
 email_utils.py             # Email utilities wrapping the standard library email.utils module
-enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, names/values, as_dict/as_list)
+enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, member/nonmember/verify, names/values, as_dict/as_list)
 io_utils.py                # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines)
 ini_utils.py                 # INI configuration file utilities (load, save, get, set, merge sections)
 weakref_utils.py            # Weak reference utilities for managing weak references to objects
@@ -85388,7 +85396,7 @@ The project includes an email parser module in `email_parser_utils.py` wrapping 
 
 ## Enum Utilities Module
 
-The project includes enum utilities in `enum_utils.py` for working with Python `enum.Enum` classes: `enum_to_dict` converts an enum class to a name-to-value dictionary, `get_enum_member` looks up a member by name or value, `is_enum_member` checks whether a value matches a member, `list_enum_members` returns all members in declaration order, `enum_value_from_name` returns a member's value by name, and `enum_name_from_value` returns a member's name by value. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_enum_utils.py`.
+The project includes enum utilities in `enum_utils.py` for working with Python `enum.Enum` classes: `enum_to_dict` converts an enum class to a name-to-value dictionary, `get_enum_member` looks up a member by name or value, `is_enum_member` checks whether a value matches a member, `list_enum_members` returns all members in declaration order, `enum_value_from_name` returns a member's value by name, `enum_name_from_value` returns a member's name by value, `member` returns a member by name with a default for misses, `nonmember` is the complement of `has_name`, and `verify` confirms a member belongs to a given enum class. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_enum_utils.py`.
 
 ## IO Utilities Module
 
@@ -94246,6 +94254,9 @@ __all__ = [
     "has_name",
     "has_value",
     "get_member_by_value",
+    "member",
+    "nonmember",
+    "verify",
 ]
 
 
@@ -94454,6 +94465,109 @@ def get_member_by_value(enum_cls: Type[enum.Enum], value: Any) -> enum.Enum:
         if member.value == value:
             return member  # type: ignore[no-any-return]
     raise ValueError(f"{enum_cls.__name__} has no member with value {value!r}")
+
+
+def member(enum_cls: Type[enum.Enum], name: str, default: Any = None) -> Any:
+    """Return the enum member named *name*, or *default* when absent.
+
+    Unlike :func:`get_member`, which raises :class:`AttributeError` when the
+    name does not name a member, this helper never raises for a missing name:
+    it returns *default* (``None`` by default) instead.
+
+    Args:
+        enum_cls: The enum class to look up in.
+        name: The name of the member.
+        default: The value returned when no member matches (default None).
+
+    Returns:
+        The matching enum member, or *default* when absent.
+
+    Raises:
+        TypeError: If enum_cls is not an Enum class or name is not a string.
+
+    Examples:
+        >>> from enum import Enum
+        >>> class Color(Enum):
+        ...     RED = 1
+        ...     GREEN = 2
+        ...     BLUE = 3
+        >>> member(Color, "RED") is Color.RED
+        True
+        >>> member(Color, "YELLOW") is None
+        True
+        >>> member(Color, "YELLOW", default=-1)
+        -1
+    """
+    if not isinstance(enum_cls, enum.EnumMeta):
+        raise TypeError("enum_cls must be an Enum class")
+    if not isinstance(name, str):
+        raise TypeError("name must be a string")
+    return enum_cls.__members__.get(name, default)
+
+
+def nonmember(enum_cls: Type[enum.Enum], name: str) -> bool:
+    """Return True if *name* is NOT a member of *enum_cls*.
+
+    This is the complement of :func:`has_name`: it returns ``True`` when the
+    enum class has no member with the given name.
+
+    Args:
+        enum_cls: The enum class to check.
+        name: The name to check.
+
+    Returns:
+        True if no member has *name*, False otherwise.
+
+    Raises:
+        TypeError: If enum_cls is not an Enum class or name is not a string.
+
+    Examples:
+        >>> from enum import Enum
+        >>> class Color(Enum):
+        ...     RED = 1
+        ...     GREEN = 2
+        >>> nonmember(Color, "RED")
+        False
+        >>> nonmember(Color, "YELLOW")
+        True
+    """
+    if not isinstance(enum_cls, enum.EnumMeta):
+        raise TypeError("enum_cls must be an Enum class")
+    if not isinstance(name, str):
+        raise TypeError("name must be a string")
+    return name not in enum_cls.__members__
+
+
+def verify(member: enum.Enum, enum_cls: Type[enum.Enum]) -> enum.Enum:
+    """Verify that *member* belongs to *enum_cls* and return it.
+
+    Args:
+        member: The enum member to verify.
+        enum_cls: The enum class the member should belong to.
+
+    Returns:
+        *member* when it is a member of *enum_cls*.
+
+    Raises:
+        TypeError: If *member* is not an Enum member or *enum_cls* is not an
+            Enum class.
+        ValueError: If *member* belongs to a different enum class.
+
+    Examples:
+        >>> from enum import Enum
+        >>> class Color(Enum):
+        ...     RED = 1
+        ...     GREEN = 2
+        >>> verify(Color.RED, Color) is Color.RED
+        True
+    """
+    if not isinstance(member, enum.Enum) or isinstance(member, enum.EnumMeta):
+        raise TypeError("member must be an Enum member")
+    if not isinstance(enum_cls, enum.EnumMeta):
+        raise TypeError("enum_cls must be an Enum class")
+    if member.__class__ is not enum_cls:
+        raise ValueError(f"{member} does not belong to {enum_cls.__name__}")
+    return member
 ENUM_UTILS
 
 # --- tests/test_enum_utils.py ---
@@ -94477,9 +94591,12 @@ from enum_utils import (
     has_value,
     is_enum,
     is_enum_member,
+    member,
     names,
+    nonmember,
     unique,
     values,
+    verify,
 )
 
 
@@ -94694,6 +94811,82 @@ def test_str_enum_export():
     if hasattr(_enum, "StrEnum"):
         assert Level.LOW == "low"
     assert Level.LOW.value == "low"
+
+
+def test_member_found():
+    assert member(Color, "RED") is Color.RED
+    assert member(Status, "OK") is Status.OK
+
+
+def test_member_missing_returns_default():
+    assert member(Color, "YELLOW") is None
+    assert member(Color, "YELLOW", default=-1) == -1
+
+
+def test_member_missing_returns_none_by_default():
+    assert member(Color, "NOPE") is None
+
+
+def test_member_type_error():
+    try:
+        member("not_enum", "RED")
+        assert False
+    except TypeError:
+        pass
+    try:
+        member(Color, 1)
+        assert False
+    except TypeError:
+        pass
+
+
+def test_nonmember_true():
+    assert nonmember(Color, "YELLOW") is True
+    assert nonmember(Color, "NOPE") is True
+
+
+def test_nonmember_false():
+    assert nonmember(Color, "RED") is False
+    assert nonmember(Status, "OK") is False
+
+
+def test_nonmember_type_error():
+    try:
+        nonmember("not_enum", "RED")
+        assert False
+    except TypeError:
+        pass
+    try:
+        nonmember(Color, 1)
+        assert False
+    except TypeError:
+        pass
+
+
+def test_verify_same_enum():
+    assert verify(Color.RED, Color) is Color.RED
+    assert verify(Status.OK, Status) is Status.OK
+
+
+def test_verify_different_enum_raises():
+    try:
+        verify(Color.RED, Status)
+        assert False
+    except ValueError:
+        pass
+
+
+def test_verify_type_error():
+    try:
+        verify("not_member", Color)
+        assert False
+    except TypeError:
+        pass
+    try:
+        verify(Color.RED, "not_enum")
+        assert False
+    except TypeError:
+        pass
 TEST_ENUM_UTILS
 
 # --- errno_utils.py ---

@@ -1,5 +1,27 @@
 ## This session
 
+The board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff (bootstrap). Tree green at HEAD with all embedded copies in sync and `scan_untested.py` clean, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
+- `enum_utils.py`: added `member(enum_cls, name, default=None)` (safe member lookup by name returning *default* when absent instead of raising), `nonmember(enum_cls, name)` (the complement of `has_name`, returning True when no member has the given name), and `verify(member, enum_cls)` (confirming a member belongs to a given enum class, raising `ValueError` when it belongs to a different class). All validate their inputs (`TypeError` for a non-Enum class/non-string name/non-member value, `ValueError` for a cross-enum membership mismatch) and are listed in `__all__` with self-contained doctests.
+- `tests/test_enum_utils.py`: added `test_member_found`, `test_member_missing_returns_default`, `test_member_missing_returns_none_by_default`, `test_member_type_error`, `test_nonmember_true`, `test_nonmember_false`, `test_nonmember_type_error`, `test_verify_same_enum`, `test_verify_different_enum_raises`, `test_verify_type_error`; imported the new helpers (35 tests total, all passing).
+- Updated `README.md` to list `member`/`nonmember`/`verify` in the `enum_utils.py` entry and prose.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `enum_utils.py`, `tests/test_enum_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`tests.test_enum_utils` 35 passed; `python -m doctest enum_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `tests.test_public_api` + `tests.test_doctests` OK. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (candidates: `typing_utils` `Self`/`assert_type`, `statistics_utils` `median_grouped`, `contextlib_utils` `ContextDecorator`), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 The board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff (bootstrap). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, and `refresh_scaffold.py --check` reported all embedded copies in sync, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):

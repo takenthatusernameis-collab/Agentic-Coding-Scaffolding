@@ -17,9 +17,12 @@ from enum_utils import (
     has_value,
     is_enum,
     is_enum_member,
+    member,
     names,
+    nonmember,
     unique,
     values,
+    verify,
 )
 
 
@@ -234,3 +237,79 @@ def test_str_enum_export():
     if hasattr(_enum, "StrEnum"):
         assert Level.LOW == "low"
     assert Level.LOW.value == "low"
+
+
+def test_member_found():
+    assert member(Color, "RED") is Color.RED
+    assert member(Status, "OK") is Status.OK
+
+
+def test_member_missing_returns_default():
+    assert member(Color, "YELLOW") is None
+    assert member(Color, "YELLOW", default=-1) == -1
+
+
+def test_member_missing_returns_none_by_default():
+    assert member(Color, "NOPE") is None
+
+
+def test_member_type_error():
+    try:
+        member("not_enum", "RED")
+        assert False
+    except TypeError:
+        pass
+    try:
+        member(Color, 1)
+        assert False
+    except TypeError:
+        pass
+
+
+def test_nonmember_true():
+    assert nonmember(Color, "YELLOW") is True
+    assert nonmember(Color, "NOPE") is True
+
+
+def test_nonmember_false():
+    assert nonmember(Color, "RED") is False
+    assert nonmember(Status, "OK") is False
+
+
+def test_nonmember_type_error():
+    try:
+        nonmember("not_enum", "RED")
+        assert False
+    except TypeError:
+        pass
+    try:
+        nonmember(Color, 1)
+        assert False
+    except TypeError:
+        pass
+
+
+def test_verify_same_enum():
+    assert verify(Color.RED, Color) is Color.RED
+    assert verify(Status.OK, Status) is Status.OK
+
+
+def test_verify_different_enum_raises():
+    try:
+        verify(Color.RED, Status)
+        assert False
+    except ValueError:
+        pass
+
+
+def test_verify_type_error():
+    try:
+        verify("not_member", Color)
+        assert False
+    except TypeError:
+        pass
+    try:
+        verify(Color.RED, "not_enum")
+        assert False
+    except TypeError:
+        pass
