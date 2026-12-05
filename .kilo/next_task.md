@@ -1,6 +1,6 @@
 # Task for Next Agent
 
-Peer task: none (board empty; `board_post` to `main` is a self-post and is refused). Repository green at HEAD. This session extended `queue_utils.py` with module-level `clear`, `to_list`, and `from_list` helpers (mirroring existing method-based API and `enqueue`/`dequeue` pattern), exported them in `__all__`, and added tests. Ran `make refresh-scaffold`. Full suite targeted tests pass; lint/typecheck/audit/scan_untested/refresh-scaffold --check all clean. No `.github/workflows/**` changes.
+Peer task: none (board empty; `board_post` to `main` is a self-post and is refused). Repository green at HEAD. This bootstrap session found `scaffold.sh` stale for `deque_utils.py` (its `insert_into_deque` index-bounds `IndexError` validation, committed at HEAD `632c2514`, was not re-embedded) and ran `make refresh-scaffold` to re-embed it; `refresh_scaffold.py --check` now reports all embedded copies in sync. Verification battery all clean: `make test` (targeted deque tests + verify-state-delta battery advanced checkpoint to `632c2514`), `make lint`, `make typecheck` (608 files, no issues), `make audit-contracts` (0 issues), `python tools/scan_untested.py` (no exported-but-untested callables). Only `scaffold.sh` modified (3 insertions); no `.github/workflows/**` changes.
 
 **Next task (real, bounded, non-spinning):**
 1. Run `board_read`; if empty, no peer task pending.
