@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `secrets_utils.py`.** Added `SystemRandom`, a wrapper for :class:`secrets.SystemRandom` that provides a cryptographically secure random number generator drawing entropy from the operating system. It exposes `random`, `randint`, `randrange`, `choice`, `uniform`, `triangular`, `gauss`, `getrandbits`, and `seed`, each validating its arguments (:class:`TypeError` for wrong types including `bool`, :class:`ValueError` for out-of-range input) and is listed in `__all__` with doctests.
+- **Classes added:** `SystemRandom`.
+- **Tests:** `tests/test_secrets_utils.py` — added `TestSystemRandom` covering `random` range, `randint`, `randrange`, `choice`, `uniform`, `getrandbits`, `gauss`, `triangular`, validation/`TypeError`/`ValueError` paths, and that `seed` is accepted; imported the new class.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `tests.test_secrets_utils` 48 passed; `python -m doctest secrets_utils.py` — OK (26 passed); `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `contextlib_utils.py`.** Added `AsyncExitStack`, a wrapper for :class:`contextlib.AsyncExitStack` (Python 3.7+) that provides an asynchronous context manager stack for managing multiple async context managers and ensuring they are all exited, even if an exception occurs. It is listed in `__all__` with a doctest.
 - **Classes added:** `AsyncExitStack`.
 - **Tests:** `tests/test_contextlib_utils.py` — added `test_asyncexitstack` covering basic async enter/exit; imported the new class.

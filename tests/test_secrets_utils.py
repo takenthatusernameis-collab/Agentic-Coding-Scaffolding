@@ -5,6 +5,7 @@ from typing import TypeVar
 
 import secrets_utils
 from secrets_utils import (
+    SystemRandom,
     choice,
     compare_digest,
     randbelow,
@@ -190,6 +191,89 @@ class TestExportedTypeVars(unittest.TestCase):
     def test_typevar_exported(self):
         self.assertIsInstance(secrets_utils.T, TypeVar)
         self.assertEqual(secrets_utils.T.__name__, "T")
+
+
+class TestSystemRandom(unittest.TestCase):
+    def test_random_range(self):
+        rng = SystemRandom()
+        for _ in range(100):
+            value = rng.random()
+            self.assertIsInstance(value, float)
+            self.assertGreaterEqual(value, 0.0)
+            self.assertLess(value, 1.0)
+
+    def test_randint(self):
+        rng = SystemRandom()
+        for _ in range(100):
+            value = rng.randint(1, 10)
+            self.assertGreaterEqual(value, 1)
+            self.assertLessEqual(value, 10)
+
+    def test_randint_validation(self):
+        rng = SystemRandom()
+        with self.assertRaises(TypeError):
+            rng.randint(1.5, 10)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            rng.randint(True, 10)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            rng.randint(10, 1)
+
+    def test_randrange(self):
+        rng = SystemRandom()
+        for _ in range(100):
+            value = rng.randrange(0, 10)
+            self.assertGreaterEqual(value, 0)
+            self.assertLess(value, 10)
+
+    def test_randrange_step_zero(self):
+        rng = SystemRandom()
+        with self.assertRaises(ValueError):
+            rng.randrange(0, 10, 0)  # type: ignore[arg-type]
+
+    def test_choice(self):
+        rng = SystemRandom()
+        for _ in range(100):
+            self.assertIn(rng.choice([1, 2, 3]), [1, 2, 3])
+
+    def test_choice_validation(self):
+        rng = SystemRandom()
+        with self.assertRaises(ValueError):
+            rng.choice([])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            rng.choice(123)  # type: ignore[arg-type]
+
+    def test_uniform(self):
+        rng = SystemRandom()
+        for _ in range(100):
+            value = rng.uniform(1.0, 2.0)
+            self.assertGreaterEqual(value, 1.0)
+            self.assertLessEqual(value, 2.0)
+
+    def test_getrandbits(self):
+        rng = SystemRandom()
+        for k in (0, 1, 8, 64):
+            value = rng.getrandbits(k)
+            self.assertGreaterEqual(value, 0)
+            self.assertLess(value, 1 << k)
+
+    def test_gauss(self):
+        rng = SystemRandom()
+        value = rng.gauss(0.0, 1.0)
+        self.assertIsInstance(value, float)
+
+    def test_triangular(self):
+        rng = SystemRandom()
+        for _ in range(100):
+            value = rng.triangular(0.0, 10.0, 5.0)
+            self.assertGreaterEqual(value, 0.0)
+            self.assertLessEqual(value, 10.0)
+
+    def test_seed_has_no_effect(self):
+        rng = SystemRandom()
+        rng.seed(42)
+        value = rng.random()
+        self.assertGreaterEqual(value, 0.0)
+        self.assertLess(value, 1.0)
 
 
 if __name__ == "__main__":
