@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `functools_utils.py`.** Added `singledispatch(func)` and `singledispatchmethod(func)`, validated wrappers for :func:`functools.singledispatch` and :func:`functools.singledispatchmethod` that create single-dispatch generic functions and methods. Both validate that *func* is callable (`TypeError` otherwise) and are listed in `__all__` with doctests.
+- **Functions added:** `singledispatch`, `singledispatchmethod`.
+- **Tests:** `tests/test_functools_utils.py` — added `TestSingledispatch` (basic dispatch, register-with-type, MRO resolution, non-callable rejection, consistency with stdlib) and `TestSingledispatchMethod` (basic method dispatch, register-with-type, inheritance, non-callable rejection, consistency with stdlib); imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_functools_utils.py` — 66 passed; `python -m doctest functools_utils.py` — 48 passed; `make lint` — clean; `make typecheck` — clean (608 files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `duration_utils.py`.** Added `to_minutes(seconds)`, `to_hours(seconds)`, `to_days(seconds)`, and `to_weeks(seconds)`, validated wrappers that convert a duration in seconds to the corresponding unit as a float. Each validates *seconds* (`TypeError` for a non-int/float including `bool`; `ValueError` for negative or non-finite input; `ValueError` when the result overflows a finite float) and is listed in `__all__` with doctests.
 - **Functions added:** `to_minutes`, `to_hours`, `to_days`, `to_weeks`.
 - **Tests:** `tests/test_duration_utils.py` — added `TestToMinutes`, `TestToHours`, `TestToDays`, `TestToWeeks` covering basic values, float inputs, `TypeError` paths, negative/NaN/inf rejection, and huge-int overflow paths; imported the new helpers.

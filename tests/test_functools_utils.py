@@ -18,6 +18,8 @@ from functools_utils import (
     partial,
     pipe,
     reduce,
+    singledispatch,
+    singledispatchmethod,
     total_ordering,
 )
 
@@ -547,6 +549,181 @@ class TestTotalOrdering(unittest.TestCase):
         self.assertEqual(a1 <= a2, b1 <= b2)  # type: ignore[operator]
         self.assertEqual(a1 > a2, b1 > b2)  # type: ignore[operator]
         self.assertEqual(a1 >= a2, b1 >= b2)  # type: ignore[operator]
+
+
+class TestSingledispatch(unittest.TestCase):
+    def test_singledispatch_basic(self) -> None:
+        @singledispatch
+        def fun(arg):
+            return f"default: {arg!r}"
+
+        @fun.register
+        def _(arg: int):
+            return f"int: {arg}"
+
+        @fun.register
+        def _(arg: str):
+            return f"str: {arg}"
+
+        self.assertEqual(fun(1), "int: 1")
+        self.assertEqual(fun("hello"), "str: hello")
+        self.assertEqual(fun(1.5), "default: 1.5")
+
+    def test_singledispatch_register_with_type(self) -> None:
+        @singledispatch
+        def fun(arg):
+            return "default"
+
+        @fun.register(int)
+        def _(arg):
+            return "int"
+
+        @fun.register(float)
+        def _(arg):
+            return "float"
+
+        self.assertEqual(fun(1), "int")
+        self.assertEqual(fun(1.0), "float")
+        self.assertEqual(fun("x"), "default")
+
+    def test_singledispatch_mro_resolution(self) -> None:
+        class Base:
+            pass
+
+        class Derived(Base):
+            pass
+
+        @singledispatch
+        def fun(arg):
+            return "default"
+
+        @fun.register(Base)
+        def _(arg):
+            return "base"
+
+        # Derived should use Base's implementation
+        self.assertEqual(fun(Derived()), "base")
+
+    def test_singledispatch_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            singledispatch("not callable")  # type: ignore[arg-type]
+
+    def test_singledispatch_consistency_with_functools(self) -> None:
+        import functools
+
+        @functools.singledispatch
+        def std_fun(arg):
+            return "std"
+
+        @std_fun.register(int)
+        def _(arg):
+            return "int"
+
+        @singledispatch
+        def our_fun(arg):
+            return "std"
+
+        @our_fun.register(int)
+        def _(arg):
+            return "int"
+
+        # Both should dispatch the same way
+        self.assertEqual(std_fun(1), our_fun(1))
+        self.assertEqual(std_fun("x"), our_fun("x"))
+        self.assertEqual(std_fun(1.5), our_fun(1.5))
+
+
+class TestSingledispatchMethod(unittest.TestCase):
+    def test_singledispatchmethod_basic(self) -> None:
+        class Negator:
+            @singledispatchmethod
+            def neg(self, arg):
+                raise NotImplementedError(f"Cannot negate {type(arg)}")
+
+            @neg.register
+            def _(self, arg: int):
+                return -arg
+
+            @neg.register
+            def _(self, arg: bool):
+                return not arg
+
+        n = Negator()
+        self.assertEqual(n.neg(5), -5)
+        self.assertEqual(n.neg(True), False)
+
+    def test_singledispatchmethod_register_with_type(self) -> None:
+        class Processor:
+            @singledispatchmethod
+            def process(self, arg):
+                return "default"
+
+            @process.register
+            def _(self, arg: int):
+                return f"int: {arg * 2}"
+
+            @process.register
+            def _(self, arg: str):
+                return f"str: {arg.upper()}"
+
+        p = Processor()
+        self.assertEqual(p.process(3), "int: 6")
+        self.assertEqual(p.process("hello"), "str: HELLO")
+        self.assertEqual(p.process([1, 2]), "default")
+
+    def test_singledispatchmethod_inheritance(self) -> None:
+        class Base:
+            @singledispatchmethod
+            def handle(self, arg):
+                return "base default"
+
+            @handle.register
+            def _(self, arg: int):
+                return "base int"
+
+        class Derived(Base):
+            @singledispatchmethod
+            def handle(self, arg):
+                return "derived default"
+
+            @handle.register
+            def _(self, arg: str):
+                return "derived str"
+
+        d = Derived()
+        # Should use Derived's handlers
+        self.assertEqual(d.handle("x"), "derived str")
+        self.assertEqual(d.handle(1), "derived default")
+
+    def test_singledispatchmethod_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            singledispatchmethod("not callable")  # type: ignore[arg-type]
+
+    def test_singledispatchmethod_consistency_with_functools(self) -> None:
+        import functools
+
+        class StdNegator:
+            @functools.singledispatchmethod
+            def neg(self, arg):
+                return "std"
+
+            @neg.register
+            def _(self, arg: int):
+                return -arg
+
+        class OurNegator:
+            @singledispatchmethod
+            def neg(self, arg):
+                return "our"
+
+            @neg.register
+            def _(self, arg: int):
+                return -arg
+
+        s = StdNegator()
+        o = OurNegator()
+        self.assertEqual(s.neg(5), o.neg(5))
+        self.assertEqual(s.neg(True), o.neg(True))
 
 
 if __name__ == "__main__":

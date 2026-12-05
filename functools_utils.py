@@ -28,6 +28,8 @@ __all__ = [
     "partial",
     "pipe",
     "reduce",
+    "singledispatch",
+    "singledispatchmethod",
     "total_ordering",
 ]
 
@@ -466,3 +468,83 @@ def total_ordering(cls: type) -> type:
     if not isinstance(cls, type):
         raise TypeError("cls must be a class")
     return _functools.total_ordering(cls)
+
+
+def singledispatch(func: Callable[..., R]) -> Any:
+    """Create a single-dispatch generic function.
+
+    A thin wrapper around :func:`functools.singledispatch` that transforms a
+    function into a generic function, which can have different behaviours
+    depending on the type of its first argument. The decorated function acts
+    as the default implementation. Additional implementations are registered
+    using the ``.register()`` method on the returned generic function.
+
+    Args:
+        func: The default implementation to wrap.
+
+    Returns:
+        A generic function with a ``register`` method for adding type-specific
+        implementations.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> @singledispatch
+        ... def fun(arg):
+        ...     return f"default: {arg!r}"
+        >>> @fun.register
+        ... def _(arg: int):
+        ...     return f"int: {arg}"
+        >>> @fun.register
+        ... def _(arg: str):
+        ...     return f"str: {arg}"
+        >>> fun(1)
+        'int: 1'
+        >>> fun("hello")
+        'str: hello'
+        >>> fun(1.5)
+        'default: 1.5'
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.singledispatch(func)
+
+
+def singledispatchmethod(func: Callable[..., R]) -> Any:
+    """Create a single-dispatch generic method.
+
+    A thin wrapper around :func:`functools.singledispatchmethod` (Python 3.8+).
+    Similar to :func:`singledispatch` but designed for methods. The type of the
+    *first non-self/cls argument* determines which implementation is called.
+
+    Args:
+        func: The default implementation to wrap.
+
+    Returns:
+        A generic method with a ``register`` method for adding type-specific
+        implementations.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> class Negator:
+        ...     @singledispatchmethod
+        ...     def neg(self, arg):
+        ...         raise NotImplementedError(f"Cannot negate {type(arg)}")
+        ...     @neg.register
+        ...     def _(self, arg: int):
+        ...         return -arg
+        ...     @neg.register
+        ...     def _(self, arg: bool):
+        ...         return not arg
+        >>> n = Negator()
+        >>> n.neg(5)
+        -5
+        >>> n.neg(True)
+        False
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.singledispatchmethod(func)

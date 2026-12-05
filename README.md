@@ -997,7 +997,7 @@ The project includes compression and decompression utilities in `compression_uti
 
 ## Functools Utilities Module
 
-The project includes functional programming utilities in `functools_utils.py` for composing, piping, and currying functions: `compose`, `pipe`, `curry`, and `apply`. The module is tested in `tests/test_functools_utils.py`.
+The project includes functional programming utilities in `functools_utils.py` for composing, piping, currying functions, single-dispatch generics, caching, and ordering: `compose`, `pipe`, `curry`, `apply`, `singledispatch`, `singledispatchmethod`, `lru_cache`, `cache`, `cached_property`, `partial`, `reduce`, `flip`, `const`, `cmp_to_key`, and `total_ordering`. The module is tested in `tests/test_functools_utils.py`.
 
 ## IP Utilities Module
 

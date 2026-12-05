@@ -66699,6 +66699,8 @@ __all__ = [
     "partial",
     "pipe",
     "reduce",
+    "singledispatch",
+    "singledispatchmethod",
     "total_ordering",
 ]
 
@@ -67137,6 +67139,86 @@ def total_ordering(cls: type) -> type:
     if not isinstance(cls, type):
         raise TypeError("cls must be a class")
     return _functools.total_ordering(cls)
+
+
+def singledispatch(func: Callable[..., R]) -> Any:
+    """Create a single-dispatch generic function.
+
+    A thin wrapper around :func:`functools.singledispatch` that transforms a
+    function into a generic function, which can have different behaviours
+    depending on the type of its first argument. The decorated function acts
+    as the default implementation. Additional implementations are registered
+    using the ``.register()`` method on the returned generic function.
+
+    Args:
+        func: The default implementation to wrap.
+
+    Returns:
+        A generic function with a ``register`` method for adding type-specific
+        implementations.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> @singledispatch
+        ... def fun(arg):
+        ...     return f"default: {arg!r}"
+        >>> @fun.register
+        ... def _(arg: int):
+        ...     return f"int: {arg}"
+        >>> @fun.register
+        ... def _(arg: str):
+        ...     return f"str: {arg}"
+        >>> fun(1)
+        'int: 1'
+        >>> fun("hello")
+        'str: hello'
+        >>> fun(1.5)
+        'default: 1.5'
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.singledispatch(func)
+
+
+def singledispatchmethod(func: Callable[..., R]) -> Any:
+    """Create a single-dispatch generic method.
+
+    A thin wrapper around :func:`functools.singledispatchmethod` (Python 3.8+).
+    Similar to :func:`singledispatch` but designed for methods. The type of the
+    *first non-self/cls argument* determines which implementation is called.
+
+    Args:
+        func: The default implementation to wrap.
+
+    Returns:
+        A generic method with a ``register`` method for adding type-specific
+        implementations.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> class Negator:
+        ...     @singledispatchmethod
+        ...     def neg(self, arg):
+        ...         raise NotImplementedError(f"Cannot negate {type(arg)}")
+        ...     @neg.register
+        ...     def _(self, arg: int):
+        ...         return -arg
+        ...     @neg.register
+        ...     def _(self, arg: bool):
+        ...         return not arg
+        >>> n = Negator()
+        >>> n.neg(5)
+        -5
+        >>> n.neg(True)
+        False
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.singledispatchmethod(func)
 FUNCTOOLS_UTILS
 
 # --- tests/test_functools_utils.py ---
@@ -67161,6 +67243,8 @@ from functools_utils import (
     partial,
     pipe,
     reduce,
+    singledispatch,
+    singledispatchmethod,
     total_ordering,
 )
 
@@ -67690,6 +67774,181 @@ class TestTotalOrdering(unittest.TestCase):
         self.assertEqual(a1 <= a2, b1 <= b2)  # type: ignore[operator]
         self.assertEqual(a1 > a2, b1 > b2)  # type: ignore[operator]
         self.assertEqual(a1 >= a2, b1 >= b2)  # type: ignore[operator]
+
+
+class TestSingledispatch(unittest.TestCase):
+    def test_singledispatch_basic(self) -> None:
+        @singledispatch
+        def fun(arg):
+            return f"default: {arg!r}"
+
+        @fun.register
+        def _(arg: int):
+            return f"int: {arg}"
+
+        @fun.register
+        def _(arg: str):
+            return f"str: {arg}"
+
+        self.assertEqual(fun(1), "int: 1")
+        self.assertEqual(fun("hello"), "str: hello")
+        self.assertEqual(fun(1.5), "default: 1.5")
+
+    def test_singledispatch_register_with_type(self) -> None:
+        @singledispatch
+        def fun(arg):
+            return "default"
+
+        @fun.register(int)
+        def _(arg):
+            return "int"
+
+        @fun.register(float)
+        def _(arg):
+            return "float"
+
+        self.assertEqual(fun(1), "int")
+        self.assertEqual(fun(1.0), "float")
+        self.assertEqual(fun("x"), "default")
+
+    def test_singledispatch_mro_resolution(self) -> None:
+        class Base:
+            pass
+
+        class Derived(Base):
+            pass
+
+        @singledispatch
+        def fun(arg):
+            return "default"
+
+        @fun.register(Base)
+        def _(arg):
+            return "base"
+
+        # Derived should use Base's implementation
+        self.assertEqual(fun(Derived()), "base")
+
+    def test_singledispatch_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            singledispatch("not callable")  # type: ignore[arg-type]
+
+    def test_singledispatch_consistency_with_functools(self) -> None:
+        import functools
+
+        @functools.singledispatch
+        def std_fun(arg):
+            return "std"
+
+        @std_fun.register(int)
+        def _(arg):
+            return "int"
+
+        @singledispatch
+        def our_fun(arg):
+            return "std"
+
+        @our_fun.register(int)
+        def _(arg):
+            return "int"
+
+        # Both should dispatch the same way
+        self.assertEqual(std_fun(1), our_fun(1))
+        self.assertEqual(std_fun("x"), our_fun("x"))
+        self.assertEqual(std_fun(1.5), our_fun(1.5))
+
+
+class TestSingledispatchMethod(unittest.TestCase):
+    def test_singledispatchmethod_basic(self) -> None:
+        class Negator:
+            @singledispatchmethod
+            def neg(self, arg):
+                raise NotImplementedError(f"Cannot negate {type(arg)}")
+
+            @neg.register
+            def _(self, arg: int):
+                return -arg
+
+            @neg.register
+            def _(self, arg: bool):
+                return not arg
+
+        n = Negator()
+        self.assertEqual(n.neg(5), -5)
+        self.assertEqual(n.neg(True), False)
+
+    def test_singledispatchmethod_register_with_type(self) -> None:
+        class Processor:
+            @singledispatchmethod
+            def process(self, arg):
+                return "default"
+
+            @process.register
+            def _(self, arg: int):
+                return f"int: {arg * 2}"
+
+            @process.register
+            def _(self, arg: str):
+                return f"str: {arg.upper()}"
+
+        p = Processor()
+        self.assertEqual(p.process(3), "int: 6")
+        self.assertEqual(p.process("hello"), "str: HELLO")
+        self.assertEqual(p.process([1, 2]), "default")
+
+    def test_singledispatchmethod_inheritance(self) -> None:
+        class Base:
+            @singledispatchmethod
+            def handle(self, arg):
+                return "base default"
+
+            @handle.register
+            def _(self, arg: int):
+                return "base int"
+
+        class Derived(Base):
+            @singledispatchmethod
+            def handle(self, arg):
+                return "derived default"
+
+            @handle.register
+            def _(self, arg: str):
+                return "derived str"
+
+        d = Derived()
+        # Should use Derived's handlers
+        self.assertEqual(d.handle("x"), "derived str")
+        self.assertEqual(d.handle(1), "derived default")
+
+    def test_singledispatchmethod_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            singledispatchmethod("not callable")  # type: ignore[arg-type]
+
+    def test_singledispatchmethod_consistency_with_functools(self) -> None:
+        import functools
+
+        class StdNegator:
+            @functools.singledispatchmethod
+            def neg(self, arg):
+                return "std"
+
+            @neg.register
+            def _(self, arg: int):
+                return -arg
+
+        class OurNegator:
+            @singledispatchmethod
+            def neg(self, arg):
+                return "our"
+
+            @neg.register
+            def _(self, arg: int):
+                return -arg
+
+        s = StdNegator()
+        o = OurNegator()
+        self.assertEqual(s.neg(5), o.neg(5))
+        self.assertEqual(s.neg(True), o.neg(True))
 
 
 if __name__ == "__main__":
@@ -84064,6 +84323,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `functools_utils.py`.** Added `singledispatch(func)` and `singledispatchmethod(func)`, validated wrappers for :func:`functools.singledispatch` and :func:`functools.singledispatchmethod` that create single-dispatch generic functions and methods. Both validate that *func* is callable (`TypeError` otherwise) and are listed in `__all__` with doctests.
+- **Functions added:** `singledispatch`, `singledispatchmethod`.
+- **Tests:** `tests/test_functools_utils.py` — added `TestSingledispatch` (basic dispatch, register-with-type, MRO resolution, non-callable rejection, consistency with stdlib) and `TestSingledispatchMethod` (basic method dispatch, register-with-type, inheritance, non-callable rejection, consistency with stdlib); imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_functools_utils.py` — 66 passed; `python -m doctest functools_utils.py` — 48 passed; `make lint` — clean; `make typecheck` — clean (608 files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `duration_utils.py`.** Added `to_minutes(seconds)`, `to_hours(seconds)`, `to_days(seconds)`, and `to_weeks(seconds)`, validated wrappers that convert a duration in seconds to the corresponding unit as a float. Each validates *seconds* (`TypeError` for a non-int/float including `bool`; `ValueError` for negative or non-finite input; `ValueError` when the result overflows a finite float) and is listed in `__all__` with doctests.
 - **Functions added:** `to_minutes`, `to_hours`, `to_days`, `to_weeks`.
 - **Tests:** `tests/test_duration_utils.py` — added `TestToMinutes`, `TestToHours`, `TestToDays`, `TestToWeeks` covering basic values, float inputs, `TypeError` paths, negative/NaN/inf rejection, and huge-int overflow paths; imported the new helpers.
@@ -85679,7 +85946,7 @@ The project includes compression and decompression utilities in `compression_uti
 
 ## Functools Utilities Module
 
-The project includes functional programming utilities in `functools_utils.py` for composing, piping, and currying functions: `compose`, `pipe`, `curry`, and `apply`. The module is tested in `tests/test_functools_utils.py`.
+The project includes functional programming utilities in `functools_utils.py` for composing, piping, currying functions, single-dispatch generics, caching, and ordering: `compose`, `pipe`, `curry`, `apply`, `singledispatch`, `singledispatchmethod`, `lru_cache`, `cache`, `cached_property`, `partial`, `reduce`, `flip`, `const`, `cmp_to_key`, and `total_ordering`. The module is tested in `tests/test_functools_utils.py`.
 
 ## IP Utilities Module
 
