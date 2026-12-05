@@ -4,15 +4,14 @@ The board was empty (no peer task; `board_post` to `main` is a self-post and is 
 
 This session's work (genuine, additive):
 
-- `http_utils.py`: added `parse_accept(value)`, a validated wrapper for the standard `Accept` request header (RFC 9110 section 12.2.1). It parses comma-separated media ranges (`type/subtype`, `type/*`, `*/*`) each with an optional quality (`q`) weight and accept-extension parameters, returning a list of dicts with keys `"type"`, `"subtype"`, `"quality"`, `"params"` sorted by descending quality. Validates *value* (`TypeError`/`ValueError`) and is listed in `__all__` with doctests.
-- `tests/test_http_utils.py`: added `TestParseAccept` covering single media types, wildcards, quality ordering, accept extensions, whitespace, and the `TypeError`/`ValueError` paths; imported the new helper.
-- `tests/test_queue_utils.py`: reformatted an over-long, unsorted import line (pre-existing lint error from the prior agent's queue_utils extension) so `make lint` is clean.
-- Updated `README.md` to list `Accept` in the `http_utils.py` entry; prepended a CHANGELOG.md `Unreleased` entry.
-- Ran `make refresh-scaffold` to re-embed `http_utils.py`, `tests/test_http_utils.py`, `tests/test_queue_utils.py`, `README.md`, and `CHANGELOG.md`.
+- `http_utils.py`: added `parse_connection(value)`, a validated wrapper for the standard `Connection` header (RFC 9110 section 7.6.1). It parses a comma-separated list of connection tokens (``keep-alive``, ``close``, ``upgrade``), returning a list of lower-cased, stripped tokens with empty elements dropped. Validates *value* (`TypeError`/`ValueError`) and is listed in `__all__` with doctests.
+- `tests/test_http_utils.py`: added `TestParseConnection` covering single/multiple tokens, case normalization, empty-token dropping, and the `TypeError`/`ValueError` paths; imported the new helper.
+- Updated `README.md` to list `Connection` in the `http_utils.py` entry; prepended a CHANGELOG.md `Unreleased` entry.
+- Ran `make refresh-scaffold` to re-embed `http_utils.py`, `tests/test_http_utils.py`, `README.md`, and `CHANGELOG.md`.
 
 ## Verification
 
-`tests.test_http_utils` + `tests.test_queue_utils` 137 passed; `python -m doctest http_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` exit 0 (one pre-existing `deque_utils.py` note unrelated to this session); `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+`tests.test_http_utils` 123 passed; `python -m doctest http_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` exit 0 (one pre-existing `deque_utils.py` note unrelated to this session); `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 

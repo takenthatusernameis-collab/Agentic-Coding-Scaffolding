@@ -93,6 +93,7 @@ __all__ = [
     "parse_accept",
     "parse_accept_ranges",
     "parse_cache_control",
+    "parse_connection",
     "parse_content_disposition",
     "parse_content_encoding",
     "parse_content_language",
@@ -569,6 +570,48 @@ def parse_cache_control(value: str) -> Dict[str, Optional[str]]:
     if not result:
         raise ValueError("value must contain at least one directive")
     return result
+
+
+def parse_connection(value: str) -> list[str]:
+    """Parse a ``Connection`` header value into a list of connection tokens.
+
+    The ``Connection`` header (RFC 9110 section 7.6.1) lists the control
+    options the sender desires for the current connection, e.g. ``keep-alive``,
+    ``close``, or ``upgrade``. It is a comma-separated list of tokens; each
+    token is stripped of surrounding whitespace and lower-cased, and empty
+    elements (from stray or trailing commas) are dropped.
+
+    Args:
+        value: The header value, e.g. ``'keep-alive, upgrade'``.
+
+    Returns:
+        A list of lower-cased connection tokens, e.g.
+        ``["keep-alive", "upgrade"]``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or contains no connection tokens.
+
+    Examples:
+        >>> parse_connection("keep-alive")
+        ['keep-alive']
+        >>> parse_connection("keep-alive, upgrade")
+        ['keep-alive', 'upgrade']
+        >>> parse_connection("  CLOSE ,  keep-alive  ")
+        ['close', 'keep-alive']
+        >>> parse_connection("close,,keep-alive")
+        ['close', 'keep-alive']
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    tokens = [token.strip().lower() for token in stripped.split(",")]
+    tokens = [token for token in tokens if token]
+    if not tokens:
+        raise ValueError("value must contain at least one connection token")
+    return tokens
 
 
 def parse_content_encoding(value: str) -> list[str]:

@@ -17,6 +17,7 @@ from http_utils import (
     parse_accept,
     parse_accept_ranges,
     parse_cache_control,
+    parse_connection,
     parse_content_disposition,
     parse_content_encoding,
     parse_content_language,
@@ -699,6 +700,34 @@ class TestParseAccept(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_accept(invalid)
+
+
+class TestParseConnection(unittest.TestCase):
+    def test_single_token(self):
+        self.assertEqual(parse_connection("keep-alive"), ["keep-alive"])
+
+    def test_multiple_tokens(self):
+        self.assertEqual(
+            parse_connection("keep-alive, upgrade"), ["keep-alive", "upgrade"]
+        )
+
+    def test_case_normalised(self):
+        self.assertEqual(parse_connection("  CLOSE ,  Keep-Alive  "), ["close", "keep-alive"])
+
+    def test_empty_tokens_dropped(self):
+        self.assertEqual(parse_connection("close,,keep-alive"), ["close", "keep-alive"])
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"keep-alive"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_connection(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", ",", ", ,", " , "]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_connection(invalid)
 
 
 if __name__ == "__main__":

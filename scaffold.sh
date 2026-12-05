@@ -83422,6 +83422,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `http_utils.py`.** Added `parse_connection(value)`, a validated wrapper for the standard `Connection` header (RFC 9110 section 7.6.1). It parses a comma-separated list of connection tokens (e.g. ``keep-alive``, ``close``, ``upgrade``), returning a list of lower-cased, stripped tokens with empty elements dropped. It validates *value* (`TypeError` for a non-string, `ValueError` for empty input or no tokens) and is listed in `__all__` with doctests.
+- **Functions added:** `parse_connection`.
+- **Tests:** `tests/test_http_utils.py` — added `TestParseConnection` covering single/multiple tokens, case normalization, empty-token dropping, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_http_utils` — passed; `python -m doctest http_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `http_utils.py`.** Added `parse_accept(value)`, a validated wrapper for the standard `Accept` request header (RFC 9110 section 12.2.1). It parses a comma-separated list of media ranges (``type/subtype``, ``type/*``, ``*/*``) each carrying an optional quality (``q``) weight and accept-extension parameters, returning a list of dicts with keys ``"type"``, ``"subtype"``, ``"quality"``, and ``"params"`` sorted by descending quality. It validates *value* (`TypeError` for a non-string, `ValueError` for empty, malformed input, or a ``q`` outside ``[0, 1]``) and is listed in `__all__` with doctests.
 - **Functions added:** `parse_accept`.
 - **Tests:** `tests/test_http_utils.py` — added `TestParseAccept` covering single media types, wildcards, quality ordering, accept extensions, whitespace, and the `TypeError`/`ValueError` paths; imported the new helper.
@@ -84235,7 +84243,7 @@ http_client_utils.py       # Utilities wrapping the standard library http.client
 http_cookies_utils.py      # Utilities wrapping the standard library http.cookies module (BaseCookie, CookieError, Morsel, SimpleCookie, make_simple_cookie, parse_cookie, cookie_header, set_cookie, get_cookie)
 http_cookiejar_utils.py    # Utilities wrapping the standard library http.cookiejar module (CookieJar, Cookie, DefaultCookiePolicy, LWPCookieJar, MozillaCookieJar, FileCookieJar, CookiePolicy, LoadError, make_cookie_jar, make_file_jar, make_cookie, clear_cookies, cookie_count, find_cookie, get_cookie)
 http_server_utils.py       # Utilities wrapping the standard library http.server module (BaseHTTPRequestHandler, SimpleHTTPRequestHandler, HTTPServer, ThreadingHTTPServer, HTTPStatus, create_server, serve_in_background, stop_server, is_http_status, status_message, status_category)
-http_utils.py              # HTTP status codes and response handling utilities (status codes, classification predicates, and header parsers including Accept, Content-Disposition, Content-Type, Cache-Control, Content-Encoding, Content-Language, Forwarded, Retry-After, and Content-Range)
+http_utils.py              # HTTP status codes and response handling utilities (status codes, classification predicates, and header parsers including Accept, Connection, Content-Disposition, Content-Type, Cache-Control, Content-Encoding, Content-Language, Forwarded, Retry-After, and Content-Range)
 id_utils.py                # Identifier generation and validation utilities (generate_id, generate_ids, new_id, generate_prefixed_id, is_valid_id, validate_id)
 html_utils.py              # HTML escaping, unescaping, and tag-stripping utilities
 html_entities_utils.py    # HTML entities utilities wrapping the standard library html.entities module (name2codepoint, codepoint2name, entitydefs, html5, escape, unescape, is_available)
@@ -100759,6 +100767,7 @@ __all__ = [
     "parse_accept",
     "parse_accept_ranges",
     "parse_cache_control",
+    "parse_connection",
     "parse_content_disposition",
     "parse_content_encoding",
     "parse_content_language",
@@ -101237,6 +101246,48 @@ def parse_cache_control(value: str) -> Dict[str, Optional[str]]:
     return result
 
 
+def parse_connection(value: str) -> list[str]:
+    """Parse a ``Connection`` header value into a list of connection tokens.
+
+    The ``Connection`` header (RFC 9110 section 7.6.1) lists the control
+    options the sender desires for the current connection, e.g. ``keep-alive``,
+    ``close``, or ``upgrade``. It is a comma-separated list of tokens; each
+    token is stripped of surrounding whitespace and lower-cased, and empty
+    elements (from stray or trailing commas) are dropped.
+
+    Args:
+        value: The header value, e.g. ``'keep-alive, upgrade'``.
+
+    Returns:
+        A list of lower-cased connection tokens, e.g.
+        ``["keep-alive", "upgrade"]``.
+
+    Raises:
+        TypeError: If *value* is not a string.
+        ValueError: If *value* is empty or contains no connection tokens.
+
+    Examples:
+        >>> parse_connection("keep-alive")
+        ['keep-alive']
+        >>> parse_connection("keep-alive, upgrade")
+        ['keep-alive', 'upgrade']
+        >>> parse_connection("  CLOSE ,  keep-alive  ")
+        ['close', 'keep-alive']
+        >>> parse_connection("close,,keep-alive")
+        ['close', 'keep-alive']
+    """
+    if not isinstance(value, str):
+        raise TypeError("value must be a string")
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("value must not be empty")
+    tokens = [token.strip().lower() for token in stripped.split(",")]
+    tokens = [token for token in tokens if token]
+    if not tokens:
+        raise ValueError("value must contain at least one connection token")
+    return tokens
+
+
 def parse_content_encoding(value: str) -> list[str]:
     """Parse a ``Content-Encoding`` header value into a list of codings.
 
@@ -101637,6 +101688,7 @@ from http_utils import (
     parse_accept,
     parse_accept_ranges,
     parse_cache_control,
+    parse_connection,
     parse_content_disposition,
     parse_content_encoding,
     parse_content_language,
@@ -102319,6 +102371,34 @@ class TestParseAccept(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 with self.assertRaises(ValueError):
                     parse_accept(invalid)
+
+
+class TestParseConnection(unittest.TestCase):
+    def test_single_token(self):
+        self.assertEqual(parse_connection("keep-alive"), ["keep-alive"])
+
+    def test_multiple_tokens(self):
+        self.assertEqual(
+            parse_connection("keep-alive, upgrade"), ["keep-alive", "upgrade"]
+        )
+
+    def test_case_normalised(self):
+        self.assertEqual(parse_connection("  CLOSE ,  Keep-Alive  "), ["close", "keep-alive"])
+
+    def test_empty_tokens_dropped(self):
+        self.assertEqual(parse_connection("close,,keep-alive"), ["close", "keep-alive"])
+
+    def test_type_errors(self):
+        for invalid in [None, 123, 1.5, b"keep-alive"]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(TypeError):
+                    parse_connection(invalid)
+
+    def test_value_errors(self):
+        for invalid in ["", "   ", ",", ", ,", " , "]:
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    parse_connection(invalid)
 
 
 if __name__ == "__main__":
