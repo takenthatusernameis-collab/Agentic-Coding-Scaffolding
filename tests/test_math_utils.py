@@ -5,10 +5,13 @@ import unittest
 from math_utils import (
     clamp,
     combination,
+    distance,
     factorial,
     fibonacci,
     gcd,
     gcd_many,
+    hypot,
+    integer_root,
     is_composite,
     is_coprime,
     is_cube,
@@ -21,6 +24,7 @@ from math_utils import (
     lcm,
     lcm_many,
     permutation,
+    product,
 )
 
 
@@ -862,3 +866,122 @@ class TestIsFibonacci(unittest.TestCase):
             is_fibonacci(5.0)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_fibonacci("5")  # type: ignore[arg-type]
+
+
+class TestIntegerRoot(unittest.TestCase):
+    def test_integer_root_basic(self) -> None:
+        self.assertEqual(integer_root(0), 0)
+        self.assertEqual(integer_root(1), 1)
+        self.assertEqual(integer_root(15), 3)
+        self.assertEqual(integer_root(16), 4)
+        self.assertEqual(integer_root(17), 4)
+
+    def test_integer_root_large(self) -> None:
+        self.assertEqual(integer_root(10**12), 10**6)
+        self.assertEqual(integer_root(10**12 - 1), 10**6 - 1)
+
+    def test_integer_root_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            integer_root(-1)
+        with self.assertRaises(ValueError):
+            integer_root(-100)
+
+    def test_integer_root_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            integer_root(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            integer_root(4.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            integer_root("4")  # type: ignore[arg-type]
+
+
+class TestProduct(unittest.TestCase):
+    def test_product_empty_is_one(self) -> None:
+        self.assertEqual(product([]), 1)
+
+    def test_product_single(self) -> None:
+        self.assertEqual(product([5]), 5)
+
+    def test_product_ints(self) -> None:
+        self.assertEqual(product([2, 3, 4]), 24)
+
+    def test_product_with_zero(self) -> None:
+        self.assertEqual(product([0, 5]), 0)
+
+    def test_product_floats(self) -> None:
+        self.assertEqual(product([1.5, 2]), 3.0)
+
+    def test_product_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            product(5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            product([1, "a"])  # type: ignore[list-item]
+        with self.assertRaises(TypeError):
+            product([True])  # type: ignore[list-item]
+
+    def test_product_non_finite_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            product([float("nan")])
+        with self.assertRaises(ValueError):
+            product([float("inf")])
+
+
+class TestDistance(unittest.TestCase):
+    def test_distance_3_4_5(self) -> None:
+        self.assertEqual(distance([0, 0], [3, 4]), 5.0)
+
+    def test_distance_identical_points(self) -> None:
+        self.assertEqual(distance([1, 2, 3], [1, 2, 3]), 0.0)
+
+    def test_distance_empty(self) -> None:
+        self.assertEqual(distance([], []), 0.0)
+
+    def test_distance_1d(self) -> None:
+        self.assertEqual(distance([0], [7]), 7.0)
+        self.assertEqual(distance([-2], [2]), 4.0)
+
+    def test_distance_length_mismatch_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            distance([0, 0], [3])
+        with self.assertRaises(ValueError):
+            distance([0], [0, 0])
+
+    def test_distance_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            distance(0, [0])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            distance([0], "ab")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            distance([True], [0])  # type: ignore[list-item]
+
+    def test_distance_non_finite_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            distance([float("nan")], [0])
+        with self.assertRaises(ValueError):
+            distance([0], [float("inf")])
+
+
+class TestHypot(unittest.TestCase):
+    def test_hypot_no_args(self) -> None:
+        self.assertEqual(hypot(), 0.0)
+
+    def test_hypot_3_4(self) -> None:
+        self.assertEqual(hypot(3, 4), 5.0)
+
+    def test_hypot_three_dimensions(self) -> None:
+        self.assertEqual(hypot(1, 2, 2), 3.0)
+
+    def test_hypot_single_negative(self) -> None:
+        self.assertEqual(hypot(-5), 5.0)
+
+    def test_hypot_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            hypot(3, "4")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            hypot(True)  # type: ignore[arg-type]
+
+    def test_hypot_non_finite_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            hypot(float("inf"))
+        with self.assertRaises(ValueError):
+            hypot(1, float("nan"))

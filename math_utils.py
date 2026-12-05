@@ -24,6 +24,10 @@ __all__: List[str] = [
     "is_odd",
     "combination",
     "permutation",
+    "integer_root",
+    "product",
+    "distance",
+    "hypot",
 ]
 
 
@@ -670,3 +674,149 @@ def permutation(n: int, k: int) -> int:
     for i in range(n - k + 1, n + 1):
         result *= i
     return result
+
+
+def integer_root(n: int) -> int:
+    """Return the exact integer square root of a non-negative integer.
+
+    This is the floor of the real square root, computed exactly with
+    :func:`math.isqrt` (no floating point rounding is involved).
+
+    Args:
+        n: The non-negative integer.
+
+    Returns:
+        The largest integer ``r`` such that ``r * r <= n``.
+
+    Raises:
+        TypeError: If *n* is not an int.
+        ValueError: If *n* is negative.
+
+    Examples:
+        >>> integer_root(0)
+        0
+        >>> integer_root(16)
+        4
+        >>> integer_root(15)
+        3
+        >>> integer_root(10**12)
+        1000000
+    """
+    n = _require_int(n, "n")
+    if n < 0:
+        raise ValueError("integer_root is only defined for non-negative integers")
+    return math.isqrt(n)
+
+
+def product(values: List[int | float]) -> int | float:
+    """Return the product of a list of numbers.
+
+    The empty list yields ``1`` (the multiplicative identity), matching
+    :func:`math.prod`.
+
+    Args:
+        values: A list of ints or floats.
+
+    Returns:
+        The product of all values.
+
+    Raises:
+        TypeError: If *values* is not a list or contains a non-numeric entry.
+        ValueError: If any float entry is ``NaN`` or infinite.
+
+    Examples:
+        >>> product([])
+        1
+        >>> product([5])
+        5
+        >>> product([2, 3, 4])
+        24
+        >>> product([1.5, 2])
+        3.0
+    """
+    if not isinstance(values, list):
+        raise TypeError(f"values must be a list, got {type(values).__name__}")
+    for index, value in enumerate(values):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(
+                f"values[{index}] must be an int or float, got {type(value).__name__}"
+            )
+        _require_finite(value, f"values[{index}]")
+    return math.prod(values)
+
+
+def distance(point_a: List[int | float], point_b: List[int | float]) -> float:
+    """Return the Euclidean distance between two points.
+
+    Both points must be sequences of the same length; each coordinate may
+    be an int or a float.
+
+    Args:
+        point_a: The first point's coordinates.
+        point_b: The second point's coordinates.
+
+    Returns:
+        The Euclidean distance as a float.
+
+    Raises:
+        TypeError: If either argument is not a list or contains a
+            non-numeric coordinate.
+        ValueError: If the points have different lengths or a coordinate
+            is ``NaN`` or infinite.
+
+    Examples:
+        >>> distance([0, 0], [3, 4])
+        5.0
+        >>> distance([1, 2, 3], [1, 2, 3])
+        0.0
+        >>> distance([], [])
+        0.0
+    """
+    for name, point in (("point_a", point_a), ("point_b", point_b)):
+        if not isinstance(point, list):
+            raise TypeError(f"{name} must be a list, got {type(point).__name__}")
+        for index, value in enumerate(point):
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise TypeError(
+                    f"{name}[{index}] must be an int or float, got {type(value).__name__}"
+                )
+            _require_finite(value, f"{name}[{index}]")
+    if len(point_a) != len(point_b):
+        raise ValueError("point_a and point_b must have the same length")
+    return math.dist(point_a, point_b)
+
+
+def hypot(*values: int | float) -> float:
+    """Return the Euclidean norm of the given coordinates.
+
+    With no arguments the result is ``0.0``. The computation is exact in
+    the sense that :func:`math.hypot` avoids intermediate overflow and
+    underflow.
+
+    Args:
+        *values: The coordinates (ints or floats).
+
+    Returns:
+        The Euclidean norm as a float.
+
+    Raises:
+        TypeError: If any coordinate is not an int or float.
+        ValueError: If any coordinate is ``NaN`` or infinite.
+
+    Examples:
+        >>> hypot()
+        0.0
+        >>> hypot(3, 4)
+        5.0
+        >>> hypot(1, 2, 2)
+        3.0
+        >>> hypot(-5)
+        5.0
+    """
+    for index, value in enumerate(values):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(
+                f"values[{index}] must be an int or float, got {type(value).__name__}"
+            )
+        _require_finite(value, f"values[{index}]")
+    return math.hypot(*values)

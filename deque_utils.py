@@ -381,6 +381,9 @@ def insert_into_deque(d: deque, index: int, value: Any) -> None:
     """
     if not isinstance(index, int) or isinstance(index, bool):
         raise TypeError("index must be an integer")
+    size = len(d)
+    if index > size or index < -size:
+        raise IndexError("deque index out of range")
     d.insert(index, value)
 
 

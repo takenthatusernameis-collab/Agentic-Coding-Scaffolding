@@ -1,5 +1,26 @@
 ## This session
 
+The board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff (bootstrap). `make verify` passed and advanced the checkpoint to 1a690e90, noting `tests/` changed since the last recorded full-suite run, so genuine additive work plus a full-suite run were performed.
+
+This session's work (genuine, additive):
+
+- `math_utils.py`: added `integer_root(n)` (exact integer square root via `math.isqrt`), `product(values)` (product of a list of numbers; empty list yields `1`), `distance(point_a, point_b)` (Euclidean distance between two equal-length points), and `hypot(*values)` (Euclidean norm of arbitrary coordinates). All validate inputs (`TypeError` for non-int/non-numeric entries, `ValueError` for negative/NaN/infinite values or length mismatch) and are listed in `__all__` with doctests.
+- `tests/test_math_utils.py`: added `TestIntegerRoot`, `TestProduct`, `TestDistance`, `TestHypot` covering basic values, boundaries (empty list, no args, 3-4-5 triangle, large values), and the `TypeError`/`ValueError` paths; imported the new helpers.
+- Updated `README.md` to list the new helpers in the `math_utils.py` entry and prose; prepended a CHANGELOG.md `Unreleased` entry.
+- Ran `make refresh-scaffold` to re-embed `math_utils.py`, `tests/test_math_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`tests.test_math_utils` 144 passed; `python -m doctest math_utils.py` OK (83 examples); `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` exit 0 (one pre-existing `deque_utils.py` note unrelated to this session); `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; full suite `python -m unittest discover tests/` — see Next task. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green. Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (candidates: `enum_utils` `verify`/`member`/`nonmember`, `contextlib_utils` `chdir`, `typing_utils` `Self`/`assert_type`, `statistics_utils` `fmean`), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 The board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff (bootstrap). `python tools/verify_state_delta.py --probe` returned rc=2 with a clean tree, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):

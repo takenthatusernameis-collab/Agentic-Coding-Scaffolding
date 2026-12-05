@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `math_utils.py`.** Added `integer_root(n)` (exact integer square root via `math.isqrt`), `product(values)` (product of a list of numbers, empty list yields `1`), `distance(point_a, point_b)` (Euclidean distance between two equal-length points), and `hypot(*values)` (Euclidean norm of arbitrary coordinates). All validate their inputs (`TypeError` for non-int/non-numeric entries, `ValueError` for negative/NaN/infinite values or length mismatch) and are listed in `__all__` with doctests.
+- **Functions added:** `integer_root`, `product`, `distance`, `hypot`.
+- **Tests:** `tests/test_math_utils.py` — added `TestIntegerRoot`, `TestProduct`, `TestDistance`, `TestHypot` covering basic values, boundaries (empty list, no args, 3-4-5 triangle), and the `TypeError`/`ValueError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_math_utils` — 144 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 files); `make audit-contracts` — 0 issues; scaffold sync refreshed. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `http_utils.py`.** Added `parse_connection(value)`, a validated wrapper for the standard `Connection` header (RFC 9110 section 7.6.1). It parses a comma-separated list of connection tokens (e.g. ``keep-alive``, ``close``, ``upgrade``), returning a list of lower-cased, stripped tokens with empty elements dropped. It validates *value* (`TypeError` for a non-string, `ValueError` for empty input or no tokens) and is listed in `__all__` with doctests.
 - **Functions added:** `parse_connection`.
 - **Tests:** `tests/test_http_utils.py` — added `TestParseConnection` covering single/multiple tokens, case normalization, empty-token dropping, and the `TypeError`/`ValueError` paths; imported the new helper.

@@ -29004,6 +29004,10 @@ __all__: List[str] = [
     "is_odd",
     "combination",
     "permutation",
+    "integer_root",
+    "product",
+    "distance",
+    "hypot",
 ]
 
 
@@ -29650,6 +29654,152 @@ def permutation(n: int, k: int) -> int:
     for i in range(n - k + 1, n + 1):
         result *= i
     return result
+
+
+def integer_root(n: int) -> int:
+    """Return the exact integer square root of a non-negative integer.
+
+    This is the floor of the real square root, computed exactly with
+    :func:`math.isqrt` (no floating point rounding is involved).
+
+    Args:
+        n: The non-negative integer.
+
+    Returns:
+        The largest integer ``r`` such that ``r * r <= n``.
+
+    Raises:
+        TypeError: If *n* is not an int.
+        ValueError: If *n* is negative.
+
+    Examples:
+        >>> integer_root(0)
+        0
+        >>> integer_root(16)
+        4
+        >>> integer_root(15)
+        3
+        >>> integer_root(10**12)
+        1000000
+    """
+    n = _require_int(n, "n")
+    if n < 0:
+        raise ValueError("integer_root is only defined for non-negative integers")
+    return math.isqrt(n)
+
+
+def product(values: List[int | float]) -> int | float:
+    """Return the product of a list of numbers.
+
+    The empty list yields ``1`` (the multiplicative identity), matching
+    :func:`math.prod`.
+
+    Args:
+        values: A list of ints or floats.
+
+    Returns:
+        The product of all values.
+
+    Raises:
+        TypeError: If *values* is not a list or contains a non-numeric entry.
+        ValueError: If any float entry is ``NaN`` or infinite.
+
+    Examples:
+        >>> product([])
+        1
+        >>> product([5])
+        5
+        >>> product([2, 3, 4])
+        24
+        >>> product([1.5, 2])
+        3.0
+    """
+    if not isinstance(values, list):
+        raise TypeError(f"values must be a list, got {type(values).__name__}")
+    for index, value in enumerate(values):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(
+                f"values[{index}] must be an int or float, got {type(value).__name__}"
+            )
+        _require_finite(value, f"values[{index}]")
+    return math.prod(values)
+
+
+def distance(point_a: List[int | float], point_b: List[int | float]) -> float:
+    """Return the Euclidean distance between two points.
+
+    Both points must be sequences of the same length; each coordinate may
+    be an int or a float.
+
+    Args:
+        point_a: The first point's coordinates.
+        point_b: The second point's coordinates.
+
+    Returns:
+        The Euclidean distance as a float.
+
+    Raises:
+        TypeError: If either argument is not a list or contains a
+            non-numeric coordinate.
+        ValueError: If the points have different lengths or a coordinate
+            is ``NaN`` or infinite.
+
+    Examples:
+        >>> distance([0, 0], [3, 4])
+        5.0
+        >>> distance([1, 2, 3], [1, 2, 3])
+        0.0
+        >>> distance([], [])
+        0.0
+    """
+    for name, point in (("point_a", point_a), ("point_b", point_b)):
+        if not isinstance(point, list):
+            raise TypeError(f"{name} must be a list, got {type(point).__name__}")
+        for index, value in enumerate(point):
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise TypeError(
+                    f"{name}[{index}] must be an int or float, got {type(value).__name__}"
+                )
+            _require_finite(value, f"{name}[{index}]")
+    if len(point_a) != len(point_b):
+        raise ValueError("point_a and point_b must have the same length")
+    return math.dist(point_a, point_b)
+
+
+def hypot(*values: int | float) -> float:
+    """Return the Euclidean norm of the given coordinates.
+
+    With no arguments the result is ``0.0``. The computation is exact in
+    the sense that :func:`math.hypot` avoids intermediate overflow and
+    underflow.
+
+    Args:
+        *values: The coordinates (ints or floats).
+
+    Returns:
+        The Euclidean norm as a float.
+
+    Raises:
+        TypeError: If any coordinate is not an int or float.
+        ValueError: If any coordinate is ``NaN`` or infinite.
+
+    Examples:
+        >>> hypot()
+        0.0
+        >>> hypot(3, 4)
+        5.0
+        >>> hypot(1, 2, 2)
+        3.0
+        >>> hypot(-5)
+        5.0
+    """
+    for index, value in enumerate(values):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(
+                f"values[{index}] must be an int or float, got {type(value).__name__}"
+            )
+        _require_finite(value, f"values[{index}]")
+    return math.hypot(*values)
 MATH
 
 # --- data_utils.py ---
@@ -37270,10 +37420,13 @@ import unittest
 from math_utils import (
     clamp,
     combination,
+    distance,
     factorial,
     fibonacci,
     gcd,
     gcd_many,
+    hypot,
+    integer_root,
     is_composite,
     is_coprime,
     is_cube,
@@ -37286,6 +37439,7 @@ from math_utils import (
     lcm,
     lcm_many,
     permutation,
+    product,
 )
 
 
@@ -38127,6 +38281,125 @@ class TestIsFibonacci(unittest.TestCase):
             is_fibonacci(5.0)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_fibonacci("5")  # type: ignore[arg-type]
+
+
+class TestIntegerRoot(unittest.TestCase):
+    def test_integer_root_basic(self) -> None:
+        self.assertEqual(integer_root(0), 0)
+        self.assertEqual(integer_root(1), 1)
+        self.assertEqual(integer_root(15), 3)
+        self.assertEqual(integer_root(16), 4)
+        self.assertEqual(integer_root(17), 4)
+
+    def test_integer_root_large(self) -> None:
+        self.assertEqual(integer_root(10**12), 10**6)
+        self.assertEqual(integer_root(10**12 - 1), 10**6 - 1)
+
+    def test_integer_root_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            integer_root(-1)
+        with self.assertRaises(ValueError):
+            integer_root(-100)
+
+    def test_integer_root_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            integer_root(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            integer_root(4.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            integer_root("4")  # type: ignore[arg-type]
+
+
+class TestProduct(unittest.TestCase):
+    def test_product_empty_is_one(self) -> None:
+        self.assertEqual(product([]), 1)
+
+    def test_product_single(self) -> None:
+        self.assertEqual(product([5]), 5)
+
+    def test_product_ints(self) -> None:
+        self.assertEqual(product([2, 3, 4]), 24)
+
+    def test_product_with_zero(self) -> None:
+        self.assertEqual(product([0, 5]), 0)
+
+    def test_product_floats(self) -> None:
+        self.assertEqual(product([1.5, 2]), 3.0)
+
+    def test_product_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            product(5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            product([1, "a"])  # type: ignore[list-item]
+        with self.assertRaises(TypeError):
+            product([True])  # type: ignore[list-item]
+
+    def test_product_non_finite_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            product([float("nan")])
+        with self.assertRaises(ValueError):
+            product([float("inf")])
+
+
+class TestDistance(unittest.TestCase):
+    def test_distance_3_4_5(self) -> None:
+        self.assertEqual(distance([0, 0], [3, 4]), 5.0)
+
+    def test_distance_identical_points(self) -> None:
+        self.assertEqual(distance([1, 2, 3], [1, 2, 3]), 0.0)
+
+    def test_distance_empty(self) -> None:
+        self.assertEqual(distance([], []), 0.0)
+
+    def test_distance_1d(self) -> None:
+        self.assertEqual(distance([0], [7]), 7.0)
+        self.assertEqual(distance([-2], [2]), 4.0)
+
+    def test_distance_length_mismatch_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            distance([0, 0], [3])
+        with self.assertRaises(ValueError):
+            distance([0], [0, 0])
+
+    def test_distance_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            distance(0, [0])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            distance([0], "ab")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            distance([True], [0])  # type: ignore[list-item]
+
+    def test_distance_non_finite_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            distance([float("nan")], [0])
+        with self.assertRaises(ValueError):
+            distance([0], [float("inf")])
+
+
+class TestHypot(unittest.TestCase):
+    def test_hypot_no_args(self) -> None:
+        self.assertEqual(hypot(), 0.0)
+
+    def test_hypot_3_4(self) -> None:
+        self.assertEqual(hypot(3, 4), 5.0)
+
+    def test_hypot_three_dimensions(self) -> None:
+        self.assertEqual(hypot(1, 2, 2), 3.0)
+
+    def test_hypot_single_negative(self) -> None:
+        self.assertEqual(hypot(-5), 5.0)
+
+    def test_hypot_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            hypot(3, "4")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            hypot(True)  # type: ignore[arg-type]
+
+    def test_hypot_non_finite_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            hypot(float("inf"))
+        with self.assertRaises(ValueError):
+            hypot(1, float("nan"))
 TESTMATH
 
 # --- tests/test_data_utils.py ---
@@ -83422,6 +83695,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `math_utils.py`.** Added `integer_root(n)` (exact integer square root via `math.isqrt`), `product(values)` (product of a list of numbers, empty list yields `1`), `distance(point_a, point_b)` (Euclidean distance between two equal-length points), and `hypot(*values)` (Euclidean norm of arbitrary coordinates). All validate their inputs (`TypeError` for non-int/non-numeric entries, `ValueError` for negative/NaN/infinite values or length mismatch) and are listed in `__all__` with doctests.
+- **Functions added:** `integer_root`, `product`, `distance`, `hypot`.
+- **Tests:** `tests/test_math_utils.py` — added `TestIntegerRoot`, `TestProduct`, `TestDistance`, `TestHypot` covering basic values, boundaries (empty list, no args, 3-4-5 triangle), and the `TypeError`/`ValueError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_math_utils` — 144 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 files); `make audit-contracts` — 0 issues; scaffold sync refreshed. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `http_utils.py`.** Added `parse_connection(value)`, a validated wrapper for the standard `Connection` header (RFC 9110 section 7.6.1). It parses a comma-separated list of connection tokens (e.g. ``keep-alive``, ``close``, ``upgrade``), returning a list of lower-cased, stripped tokens with empty elements dropped. It validates *value* (`TypeError` for a non-string, `ValueError` for empty input or no tokens) and is listed in `__all__` with doctests.
 - **Functions added:** `parse_connection`.
 - **Tests:** `tests/test_http_utils.py` — added `TestParseConnection` covering single/multiple tokens, case normalization, empty-token dropping, and the `TypeError`/`ValueError` paths; imported the new helper.
@@ -84052,7 +84333,7 @@ shapes.py                    # Geometry utilities for areas and perimeters (poin
 strings.py                   # String utilities for text operations (reverse_string, reverse_words, is_palindrome, count_vowels, has_vowels, count_consonants, has_consonants, count_lowercase, count_uppercase, has_uppercase, count_digits, has_digits, count_letters, has_letters, count_punctuation, has_punctuation, count_whitespace, has_whitespace, truncate, levenshtein_distance, title_case, camel_to_snake, snake_to_camel, word_count, slugify, pad_left, pad_right, center, lstrip_chars, rstrip_chars, strip_chars, strip_non_ascii, truncate_bytes, repeat_string, remove_vowels, remove_consonants, is_alpha, count_alpha, has_alpha, is_alphanumeric, count_alphanumeric, count_ascii, has_alphanumeric, has_ascii, is_binary, count_binary, has_binary, is_ascii, is_digit, is_hex, count_hex, has_hex, is_integer, count_integer, has_integer, is_decimal, count_decimal, has_decimal, is_whitespace, is_space, is_printable, count_printable, has_printable, is_identifier, is_pangram, is_rotation, is_subsequence, count_subsequence, has_subsequence, is_anagram, is_isogram, is_title, count_title, has_title, is_upper, is_lower, swap_case, count_occurrences, has_occurrences, first_n, last_n, take, drop, between, contains_any, contains_all, count_words, remove_punctuation, remove_digits, remove_blank_lines, chunk_string, initials, common_prefix, common_suffix, char_frequency, char_count, remove_whitespace, normalize_whitespace, starts_with, ends_with, find, rfind, removeprefix, removesuffix, remove_prefix, remove_suffix, partition, rpartition, split_lines, join_lines, replace_many, strip_html, capitalize_words, and is_blank, ensure_prefix, ensure_suffix, ensure_leading_newline, ensure_trailing_newline, ensure_surrounded_by_newlines, count_leading_newlines, count_trailing_newlines, strip_leading_newlines, strip_trailing_newlines)
 utils.py                     # General utility helper functions
 stats.py                     # Statistical utility functions
-math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, gcd_many, lcm_many, is_prime, is_composite, is_square, clamp, is_even, combination, permutation)
+math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, gcd_many, lcm_many, is_prime, is_composite, is_square, is_cube, is_fibonacci, is_perfect_power, clamp, is_even, is_odd, combination, permutation, integer_root, product, distance, hypot)
 mmap_utils.py               # Utilities wrapping the standard library mmap module
 mock_utils.py               # Utilities wrapping the standard library unittest.mock module (Mock, MagicMock, AsyncMock, patch, sentinel, make_mock, is_mock, assert_called_once_with, call_count, reset_mocks)
 data_utils.py                # Data utility functions
@@ -84728,7 +85009,7 @@ MIT
 
 ## Math Utilities Module
 
-The project includes a mathematical utilities module in `math_utils.py` with functions for common mathematical operations: `factorial`, `fibonacci`, `gcd`, `is_coprime`, `lcm`, `is_prime`, `is_composite`, `is_square`, `clamp`, and `is_even`. It also provides `combination` and `permutation` for combinatorial calculations. The module is tested in `tests/test_math_utils.py`.
+The project includes a mathematical utilities module in `math_utils.py` with functions for common mathematical operations: `factorial`, `fibonacci`, `gcd`, `is_coprime`, `lcm`, `is_prime`, `is_composite`, `is_square`, `clamp`, and `is_even`. It also provides `combination` and `permutation` for combinatorial calculations, `integer_root` for exact integer square roots, `product` for multiplying a list of numbers, and `distance`/`hypot` for Euclidean geometry. The module is tested in `tests/test_math_utils.py`.
 
 ## Data Utilities Module
 
