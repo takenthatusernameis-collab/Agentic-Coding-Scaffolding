@@ -150,6 +150,50 @@ def in_subnet(ip_str: str, network: str) -> bool:
         raise ValueError("Invalid IP address or network")
 
 
+def is_global_ip(ip_str: str) -> bool:
+    """Check if an IP address is globally routable.
+
+    >>> is_global_ip("8.8.8.8")
+    True
+    >>> is_global_ip("192.168.1.1")
+    False
+    >>> is_global_ip("::1")
+    False
+    >>> is_global_ip("2001:4860:4860::8888")
+    True
+    >>> is_global_ip("invalid")
+    Traceback (most recent call last):
+    ...
+    ValueError: Invalid IP address: invalid
+    """
+    try:
+        ip = ipaddress.ip_address(ip_str)
+        return ip.is_global
+    except (ValueError, TypeError):
+        raise ValueError(f"Invalid IP address: {ip_str}")
+
+
+def is_unspecified_ip(ip_str: str) -> bool:
+    """Check if an IP address is the unspecified address (``0.0.0.0`` or ``::``).
+
+    >>> is_unspecified_ip("0.0.0.0")
+    True
+    >>> is_unspecified_ip("::")
+    True
+    >>> is_unspecified_ip("192.168.1.1")
+    False
+    >>> is_unspecified_ip("invalid")
+    Traceback (most recent call last):
+    ...
+    ValueError: Invalid IP address: invalid
+    """
+    try:
+        ip = ipaddress.ip_address(ip_str)
+        return ip.is_unspecified
+    except (ValueError, TypeError):
+        raise ValueError(f"Invalid IP address: {ip_str}")
+
+
 __all__ = [
     "is_valid_ip",
     "is_valid_ipv4",
@@ -164,4 +208,6 @@ __all__ = [
     "is_reserved_ip",
     "normalize_ip",
     "in_subnet",
+    "is_global_ip",
+    "is_unspecified_ip",
 ]

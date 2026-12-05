@@ -7,11 +7,13 @@ from ip_utils import (
     in_subnet,
     int_to_ip,
     ip_to_int,
+    is_global_ip,
     is_link_local_ip,
     is_loopback_ip,
     is_multicast_ip,
     is_private_ip,
     is_reserved_ip,
+    is_unspecified_ip,
     is_valid_ip,
     is_valid_ipv4,
     is_valid_ipv6,
@@ -161,6 +163,39 @@ class TestInSubnet(unittest.TestCase):
             in_subnet("invalid", "192.168.1.0/24")
         with self.assertRaises(ValueError):
             in_subnet("192.168.1.1", "invalid")
+
+
+class TestIsGlobalIP(unittest.TestCase):
+    def test_global_ips(self) -> None:
+        self.assertTrue(is_global_ip("8.8.8.8"))
+        self.assertTrue(is_global_ip("2001:4860:4860::8888"))
+
+    def test_non_global_ips(self) -> None:
+        self.assertFalse(is_global_ip("192.168.1.1"))
+        self.assertFalse(is_global_ip("10.0.0.1"))
+        self.assertFalse(is_global_ip("::1"))
+        self.assertFalse(is_global_ip("240.0.0.1"))
+
+    def test_invalid_global_ip(self) -> None:
+        with self.assertRaises(ValueError):
+            is_global_ip("invalid")
+        with self.assertRaises(ValueError):
+            is_global_ip(None)  # type: ignore
+
+
+class TestIsUnspecifiedIP(unittest.TestCase):
+    def test_unspecified_ips(self) -> None:
+        self.assertTrue(is_unspecified_ip("0.0.0.0"))
+        self.assertTrue(is_unspecified_ip("::"))
+
+    def test_specified_ips(self) -> None:
+        self.assertFalse(is_unspecified_ip("192.168.1.1"))
+        self.assertFalse(is_unspecified_ip("8.8.8.8"))
+        self.assertFalse(is_unspecified_ip("::1"))
+
+    def test_invalid_unspecified_ip(self) -> None:
+        with self.assertRaises(ValueError):
+            is_unspecified_ip("invalid")
 
 
 if __name__ == "__main__":

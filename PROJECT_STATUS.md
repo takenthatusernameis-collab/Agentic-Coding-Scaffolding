@@ -1,22 +1,22 @@
 ## This session
 
-The board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md` / `PROJECT_STATUS.md`. `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
+The board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `PROJECT_STATUS.md`. `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):
 
-- `base64_utils.py`: added `base32hex_encode(data)` and `base32hex_decode(encoded)`, validated wrappers for the RFC 4648 base32hex (extended hexadecimal) alphabet exposed by `base64.b32hexencode` / `base64.b32hexdecode`. Encoding accepts `str` or `bytes` (`TypeError` otherwise); decoding accepts `str` (`TypeError` otherwise) and raises `ValueError` for malformed input (and `UnicodeDecodeError` for non-UTF-8 bytes). Both are listed in `__all__` with doctests, mirroring the existing `base32_encode` / `base32_decode` pattern.
-- `tests/test_base64_utils.py`: added `TestBase32HexEncode` and `TestBase32HexDecode` covering string/bytes encoding, empty input, roundtrip, invalid input, and the `TypeError` paths; imported the new helpers.
-- Updated `README.md` `base64_utils.py` prose to list the base32/base32hex/base85 helpers and validators.
+- `ip_utils.py`: added `is_global_ip(ip_str)` and `is_unspecified_ip(ip_str)`, validated wrappers for the standard `ipaddress` module's `is_global` and `is_unspecified` properties. Each validates *ip_str* (`TypeError`/`ValueError` for non-string or invalid input, surfaced as `ValueError`) and is listed in `__all__` with doctests.
+- `tests/test_ip_utils.py`: added `TestIsGlobalIP` and `TestIsUnspecifiedIP` covering global/non-global and unspecified addresses plus the `ValueError` paths; imported the new helpers.
+- Updated `README.md` `ip_utils.py` entry to list the new helpers.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `base64_utils.py`, `tests/test_base64_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+- Ran `make refresh-scaffold` to re-embed `ip_utils.py`, `tests/test_ip_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
 
 ## Verification
 
-`tests.test_base64_utils` 65 passed; `python -m doctest base64_utils.py` OK; `make lint` clean; `make typecheck` clean (608 files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; full suite `python -m pytest tests/` — 13626 passed, 4 skipped. No `.github/workflows/**` changes.
+`tests.test_ip_utils` 34 passed; `python -m doctest ip_utils.py` OK; `make lint` clean; `make typecheck` clean (608 files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; full suite `python -m pytest tests/` — 13651 passed, 4 skipped. No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 
-Repository green (full suite, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
 
 ---
 

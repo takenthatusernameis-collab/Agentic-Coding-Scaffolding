@@ -308,7 +308,7 @@ warnings_utils.py           # Utilities wrapping the standard library warnings m
 compression_utils.py       # Compression and decompression utilities (gzip, bz2, zip, tar)
 gzip_utils.py               # Gzip compression/decompression utilities wrapping stdlib gzip
 mailcap_utils.py            # Mailcap utilities wrapping stdlib mailcap
-ip_utils.py                # IP address validation and manipulation utilities
+ip_utils.py                # IP address validation and manipulation utilities (is_valid_ip, is_valid_ipv4, is_valid_ipv6, get_ip_version, ip_to_int, int_to_ip, is_private_ip, is_loopback_ip, is_multicast_ip, is_link_local_ip, is_reserved_ip, normalize_ip, in_subnet, is_global_ip, is_unspecified_ip)
 regex_utils.py             # Regular expression utilities (compile, match, search, replace, split, escape)
 terminal_utils.py          # Terminal output utilities (ANSI color, progress bars, clear screen, prompts)
 subprocess_utils.py         # Subprocess utilities (run_command, check_output, check_call)

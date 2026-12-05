@@ -52142,6 +52142,50 @@ def in_subnet(ip_str: str, network: str) -> bool:
         raise ValueError("Invalid IP address or network")
 
 
+def is_global_ip(ip_str: str) -> bool:
+    """Check if an IP address is globally routable.
+
+    >>> is_global_ip("8.8.8.8")
+    True
+    >>> is_global_ip("192.168.1.1")
+    False
+    >>> is_global_ip("::1")
+    False
+    >>> is_global_ip("2001:4860:4860::8888")
+    True
+    >>> is_global_ip("invalid")
+    Traceback (most recent call last):
+    ...
+    ValueError: Invalid IP address: invalid
+    """
+    try:
+        ip = ipaddress.ip_address(ip_str)
+        return ip.is_global
+    except (ValueError, TypeError):
+        raise ValueError(f"Invalid IP address: {ip_str}")
+
+
+def is_unspecified_ip(ip_str: str) -> bool:
+    """Check if an IP address is the unspecified address (``0.0.0.0`` or ``::``).
+
+    >>> is_unspecified_ip("0.0.0.0")
+    True
+    >>> is_unspecified_ip("::")
+    True
+    >>> is_unspecified_ip("192.168.1.1")
+    False
+    >>> is_unspecified_ip("invalid")
+    Traceback (most recent call last):
+    ...
+    ValueError: Invalid IP address: invalid
+    """
+    try:
+        ip = ipaddress.ip_address(ip_str)
+        return ip.is_unspecified
+    except (ValueError, TypeError):
+        raise ValueError(f"Invalid IP address: {ip_str}")
+
+
 __all__ = [
     "is_valid_ip",
     "is_valid_ipv4",
@@ -52156,6 +52200,8 @@ __all__ = [
     "is_reserved_ip",
     "normalize_ip",
     "in_subnet",
+    "is_global_ip",
+    "is_unspecified_ip",
 ]
 IPUTILS
 
@@ -52170,11 +52216,13 @@ from ip_utils import (
     in_subnet,
     int_to_ip,
     ip_to_int,
+    is_global_ip,
     is_link_local_ip,
     is_loopback_ip,
     is_multicast_ip,
     is_private_ip,
     is_reserved_ip,
+    is_unspecified_ip,
     is_valid_ip,
     is_valid_ipv4,
     is_valid_ipv6,
@@ -52324,6 +52372,39 @@ class TestInSubnet(unittest.TestCase):
             in_subnet("invalid", "192.168.1.0/24")
         with self.assertRaises(ValueError):
             in_subnet("192.168.1.1", "invalid")
+
+
+class TestIsGlobalIP(unittest.TestCase):
+    def test_global_ips(self) -> None:
+        self.assertTrue(is_global_ip("8.8.8.8"))
+        self.assertTrue(is_global_ip("2001:4860:4860::8888"))
+
+    def test_non_global_ips(self) -> None:
+        self.assertFalse(is_global_ip("192.168.1.1"))
+        self.assertFalse(is_global_ip("10.0.0.1"))
+        self.assertFalse(is_global_ip("::1"))
+        self.assertFalse(is_global_ip("240.0.0.1"))
+
+    def test_invalid_global_ip(self) -> None:
+        with self.assertRaises(ValueError):
+            is_global_ip("invalid")
+        with self.assertRaises(ValueError):
+            is_global_ip(None)  # type: ignore
+
+
+class TestIsUnspecifiedIP(unittest.TestCase):
+    def test_unspecified_ips(self) -> None:
+        self.assertTrue(is_unspecified_ip("0.0.0.0"))
+        self.assertTrue(is_unspecified_ip("::"))
+
+    def test_specified_ips(self) -> None:
+        self.assertFalse(is_unspecified_ip("192.168.1.1"))
+        self.assertFalse(is_unspecified_ip("8.8.8.8"))
+        self.assertFalse(is_unspecified_ip("::1"))
+
+    def test_invalid_unspecified_ip(self) -> None:
+        with self.assertRaises(ValueError):
+            is_unspecified_ip("invalid")
 
 
 if __name__ == "__main__":
@@ -83306,6 +83387,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `ip_utils.py`.** Added `is_global_ip(ip_str)` and `is_unspecified_ip(ip_str)`, validated wrappers for the standard `ipaddress` module's `is_global` and `is_unspecified` properties. Each validates *ip_str* (`TypeError`/`ValueError` for non-string or invalid input, surfaced as `ValueError`) and is listed in `__all__` with doctests.
+- **Functions added:** `is_global_ip`, `is_unspecified_ip`.
+- **Tests:** `tests/test_ip_utils.py` — added `TestIsGlobalIP` and `TestIsUnspecifiedIP` covering global/non-global and unspecified addresses plus the `ValueError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_ip_utils` — 34 passed; `python -m doctest ip_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `http_utils.py`.** Added `parse_range(value)`, a validated wrapper for the `Range` request header (RFC 9110 section 14.1.2). It parses ``bytes=start-end``, ``bytes=start-`` (open-ended), and ``bytes=-suffix`` (suffix range), with multiple ranges separated by commas, returning a dict with keys ``"unit"`` and ``"ranges"``. It validates *value* (`TypeError` for a non-string, `ValueError` for empty or malformed input) and is listed in `__all__` with doctests.
 - **Functions added:** `parse_range`.
 - **Tests:** `tests/test_http_utils.py` — added `TestParseRange` covering single, open-ended, suffix, multiple, and the `TypeError`/`ValueError` paths; imported the new helper.
@@ -84160,7 +84249,7 @@ warnings_utils.py           # Utilities wrapping the standard library warnings m
 compression_utils.py       # Compression and decompression utilities (gzip, bz2, zip, tar)
 gzip_utils.py               # Gzip compression/decompression utilities wrapping stdlib gzip
 mailcap_utils.py            # Mailcap utilities wrapping stdlib mailcap
-ip_utils.py                # IP address validation and manipulation utilities
+ip_utils.py                # IP address validation and manipulation utilities (is_valid_ip, is_valid_ipv4, is_valid_ipv6, get_ip_version, ip_to_int, int_to_ip, is_private_ip, is_loopback_ip, is_multicast_ip, is_link_local_ip, is_reserved_ip, normalize_ip, in_subnet, is_global_ip, is_unspecified_ip)
 regex_utils.py             # Regular expression utilities (compile, match, search, replace, split, escape)
 terminal_utils.py          # Terminal output utilities (ANSI color, progress bars, clear screen, prompts)
 subprocess_utils.py         # Subprocess utilities (run_command, check_output, check_call)

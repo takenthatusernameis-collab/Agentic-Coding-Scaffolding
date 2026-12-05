@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `ip_utils.py`.** Added `is_global_ip(ip_str)` and `is_unspecified_ip(ip_str)`, validated wrappers for the standard `ipaddress` module's `is_global` and `is_unspecified` properties. Each validates *ip_str* (`TypeError`/`ValueError` for non-string or invalid input, surfaced as `ValueError`) and is listed in `__all__` with doctests.
+- **Functions added:** `is_global_ip`, `is_unspecified_ip`.
+- **Tests:** `tests/test_ip_utils.py` — added `TestIsGlobalIP` and `TestIsUnspecifiedIP` covering global/non-global and unspecified addresses plus the `ValueError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_ip_utils` — 34 passed; `python -m doctest ip_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `http_utils.py`.** Added `parse_range(value)`, a validated wrapper for the `Range` request header (RFC 9110 section 14.1.2). It parses ``bytes=start-end``, ``bytes=start-`` (open-ended), and ``bytes=-suffix`` (suffix range), with multiple ranges separated by commas, returning a dict with keys ``"unit"`` and ``"ranges"``. It validates *value* (`TypeError` for a non-string, `ValueError` for empty or malformed input) and is listed in `__all__` with doctests.
 - **Functions added:** `parse_range`.
 - **Tests:** `tests/test_http_utils.py` — added `TestParseRange` covering single, open-ended, suffix, multiple, and the `TypeError`/`ValueError` paths; imported the new helper.
