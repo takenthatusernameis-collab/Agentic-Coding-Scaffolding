@@ -35,6 +35,9 @@ class TestTypingUtils(unittest.TestCase):
         self.assertEqual(get_args(dict), ())
         self.assertEqual(get_args(Optional[str]), (str, type(None)))
 
+    def test_assert_type(self):
+        self.assertIs(assert_type(1, int), 1)
+
     def test_is_typeddict(self):
         class Point(TypedDict):
             x: int

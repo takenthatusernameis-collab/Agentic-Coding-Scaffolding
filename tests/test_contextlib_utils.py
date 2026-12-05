@@ -1,5 +1,6 @@
 """Tests for contextlib_utils."""
 
+import asyncio
 import io
 import os
 import tempfile
@@ -8,6 +9,8 @@ import unittest
 from contextlib_utils import (
     ContextDecorator,
     ExitStack,
+    aclosing,
+    asynccontextmanager,
     chdir,
     closing,
     nullcontext,
@@ -75,6 +78,30 @@ class TestContextlibUtils(unittest.TestCase):
             return 42
 
         self.assertEqual(func(), 42)
+
+
+    def test_aclosing(self):
+        async def main():
+            async with aclosing(self._agen()) as agen:
+                values = [x async for x in agen]
+            self.assertEqual(values, [1, 2])
+
+        asyncio.run(main())
+
+    async def _agen(self):
+        for i in (1, 2):
+            yield i
+
+    def test_asynccontextmanager(self):
+        @asynccontextmanager
+        async def ctx():
+            yield 7
+
+        async def main():
+            async with ctx() as v:
+                self.assertEqual(v, 7)
+
+        asyncio.run(main())
 
 
 if __name__ == "__main__":
