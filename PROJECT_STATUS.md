@@ -4,19 +4,21 @@ Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `sc
 
 This session's work (genuine, additive):
 
-- `io_utils.py`: added `read_text(path, encoding="utf-8")` and `write_text(path, content, encoding="utf-8")`, validated whole-file text IO counterparts to the existing `read_bytes`/`write_bytes` helpers. Both validate *path* (`TypeError` for a non-str/non-Path) and `write_text` validates *content* (`TypeError` for a non-string); `write_text` creates parent directories as needed. Both are listed in `__all__` with doctests.
-- `tests/test_io_utils.py`: added `TestReadWriteText` covering roundtrip, directory creation, custom encoding, non-str content/path rejection, file-not-found, and the `TypeError` paths; imported the new helpers.
-- Updated `README.md` to list `read_text`/`write_text` in the `io_utils.py` module index entry and prose.
+- `io_utils.py`: added `append_bytes(path, data)`, a validated binary append counterpart to `append_text` that appends raw bytes to a file, creating it and any parent directories as needed. It validates *path* (`TypeError` for a non-str/non-Path) and *data* (`TypeError` for non-bytes) and is listed in `__all__` with a doctest.
+- `tests/test_io_utils.py`: added `TestAppendBytes` covering roundtrip, directory creation, non-bytes rejection, and non-str path rejection; imported the new helper (38 tests total, all passing).
+- Updated `README.md` to list `append_bytes` in the `io_utils.py` module index entry and prose.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
 - Ran `make refresh-scaffold` to re-embed `io_utils.py`, `tests/test_io_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
 
 ## Verification
 
-`python -m unittest tests.test_io_utils` passed; `python -m doctest io_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+`python -m unittest tests.test_io_utils` passed (38 tests); `python -m doctest io_utils.py` OK (29 tests); `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 
-Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (candidates: `io_utils` already extended this session; `typing_utils` additional re-exports, `contextlib_utils` `ContextDecorator` already present, or wrap a remaining high-value stdlib submodule such as `temp_utils`/`tempfile_utils` `mkdtemp`/`NamedTemporaryFile`), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
 
 ---
 

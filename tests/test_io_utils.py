@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from io_utils import (
+    append_bytes,
     append_text,
     atomic_write_text,
     count_lines,
@@ -308,6 +309,39 @@ class TestReadWriteText(unittest.TestCase):
     def test_read_text_invalid_type(self):
         with self.assertRaises(TypeError):
             read_text(123)  # type: ignore[arg-type]
+
+
+class TestAppendBytes(unittest.TestCase):
+    def test_append_bytes_roundtrip(self):
+        data = b"first\n"
+        with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+            f.write(data)
+            path = f.name
+        try:
+            append_bytes(path, b"second\n")
+            self.assertEqual(read_bytes(path), b"first\nsecond\n")
+        finally:
+            Path(path).unlink()
+
+    def test_append_bytes_creates_file(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir) / "nested" / "data.bin"
+            append_bytes(path, b"hello")
+            self.assertTrue(path.exists())
+            self.assertEqual(read_bytes(path), b"hello")
+
+    def test_append_bytes_invalid_data_type(self):
+        with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+            path = f.name
+        try:
+            with self.assertRaises(TypeError):
+                append_bytes(path, "not bytes")  # type: ignore[arg-type]
+        finally:
+            Path(path).unlink()
+
+    def test_append_bytes_invalid_path_type(self):
+        with self.assertRaises(TypeError):
+            append_bytes(123, b"data")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

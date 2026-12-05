@@ -84635,6 +84635,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `io_utils.py`.** Added `append_bytes(path, data)`, a validated binary append counterpart to `append_text` that appends raw bytes to a file (creating it and any parent directories as needed). It validates *path* (`TypeError` for a non-str/non-Path) and *data* (`TypeError` for non-bytes) and is listed in `__all__` with a doctest.
+- **Functions added:** `append_bytes`.
+- **Tests:** `tests/test_io_utils.py` — added `TestAppendBytes` covering roundtrip, directory creation, non-bytes rejection, and non-str path rejection; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_io_utils` — passed; `python -m doctest io_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `io_utils.py`.** Added `read_text(path, encoding="utf-8")` and `write_text(path, content, encoding="utf-8")`, validated whole-file text IO counterparts to the existing `read_bytes`/`write_bytes` helpers. `read_text` returns the file contents as a :class:`str`; `write_text` writes text to a file, creating parent directories as needed. Both validate *path* (`TypeError` for a non-str/non-Path) and `write_text` validates *content* (`TypeError` for a non-string), and both are listed in `__all__` with doctests.
 - **Functions added:** `read_text`, `write_text`.
 - **Tests:** `tests/test_io_utils.py` — added `TestReadWriteText` covering roundtrip, directory creation, custom encoding, non-str content/path rejection, file-not-found, and the `TypeError` paths; imported the new helpers.
@@ -85616,7 +85624,7 @@ email_mime_utils.py         # Utilities wrapping the standard library email.mime
 email_parser_utils.py       # Utilities wrapping the standard library email.parser module (Parser, BytesParser, HeaderParser, BytesHeaderParser, parse_email, parse_email_bytes)
 email_utils.py             # Email utilities wrapping the standard library email.utils module
 enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, member/nonmember/verify, names/values, as_dict/as_list)
-io_utils.py            # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines, read_bytes, read_text, write_bytes, write_text)
+io_utils.py            # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, append_bytes, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines, read_bytes, read_text, write_bytes, write_text)
 ini_utils.py                 # INI configuration file utilities (load, save, get, set, merge sections)
 weakref_utils.py            # Weak reference utilities for managing weak references to objects
 argparse_utils.py           # Argument parsing utilities
@@ -86286,7 +86294,7 @@ The project includes enum utilities in `enum_utils.py` for working with Python `
 
 ## IO Utilities Module
 
-The project includes line-oriented and atomic input/output utilities in `io_utils.py`: `read_lines` and `write_lines` for line-based file IO, `read_bytes` and `write_bytes` for whole-file binary IO, `read_text` and `write_text` for whole-file text IO, `append_text` to append to files, `atomic_write_text` to write content atomically via a temp file and `os.replace`, `stream_copy` to copy file contents in chunks, `count_lines` to count lines, `has_lines` to test whether a file has at least one line, and `iter_lines` to stream lines without loading the file into memory. The module is tested in `tests/test_io_utils.py`.
+The project includes line-oriented and atomic input/output utilities in `io_utils.py`: `read_lines` and `write_lines` for line-based file IO, `read_bytes` and `write_bytes` for whole-file binary IO, `read_text` and `write_text` for whole-file text IO, `append_text` and `append_bytes` to append text and raw bytes to files, `atomic_write_text` to write content atomically via a temp file and `os.replace`, `stream_copy` to copy file contents in chunks, `count_lines` to count lines, `has_lines` to test whether a file has at least one line, and `iter_lines` to stream lines without loading the file into memory. The module is tested in `tests/test_io_utils.py`.
 
 ## Terminal Utilities Module
 
@@ -106344,6 +106352,43 @@ def append_text(path: Union[str, Path], text: str, encoding: str = "utf-8") -> N
         f.write(text)
 
 
+def append_bytes(path: Union[str, Path], data: bytes) -> None:
+    """Append raw bytes to the end of a file, creating it if needed.
+
+    This is the binary counterpart of :func:`append_text`: the given *data* is
+    appended to the file in binary mode, and parent directories are created as
+    needed. The file is created if it does not already exist.
+
+    Args:
+        path: Path to the file to append to.
+        data: The bytes to append.
+
+    Raises:
+        TypeError: If *path* is not a string or path-like object, or *data*
+            is not bytes.
+        OSError: If there is an issue writing to the file.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+        ...     _ = f.write(b"first\\n")
+        ...     p = f.name
+        >>> append_bytes(p, b"second\\n")
+        >>> read_bytes(p)
+        b'first\\nsecond\\n'
+        >>> os.unlink(p)
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a string or path-like object")
+    if not isinstance(data, (bytes, bytearray)):
+        raise TypeError("data must be bytes")
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "ab") as f:
+        f.write(data)
+
+
 def atomic_write_text(path: Union[str, Path], content: str, encoding: str = "utf-8") -> None:
     """Write text to a file atomically via a temp file and os.replace.
 
@@ -106612,6 +106657,7 @@ __all__ = [
     "read_lines",
     "write_lines",
     "append_text",
+    "append_bytes",
     "atomic_write_text",
     "stream_copy",
     "count_lines",
@@ -106633,6 +106679,7 @@ import unittest
 from pathlib import Path
 
 from io_utils import (
+    append_bytes,
     append_text,
     atomic_write_text,
     count_lines,
@@ -106936,6 +106983,39 @@ class TestReadWriteText(unittest.TestCase):
     def test_read_text_invalid_type(self):
         with self.assertRaises(TypeError):
             read_text(123)  # type: ignore[arg-type]
+
+
+class TestAppendBytes(unittest.TestCase):
+    def test_append_bytes_roundtrip(self):
+        data = b"first\n"
+        with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+            f.write(data)
+            path = f.name
+        try:
+            append_bytes(path, b"second\n")
+            self.assertEqual(read_bytes(path), b"first\nsecond\n")
+        finally:
+            Path(path).unlink()
+
+    def test_append_bytes_creates_file(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir) / "nested" / "data.bin"
+            append_bytes(path, b"hello")
+            self.assertTrue(path.exists())
+            self.assertEqual(read_bytes(path), b"hello")
+
+    def test_append_bytes_invalid_data_type(self):
+        with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+            path = f.name
+        try:
+            with self.assertRaises(TypeError):
+                append_bytes(path, "not bytes")  # type: ignore[arg-type]
+        finally:
+            Path(path).unlink()
+
+    def test_append_bytes_invalid_path_type(self):
+        with self.assertRaises(TypeError):
+            append_bytes(123, b"data")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

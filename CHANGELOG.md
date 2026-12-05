@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `io_utils.py`.** Added `append_bytes(path, data)`, a validated binary append counterpart to `append_text` that appends raw bytes to a file (creating it and any parent directories as needed). It validates *path* (`TypeError` for a non-str/non-Path) and *data* (`TypeError` for non-bytes) and is listed in `__all__` with a doctest.
+- **Functions added:** `append_bytes`.
+- **Tests:** `tests/test_io_utils.py` — added `TestAppendBytes` covering roundtrip, directory creation, non-bytes rejection, and non-str path rejection; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_io_utils` — passed; `python -m doctest io_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `io_utils.py`.** Added `read_text(path, encoding="utf-8")` and `write_text(path, content, encoding="utf-8")`, validated whole-file text IO counterparts to the existing `read_bytes`/`write_bytes` helpers. `read_text` returns the file contents as a :class:`str`; `write_text` writes text to a file, creating parent directories as needed. Both validate *path* (`TypeError` for a non-str/non-Path) and `write_text` validates *content* (`TypeError` for a non-string), and both are listed in `__all__` with doctests.
 - **Functions added:** `read_text`, `write_text`.
 - **Tests:** `tests/test_io_utils.py` — added `TestReadWriteText` covering roundtrip, directory creation, custom encoding, non-str content/path rejection, file-not-found, and the `TypeError` paths; imported the new helpers.

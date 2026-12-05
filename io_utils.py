@@ -66,6 +66,43 @@ def append_text(path: Union[str, Path], text: str, encoding: str = "utf-8") -> N
         f.write(text)
 
 
+def append_bytes(path: Union[str, Path], data: bytes) -> None:
+    """Append raw bytes to the end of a file, creating it if needed.
+
+    This is the binary counterpart of :func:`append_text`: the given *data* is
+    appended to the file in binary mode, and parent directories are created as
+    needed. The file is created if it does not already exist.
+
+    Args:
+        path: Path to the file to append to.
+        data: The bytes to append.
+
+    Raises:
+        TypeError: If *path* is not a string or path-like object, or *data*
+            is not bytes.
+        OSError: If there is an issue writing to the file.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
+        ...     _ = f.write(b"first\\n")
+        ...     p = f.name
+        >>> append_bytes(p, b"second\\n")
+        >>> read_bytes(p)
+        b'first\\nsecond\\n'
+        >>> os.unlink(p)
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a string or path-like object")
+    if not isinstance(data, (bytes, bytearray)):
+        raise TypeError("data must be bytes")
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "ab") as f:
+        f.write(data)
+
+
 def atomic_write_text(path: Union[str, Path], content: str, encoding: str = "utf-8") -> None:
     """Write text to a file atomically via a temp file and os.replace.
 
@@ -334,6 +371,7 @@ __all__ = [
     "read_lines",
     "write_lines",
     "append_text",
+    "append_bytes",
     "atomic_write_text",
     "stream_copy",
     "count_lines",
