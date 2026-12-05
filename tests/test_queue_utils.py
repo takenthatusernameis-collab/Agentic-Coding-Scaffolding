@@ -1,6 +1,6 @@
 import unittest
 
-from queue_utils import Queue, create, dequeue, enqueue, is_empty, peek, size
+from queue_utils import Queue, clear, create, dequeue, enqueue, from_list, is_empty, peek, size, to_list
 
 
 class TestQueueUtils(unittest.TestCase):
@@ -94,7 +94,24 @@ class TestQueueUtils(unittest.TestCase):
         q = Queue.from_list([])
         self.assertTrue(q.is_empty())
 
-    def test_roundtrip(self):
+    def test_clear_function(self):
+        q = create([1, 2, 3])
+        result = clear(q)
+        self.assertIs(result, q)
+        self.assertTrue(is_empty(q))
+
+    def test_to_list_function(self):
+        q = create([1, 2, 3])
+        self.assertEqual(to_list(q), [1, 2, 3])
+
+    def test_from_list_function(self):
+        q = from_list([1, 2, 3])
+        self.assertEqual(to_list(q), [1, 2, 3])
+        self.assertEqual(size(q), 3)
+
+    def test_from_list_function_default(self):
+        q = from_list()
+        self.assertTrue(is_empty(q))
         items = list(range(10))
         q = create(items)
         drained = []

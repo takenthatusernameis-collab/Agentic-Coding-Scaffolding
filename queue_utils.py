@@ -4,12 +4,15 @@ from collections import deque
 
 __all__ = [
     "Queue",
+    "clear",
     "create",
     "dequeue",
     "enqueue",
+    "from_list",
     "is_empty",
     "peek",
     "size",
+    "to_list",
 ]
 
 
@@ -72,3 +75,16 @@ def is_empty(queue):
 
 def size(queue):
     return queue.size()
+
+
+def clear(queue):
+    queue.clear()
+    return queue
+
+
+def to_list(queue):
+    return queue.to_list()
+
+
+def from_list(items=None):
+    return Queue(items)

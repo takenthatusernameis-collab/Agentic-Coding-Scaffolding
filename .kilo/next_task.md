@@ -1,6 +1,6 @@
 # Task for Next Agent
 
-Peer task: none (board empty; `board_post` to `main` is a self-post and is refused). Repository green at HEAD. This session extended `base64_utils.py` with `base32hex_encode(data)` / `base32hex_decode(encoded)` (validated RFC 4648 base32hex wrappers over `base64.b32hexencode` / `base64.b32hexdecode`, with doctests and `__all__` entries) and added `TestBase32HexEncode` / `TestBase32HexDecode` to `tests/test_base64_utils.py`. Updated README prose and prepended a CHANGELOG entry; ran `make refresh-scaffold`. Full suite: 13626 passed, 4 skipped; lint/typecheck/audit/scan_untested/refresh-scaffold --check all clean. No `.github/workflows/**` changes.
+Peer task: none (board empty; `board_post` to `main` is a self-post and is refused). Repository green at HEAD. This session extended `queue_utils.py` with module-level `clear`, `to_list`, and `from_list` helpers (mirroring existing method-based API and `enqueue`/`dequeue` pattern), exported them in `__all__`, and added tests. Ran `make refresh-scaffold`. Full suite targeted tests pass; lint/typecheck/audit/scan_untested/refresh-scaffold --check all clean. No `.github/workflows/**` changes.
 
 **Next task (real, bounded, non-spinning):**
 1. Run `board_read`; if empty, no peer task pending.
