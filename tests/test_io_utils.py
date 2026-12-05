@@ -12,9 +12,11 @@ from io_utils import (
     iter_lines,
     read_bytes,
     read_lines,
+    read_text,
     stream_copy,
     write_bytes,
     write_lines,
+    write_text,
 )
 
 
@@ -260,6 +262,52 @@ class TestReadWriteBytes(unittest.TestCase):
     def test_read_bytes_invalid_type(self):
         with self.assertRaises(TypeError):
             read_bytes(123)
+
+
+class TestReadWriteText(unittest.TestCase):
+    def test_write_and_read_text(self):
+        content = "hello\nworld\n"
+        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
+            path = f.name
+        try:
+            write_text(path, content)
+            self.assertEqual(read_text(path), content)
+        finally:
+            Path(path).unlink()
+
+    def test_write_text_creates_directories(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir) / "nested" / "notes.txt"
+            write_text(path, "nested note")
+            self.assertTrue(path.exists())
+            self.assertEqual(read_text(path), "nested note")
+
+    def test_write_text_custom_encoding(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir) / "utf16.txt"
+            write_text(path, "héllo", encoding="utf-16")
+            self.assertEqual(read_text(path, encoding="utf-16"), "héllo")
+
+    def test_write_text_invalid_content_type(self):
+        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
+            path = f.name
+        try:
+            with self.assertRaises(TypeError):
+                write_text(path, 123)  # type: ignore[arg-type]
+        finally:
+            Path(path).unlink()
+
+    def test_write_text_invalid_path_type(self):
+        with self.assertRaises(TypeError):
+            write_text(123, "data")  # type: ignore[arg-type]
+
+    def test_read_text_file_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            read_text("/nonexistent/path/file.txt")
+
+    def test_read_text_invalid_type(self):
+        with self.assertRaises(TypeError):
+            read_text(123)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

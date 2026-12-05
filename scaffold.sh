@@ -84635,6 +84635,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `io_utils.py`.** Added `read_text(path, encoding="utf-8")` and `write_text(path, content, encoding="utf-8")`, validated whole-file text IO counterparts to the existing `read_bytes`/`write_bytes` helpers. `read_text` returns the file contents as a :class:`str`; `write_text` writes text to a file, creating parent directories as needed. Both validate *path* (`TypeError` for a non-str/non-Path) and `write_text` validates *content* (`TypeError` for a non-string), and both are listed in `__all__` with doctests.
+- **Functions added:** `read_text`, `write_text`.
+- **Tests:** `tests/test_io_utils.py` — added `TestReadWriteText` covering roundtrip, directory creation, custom encoding, non-str content/path rejection, file-not-found, and the `TypeError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_io_utils` — passed; `python -m doctest io_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `contextlib_utils.py`.** Added `AbstractContextManager` and `AbstractAsyncContextManager`, wrappers for the standard :class:`contextlib.AbstractContextManager` and :class:`contextlib.AbstractAsyncContextManager` abstract base classes defining the context manager and async context manager protocols. Both are listed in `__all__` with doctests.
 - **Classes added:** `AbstractContextManager`, `AbstractAsyncContextManager`.
 - **Tests:** `tests/test_contextlib_utils.py` — added `test_abstract_context_manager` and `test_abstract_async_context_manager` verifying both classes subclass their stdlib counterparts; imported the new classes.
@@ -85608,7 +85616,7 @@ email_mime_utils.py         # Utilities wrapping the standard library email.mime
 email_parser_utils.py       # Utilities wrapping the standard library email.parser module (Parser, BytesParser, HeaderParser, BytesHeaderParser, parse_email, parse_email_bytes)
 email_utils.py             # Email utilities wrapping the standard library email.utils module
 enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, member/nonmember/verify, names/values, as_dict/as_list)
-io_utils.py            # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines, read_bytes, write_bytes)
+io_utils.py            # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines, read_bytes, read_text, write_bytes, write_text)
 ini_utils.py                 # INI configuration file utilities (load, save, get, set, merge sections)
 weakref_utils.py            # Weak reference utilities for managing weak references to objects
 argparse_utils.py           # Argument parsing utilities
@@ -86278,7 +86286,7 @@ The project includes enum utilities in `enum_utils.py` for working with Python `
 
 ## IO Utilities Module
 
-The project includes line-oriented and atomic input/output utilities in `io_utils.py`: `read_lines` and `write_lines` for line-based file IO, `append_text` to append to files, `atomic_write_text` to write content atomically via a temp file and `os.replace`, `stream_copy` to copy file contents in chunks, `count_lines` to count lines, `has_lines` to test whether a file has at least one line, and `iter_lines` to stream lines without loading the file into memory. The module is tested in `tests/test_io_utils.py`.
+The project includes line-oriented and atomic input/output utilities in `io_utils.py`: `read_lines` and `write_lines` for line-based file IO, `read_bytes` and `write_bytes` for whole-file binary IO, `read_text` and `write_text` for whole-file text IO, `append_text` to append to files, `atomic_write_text` to write content atomically via a temp file and `os.replace`, `stream_copy` to copy file contents in chunks, `count_lines` to count lines, `has_lines` to test whether a file has at least one line, and `iter_lines` to stream lines without loading the file into memory. The module is tested in `tests/test_io_utils.py`.
 
 ## Terminal Utilities Module
 
@@ -106505,6 +106513,36 @@ def read_bytes(path: Union[str, Path]) -> bytes:
         return f.read()
 
 
+def read_text(path: Union[str, Path], encoding: str = "utf-8") -> str:
+    """Read the entire contents of a file as text.
+
+    Args:
+        path: Path to the file to read.
+        encoding: Text encoding to use (default: "utf-8").
+
+    Returns:
+        The file contents as a :class:`str`.
+
+    Raises:
+        TypeError: If *path* is not a string or path-like object.
+        FileNotFoundError: If the file does not exist.  # audit-ignore: FileNotFoundError
+        OSError: If there is an issue reading the file.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
+        ...     _ = f.write("text data")
+        ...     p = f.name
+        >>> read_text(p)
+        'text data'
+        >>> os.unlink(p)
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a string or path-like object")
+    with open(path, "r", encoding=encoding) as f:
+        return f.read()
+
+
 def write_bytes(path: Union[str, Path], data: bytes) -> None:
     """Write raw bytes to a file, creating parent directories as needed.
 
@@ -106537,6 +106575,39 @@ def write_bytes(path: Union[str, Path], data: bytes) -> None:
         f.write(data)
 
 
+def write_text(path: Union[str, Path], content: str, encoding: str = "utf-8") -> None:
+    """Write text to a file, creating parent directories as needed.
+
+    Args:
+        path: Path to the file to write.
+        content: The text content to write.
+        encoding: Text encoding to use (default: "utf-8").
+
+    Raises:
+        TypeError: If *path* is not a string or path-like object, or *content*
+            is not a string.
+        OSError: If there is an issue writing to the file.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
+        ...     p = f.name
+        >>> write_text(p, "text data")
+        >>> read_text(p)
+        'text data'
+        >>> os.unlink(p)
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a string or path-like object")
+    if not isinstance(content, str):
+        raise TypeError("content must be a string")
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding=encoding) as f:
+        f.write(content)
+
+
 __all__ = [
     "read_lines",
     "write_lines",
@@ -106547,7 +106618,9 @@ __all__ = [
     "has_lines",
     "iter_lines",
     "read_bytes",
+    "read_text",
     "write_bytes",
+    "write_text",
 ]
 IO_UTILS
 
@@ -106567,9 +106640,11 @@ from io_utils import (
     iter_lines,
     read_bytes,
     read_lines,
+    read_text,
     stream_copy,
     write_bytes,
     write_lines,
+    write_text,
 )
 
 
@@ -106815,6 +106890,52 @@ class TestReadWriteBytes(unittest.TestCase):
     def test_read_bytes_invalid_type(self):
         with self.assertRaises(TypeError):
             read_bytes(123)
+
+
+class TestReadWriteText(unittest.TestCase):
+    def test_write_and_read_text(self):
+        content = "hello\nworld\n"
+        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
+            path = f.name
+        try:
+            write_text(path, content)
+            self.assertEqual(read_text(path), content)
+        finally:
+            Path(path).unlink()
+
+    def test_write_text_creates_directories(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir) / "nested" / "notes.txt"
+            write_text(path, "nested note")
+            self.assertTrue(path.exists())
+            self.assertEqual(read_text(path), "nested note")
+
+    def test_write_text_custom_encoding(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = Path(tmp_dir) / "utf16.txt"
+            write_text(path, "héllo", encoding="utf-16")
+            self.assertEqual(read_text(path, encoding="utf-16"), "héllo")
+
+    def test_write_text_invalid_content_type(self):
+        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
+            path = f.name
+        try:
+            with self.assertRaises(TypeError):
+                write_text(path, 123)  # type: ignore[arg-type]
+        finally:
+            Path(path).unlink()
+
+    def test_write_text_invalid_path_type(self):
+        with self.assertRaises(TypeError):
+            write_text(123, "data")  # type: ignore[arg-type]
+
+    def test_read_text_file_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            read_text("/nonexistent/path/file.txt")
+
+    def test_read_text_invalid_type(self):
+        with self.assertRaises(TypeError):
+            read_text(123)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

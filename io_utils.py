@@ -235,6 +235,36 @@ def read_bytes(path: Union[str, Path]) -> bytes:
         return f.read()
 
 
+def read_text(path: Union[str, Path], encoding: str = "utf-8") -> str:
+    """Read the entire contents of a file as text.
+
+    Args:
+        path: Path to the file to read.
+        encoding: Text encoding to use (default: "utf-8").
+
+    Returns:
+        The file contents as a :class:`str`.
+
+    Raises:
+        TypeError: If *path* is not a string or path-like object.
+        FileNotFoundError: If the file does not exist.  # audit-ignore: FileNotFoundError
+        OSError: If there is an issue reading the file.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
+        ...     _ = f.write("text data")
+        ...     p = f.name
+        >>> read_text(p)
+        'text data'
+        >>> os.unlink(p)
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a string or path-like object")
+    with open(path, "r", encoding=encoding) as f:
+        return f.read()
+
+
 def write_bytes(path: Union[str, Path], data: bytes) -> None:
     """Write raw bytes to a file, creating parent directories as needed.
 
@@ -267,6 +297,39 @@ def write_bytes(path: Union[str, Path], data: bytes) -> None:
         f.write(data)
 
 
+def write_text(path: Union[str, Path], content: str, encoding: str = "utf-8") -> None:
+    """Write text to a file, creating parent directories as needed.
+
+    Args:
+        path: Path to the file to write.
+        content: The text content to write.
+        encoding: Text encoding to use (default: "utf-8").
+
+    Raises:
+        TypeError: If *path* is not a string or path-like object, or *content*
+            is not a string.
+        OSError: If there is an issue writing to the file.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
+        ...     p = f.name
+        >>> write_text(p, "text data")
+        >>> read_text(p)
+        'text data'
+        >>> os.unlink(p)
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a string or path-like object")
+    if not isinstance(content, str):
+        raise TypeError("content must be a string")
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding=encoding) as f:
+        f.write(content)
+
+
 __all__ = [
     "read_lines",
     "write_lines",
@@ -277,5 +340,7 @@ __all__ = [
     "has_lines",
     "iter_lines",
     "read_bytes",
+    "read_text",
     "write_bytes",
+    "write_text",
 ]
