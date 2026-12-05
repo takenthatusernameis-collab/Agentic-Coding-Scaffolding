@@ -31846,6 +31846,7 @@ from statistics_utils import (
     mean,
     median,
     median_even,
+    median_grouped,
     mode,
     normalize,
     percentile,
@@ -32077,6 +32078,53 @@ class TestMedianEven(unittest.TestCase):
             median_even([1, float("inf"), 3])
         with self.assertRaises(ValueError):
             median_even([1, float("-inf"), 3])
+
+
+class TestMedianGrouped(unittest.TestCase):
+    def test_median_grouped_basic(self):
+        self.assertEqual(median_grouped([1, 2, 3, 4, 5]), 3.0)
+
+    def test_median_grouped_even_length(self):
+        self.assertEqual(median_grouped([1, 2, 3, 4]), 2.5)
+
+    def test_median_grouped_single_element(self):
+        self.assertEqual(median_grouped([6]), 6.0)
+
+    def test_median_grouped_custom_interval(self):
+        self.assertEqual(median_grouped([1, 3, 5, 7], interval=2), 4.0)
+
+    def test_median_grouped_even_count(self):
+        self.assertEqual(median_grouped([1, 2, 3, 4, 5, 6]), 3.5)
+
+    def test_median_grouped_constant(self):
+        self.assertEqual(median_grouped([2, 2, 2, 2, 2]), 2.0)
+
+    def test_median_grouped_unsorted(self):
+        self.assertEqual(median_grouped([5, 1, 3, 2, 4]), 3.0)
+
+    def test_median_grouped_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            median_grouped([])
+
+    def test_median_grouped_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            median_grouped([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            median_grouped([1, float("inf"), 3])
+        with self.assertRaises(ValueError):
+            median_grouped([1, float("-inf"), 3])
+
+    def test_median_grouped_interval_must_be_positive(self):
+        with self.assertRaises(ValueError):
+            median_grouped([1, 2, 3], interval=0)
+        with self.assertRaises(ValueError):
+            median_grouped([1, 2, 3], interval=-1)
+
+    def test_median_grouped_interval_must_be_real(self):
+        with self.assertRaises(TypeError):
+            median_grouped([1, 2, 3], interval="2")
+        with self.assertRaises(TypeError):
+            median_grouped([1, 2, 3], interval=True)
 
 
 class TestPercentile(unittest.TestCase):
@@ -49900,6 +49948,7 @@ cat > "$OUTPUT_DIR/statistics_utils.py" <<'STATISTICS'
 """Statistical utility functions for data analysis."""
 
 import math
+from bisect import bisect_left, bisect_right
 from typing import List, Tuple, TypeVar
 
 T = TypeVar("T", int, float)
@@ -49913,6 +49962,7 @@ __all__ = [
     "mean",
     "median",
     "median_even",
+    "median_grouped",
     "mode",
     "normalize",
     "pstdev",
@@ -50180,6 +50230,69 @@ def median_even(numbers: List[T | float]) -> Tuple[float, float]:
         except OverflowError:
             raise ValueError("result is too large to represent as a finite float")
         return (median_val, median_val)
+
+
+def median_grouped(numbers: List[T | float], interval: float = 1.0) -> float:
+    """Return the median of grouped continuous data, calculated as the 50th
+    percentile using interpolation.
+
+    Each data point is treated as the midpoint of a bin of width *interval*.
+    The median is estimated by locating the bin that contains the middle
+    position and interpolating within it. This mirrors
+    :func:`statistics.median_grouped`.
+
+    Args:
+        numbers: A list of numeric values.
+        interval: The width of each bin (must be a positive number).
+
+    Returns:
+        The interpolated median as a float.
+
+    Raises:
+        ValueError: If *numbers* is empty, contains non-finite values,
+                    or *interval* is not positive.
+        TypeError: If *interval* is not a real number.
+
+    Examples:
+        >>> median_grouped([1, 2, 3, 4, 5])
+        3.0
+        >>> median_grouped([1, 2, 3, 4, 5], interval=2)
+        3.0
+        >>> median_grouped([6])
+        6.0
+        >>> median_grouped([1, 2, 3, 4])
+        2.5
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate median_grouped of empty list")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    if isinstance(interval, bool) or not isinstance(interval, (int, float)):
+        raise TypeError("interval must be a real number")
+    if interval <= 0:
+        raise ValueError("interval must be positive")
+
+    data = sorted(numbers)
+    n = len(data)
+    x = data[n // 2]
+
+    # Using O(log n) bisection, find where all the x values occur in the data.
+    # All x will lie within data[i:j].
+    i = bisect_left(data, x)
+    j = bisect_right(data, x, lo=i)
+
+    # Coerce to floats, raising a TypeError if not possible
+    try:
+        interval = float(interval)
+        x = float(x)
+    except (TypeError, ValueError):
+        raise TypeError("Value cannot be converted to a float")
+
+    # Interpolate the median using the formula for grouped data.
+    L = x - interval / 2.0  # Lower limit of the median interval
+    cf = i  # Cumulative frequency of the preceding interval
+    f = j - i  # Number of elements in the median interval
+    return L + interval * (n / 2 - cf) / f
 
 
 def percentile(numbers: List[T | float], p: float) -> float:
@@ -83837,6 +83950,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `statistics_utils.py`.** Added `median_grouped(numbers, interval=1.0)`, a validated wrapper for the standard `statistics.median_grouped` semantics. It estimates the median of grouped continuous data by treating each data point as the midpoint of a bin of width *interval*, then interpolating within the bin containing the middle position. It validates *numbers* (`ValueError` for an empty list or non-finite values) and *interval* (`TypeError` for a non-real number including `bool`; `ValueError` for a non-positive value) and is listed in `__all__` with doctests.
+- **Functions added:** `median_grouped`.
+- **Tests:** `tests/test_statistics_utils.py` — added `TestMedianGrouped` covering basic/even/single-element/custom-interval/even-count/constant/unsorted inputs and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_statistics_utils` — passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `enum_utils.py`.** Added `member(enum_cls, name, default=None)` (safe member lookup by name returning *default* when absent instead of raising), `nonmember(enum_cls, name)` (the complement of `has_name`, returning True when no member has the given name), and `verify(member, enum_cls)` (confirming a member belongs to a given enum class, raising `ValueError` when it belongs to a different class). All validate their inputs (`TypeError` for a non-Enum class/non-string name/non-member value, `ValueError` for a cross-enum membership mismatch) and are listed in `__all__` with doctests.
 - **Functions added:** `member`, `nonmember`, `verify`.
 - **Tests:** `tests/test_enum_utils.py` — added `test_member_found`, `test_member_missing_returns_default`, `test_member_missing_returns_none_by_default`, `test_member_type_error`, `test_nonmember_true`, `test_nonmember_false`, `test_nonmember_type_error`, `test_verify_same_enum`, `test_verify_different_enum_raises`, `test_verify_type_error`; imported the new helpers.
@@ -84564,7 +84685,7 @@ csv_utils.py             # CSV utility functions (read/write/append as dicts or 
 set_utils.py             # Set operation utilities (subset, not_subset, superset, not_superset, proper_subset, not_proper_subset, proper_superset, not_proper_superset, disjoint, has_intersection, is_equal, is_not_equal, intersection, count_intersection, union, count_union, difference, count_difference, symmetric_difference, count_symmetric_difference, cartesian_product, power_set)
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
-statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, fmean, median_even, percentile, quantiles, covariance, correlation, z-score, normalize, mode, stdev, pstdev, variance, pvariance)
+statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, fmean, median_even, median_grouped, percentile, quantiles, covariance, correlation, z-score, normalize, mode, stdev, pstdev, variance, pvariance)
 string_utils.py            # Advanced string manipulation utilities (slugify, camel_to_snake, snake_to_camel, pluralize, truncate, wrap_text, wrap_words, indent_text, remove_extra_whitespace, remove_blank_lines, truncate_words, title_case, dedent_text, is_isogram, is_anagram, reverse_words, split_paragraphs, count_words, has_words, levenshtein_distance, hamming_distance, damerau_levenshtein_distance, is_pangram)
 tree_utils.py              # Tree and nested structure utilities (get/set/delete nested, flatten/unflatten, map/filter)
 type_utils.py              # Type introspection utilities (is_optional, is_union, is_generic, get_type_args, type_name, is_subclass_safe, is_literal, is_type_var, is_class_var, is_callable, is_tuple, is_list_type, is_dict_type, is_none_type, is_any, unwrap_optional, get_origin_name)
@@ -85306,7 +85427,7 @@ The project includes a stat utilities module in `stat_utils.py` with functions f
 
 ## Statistical Utilities Module
 
-The project includes a statistical utilities module in `statistics_utils.py` with functions for data analysis beyond `stats.py`: `harmonic_mean`, `geometric_mean`, `fmean`, `median_even`, `percentile`, `quantiles`, `covariance`, `correlation`, `z_score`, `normalize`, `mode`, `stdev`, `pstdev`, `variance`, and `pvariance`. The module is tested in `tests/test_statistics_utils.py`.
+The project includes a statistical utilities module in `statistics_utils.py` with functions for data analysis beyond `stats.py`: `harmonic_mean`, `geometric_mean`, `fmean`, `median_even`, `median_grouped`, `percentile`, `quantiles`, `covariance`, `correlation`, `z_score`, `normalize`, `mode`, `stdev`, `pstdev`, `variance`, and `pvariance`. The module is tested in `tests/test_statistics_utils.py`.
 
 ## String Utilities Module
 

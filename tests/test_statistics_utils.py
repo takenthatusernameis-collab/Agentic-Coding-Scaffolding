@@ -14,6 +14,7 @@ from statistics_utils import (
     mean,
     median,
     median_even,
+    median_grouped,
     mode,
     normalize,
     percentile,
@@ -245,6 +246,53 @@ class TestMedianEven(unittest.TestCase):
             median_even([1, float("inf"), 3])
         with self.assertRaises(ValueError):
             median_even([1, float("-inf"), 3])
+
+
+class TestMedianGrouped(unittest.TestCase):
+    def test_median_grouped_basic(self):
+        self.assertEqual(median_grouped([1, 2, 3, 4, 5]), 3.0)
+
+    def test_median_grouped_even_length(self):
+        self.assertEqual(median_grouped([1, 2, 3, 4]), 2.5)
+
+    def test_median_grouped_single_element(self):
+        self.assertEqual(median_grouped([6]), 6.0)
+
+    def test_median_grouped_custom_interval(self):
+        self.assertEqual(median_grouped([1, 3, 5, 7], interval=2), 4.0)
+
+    def test_median_grouped_even_count(self):
+        self.assertEqual(median_grouped([1, 2, 3, 4, 5, 6]), 3.5)
+
+    def test_median_grouped_constant(self):
+        self.assertEqual(median_grouped([2, 2, 2, 2, 2]), 2.0)
+
+    def test_median_grouped_unsorted(self):
+        self.assertEqual(median_grouped([5, 1, 3, 2, 4]), 3.0)
+
+    def test_median_grouped_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            median_grouped([])
+
+    def test_median_grouped_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            median_grouped([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            median_grouped([1, float("inf"), 3])
+        with self.assertRaises(ValueError):
+            median_grouped([1, float("-inf"), 3])
+
+    def test_median_grouped_interval_must_be_positive(self):
+        with self.assertRaises(ValueError):
+            median_grouped([1, 2, 3], interval=0)
+        with self.assertRaises(ValueError):
+            median_grouped([1, 2, 3], interval=-1)
+
+    def test_median_grouped_interval_must_be_real(self):
+        with self.assertRaises(TypeError):
+            median_grouped([1, 2, 3], interval="2")
+        with self.assertRaises(TypeError):
+            median_grouped([1, 2, 3], interval=True)
 
 
 class TestPercentile(unittest.TestCase):

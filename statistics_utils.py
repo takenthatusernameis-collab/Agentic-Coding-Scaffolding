@@ -1,6 +1,7 @@
 """Statistical utility functions for data analysis."""
 
 import math
+from bisect import bisect_left, bisect_right
 from typing import List, Tuple, TypeVar
 
 T = TypeVar("T", int, float)
@@ -14,6 +15,7 @@ __all__ = [
     "mean",
     "median",
     "median_even",
+    "median_grouped",
     "mode",
     "normalize",
     "pstdev",
@@ -281,6 +283,69 @@ def median_even(numbers: List[T | float]) -> Tuple[float, float]:
         except OverflowError:
             raise ValueError("result is too large to represent as a finite float")
         return (median_val, median_val)
+
+
+def median_grouped(numbers: List[T | float], interval: float = 1.0) -> float:
+    """Return the median of grouped continuous data, calculated as the 50th
+    percentile using interpolation.
+
+    Each data point is treated as the midpoint of a bin of width *interval*.
+    The median is estimated by locating the bin that contains the middle
+    position and interpolating within it. This mirrors
+    :func:`statistics.median_grouped`.
+
+    Args:
+        numbers: A list of numeric values.
+        interval: The width of each bin (must be a positive number).
+
+    Returns:
+        The interpolated median as a float.
+
+    Raises:
+        ValueError: If *numbers* is empty, contains non-finite values,
+                    or *interval* is not positive.
+        TypeError: If *interval* is not a real number.
+
+    Examples:
+        >>> median_grouped([1, 2, 3, 4, 5])
+        3.0
+        >>> median_grouped([1, 2, 3, 4, 5], interval=2)
+        3.0
+        >>> median_grouped([6])
+        6.0
+        >>> median_grouped([1, 2, 3, 4])
+        2.5
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate median_grouped of empty list")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    if isinstance(interval, bool) or not isinstance(interval, (int, float)):
+        raise TypeError("interval must be a real number")
+    if interval <= 0:
+        raise ValueError("interval must be positive")
+
+    data = sorted(numbers)
+    n = len(data)
+    x = data[n // 2]
+
+    # Using O(log n) bisection, find where all the x values occur in the data.
+    # All x will lie within data[i:j].
+    i = bisect_left(data, x)
+    j = bisect_right(data, x, lo=i)
+
+    # Coerce to floats, raising a TypeError if not possible
+    try:
+        interval = float(interval)
+        x = float(x)
+    except (TypeError, ValueError):
+        raise TypeError("Value cannot be converted to a float")
+
+    # Interpolate the median using the formula for grouped data.
+    L = x - interval / 2.0  # Lower limit of the median interval
+    cf = i  # Cumulative frequency of the preceding interval
+    f = j - i  # Number of elements in the median interval
+    return L + interval * (n / 2 - cf) / f
 
 
 def percentile(numbers: List[T | float], p: float) -> float:

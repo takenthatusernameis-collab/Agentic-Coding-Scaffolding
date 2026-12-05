@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `statistics_utils.py`.** Added `median_grouped(numbers, interval=1.0)`, a validated wrapper for the standard `statistics.median_grouped` semantics. It estimates the median of grouped continuous data by treating each data point as the midpoint of a bin of width *interval*, then interpolating within the bin containing the middle position. It validates *numbers* (`ValueError` for an empty list or non-finite values) and *interval* (`TypeError` for a non-real number including `bool`; `ValueError` for a non-positive value) and is listed in `__all__` with doctests.
+- **Functions added:** `median_grouped`.
+- **Tests:** `tests/test_statistics_utils.py` — added `TestMedianGrouped` covering basic/even/single-element/custom-interval/even-count/constant/unsorted inputs and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_statistics_utils` — passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `enum_utils.py`.** Added `member(enum_cls, name, default=None)` (safe member lookup by name returning *default* when absent instead of raising), `nonmember(enum_cls, name)` (the complement of `has_name`, returning True when no member has the given name), and `verify(member, enum_cls)` (confirming a member belongs to a given enum class, raising `ValueError` when it belongs to a different class). All validate their inputs (`TypeError` for a non-Enum class/non-string name/non-member value, `ValueError` for a cross-enum membership mismatch) and are listed in `__all__` with doctests.
 - **Functions added:** `member`, `nonmember`, `verify`.
 - **Tests:** `tests/test_enum_utils.py` — added `test_member_found`, `test_member_missing_returns_default`, `test_member_missing_returns_none_by_default`, `test_member_type_error`, `test_nonmember_true`, `test_nonmember_false`, `test_nonmember_type_error`, `test_verify_same_enum`, `test_verify_different_enum_raises`, `test_verify_type_error`; imported the new helpers.
