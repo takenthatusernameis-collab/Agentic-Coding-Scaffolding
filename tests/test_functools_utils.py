@@ -22,6 +22,7 @@ from functools_utils import (
     singledispatch,
     singledispatchmethod,
     total_ordering,
+    update_wrapper,
     wraps,
 )
 
@@ -750,6 +751,60 @@ class TestWraps(unittest.TestCase):
     def test_wraps_non_callable_raises(self) -> None:
         with self.assertRaises(TypeError):
             wraps("not callable")  # type: ignore[arg-type]
+
+
+class TestUpdateWrapper(unittest.TestCase):
+    def test_update_wrapper_copies_metadata(self) -> None:
+        def original(x):
+            """Original docstring."""
+            return x * 2
+
+        def wrapper(*args, **kwargs):
+            """Wrapper docstring."""
+            return original(*args, **kwargs)
+
+        update_wrapper(wrapper, original)
+
+        self.assertEqual(wrapper.__name__, "original")
+        self.assertEqual(wrapper.__doc__, "Original docstring.")
+        self.assertEqual(wrapper(5), 10)
+
+    def test_update_wrapper_returns_wrapper(self) -> None:
+        def original(x):
+            return x + 1
+
+        def wrapper(*args, **kwargs):
+            return original(*args, **kwargs)
+
+        result = update_wrapper(wrapper, original)
+        self.assertIs(result, wrapper)
+
+    def test_update_wrapper_custom_assigned_updated(self) -> None:
+        def original(x):
+            """Original docstring."""
+            return x
+
+        def wrapper(*args, **kwargs):
+            """Wrapper docstring."""
+            return original(*args, **kwargs)
+
+        update_wrapper(wrapper, original, assigned=("__name__",), updated=())
+        self.assertEqual(wrapper.__name__, "original")
+        self.assertNotEqual(wrapper.__doc__, "Original docstring.")
+
+    def test_update_wrapper_non_callable_wrapper_raises(self) -> None:
+        def original(x):
+            return x
+
+        with self.assertRaises(TypeError):
+            update_wrapper("not callable", original)  # type: ignore[arg-type]
+
+    def test_update_wrapper_non_callable_wrapped_raises(self) -> None:
+        def wrapper(*args, **kwargs):
+            pass
+
+        with self.assertRaises(TypeError):
+            update_wrapper(wrapper, "not callable")  # type: ignore[arg-type]
 
 
 class TestPartialmethod(unittest.TestCase):

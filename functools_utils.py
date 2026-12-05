@@ -32,6 +32,7 @@ __all__ = [
     "singledispatch",
     "singledispatchmethod",
     "total_ordering",
+    "update_wrapper",
     "wraps",
 ]
 
@@ -643,4 +644,57 @@ def wraps(
         wrapped=wrapped,
         assigned=assigned,
         updated=updated,
+    )
+
+
+def update_wrapper(
+    wrapper: Callable[..., Any],
+    wrapped: Callable[..., Any],
+    assigned: Iterable[str] = _functools.WRAPPER_ASSIGNMENTS,
+    updated: Iterable[str] = _functools.WRAPPER_UPDATES,
+) -> Callable[..., Any]:
+    """Update *wrapper* in place to look like *wrapped* and return it.
+
+    A thin wrapper around :func:`functools.update_wrapper`. It copies the
+    attributes named in *assigned* directly from *wrapped* onto *wrapper* and
+    merges the attributes named in *updated* from *wrapped* into *wrapper*'s
+    ``__dict__``. Returns *wrapper* so it can be used as a decorator itself.
+
+    Args:
+        wrapper: The wrapper function to update in place.
+        wrapped: The function whose metadata will be copied onto *wrapper*.
+        assigned: Tuple of attribute names assigned directly from *wrapped* to
+            *wrapper*. Defaults to :data:`functools.WRAPPER_ASSIGNMENTS`.
+        updated: Tuple of attribute names merged from *wrapped* into
+            *wrapper*'s ``__dict__``. Defaults to :data:`functools.WRAPPER_UPDATES`.
+
+    Returns:
+        The updated *wrapper*.
+
+    Raises:
+        TypeError: If *wrapper* or *wrapped* is not callable.
+
+    Examples:
+        >>> def my_decorator(func):
+        ...     def wrapper(*args, **kwargs):
+        ...         \"\"\"Wrapper docstring.\"\"\"
+        ...         return func(*args, **kwargs)
+        ...     return update_wrapper(wrapper, func)
+        >>> @my_decorator
+        ... def original(x: int) -> int:
+        ...     \"\"\"Original docstring.\"\"\"
+        ...     return x * 2
+        >>> original.__name__
+        'original'
+        >>> original.__doc__
+        'Original docstring.'
+        >>> original(5)
+        10
+    """
+    if not callable(wrapper):
+        raise TypeError("wrapper must be callable")
+    if not callable(wrapped):
+        raise TypeError("wrapped must be callable")
+    return _functools.update_wrapper(
+        wrapper, wrapped, assigned=assigned, updated=updated
     )

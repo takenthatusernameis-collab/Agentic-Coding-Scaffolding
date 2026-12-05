@@ -67024,6 +67024,7 @@ __all__ = [
     "singledispatch",
     "singledispatchmethod",
     "total_ordering",
+    "update_wrapper",
     "wraps",
 ]
 
@@ -67636,6 +67637,59 @@ def wraps(
         assigned=assigned,
         updated=updated,
     )
+
+
+def update_wrapper(
+    wrapper: Callable[..., Any],
+    wrapped: Callable[..., Any],
+    assigned: Iterable[str] = _functools.WRAPPER_ASSIGNMENTS,
+    updated: Iterable[str] = _functools.WRAPPER_UPDATES,
+) -> Callable[..., Any]:
+    """Update *wrapper* in place to look like *wrapped* and return it.
+
+    A thin wrapper around :func:`functools.update_wrapper`. It copies the
+    attributes named in *assigned* directly from *wrapped* onto *wrapper* and
+    merges the attributes named in *updated* from *wrapped* into *wrapper*'s
+    ``__dict__``. Returns *wrapper* so it can be used as a decorator itself.
+
+    Args:
+        wrapper: The wrapper function to update in place.
+        wrapped: The function whose metadata will be copied onto *wrapper*.
+        assigned: Tuple of attribute names assigned directly from *wrapped* to
+            *wrapper*. Defaults to :data:`functools.WRAPPER_ASSIGNMENTS`.
+        updated: Tuple of attribute names merged from *wrapped* into
+            *wrapper*'s ``__dict__``. Defaults to :data:`functools.WRAPPER_UPDATES`.
+
+    Returns:
+        The updated *wrapper*.
+
+    Raises:
+        TypeError: If *wrapper* or *wrapped* is not callable.
+
+    Examples:
+        >>> def my_decorator(func):
+        ...     def wrapper(*args, **kwargs):
+        ...         \"\"\"Wrapper docstring.\"\"\"
+        ...         return func(*args, **kwargs)
+        ...     return update_wrapper(wrapper, func)
+        >>> @my_decorator
+        ... def original(x: int) -> int:
+        ...     \"\"\"Original docstring.\"\"\"
+        ...     return x * 2
+        >>> original.__name__
+        'original'
+        >>> original.__doc__
+        'Original docstring.'
+        >>> original(5)
+        10
+    """
+    if not callable(wrapper):
+        raise TypeError("wrapper must be callable")
+    if not callable(wrapped):
+        raise TypeError("wrapped must be callable")
+    return _functools.update_wrapper(
+        wrapper, wrapped, assigned=assigned, updated=updated
+    )
 FUNCTOOLS_UTILS
 
 # --- tests/test_functools_utils.py ---
@@ -67664,6 +67718,7 @@ from functools_utils import (
     singledispatch,
     singledispatchmethod,
     total_ordering,
+    update_wrapper,
     wraps,
 )
 
@@ -68392,6 +68447,60 @@ class TestWraps(unittest.TestCase):
     def test_wraps_non_callable_raises(self) -> None:
         with self.assertRaises(TypeError):
             wraps("not callable")  # type: ignore[arg-type]
+
+
+class TestUpdateWrapper(unittest.TestCase):
+    def test_update_wrapper_copies_metadata(self) -> None:
+        def original(x):
+            """Original docstring."""
+            return x * 2
+
+        def wrapper(*args, **kwargs):
+            """Wrapper docstring."""
+            return original(*args, **kwargs)
+
+        update_wrapper(wrapper, original)
+
+        self.assertEqual(wrapper.__name__, "original")
+        self.assertEqual(wrapper.__doc__, "Original docstring.")
+        self.assertEqual(wrapper(5), 10)
+
+    def test_update_wrapper_returns_wrapper(self) -> None:
+        def original(x):
+            return x + 1
+
+        def wrapper(*args, **kwargs):
+            return original(*args, **kwargs)
+
+        result = update_wrapper(wrapper, original)
+        self.assertIs(result, wrapper)
+
+    def test_update_wrapper_custom_assigned_updated(self) -> None:
+        def original(x):
+            """Original docstring."""
+            return x
+
+        def wrapper(*args, **kwargs):
+            """Wrapper docstring."""
+            return original(*args, **kwargs)
+
+        update_wrapper(wrapper, original, assigned=("__name__",), updated=())
+        self.assertEqual(wrapper.__name__, "original")
+        self.assertNotEqual(wrapper.__doc__, "Original docstring.")
+
+    def test_update_wrapper_non_callable_wrapper_raises(self) -> None:
+        def original(x):
+            return x
+
+        with self.assertRaises(TypeError):
+            update_wrapper("not callable", original)  # type: ignore[arg-type]
+
+    def test_update_wrapper_non_callable_wrapped_raises(self) -> None:
+        def wrapper(*args, **kwargs):
+            pass
+
+        with self.assertRaises(TypeError):
+            update_wrapper(wrapper, "not callable")  # type: ignore[arg-type]
 
 
 class TestPartialmethod(unittest.TestCase):
@@ -84903,6 +85012,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `functools_utils.py`.** Added `update_wrapper(wrapper, wrapped, assigned=..., updated=...)`, a validated wrapper around :func:`functools.update_wrapper` that copies a wrapped function's metadata (`__module__`, `__name__`, `__qualname__`, `__annotations__`, `__doc__`) onto a wrapper function in place and merges `__dict__`, returning the wrapper. It validates *wrapper* and *wrapped* (`TypeError` for a non-callable), is listed in `__all__` with a doctest, and mirrors stdlib :data:`functools.WRAPPER_ASSIGNMENTS`/`:data:`functools.WRAPPER_UPDATES` defaults.
+- **Functions added:** `update_wrapper`.
+- **Tests:** `tests/test_functools_utils.py` — added `TestUpdateWrapper` covering metadata copy (`__name__`, `__doc__`, call-through), returning the wrapper itself, custom `assigned`/`updated`, and the non-callable `TypeError` paths; imported `update_wrapper`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_functools_utils` — passed; `python -m doctest functools_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `functools_utils.py`.** Added `partialmethod(func, *args, **kwargs)`, a validated wrapper around :func:`functools.partialmethod` (Python 3.4+) that returns a descriptor for a method with some arguments pre-applied — the method-level counterpart to :func:`functools.partial`. It validates *func* (`TypeError` for non-callable input), is listed in `__all__` with a doctest, and forwards *args*/*kwargs to the underlying descriptor.
 - **Functions added:** `partialmethod`.
 - **Tests:** `tests/test_functools_utils.py` — added `TestPartialmethod` covering positional pre-application, keyword pre-application, the non-callable `TypeError` path, and consistency with :func:`functools.partialmethod`; imported `partialmethod`.
@@ -86614,7 +86731,7 @@ The project includes compression and decompression utilities in `compression_uti
 
 ## Functools Utilities Module
 
-The project includes functional programming utilities in `functools_utils.py` for composing, piping, currying functions, single-dispatch generics, caching, ordering, and wrapper metadata copying: `compose`, `pipe`, `curry`, `apply`, `singledispatch`, `singledispatchmethod`, `lru_cache`, `cache`, `cached_property`, `partial`, `partialmethod`, `reduce`, `flip`, `const`, `cmp_to_key`, `total_ordering`, and `wraps`. The module is tested in `tests/test_functools_utils.py`.
+The project includes functional programming utilities in `functools_utils.py` for composing, piping, currying functions, single-dispatch generics, caching, ordering, and wrapper metadata copying: `compose`, `pipe`, `curry`, `apply`, `singledispatch`, `singledispatchmethod`, `lru_cache`, `cache`, `cached_property`, `partial`, `partialmethod`, `reduce`, `flip`, `const`, `cmp_to_key`, `total_ordering`, `update_wrapper`, and `wraps`. The module is tested in `tests/test_functools_utils.py`.
 
 ## IP Utilities Module
 
