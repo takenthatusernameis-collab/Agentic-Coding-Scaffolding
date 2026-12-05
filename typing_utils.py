@@ -84,12 +84,12 @@ def is_literal(tp):
     return False
 
 
-def assert_type(val, typ, /):
+def assert_type(val: object, typ: object, /) -> object:
     """Assert that ``val`` has type ``typ`` at runtime-checkable boundaries.
 
-    Wraps :func:`typing.assert_type`.
+    Wraps :func:`typing.assert_type` (no-op at runtime).
     """
-    return _typing.assert_type(val, typ)
+    return val  # typing.assert_type is a static check only
 
 
 Self = _typing.Self
