@@ -85,7 +85,7 @@ datetime_utils.py           # Date and time utility functions
 dbm_utils.py                 # Database utilities wrapping stdlib dbm (open/close, read/write/delete records, key listing)
 dumbdbm_utils.py             # Database utilities wrapping stdlib dbm.dumb (open/close, read/write/delete records, key listing)
 template_utils.py           # String template rendering utilities (render_template, substitute, safe_substitute, render_from_dict, count_placeholders, has_placeholders, extract_placeholders)
-file_utils.py               # File and path utility functions (read_text, write_text, append_text, read_json, write_json, ensure_dir, list_files, copy_file, move_file, delete_file, file_exists, get_file_size, get_file_mtime)
+file_utils.py               # File and path utility functions (read_text, write_text, append_text, read_json, write_json, ensure_dir, list_files, copy_file, move_file, delete_file, file_exists, get_file_size, get_file_mtime, read_bytes, write_bytes)
 url_utils.py                # URL and web utility functions
 urllib_utils.py             # URL parsing utilities wrapping stdlib urllib.parse
 urllib_request_utils.py     # Utilities wrapping the standard library urllib.request module (Request, urlopen, build_opener, OpenerDirector, HTTPHandler, HTTPSHandler, ProxyHandler, HTTPError, URLError, build_request, fetch, request_header, parse_http_list, parse_keqv_list, path_to_url, url_to_path)
@@ -119,7 +119,7 @@ memoize_utils.py          # Memoization utilities (memoize decorator) with cache
 maybe_utils.py             # Maybe/Option type utilities for functional programming patterns (Maybe, some, nothing, from_optional, map, flat_map, etc.)
 either_utils.py            # Either/Result type utilities for functional programming patterns (Either, right, left, ok, err, from_optional, map, map_left, flat_map, and_then, filter, or_else, fold, swap, unwrap, unwrap_left, unwrap_or, unwrap_or_else, is_right, is_left, is_ok, is_err)
 context_utils.py          # Context manager utilities for temporarily altering the runtime environment (working directory, environment variables, standard streams)
-contextlib_utils.py        # Contextlib utility functions wrapping stdlib contextlib (suppress, nullcontext, closing, redirect_stdout/stderr, chdir, ExitStack)
+contextlib_utils.py        # Contextlib utility functions wrapping stdlib contextlib (suppress, nullcontext, closing, redirect_stdout/stderr, chdir, ExitStack, AsyncExitStack, AbstractContextManager, AbstractAsyncContextManager)
 itertools_utils.py         # Iteration helpers wrapping itertools (chain, flatten, chunk, product, combinations, permutations, partition, zip_longest, unique_everseen, unique_justseen, sliding_window/window, grouper, roundrobin, padnone, ncycles, count_from, count_if, has_any, is_empty_iterable, batched_iterable, etc.)
 
 timing_utils.py           # Performance measurement helpers
@@ -145,7 +145,7 @@ dict_utils.py            # Dictionary utilities (deep merge, shallow merge, flat
 json_utils.py            # JSON utility functions (read/write/parse/dump/validate)
 collections_abc_utils.py  # Abstract base class utilities wrapping collections.abc (get_abc, is_iterable, is_iterator, is_reversible, is_collection, is_sequence, is_mutable_sequence, is_set, is_mutable_set, is_mapping, is_mutable_mapping, is_container, is_sized, is_hashable, is_callable, is_awaitable, is_coroutine, is_async_iterable, is_async_iterator, is_generator, is_async_generator)
 collections_utils.py     # Collection utilities (chunk, flatten, frequency, merge_dicts, uniq, and more)
-csv_utils.py             # CSV utility functions (read/write/append as dicts or lists)
+csv_utils.py             # CSV utility functions (read/write/append as dicts or lists, detect_delimiter)
 set_utils.py             # Set operation utilities (subset, not_subset, superset, not_superset, proper_subset, not_proper_subset, proper_superset, not_proper_superset, disjoint, has_intersection, is_equal, is_not_equal, intersection, count_intersection, union, count_union, difference, count_difference, symmetric_difference, count_symmetric_difference, cartesian_product, power_set)
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
@@ -260,7 +260,7 @@ timezone_utils.py          # Time zone utilities (IANA lookups, conversion, form
 cli_utils.py               # Command-line interface utilities (argparse parser, argument parsing, exit-code wrapping)
 hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA256, SHA512, CRC32, file hashing)
 hmac_utils.py              # HMAC-based message authentication utilities (MD5, SHA1, SHA256, SHA512) with constant-time verification
-hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2)
+hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2, file_digest)
 platform_utils.py          # Platform utilities wrapping the standard library platform module
 signal_utils.py            # Signal utilities wrapping the standard library signal module
 http_client_utils.py       # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
@@ -315,7 +315,7 @@ email_mime_utils.py         # Utilities wrapping the standard library email.mime
 email_parser_utils.py       # Utilities wrapping the standard library email.parser module (Parser, BytesParser, HeaderParser, BytesHeaderParser, parse_email, parse_email_bytes)
 email_utils.py             # Email utilities wrapping the standard library email.utils module
 enum_utils.py              # Enum utilities wrapping the standard library enum module (Enum, IntEnum, StrEnum, Flag, IntFlag, auto, unique, member lookups, member/nonmember/verify, names/values, as_dict/as_list)
-io_utils.py                # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines)
+io_utils.py            # Line-oriented and atomic input/output utilities (read_lines, write_lines, append_text, append_bytes, atomic_write_text, stream_copy, count_lines, has_lines, iter_lines, read_bytes, read_text, write_bytes, write_text)
 ini_utils.py                 # INI configuration file utilities (load, save, get, set, merge sections)
 weakref_utils.py            # Weak reference utilities for managing weak references to objects
 argparse_utils.py           # Argument parsing utilities
@@ -776,7 +776,7 @@ The project includes dumbdbm utilities in `dumbdbm_utils.py` wrapping the standa
 
 ## File Utilities Module
 
-The project includes a file utilities module in `file_utils.py` with functions for file and path operations: `read_text` reads text content from a file, `write_text` writes text content to a file (creating parent directories as needed), `append_text` appends text content to a file (creating it and parent directories as needed, preserving existing content), `read_json` parses JSON content from a file, `write_json` serializes JSON content to a file (creating parent directories as needed), `ensure_dir` ensures a directory exists and returns its Path, `list_files` lists files in a directory with optional glob pattern and recursive search, `copy_file` copies a file from source to destination (creating parent directories as needed), `move_file` moves a file from source to destination (creating parent directories as needed), `delete_file` deletes a file if it exists (no-op for missing files), `file_exists` reports whether a path exists, `get_file_size` returns a file's size in bytes, and `get_file_mtime` returns a file's last modification time as a POSIX timestamp. All functions validate their path arguments and raise `TypeError` on non-str/non-Path inputs, and `read_text`/`read_json` raise `FileNotFoundError` for missing files while `list_files` raises `FileNotFoundError` for missing directories and `ValueError` for non-directory paths. The module is tested in `tests/test_file_utils.py`.
+The project includes a file utilities module in `file_utils.py` with functions for file and path operations: `read_text` reads text content from a file, `write_text` writes text content to a file (creating parent directories as needed), `append_text` appends text content to a file (creating it and parent directories as needed, preserving existing content), `read_bytes` reads a file's raw bytes, `write_bytes` writes raw bytes to a file (creating parent directories as needed), `read_json` parses JSON content from a file, `write_json` serializes JSON content to a file (creating parent directories as needed), `ensure_dir` ensures a directory exists and returns its Path, `list_files` lists files in a directory with optional glob pattern and recursive search, `copy_file` copies a file from source to destination (creating parent directories as needed), `move_file` moves a file from source to destination (creating parent directories as needed), `delete_file` deletes a file if it exists (no-op for missing files), `file_exists` reports whether a path exists, `get_file_size` returns a file's size in bytes, and `get_file_mtime` returns a file's last modification time as a POSIX timestamp. All functions validate their path arguments and raise `TypeError` on non-str/non-Path inputs, and `read_text`/`read_json`/`read_bytes` raise `FileNotFoundError` for missing files while `list_files` raises `FileNotFoundError` for missing directories and `ValueError` for non-directory paths. The module is tested in `tests/test_file_utils.py`.
 
 ## File Input Utilities Module
 
@@ -828,7 +828,7 @@ The project includes an environment variable utilities module in `env_utils.py` 
 
 ## Logging Utilities Module
 
-The project includes a logging utilities module in `logging_utils.py` with helpers for logging configuration and function-call tracing: `get_logger` returns a named logger (or the root logger), `configure_logging` configures the root logger with a consistent format, handlers, and level, and `log_calls` is a decorator factory that logs function entry and return values using `functools.wraps` to preserve metadata. The module is tested in `tests/test_logging_utils.py`.
+The project includes a logging utilities module in `logging_utils.py` with helpers for logging configuration and function-call tracing: `get_logger` returns a named logger (or the root logger), `configure_logging` configures the root logger with a consistent format, handlers, and level, `log_calls` is a decorator factory that logs function entry and return values using `functools.wraps` to preserve metadata, and `set_level` sets the level on an existing logger. The module is tested in `tests/test_logging_utils.py`.
 
 The project includes a logging handlers module in `logging_handlers_utils.py` wrapping the standard library `logging.handlers` module: `RotatingFileHandler`, `TimedRotatingFileHandler`, `WatchedFileHandler`, `MemoryHandler`, `BufferingHandler`, `QueueHandler`, `QueueListener`, and the network/syslog/smtp handlers are re-exported, along with the validated factory helpers `make_rotating_file_handler`, `make_timed_rotating_handler`, `make_watched_file_handler`, `make_memory_handler`, `make_queue_handler`, and `set_handler_level`, each of which validates its arguments and raises `TypeError` or `ValueError` before the standard library is reached. The module is tested in `tests/test_logging_handlers_utils.py`.
 
@@ -879,7 +879,7 @@ The project includes a JSON utilities module in `json_utils.py` with functions f
 
 ## CSV Utilities Module
 
-The project includes a CSV utilities module in `csv_utils.py` with functions for reading and writing CSV files as dictionaries or lists, and appending rows. The module is tested in `tests/test_csv_utils.py`.
+The project includes a CSV utilities module in `csv_utils.py` with functions for reading and writing CSV files as dictionaries or lists, appending rows, and detecting an unknown field delimiter (`detect_delimiter`). The module is tested in `tests/test_csv_utils.py`.
 
 ## Set Utilities Module
 
@@ -985,7 +985,7 @@ The project includes enum utilities in `enum_utils.py` for working with Python `
 
 ## IO Utilities Module
 
-The project includes line-oriented and atomic input/output utilities in `io_utils.py`: `read_lines` and `write_lines` for line-based file IO, `append_text` to append to files, `atomic_write_text` to write content atomically via a temp file and `os.replace`, `stream_copy` to copy file contents in chunks, `count_lines` to count lines, `has_lines` to test whether a file has at least one line, and `iter_lines` to stream lines without loading the file into memory. The module is tested in `tests/test_io_utils.py`.
+The project includes line-oriented and atomic input/output utilities in `io_utils.py`: `read_lines` and `write_lines` for line-based file IO, `read_bytes` and `write_bytes` for whole-file binary IO, `read_text` and `write_text` for whole-file text IO, `append_text` and `append_bytes` to append text and raw bytes to files, `atomic_write_text` to write content atomically via a temp file and `os.replace`, `stream_copy` to copy file contents in chunks, `count_lines` to count lines, `has_lines` to test whether a file has at least one line, and `iter_lines` to stream lines without loading the file into memory. The module is tested in `tests/test_io_utils.py`.
 
 ## Terminal Utilities Module
 
@@ -1013,7 +1013,7 @@ The project includes compression and decompression utilities in `compression_uti
 
 ## Functools Utilities Module
 
-The project includes functional programming utilities in `functools_utils.py` for composing, piping, and currying functions: `compose`, `pipe`, `curry`, and `apply`. The module is tested in `tests/test_functools_utils.py`.
+The project includes functional programming utilities in `functools_utils.py` for composing, piping, currying functions, single-dispatch generics, caching, ordering, and wrapper metadata copying: `compose`, `pipe`, `curry`, `apply`, `singledispatch`, `singledispatchmethod`, `lru_cache`, `cache`, `cached_property`, `partial`, `partialmethod`, `reduce`, `flip`, `const`, `cmp_to_key`, `total_ordering`, and `wraps`. The module is tested in `tests/test_functools_utils.py`.
 
 ## IP Utilities Module
 
@@ -1315,7 +1315,7 @@ The project includes simple lexical analysis utilities in `shlex_utils.py` wrapp
 
 ## Contextlib Utilities Module
 
-The project includes contextlib utility functions in `contextlib_utils.py` for wrapping the standard library `contextlib` module: `suppress` returns a context manager that silences listed exceptions, `nullcontext` returns a context manager that yields a given value, `closing` ensures an object's `close()` method is called on exit, `redirect_stdout` and `redirect_stderr` temporarily redirect the standard streams, `chdir` temporarily changes the current working directory, and `ExitStack` is a re-export of the standard library exit stack. All functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_contextlib_utils.py`.
+The project includes contextlib utility functions in `contextlib_utils.py` for wrapping the standard library `contextlib` module: `suppress` returns a context manager that silences listed exceptions, `nullcontext` returns a context manager that yields a given value, `closing` ensures an object's `close()` method is called on exit, `redirect_stdout` and `redirect_stderr` temporarily redirect the standard streams, `chdir` temporarily changes the current working directory, `ExitStack` is a re-export of the standard library exit stack, `AsyncExitStack` provides an asynchronous exit stack for managing multiple async context managers, and `AbstractContextManager` / `AbstractAsyncContextManager` are the abstract base classes for the context manager and async context manager protocols. All functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_contextlib_utils.py`.
 
 ## Typing Utilities Module
 
