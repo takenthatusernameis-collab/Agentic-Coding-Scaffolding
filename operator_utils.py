@@ -9,7 +9,7 @@ on invalid arguments.
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, Callable
 
 __all__: list[str] = [
     "identity",
@@ -35,6 +35,9 @@ __all__: list[str] = [
     "lshift",
     "rshift",
     "xor",
+    "attrgetter",
+    "itemgetter",
+    "methodcaller",
 ]
 
 
@@ -574,3 +577,103 @@ def xor(a: Any, b: Any) -> Any:
     _validate_integral(a, "a")
     _validate_integral(b, "b")
     return a ^ b
+
+
+def attrgetter(*attrs: str) -> Callable[[Any], Any]:
+    """Return a callable that fetches the given attribute(s) from its operand.
+
+    Args:
+        *attrs: One or more attribute names to retrieve.
+
+    Returns:
+        A function that extracts the attribute(s) from an object. When a single
+        attribute is given, the value is returned directly; when multiple are
+        given, a tuple of values is returned.
+
+    Raises:
+        TypeError: If any attribute name is not a string.
+
+    Examples:
+        >>> class Point:
+        ...     def __init__(self, x, y):
+        ...         self.x = x
+        ...         self.y = y
+        >>> getter = attrgetter("x")
+        >>> getter(Point(1, 2))
+        1
+        >>> getter = attrgetter("x", "y")
+        >>> getter(Point(1, 2))
+        (1, 2)
+    """
+    for attr in attrs:
+        if not isinstance(attr, str):
+            raise TypeError(f"attribute names must be strings, got {type(attr).__name__}")
+    if len(attrs) == 1:
+        attr = attrs[0]
+        def _single_attr_getter(obj: Any) -> Any:
+            return getattr(obj, attr)
+        return _single_attr_getter
+    def _multi_attr_getter(obj: Any) -> tuple:
+        return tuple(getattr(obj, attr) for attr in attrs)
+    return _multi_attr_getter
+
+
+def itemgetter(*items: Any) -> Callable[[Any], Any]:
+    """Return a callable that fetches the given item(s) from its operand.
+
+    Args:
+        *items: One or more indices, keys, or slices to retrieve.
+
+    Returns:
+        A function that extracts the item(s) from a sequence or mapping. When a
+        single item is given, the value is returned directly; when multiple are
+        given, a tuple of values is returned.
+
+    Examples:
+        >>> getter = itemgetter(1)
+        >>> getter([10, 20, 30])
+        20
+        >>> getter = itemgetter(1, 3)
+        >>> getter([10, 20, 30, 40])
+        (20, 40)
+        >>> getter = itemgetter("name")
+        >>> getter({"name": "Alice", "age": 30})
+        'Alice'
+    """
+    if len(items) == 1:
+        item = items[0]
+        def _single_item_getter(obj: Any) -> Any:
+            return obj[item]
+        return _single_item_getter
+    def _multi_item_getter(obj: Any) -> tuple:
+        return tuple(obj[item] for item in items)
+    return _multi_item_getter
+
+
+def methodcaller(name: str, *args: Any, **kwargs: Any) -> Callable[[Any], Any]:
+    """Return a callable that calls the named method on its operand.
+
+    Args:
+        name: The name of the method to call.
+        *args: Positional arguments to pass to the method.
+        **kwargs: Keyword arguments to pass to the method.
+
+    Returns:
+        A function that calls ``obj.name(*args, **kwargs)``.
+
+    Raises:
+        TypeError: If *name* is not a string.
+
+    Examples:
+        >>> caller = methodcaller("upper")
+        >>> caller("hello")
+        'HELLO'
+        >>> caller = methodcaller("split", ",")
+        >>> caller("a,b,c")
+        ['a', 'b', 'c']
+    """
+    if not isinstance(name, str):
+        raise TypeError(f"method name must be a string, got {type(name).__name__}")
+    def caller(obj: Any) -> Any:
+        return getattr(obj, name)(*args, **kwargs)
+    return caller

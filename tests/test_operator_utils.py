@@ -5,6 +5,7 @@ import unittest
 from operator_utils import (
     add,
     and_,
+    attrgetter,
     between,
     clamp,
     divide,
@@ -13,9 +14,11 @@ from operator_utils import (
     gt,
     identity,
     invert,
+    itemgetter,
     le,
     lshift,
     lt,
+    methodcaller,
     modulo,
     multiply,
     ne,
@@ -283,6 +286,66 @@ class TestOperatorUtils(unittest.TestCase):
             xor(1, "2")
         with self.assertRaises(TypeError):
             xor(True, 1)
+
+    # Accessor functions
+    def test_attrgetter_single(self):
+        class Point:
+            def __init__(self, x, y):
+                self.x = x
+                self.y = y
+        getter = attrgetter("x")
+        self.assertEqual(getter(Point(1, 2)), 1)
+        self.assertEqual(getter(Point(5, 10)), 5)
+
+    def test_attrgetter_multiple(self):
+        class Point:
+            def __init__(self, x, y):
+                self.x = x
+                self.y = y
+        getter = attrgetter("x", "y")
+        self.assertEqual(getter(Point(1, 2)), (1, 2))
+        self.assertEqual(getter(Point(5, 10)), (5, 10))
+
+    def test_attrgetter_rejects_non_string(self):
+        with self.assertRaises(TypeError):
+            attrgetter(123)
+        with self.assertRaises(TypeError):
+            attrgetter("x", 123)
+
+    def test_itemgetter_single(self):
+        getter = itemgetter(1)
+        self.assertEqual(getter([10, 20, 30]), 20)
+        getter = itemgetter("name")
+        self.assertEqual(getter({"name": "Alice", "age": 30}), "Alice")
+
+    def test_itemgetter_multiple(self):
+        getter = itemgetter(1, 3)
+        self.assertEqual(getter([10, 20, 30, 40]), (20, 40))
+        getter = itemgetter("name", "age")
+        self.assertEqual(getter({"name": "Alice", "age": 30}), ("Alice", 30))
+
+    def test_methodcaller_no_args(self):
+        caller = methodcaller("upper")
+        self.assertEqual(caller("hello"), "HELLO")
+        caller = methodcaller("lower")
+        self.assertEqual(caller("WORLD"), "world")
+
+    def test_methodcaller_with_args(self):
+        caller = methodcaller("split", ",")
+        self.assertEqual(caller("a,b,c"), ["a", "b", "c"])
+        caller = methodcaller("join", ["a", "b", "c"])
+        self.assertEqual(caller("-"), "a-b-c")
+
+    def test_methodcaller_with_kwargs(self):
+        class Greeter:
+            def greet(self, name, greeting="Hello"):
+                return f"{greeting}, {name}!"
+        caller = methodcaller("greet", "Alice", greeting="Hi")
+        self.assertEqual(caller(Greeter()), "Hi, Alice!")
+
+    def test_methodcaller_rejects_non_string(self):
+        with self.assertRaises(TypeError):
+            methodcaller(123)
 
 
 if __name__ == "__main__":
