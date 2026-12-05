@@ -16,6 +16,8 @@ from threading_utils import (
     create_timer,
     current_thread,
     enumerate_threads,
+    get_ident,
+    get_native_id,
     synchronized,
 )
 
@@ -203,6 +205,16 @@ class TestIntrospection(unittest.TestCase):
         self.assertIsInstance(threads, list)
         self.assertGreaterEqual(len(threads), 1)
         self.assertIn(current_thread(), threads)
+
+    def test_get_ident(self):
+        ident = get_ident()
+        self.assertIsInstance(ident, int)
+        self.assertNotEqual(ident, 0)
+
+    def test_get_native_id(self):
+        native_id = get_native_id()
+        self.assertIsInstance(native_id, int)
+        self.assertGreaterEqual(native_id, 0)
 
 
 class TestSynchronized(unittest.TestCase):

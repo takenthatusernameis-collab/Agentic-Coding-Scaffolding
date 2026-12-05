@@ -29,6 +29,8 @@ __all__ = [
     "create_timer",
     "current_thread",
     "enumerate_threads",
+    "get_ident",
+    "get_native_id",
     "synchronized",
 ]
 
@@ -310,6 +312,37 @@ def enumerate_threads() -> list[threading.Thread]:
         A list of alive thread objects.
     """
     return list(threading.enumerate())
+
+
+def get_ident() -> int:
+    """Return the thread identifier of the current thread.
+
+    Returns:
+        A non-zero integer that uniquely identifies the current thread.
+
+    Examples:
+        >>> ident = get_ident()
+        >>> isinstance(ident, int) and ident != 0
+        True
+    """
+    return threading.get_ident()
+
+
+def get_native_id() -> int:
+    """Return the native integral Thread ID of the current thread assigned by the kernel.
+
+    Returns:
+        A non-negative integer representing the kernel-assigned thread ID.
+
+    Raises:
+        RuntimeError: If the platform does not support native thread IDs.
+
+    Examples:
+        >>> native_id = get_native_id()
+        >>> isinstance(native_id, int) and native_id >= 0
+        True
+    """
+    return threading.get_native_id()
 
 
 def synchronized(

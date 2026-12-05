@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `threading_utils.py`.** Added `get_ident()` and `get_native_id()`, validated wrappers around :func:`threading.get_ident` and :func:`threading.get_native_id` that return the current thread's identifier and the kernel-assigned native thread ID respectively. Both are listed in `__all__` with doctests.
+- **Functions added:** `get_ident`, `get_native_id`.
+- **Tests:** `tests/test_threading_utils.py` — added `TestIntrospection.test_get_ident` and `TestIntrospection.test_get_native_id` covering return types and value constraints; imported `get_ident`, `get_native_id`.
+- **Documentation:** Updated `threading_utils.py` docstrings, `README.md` module prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_threading_utils` — passed; `python -m doctest threading_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `signal_utils.py`.** Added `signal_strsignal(sig)`, a validated wrapper around :func:`signal.strsignal` that returns a signal's human-readable textual description (or ``None`` when the signal has no description on this platform). It validates *sig* (`TypeError` for a non-int including `bool`; `ValueError` for an invalid signal number) and is listed in `__all__` with a deterministic doctest.
 - **Functions added:** `signal_strsignal`.
 - **Tests:** `tests/test_signal_utils.py` — added `TestSignalUtils` methods covering stdlib delegation, the `str`/`None` result, the non-int and invalid-signal `TypeError`/`ValueError` paths, and `bool` rejection; imported `signal_strsignal`.
