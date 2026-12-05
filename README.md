@@ -286,7 +286,7 @@ select_utils.py              # I/O multiplexing utilities wrapping stdlib select
 imaplib_utils.py             # IMAP4 client utilities wrapping stdlib imaplib (create_imap4, create_imap4_ssl, create_imap4_stream, parse_capabilities, has_capability, parse_flags, parse_fetch_flags, format_flags, parse_internaldate, format_internaldate, int_to_ap)
 mailbox_utils.py             # Mailbox utilities wrapping stdlib mailbox (create_* factories)
 unittest_utils.py            # Unittest utilities wrapping stdlib unittest (TestCase, TestSuite, TestLoader, TextTestRunner, make_suite, run_tests, main)
-typing_utils.py            # Typing utilities wrapping stdlib typing (get_type_hints, get_origin, get_args, is_typeddict)
+typing_utils.py            # Typing utilities wrapping stdlib typing (get_type_hints, get_origin, get_args, is_typeddict, assert_never, final, runtime_checkable, clear_overloads, no_type_check)
 functools_utils.py         # Functional programming utilities (compose, pipe, curry, apply)
 operator_utils.py          # Operator utilities (identity, negate, add, subtract, multiply, divide, power, modulo, clamp, between)
 config_schema.py           # Typed configuration schema utilities (SchemaField, ConfigSchema, validators)
@@ -1303,7 +1303,7 @@ The project includes contextlib utility functions in `contextlib_utils.py` for w
 
 ## Typing Utilities Module
 
-The project includes typing utilities in `typing_utils.py` wrapping the standard library `typing` module: `get_type_hints` returns the type hints of a callable or object, `get_origin` returns the unsubscripted generic type, `get_args` returns the type arguments, and `is_typeddict` reports whether a type is a `TypedDict`. The module also re-exports `overload`, `Final`, `Literal`, and `ClassVar` for convenience. All functions forward their keyword arguments to the standard library. The module is tested in `tests/test_typing_utils.py`.
+The project includes typing utilities in `typing_utils.py` wrapping the standard library `typing` module: `get_type_hints` returns the type hints of a callable or object, `get_origin` returns the unsubscripted generic type, `get_args` returns the type arguments, `is_typeddict` reports whether a type is a `TypedDict`, `assert_never` raises an `AssertionError` for exhaustive type narrowing, `final` marks classes or methods as final (no subclassing/overriding), `runtime_checkable` makes protocols support `isinstance`/`issubclass` checks, `clear_overloads` clears the overload registry, and `no_type_check` disables type checking for a function or class. The module also re-exports `overload`, `Final`, `Literal`, `ClassVar`, and `Self` for convenience. All functions forward their keyword arguments to the standard library. The module is tested in `tests/test_typing_utils.py`.
 
 ## Traceback Utilities Module
 

@@ -1,22 +1,22 @@
 ## This session
 
-Board empty (bootstrap; `board_post` to `main` is a self-post and is refused). Tree green at HEAD with all embedded copies in sync and `scan_untested.py` clean; `verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
+The board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `PROJECT_STATUS.md`. `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):
 
-- `functools_utils.py`: added `update_wrapper(wrapper, wrapped, assigned=..., updated=...)`, a validated wrapper around :func:`functools.update_wrapper` that copies a wrapped function's metadata (`__module__`, `__name__`, `__qualname__`, `__annotations__`, `__doc__`) onto a wrapper function in place and merges `__dict__`, returning the wrapper. It validates *wrapper* and *wrapped* (`TypeError` for a non-callable input), is listed in `__all__` with a doctest, and mirrors stdlib :data:`functools.WRAPPER_ASSIGNMENTS`/`:data:`functools.WRAPPER_UPDATES` defaults.
-- `tests/test_functools_utils.py`: added `TestUpdateWrapper` covering metadata copy (`__name__`, `__doc__`, call-through), returning the wrapper itself, custom `assigned`/`updated`, and the non-callable `TypeError` paths; imported `update_wrapper` (77 tests total, all passing).
-- Updated `README.md` to list `update_wrapper` in the `functools_utils.py` prose.
+- `typing_utils.py`: added five validated wrappers for standard library `typing` module functions and decorators: `assert_never` raises an `AssertionError` for exhaustive type narrowing, `final` marks classes/methods as final (no subclassing/overriding), `runtime_checkable` makes protocols support `isinstance`/`issubclass` checks, `clear_overloads` clears the overload registry, and `no_type_check` disables type checking for a function or class. Also promoted the existing re-exports `overload`, `Final`, `Literal`, `ClassVar`, and `Self` to `__all__` for explicit public API. All new helpers are listed in `__all__` with doctests.
+- `tests/test_typing_utils.py`: added `test_assert_never`, `test_final`, `test_runtime_checkable`, `test_clear_overloads`, `test_no_type_check`; imported the new helpers (12 tests total, all passing).
+- Updated `README.md` to list the new functions in the `typing_utils.py` module index entry and prose.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `functools_utils.py`, `tests/test_functools_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+- Ran `make refresh-scaffold` to re-embed `typing_utils.py`, `tests/test_typing_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
 
 ## Verification
 
-`python -m unittest tests.test_functools_utils` passed (77 tests); `python -m doctest functools_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+`python -m unittest tests.test_typing_utils` passed (12 tests); `python -m doctest typing_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` OK. No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 
-Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (candidates: `contextlib_utils` another helper, `typing_utils` additional re-exports) or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (candidates: `contextlib_utils` `ContextDecorator` validation/doctests, wrap a remaining high-value stdlib submodule), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
 
 ---
 

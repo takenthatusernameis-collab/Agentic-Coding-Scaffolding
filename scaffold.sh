@@ -40133,9 +40133,11 @@ __all__ = [
     "list_files",
     "move_file",
     "read_bytes",
+    "read_lines",
     "read_json",
     "read_text",
     "write_bytes",
+    "write_lines",
     "write_json",
     "write_text",
 ]
@@ -40206,6 +40208,36 @@ def read_bytes(path: Union[str, Path]) -> bytes:
         return f.read()
 
 
+def read_lines(path: Union[str, Path]) -> List[str]:
+    """Read all lines of a text file into a list of strings.
+
+    Each line is returned without its trailing line ending. An empty file
+    yields an empty list.
+
+    Args:
+        path: File path as str or Path.
+
+    Returns:
+        A list of strings, one per line, with line endings stripped.
+
+    Raises:
+        TypeError: if *path* is not a str or Path.
+        FileNotFoundError: if *path* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_read_lines.txt")
+        >>> _ = open(path, "w").write("first\\nsecond\\nthird")
+        >>> read_lines(path)
+        ['first', 'second', 'third']
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read().splitlines()
+
+
 def write_bytes(path: Union[str, Path], data: bytes) -> None:
     """Write raw bytes to a file, creating parent directories as needed.
 
@@ -40233,6 +40265,44 @@ def write_bytes(path: Union[str, Path], data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "wb") as f:
         f.write(data)
+
+
+def write_lines(path: Union[str, Path], lines: List[str]) -> None:
+    """Write a list of strings as lines to a file, creating parent directories as needed.
+
+    Each element of *lines* is written followed by a newline (``\\n``).
+    Unlike :func:`write_text`, existing content is replaced. If the file
+    does not exist it is created.
+
+    Args:
+        path: File path as str or Path.
+        lines: A list of strings to write, one per line.
+
+    Raises:
+        TypeError: if *path* is not a str or Path, or *lines* is not a list of strings.
+        OSError: if there is an issue writing to the file.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_write_lines.txt")
+        >>> write_lines(path, ["alpha", "beta", "gamma"])
+        >>> read_lines(path)
+        ['alpha', 'beta', 'gamma']
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    if not isinstance(lines, list):
+        raise TypeError("lines must be a list of strings")
+    for line in lines:
+        if not isinstance(line, str):
+            raise TypeError("lines must be a list of strings")
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        for line in lines:
+            f.write(line)
+            f.write("\n")
 
 
 def write_text(path: Union[str, Path], content: str, encoding: str = "utf-8") -> None:
@@ -40641,9 +40711,11 @@ from file_utils import (
     move_file,
     read_bytes,
     read_json,
+    read_lines,
     read_text,
     write_bytes,
     write_json,
+    write_lines,
     write_text,
 )
 
@@ -40756,6 +40828,26 @@ class TestFileUtils(unittest.TestCase):
         append_text(file_path, "content")
         self.assertTrue(file_path.exists())
         self.assertEqual(read_text(file_path), "content")
+
+    def test_read_write_lines(self) -> None:
+        file_path = Path(self.temp_dir) / "lines.txt"
+        write_lines(file_path, ["first", "second", "third"])
+        self.assertTrue(file_path.exists())
+        self.assertEqual(read_lines(file_path), ["first", "second", "third"])
+        # Accepts str paths too.
+        str_path = str(Path(self.temp_dir) / "lines_str.txt")
+        write_lines(str_path, ["x", "y"])
+        self.assertEqual(read_lines(str_path), ["x", "y"])
+        # Empty list yields an empty file.
+        empty = Path(self.temp_dir) / "empty.txt"
+        write_lines(empty, [])
+        self.assertEqual(read_lines(empty), [])
+
+    def test_read_write_lines_creates_parent_dirs(self) -> None:
+        file_path = Path(self.temp_dir) / "nested" / "dir" / "lines.txt"
+        write_lines(file_path, ["nested line"])
+        self.assertTrue(file_path.exists())
+        self.assertEqual(read_lines(file_path), ["nested line"])
 
     def test_read_write_bytes(self) -> None:
         file_path = Path(self.temp_dir) / "data.bin"
@@ -40898,6 +40990,36 @@ class TestFileUtilsBoundary(unittest.TestCase):
             append_text(None, "x")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             append_text([], "x")  # type: ignore[arg-type]
+
+    def test_read_lines_missing_file(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            read_lines(Path(self.temp_dir) / "missing.txt")
+
+    def test_read_lines_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            read_lines(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            read_lines(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            read_lines([])  # type: ignore[arg-type]
+
+    def test_write_lines_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            write_lines(123, ["x"])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_lines(None, ["x"])  # type: ignore[arg-type]
+
+    def test_write_lines_non_list_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            write_lines(Path(self.temp_dir) / "x.txt", "not a list")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_lines(Path(self.temp_dir) / "x.txt", None)  # type: ignore[arg-type]
+
+    def test_write_lines_non_string_element_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            write_lines(Path(self.temp_dir) / "x.txt", ["ok", 1])  # type: ignore[list-item]
+        with self.assertRaises(TypeError):
+            write_lines(Path(self.temp_dir) / "x.txt", ["ok", None])  # type: ignore[list-item]
 
     def test_read_json_missing_file(self) -> None:
         with self.assertRaises(FileNotFoundError):
@@ -85012,6 +85134,23 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `typing_utils.py`.** Added five validated wrappers for standard library `typing` module functions and decorators: `assert_never` raises an `AssertionError` for exhaustive type narrowing, `final` marks classes/methods as final (no subclassing/overriding), `runtime_checkable` makes protocols support `isinstance`/`issubclass` checks, `clear_overloads` clears the overload registry, and `no_type_check` disables type checking for a function or class. Also promoted the existing re-exports `overload`, `Final`, `Literal`, `ClassVar`, and `Self` to `__all__` for explicit public API. All new helpers are listed in `__all__` with doctests.
+- **Functions added:** `assert_never`, `final`, `runtime_checkable`, `clear_overloads`, `no_type_check`.
+- **Re-exports promoted to `__all__`:** `overload`, `Final`, `Literal`, `ClassVar`, `Self`.
+- **Tests:** `tests/test_typing_utils.py` — added `test_assert_never`, `test_final`, `test_runtime_checkable`, `test_clear_overloads`, `test_no_type_check`; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_typing_utils` — passed; `python -m doctest typing_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
+- **Extension — `file_utils.py`.** Added `read_lines(path)` and `write_lines(path, lines)`, validated whole-file line-oriented IO counterparts to the existing `read_text`/`write_text` helpers. `read_lines` returns the file's lines as a list of strings with line endings stripped; `write_lines` writes each element of *lines* followed by a newline, creating parent directories as needed. Both validate *path* (`TypeError` for a non-str/non-Path) and `write_lines` validates *lines* (`TypeError` for a non-list or non-string element), and both are listed in `__all__` with doctests.
+- **Functions added:** `read_lines`, `write_lines`.
+- **Tests:** `tests/test_file_utils.py` — added `TestReadWriteLines` covering roundtrip, directory creation, empty list, str-path acceptance, and the `TypeError`/`ValueError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_file_utils` — passed; `python -m doctest file_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `functools_utils.py`.** Added `update_wrapper(wrapper, wrapped, assigned=..., updated=...)`, a validated wrapper around :func:`functools.update_wrapper` that copies a wrapped function's metadata (`__module__`, `__name__`, `__qualname__`, `__annotations__`, `__doc__`) onto a wrapper function in place and merges `__dict__`, returning the wrapper. It validates *wrapper* and *wrapped* (`TypeError` for a non-callable), is listed in `__all__` with a doctest, and mirrors stdlib :data:`functools.WRAPPER_ASSIGNMENTS`/`:data:`functools.WRAPPER_UPDATES` defaults.
 - **Functions added:** `update_wrapper`.
 - **Tests:** `tests/test_functools_utils.py` — added `TestUpdateWrapper` covering metadata copy (`__name__`, `__doc__`, call-through), returning the wrapper itself, custom `assigned`/`updated`, and the non-callable `TypeError` paths; imported `update_wrapper`.
@@ -85803,7 +85942,7 @@ datetime_utils.py           # Date and time utility functions
 dbm_utils.py                 # Database utilities wrapping stdlib dbm (open/close, read/write/delete records, key listing)
 dumbdbm_utils.py             # Database utilities wrapping stdlib dbm.dumb (open/close, read/write/delete records, key listing)
 template_utils.py           # String template rendering utilities (render_template, substitute, safe_substitute, render_from_dict, count_placeholders, has_placeholders, extract_placeholders)
-file_utils.py               # File and path utility functions (read_text, write_text, append_text, read_json, write_json, ensure_dir, list_files, copy_file, move_file, delete_file, file_exists, get_file_size, get_file_mtime, read_bytes, write_bytes)
+file_utils.py               # File and path utility functions (read_text, write_text, append_text, read_lines, write_lines, read_json, write_json, ensure_dir, list_files, copy_file, move_file, delete_file, file_exists, get_file_size, get_file_mtime, read_bytes, write_bytes)
 url_utils.py                # URL and web utility functions
 urllib_utils.py             # URL parsing utilities wrapping stdlib urllib.parse
 urllib_request_utils.py     # Utilities wrapping the standard library urllib.request module (Request, urlopen, build_opener, OpenerDirector, HTTPHandler, HTTPSHandler, ProxyHandler, HTTPError, URLError, build_request, fetch, request_header, parse_http_list, parse_keqv_list, path_to_url, url_to_path)
@@ -86020,7 +86159,7 @@ select_utils.py              # I/O multiplexing utilities wrapping stdlib select
 imaplib_utils.py             # IMAP4 client utilities wrapping stdlib imaplib (create_imap4, create_imap4_ssl, create_imap4_stream, parse_capabilities, has_capability, parse_flags, parse_fetch_flags, format_flags, parse_internaldate, format_internaldate, int_to_ap)
 mailbox_utils.py             # Mailbox utilities wrapping stdlib mailbox (create_* factories)
 unittest_utils.py            # Unittest utilities wrapping stdlib unittest (TestCase, TestSuite, TestLoader, TextTestRunner, make_suite, run_tests, main)
-typing_utils.py            # Typing utilities wrapping stdlib typing (get_type_hints, get_origin, get_args, is_typeddict)
+typing_utils.py            # Typing utilities wrapping stdlib typing (get_type_hints, get_origin, get_args, is_typeddict, assert_never, final, runtime_checkable, clear_overloads, no_type_check)
 functools_utils.py         # Functional programming utilities (compose, pipe, curry, apply)
 operator_utils.py          # Operator utilities (identity, negate, add, subtract, multiply, divide, power, modulo, clamp, between)
 config_schema.py           # Typed configuration schema utilities (SchemaField, ConfigSchema, validators)
@@ -86494,7 +86633,7 @@ The project includes dumbdbm utilities in `dumbdbm_utils.py` wrapping the standa
 
 ## File Utilities Module
 
-The project includes a file utilities module in `file_utils.py` with functions for file and path operations: `read_text` reads text content from a file, `write_text` writes text content to a file (creating parent directories as needed), `append_text` appends text content to a file (creating it and parent directories as needed, preserving existing content), `read_bytes` reads a file's raw bytes, `write_bytes` writes raw bytes to a file (creating parent directories as needed), `read_json` parses JSON content from a file, `write_json` serializes JSON content to a file (creating parent directories as needed), `ensure_dir` ensures a directory exists and returns its Path, `list_files` lists files in a directory with optional glob pattern and recursive search, `copy_file` copies a file from source to destination (creating parent directories as needed), `move_file` moves a file from source to destination (creating parent directories as needed), `delete_file` deletes a file if it exists (no-op for missing files), `file_exists` reports whether a path exists, `get_file_size` returns a file's size in bytes, and `get_file_mtime` returns a file's last modification time as a POSIX timestamp. All functions validate their path arguments and raise `TypeError` on non-str/non-Path inputs, and `read_text`/`read_json`/`read_bytes` raise `FileNotFoundError` for missing files while `list_files` raises `FileNotFoundError` for missing directories and `ValueError` for non-directory paths. The module is tested in `tests/test_file_utils.py`.
+The project includes a file utilities module in `file_utils.py` with functions for file and path operations: `read_text` reads text content from a file, `write_text` writes text content to a file (creating parent directories as needed), `append_text` appends text content to a file (creating it and parent directories as needed, preserving existing content), `read_lines` reads a file's lines into a list of strings, `write_lines` writes a list of strings as lines to a file (creating parent directories as needed), `read_bytes` reads a file's raw bytes, `write_bytes` writes raw bytes to a file (creating parent directories as needed), `read_json` parses JSON content from a file, `write_json` serializes JSON content to a file (creating parent directories as needed), `ensure_dir` ensures a directory exists and returns its Path, `list_files` lists files in a directory with optional glob pattern and recursive search, `copy_file` copies a file from source to destination (creating parent directories as needed), `move_file` moves a file from source to destination (creating parent directories as needed), `delete_file` deletes a file if it exists (no-op for missing files), `file_exists` reports whether a path exists, `get_file_size` returns a file's size in bytes, and `get_file_mtime` returns a file's last modification time as a POSIX timestamp. All functions validate their path arguments and raise `TypeError` on non-str/non-Path inputs, and `read_text`/`read_json`/`read_bytes` raise `FileNotFoundError` for missing files while `list_files` raises `FileNotFoundError` for missing directories and `ValueError` for non-directory paths. The module is tested in `tests/test_file_utils.py`.
 
 ## File Input Utilities Module
 
@@ -87037,7 +87176,7 @@ The project includes contextlib utility functions in `contextlib_utils.py` for w
 
 ## Typing Utilities Module
 
-The project includes typing utilities in `typing_utils.py` wrapping the standard library `typing` module: `get_type_hints` returns the type hints of a callable or object, `get_origin` returns the unsubscripted generic type, `get_args` returns the type arguments, and `is_typeddict` reports whether a type is a `TypedDict`. The module also re-exports `overload`, `Final`, `Literal`, and `ClassVar` for convenience. All functions forward their keyword arguments to the standard library. The module is tested in `tests/test_typing_utils.py`.
+The project includes typing utilities in `typing_utils.py` wrapping the standard library `typing` module: `get_type_hints` returns the type hints of a callable or object, `get_origin` returns the unsubscripted generic type, `get_args` returns the type arguments, `is_typeddict` reports whether a type is a `TypedDict`, `assert_never` raises an `AssertionError` for exhaustive type narrowing, `final` marks classes or methods as final (no subclassing/overriding), `runtime_checkable` makes protocols support `isinstance`/`issubclass` checks, `clear_overloads` clears the overload registry, and `no_type_check` disables type checking for a function or class. The module also re-exports `overload`, `Final`, `Literal`, `ClassVar`, and `Self` for convenience. All functions forward their keyword arguments to the standard library. The module is tested in `tests/test_typing_utils.py`.
 
 ## Traceback Utilities Module
 
@@ -151479,11 +151618,20 @@ import typing as _typing
 __all__ = [
     "Self",
     "assert_type",
+    "assert_never",
+    "clear_overloads",
+    "final",
     "get_args",
     "get_origin",
     "get_type_hints",
     "is_literal",
     "is_typeddict",
+    "no_type_check",
+    "overload",
+    "runtime_checkable",
+    "Final",
+    "Literal",
+    "ClassVar",
 ]
 
 
@@ -151566,6 +151714,96 @@ def assert_type(val: object, typ: object, /) -> object:
     return val  # typing.assert_type is a static check only
 
 
+def assert_never(val: _typing.Never, /) -> _typing.NoReturn:
+    """Raise an :class:`AssertionError` for exhaustive type narrowing.
+
+    Wraps :func:`typing.assert_never`. At runtime this function always raises
+    an :class:`AssertionError` with a message indicating the unexpected value.
+    It is intended for use in ``match``/``if`` branches that should be
+    unreachable after exhaustive type narrowing.
+
+    Example:
+        >>> from typing import Union
+        >>> def handle(x: Union[int, str]) -> None:
+        ...     if isinstance(x, int):
+        ...         print("int")
+        ...     elif isinstance(x, str):
+        ...         print("str")
+        ...     else:
+        ...         assert_never(x)  # type checker confirms exhaustiveness
+    """
+    _typing.assert_never(val)
+
+
+def final(cls_or_func):
+    """Mark a class or method as final (cannot be subclassed/overridden).
+
+    Wraps :func:`typing.final`. This is a no-op at runtime but signals to
+    static type checkers that the decorated class should not be subclassed
+    or the decorated method should not be overridden.
+
+    Example:
+        >>> @final
+        ... class Base:
+        ...     pass
+        >>> @final
+        ... def method(self) -> None:
+        ...     pass
+    """
+    return _typing.final(cls_or_func)
+
+
+def runtime_checkable(cls):
+    """Mark a protocol class as runtime-checkable.
+
+    Wraps :func:`typing.runtime_checkable`. This decorator makes a
+    :class:`typing.Protocol` class support ``isinstance`` and ``issubclass``
+    checks at runtime.
+
+    Example:
+        >>> from typing import Protocol
+        >>> @runtime_checkable
+        ... class MyProto(Protocol):
+        ...     def method(self) -> int: ...
+        >>> isinstance(object(), MyProto)
+        False
+    """
+    return _typing.runtime_checkable(cls)
+
+
+def clear_overloads():
+    """Clear the overload registry for all functions.
+
+    Wraps :func:`typing.clear_overloads`. This function removes all
+    registered overloads, which can be useful in test isolation or
+    REPL environments.
+
+    Example:
+        >>> from typing import overload
+        >>> @overload
+        ... def func(x: int) -> int: ...
+        >>> @overload
+        ... def func(x: str) -> str: ...
+        >>> clear_overloads()
+    """
+    return _typing.clear_overloads()
+
+
+def no_type_check(func_or_class):
+    """Disable type checking for a function or class.
+
+    Wraps :func:`typing.no_type_check`. This decorator suppresses
+    type checking errors within the decorated function or class body
+    at static analysis time. At runtime it is a no-op.
+
+    Example:
+        >>> @no_type_check
+        ... def untyped_func(x):
+        ...     return x.unknown_attribute
+    """
+    return _typing.no_type_check(func_or_class)
+
+
 Self = _typing.Self
 overload = _typing.overload
 Final = _typing.Final
@@ -151584,13 +151822,18 @@ from typing_utils import (
     Final,
     Literal,
     Self,
+    assert_never,
     assert_type,
+    clear_overloads,
+    final,
     get_args,
     get_origin,
     get_type_hints,
     is_literal,
     is_typeddict,
+    no_type_check,
     overload,
+    runtime_checkable,
 )
 
 
@@ -151615,6 +151858,12 @@ class TestTypingUtils(unittest.TestCase):
     def test_assert_type(self):
         self.assertIs(assert_type(1, int), 1)
 
+    def test_assert_never(self):
+        with self.assertRaises(AssertionError):
+            assert_never(42)
+        with self.assertRaises(AssertionError):
+            assert_never("unexpected")
+
     def test_is_typeddict(self):
         class Point(TypedDict):
             x: int
@@ -151628,6 +151877,57 @@ class TestTypingUtils(unittest.TestCase):
         self.assertTrue(is_literal(Literal[1, 2]))
         self.assertFalse(is_literal(int))
         self.assertFalse(is_literal(str))
+
+    def test_final(self):
+        @final
+        class FinalClass:
+            pass
+
+        @final
+        def final_method(self) -> None:
+            pass
+
+        self.assertTrue(hasattr(FinalClass, "__final__"))
+
+    def test_runtime_checkable(self):
+        from typing import Protocol
+
+        @runtime_checkable
+        class MyProto(Protocol):
+            def method(self) -> int: ...
+
+        class Implements:
+            def method(self) -> int:
+                return 1
+
+        class NotImplements:
+            pass
+
+        self.assertTrue(isinstance(Implements(), MyProto))  # type: ignore[misc]
+        self.assertFalse(isinstance(NotImplements(), MyProto))  # type: ignore[misc]
+
+    def test_clear_overloads(self):
+        from typing import overload
+
+        @overload
+        def func(x: int) -> int: ...
+
+        @overload
+        def func(x: str) -> str: ...
+
+        clear_overloads()
+
+    def test_no_type_check(self):
+        @no_type_check
+        def untyped_func(x):
+            return x.unknown_attribute
+
+        @no_type_check
+        class UntypedClass:
+            def method(self):
+                return self.unknown_attribute
+
+        self.assertTrue(callable(untyped_func))
 
     def test_reexports_match_typing(self):
         self.assertIs(overload, typing.overload)

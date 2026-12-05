@@ -7,13 +7,18 @@ from typing_utils import (
     Final,
     Literal,
     Self,
+    assert_never,
     assert_type,
+    clear_overloads,
+    final,
     get_args,
     get_origin,
     get_type_hints,
     is_literal,
     is_typeddict,
+    no_type_check,
     overload,
+    runtime_checkable,
 )
 
 
@@ -38,6 +43,12 @@ class TestTypingUtils(unittest.TestCase):
     def test_assert_type(self):
         self.assertIs(assert_type(1, int), 1)
 
+    def test_assert_never(self):
+        with self.assertRaises(AssertionError):
+            assert_never(42)
+        with self.assertRaises(AssertionError):
+            assert_never("unexpected")
+
     def test_is_typeddict(self):
         class Point(TypedDict):
             x: int
@@ -51,6 +62,57 @@ class TestTypingUtils(unittest.TestCase):
         self.assertTrue(is_literal(Literal[1, 2]))
         self.assertFalse(is_literal(int))
         self.assertFalse(is_literal(str))
+
+    def test_final(self):
+        @final
+        class FinalClass:
+            pass
+
+        @final
+        def final_method(self) -> None:
+            pass
+
+        self.assertTrue(hasattr(FinalClass, "__final__"))
+
+    def test_runtime_checkable(self):
+        from typing import Protocol
+
+        @runtime_checkable
+        class MyProto(Protocol):
+            def method(self) -> int: ...
+
+        class Implements:
+            def method(self) -> int:
+                return 1
+
+        class NotImplements:
+            pass
+
+        self.assertTrue(isinstance(Implements(), MyProto))  # type: ignore[misc]
+        self.assertFalse(isinstance(NotImplements(), MyProto))  # type: ignore[misc]
+
+    def test_clear_overloads(self):
+        from typing import overload
+
+        @overload
+        def func(x: int) -> int: ...
+
+        @overload
+        def func(x: str) -> str: ...
+
+        clear_overloads()
+
+    def test_no_type_check(self):
+        @no_type_check
+        def untyped_func(x):
+            return x.unknown_attribute
+
+        @no_type_check
+        class UntypedClass:
+            def method(self):
+                return self.unknown_attribute
+
+        self.assertTrue(callable(untyped_func))
 
     def test_reexports_match_typing(self):
         self.assertIs(overload, typing.overload)

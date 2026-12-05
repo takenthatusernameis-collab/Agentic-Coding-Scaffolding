@@ -5,11 +5,20 @@ import typing as _typing
 __all__ = [
     "Self",
     "assert_type",
+    "assert_never",
+    "clear_overloads",
+    "final",
     "get_args",
     "get_origin",
     "get_type_hints",
     "is_literal",
     "is_typeddict",
+    "no_type_check",
+    "overload",
+    "runtime_checkable",
+    "Final",
+    "Literal",
+    "ClassVar",
 ]
 
 
@@ -90,6 +99,96 @@ def assert_type(val: object, typ: object, /) -> object:
     Wraps :func:`typing.assert_type` (no-op at runtime).
     """
     return val  # typing.assert_type is a static check only
+
+
+def assert_never(val: _typing.Never, /) -> _typing.NoReturn:
+    """Raise an :class:`AssertionError` for exhaustive type narrowing.
+
+    Wraps :func:`typing.assert_never`. At runtime this function always raises
+    an :class:`AssertionError` with a message indicating the unexpected value.
+    It is intended for use in ``match``/``if`` branches that should be
+    unreachable after exhaustive type narrowing.
+
+    Example:
+        >>> from typing import Union
+        >>> def handle(x: Union[int, str]) -> None:
+        ...     if isinstance(x, int):
+        ...         print("int")
+        ...     elif isinstance(x, str):
+        ...         print("str")
+        ...     else:
+        ...         assert_never(x)  # type checker confirms exhaustiveness
+    """
+    _typing.assert_never(val)
+
+
+def final(cls_or_func):
+    """Mark a class or method as final (cannot be subclassed/overridden).
+
+    Wraps :func:`typing.final`. This is a no-op at runtime but signals to
+    static type checkers that the decorated class should not be subclassed
+    or the decorated method should not be overridden.
+
+    Example:
+        >>> @final
+        ... class Base:
+        ...     pass
+        >>> @final
+        ... def method(self) -> None:
+        ...     pass
+    """
+    return _typing.final(cls_or_func)
+
+
+def runtime_checkable(cls):
+    """Mark a protocol class as runtime-checkable.
+
+    Wraps :func:`typing.runtime_checkable`. This decorator makes a
+    :class:`typing.Protocol` class support ``isinstance`` and ``issubclass``
+    checks at runtime.
+
+    Example:
+        >>> from typing import Protocol
+        >>> @runtime_checkable
+        ... class MyProto(Protocol):
+        ...     def method(self) -> int: ...
+        >>> isinstance(object(), MyProto)
+        False
+    """
+    return _typing.runtime_checkable(cls)
+
+
+def clear_overloads():
+    """Clear the overload registry for all functions.
+
+    Wraps :func:`typing.clear_overloads`. This function removes all
+    registered overloads, which can be useful in test isolation or
+    REPL environments.
+
+    Example:
+        >>> from typing import overload
+        >>> @overload
+        ... def func(x: int) -> int: ...
+        >>> @overload
+        ... def func(x: str) -> str: ...
+        >>> clear_overloads()
+    """
+    return _typing.clear_overloads()
+
+
+def no_type_check(func_or_class):
+    """Disable type checking for a function or class.
+
+    Wraps :func:`typing.no_type_check`. This decorator suppresses
+    type checking errors within the decorated function or class body
+    at static analysis time. At runtime it is a no-op.
+
+    Example:
+        >>> @no_type_check
+        ... def untyped_func(x):
+        ...     return x.unknown_attribute
+    """
+    return _typing.no_type_check(func_or_class)
 
 
 Self = _typing.Self
