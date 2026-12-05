@@ -79314,6 +79314,8 @@ __all__: list[str] = [
     "chdir",
     "ExitStack",
     "ContextDecorator",
+    "asynccontextmanager",
+    "aclosing",
 ]
 
 
@@ -79361,6 +79363,14 @@ def chdir(path: Any) -> Iterator[None]:
         yield
     finally:
         os.chdir(previous)
+
+
+def asynccontextmanager(func: Any) -> Any:
+    return contextlib.asynccontextmanager(func)
+
+
+def aclosing(thing: Any) -> contextlib.aclosing:
+    return contextlib.aclosing(thing)
 
 
 class ExitStack(contextlib.ExitStack):
