@@ -79846,6 +79846,8 @@ __all__: list[str] = [
     "ExitStack",
     "AsyncExitStack",
     "ContextDecorator",
+    "AbstractContextManager",
+    "AbstractAsyncContextManager",
     "contextmanager",
     "asynccontextmanager",
     "aclosing",
@@ -79939,6 +79941,38 @@ class AsyncExitStack(contextlib.AsyncExitStack):
 
 class ContextDecorator(contextlib.ContextDecorator):
     pass
+
+
+class AbstractContextManager(contextlib.AbstractContextManager):
+    """The abstract base class for context managers.
+
+    Wraps :class:`contextlib.AbstractContextManager`, the base class for the
+    context manager protocol defining ``__enter__`` and ``__exit__``.
+    Subclasses implement the context manager protocol by overriding these
+    methods.
+
+    Example:
+        >>> import contextlib
+        >>> issubclass(AbstractContextManager, contextlib.AbstractContextManager)
+        True
+    """
+    pass
+
+
+class AbstractAsyncContextManager(contextlib.AbstractAsyncContextManager):
+    """The abstract base class for asynchronous context managers.
+
+    Wraps :class:`contextlib.AbstractAsyncContextManager`, the base class for
+    the asynchronous context manager protocol defining ``__aenter__`` and
+    ``__aexit__``. Subclasses implement the async context manager protocol by
+    overriding these methods.
+
+    Example:
+        >>> import contextlib
+        >>> issubclass(AbstractAsyncContextManager, contextlib.AbstractAsyncContextManager)
+        True
+    """
+    pass
 CONTEXTLIB_UTILS
 
 # --- tests/test_contextlib_utils.py ---
@@ -79946,12 +79980,15 @@ cat > "$OUTPUT_DIR/tests/test_contextlib_utils.py" <<'TEST_CONTEXTLIB_UTILS'
 """Tests for contextlib_utils."""
 
 import asyncio
+import contextlib
 import io
 import os
 import tempfile
 import unittest
 
 from contextlib_utils import (
+    AbstractAsyncContextManager,
+    AbstractContextManager,
     AsyncExitStack,
     ContextDecorator,
     ExitStack,
@@ -80033,6 +80070,14 @@ class TestContextlibUtils(unittest.TestCase):
             return 42
 
         self.assertEqual(func(), 42)
+
+    def test_abstract_context_manager(self):
+        self.assertTrue(issubclass(AbstractContextManager, contextlib.AbstractContextManager))
+
+    def test_abstract_async_context_manager(self):
+        self.assertTrue(
+            issubclass(AbstractAsyncContextManager, contextlib.AbstractAsyncContextManager)
+        )
 
 
     def test_aclosing(self):
@@ -84590,6 +84635,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `contextlib_utils.py`.** Added `AbstractContextManager` and `AbstractAsyncContextManager`, wrappers for the standard :class:`contextlib.AbstractContextManager` and :class:`contextlib.AbstractAsyncContextManager` abstract base classes defining the context manager and async context manager protocols. Both are listed in `__all__` with doctests.
+- **Classes added:** `AbstractContextManager`, `AbstractAsyncContextManager`.
+- **Tests:** `tests/test_contextlib_utils.py` — added `test_abstract_context_manager` and `test_abstract_async_context_manager` verifying both classes subclass their stdlib counterparts; imported the new classes.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_contextlib_utils` — passed; `python -m doctest contextlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `csv_utils.py`.** Added `detect_delimiter(sample, delimiters=None)`, a validated wrapper for :func:`csv.Sniffer.sniff` that inspects a CSV sample string and returns the detected single-character field delimiter (``,``, ``;``, ``\\t``, etc.). It validates *sample* (``TypeError`` for a non-string, ``ValueError`` for an empty sample) and *delimiters* (``TypeError`` for a non-string/non-``None``), surfaces an undetectable delimiter as ``ValueError``, and is listed in `__all__` with doctests.
 - **Functions added:** `detect_delimiter`.
 - **Tests:** `tests/test_csv_utils.py` — added `TestDetectDelimiter` covering comma/semicolon/tab/pipe detection, the ``delimiters`` argument, and the ``TypeError``/``ValueError`` paths (including an unsniffable sample); imported the new helper.
@@ -85359,7 +85412,7 @@ memoize_utils.py          # Memoization utilities (memoize decorator) with cache
 maybe_utils.py             # Maybe/Option type utilities for functional programming patterns (Maybe, some, nothing, from_optional, map, flat_map, etc.)
 either_utils.py            # Either/Result type utilities for functional programming patterns (Either, right, left, ok, err, from_optional, map, map_left, flat_map, and_then, filter, or_else, fold, swap, unwrap, unwrap_left, unwrap_or, unwrap_or_else, is_right, is_left, is_ok, is_err)
 context_utils.py          # Context manager utilities for temporarily altering the runtime environment (working directory, environment variables, standard streams)
-contextlib_utils.py        # Contextlib utility functions wrapping stdlib contextlib (suppress, nullcontext, closing, redirect_stdout/stderr, chdir, ExitStack, AsyncExitStack)
+contextlib_utils.py        # Contextlib utility functions wrapping stdlib contextlib (suppress, nullcontext, closing, redirect_stdout/stderr, chdir, ExitStack, AsyncExitStack, AbstractContextManager, AbstractAsyncContextManager)
 itertools_utils.py         # Iteration helpers wrapping itertools (chain, flatten, chunk, product, combinations, permutations, partition, zip_longest, unique_everseen, unique_justseen, sliding_window/window, grouper, roundrobin, padnone, ncycles, count_from, count_if, has_any, is_empty_iterable, batched_iterable, etc.)
 
 timing_utils.py           # Performance measurement helpers
@@ -86555,7 +86608,7 @@ The project includes simple lexical analysis utilities in `shlex_utils.py` wrapp
 
 ## Contextlib Utilities Module
 
-The project includes contextlib utility functions in `contextlib_utils.py` for wrapping the standard library `contextlib` module: `suppress` returns a context manager that silences listed exceptions, `nullcontext` returns a context manager that yields a given value, `closing` ensures an object's `close()` method is called on exit, `redirect_stdout` and `redirect_stderr` temporarily redirect the standard streams, `chdir` temporarily changes the current working directory, `ExitStack` is a re-export of the standard library exit stack, and `AsyncExitStack` provides an asynchronous exit stack for managing multiple async context managers. All functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_contextlib_utils.py`.
+The project includes contextlib utility functions in `contextlib_utils.py` for wrapping the standard library `contextlib` module: `suppress` returns a context manager that silences listed exceptions, `nullcontext` returns a context manager that yields a given value, `closing` ensures an object's `close()` method is called on exit, `redirect_stdout` and `redirect_stderr` temporarily redirect the standard streams, `chdir` temporarily changes the current working directory, `ExitStack` is a re-export of the standard library exit stack, `AsyncExitStack` provides an asynchronous exit stack for managing multiple async context managers, and `AbstractContextManager` / `AbstractAsyncContextManager` are the abstract base classes for the context manager and async context manager protocols. All functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_contextlib_utils.py`.
 
 ## Typing Utilities Module
 

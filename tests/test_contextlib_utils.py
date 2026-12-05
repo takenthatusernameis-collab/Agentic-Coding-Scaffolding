@@ -1,12 +1,15 @@
 """Tests for contextlib_utils."""
 
 import asyncio
+import contextlib
 import io
 import os
 import tempfile
 import unittest
 
 from contextlib_utils import (
+    AbstractAsyncContextManager,
+    AbstractContextManager,
     AsyncExitStack,
     ContextDecorator,
     ExitStack,
@@ -88,6 +91,14 @@ class TestContextlibUtils(unittest.TestCase):
             return 42
 
         self.assertEqual(func(), 42)
+
+    def test_abstract_context_manager(self):
+        self.assertTrue(issubclass(AbstractContextManager, contextlib.AbstractContextManager))
+
+    def test_abstract_async_context_manager(self):
+        self.assertTrue(
+            issubclass(AbstractAsyncContextManager, contextlib.AbstractAsyncContextManager)
+        )
 
 
     def test_aclosing(self):

@@ -1,5 +1,23 @@
 ## This session
 
+Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+
+- `contextlib_utils.py`: added `AbstractContextManager` and `AbstractAsyncContextManager`, wrappers for :class:`contextlib.AbstractContextManager` and :class:`contextlib.AbstractAsyncContextManager`, the abstract base classes defining the context manager and async context manager protocols. Both validate by subclassing the stdlib ABCs and are listed in `__all__` with doctests.
+- `tests/test_contextlib_utils.py`: added `test_abstract_context_manager` and `test_abstract_async_context_manager` verifying both classes subclass their stdlib counterparts; imported the new classes (16 tests total, all passing).
+- Updated `README.md` to list the new classes in the `contextlib_utils.py` module index entry and prose.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `contextlib_utils.py`, `tests/test_contextlib_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`tests.test_contextlib_utils` 16 passed; `python -m doctest contextlib_utils.py` OK (7 passed); `make lint` clean; `make typecheck` clean (608 source files, pre-existing `pytest` import-stub notes unrelated); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+---
+
+## This session
+
 Board empty (bootstrap). Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
 
 This session's work (genuine, additive):

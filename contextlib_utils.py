@@ -16,6 +16,8 @@ __all__: list[str] = [
     "ExitStack",
     "AsyncExitStack",
     "ContextDecorator",
+    "AbstractContextManager",
+    "AbstractAsyncContextManager",
     "contextmanager",
     "asynccontextmanager",
     "aclosing",
@@ -108,4 +110,36 @@ class AsyncExitStack(contextlib.AsyncExitStack):
 
 
 class ContextDecorator(contextlib.ContextDecorator):
+    pass
+
+
+class AbstractContextManager(contextlib.AbstractContextManager):
+    """The abstract base class for context managers.
+
+    Wraps :class:`contextlib.AbstractContextManager`, the base class for the
+    context manager protocol defining ``__enter__`` and ``__exit__``.
+    Subclasses implement the context manager protocol by overriding these
+    methods.
+
+    Example:
+        >>> import contextlib
+        >>> issubclass(AbstractContextManager, contextlib.AbstractContextManager)
+        True
+    """
+    pass
+
+
+class AbstractAsyncContextManager(contextlib.AbstractAsyncContextManager):
+    """The abstract base class for asynchronous context managers.
+
+    Wraps :class:`contextlib.AbstractAsyncContextManager`, the base class for
+    the asynchronous context manager protocol defining ``__aenter__`` and
+    ``__aexit__``. Subclasses implement the async context manager protocol by
+    overriding these methods.
+
+    Example:
+        >>> import contextlib
+        >>> issubclass(AbstractAsyncContextManager, contextlib.AbstractAsyncContextManager)
+        True
+    """
     pass

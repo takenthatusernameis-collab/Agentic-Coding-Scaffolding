@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `contextlib_utils.py`.** Added `AbstractContextManager` and `AbstractAsyncContextManager`, wrappers for the standard :class:`contextlib.AbstractContextManager` and :class:`contextlib.AbstractAsyncContextManager` abstract base classes defining the context manager and async context manager protocols. Both are listed in `__all__` with doctests.
+- **Classes added:** `AbstractContextManager`, `AbstractAsyncContextManager`.
+- **Tests:** `tests/test_contextlib_utils.py` — added `test_abstract_context_manager` and `test_abstract_async_context_manager` verifying both classes subclass their stdlib counterparts; imported the new classes.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_contextlib_utils` — passed; `python -m doctest contextlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `csv_utils.py`.** Added `detect_delimiter(sample, delimiters=None)`, a validated wrapper for :func:`csv.Sniffer.sniff` that inspects a CSV sample string and returns the detected single-character field delimiter (``,``, ``;``, ``\\t``, etc.). It validates *sample* (``TypeError`` for a non-string, ``ValueError`` for an empty sample) and *delimiters* (``TypeError`` for a non-string/non-``None``), surfaces an undetectable delimiter as ``ValueError``, and is listed in `__all__` with doctests.
 - **Functions added:** `detect_delimiter`.
 - **Tests:** `tests/test_csv_utils.py` — added `TestDetectDelimiter` covering comma/semicolon/tab/pipe detection, the ``delimiters`` argument, and the ``TypeError``/``ValueError`` paths (including an unsniffable sample); imported the new helper.
