@@ -4,6 +4,28 @@ Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `sc
 
 This session's work (genuine, additive):
 
+- `file_utils.py`: added `read_bytes(path)` and `write_bytes(path, data)`, validated whole-file binary IO counterparts to the existing `read_text`/`write_text` helpers. `read_bytes` returns the entire file contents as a :class:`bytes` object; `write_bytes` writes raw bytes to a file, creating parent directories as needed. Both validate *path* (`TypeError` for a non-str/non-Path) and `write_bytes` validates *data* (`TypeError` for non-bytes) and are listed in `__all__` with doctests.
+- `tests/test_file_utils.py`: added `TestReadWriteBytes` covering roundtrip, directory creation, non-bytes rejection, file-not-found, and the `TypeError` paths; imported the new helpers.
+- Updated `README.md` to list `read_bytes`/`write_bytes` in the `file_utils.py` module index entry and prose.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `file_utils.py`, `tests/test_file_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`python -m unittest tests.test_file_utils` passed; `python -m doctest file_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
+Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+
 - `io_utils.py`: added `append_bytes(path, data)`, a validated binary append counterpart to `append_text` that appends raw bytes to a file, creating it and any parent directories as needed. It validates *path* (`TypeError` for a non-str/non-Path) and *data* (`TypeError` for non-bytes) and is listed in `__all__` with a doctest.
 - `tests/test_io_utils.py`: added `TestAppendBytes` covering roundtrip, directory creation, non-bytes rejection, and non-str path rejection; imported the new helper (38 tests total, all passing).
 - Updated `README.md` to list `append_bytes` in the `io_utils.py` module index entry and prose.

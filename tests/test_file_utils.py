@@ -16,8 +16,10 @@ from file_utils import (
     get_file_size,
     list_files,
     move_file,
+    read_bytes,
     read_json,
     read_text,
+    write_bytes,
     write_json,
     write_text,
 )
@@ -132,6 +134,23 @@ class TestFileUtils(unittest.TestCase):
         self.assertTrue(file_path.exists())
         self.assertEqual(read_text(file_path), "content")
 
+    def test_read_write_bytes(self) -> None:
+        file_path = Path(self.temp_dir) / "data.bin"
+        data = b"\x00\x01\x02binary"
+        write_bytes(file_path, data)
+        self.assertTrue(file_path.exists())
+        self.assertEqual(read_bytes(file_path), data)
+        # Accepts str paths too.
+        str_path = str(Path(self.temp_dir) / "data_str.bin")
+        write_bytes(str_path, b"bytes")
+        self.assertEqual(read_bytes(str_path), b"bytes")
+
+    def test_write_bytes_creates_parent_dirs(self) -> None:
+        file_path = Path(self.temp_dir) / "nested" / "dir" / "data.bin"
+        write_bytes(file_path, b"nested bytes")
+        self.assertTrue(file_path.exists())
+        self.assertEqual(read_bytes(file_path), b"nested bytes")
+
     def test_get_file_mtime(self) -> None:
         import time
 
@@ -220,6 +239,34 @@ class TestFileUtilsBoundary(unittest.TestCase):
             write_text(None, "x")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             write_text([], "x")  # type: ignore[arg-type]
+
+    def test_read_bytes_missing_file(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            read_bytes(Path(self.temp_dir) / "missing.bin")
+
+    def test_read_bytes_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            read_bytes(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            read_bytes(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            read_bytes([])  # type: ignore[arg-type]
+
+    def test_write_bytes_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            write_bytes(123, b"x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_bytes(None, b"x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_bytes([], b"x")  # type: ignore[arg-type]
+
+    def test_write_bytes_non_bytes_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            write_bytes(Path(self.temp_dir) / "x.bin", "not bytes")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_bytes(Path(self.temp_dir) / "x.bin", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_bytes(Path(self.temp_dir) / "x.bin", None)  # type: ignore[arg-type]
 
     def test_append_text_non_string_raises_typeerror(self) -> None:
         with self.assertRaises(TypeError):

@@ -17,8 +17,10 @@ __all__ = [
     "get_file_size",
     "list_files",
     "move_file",
+    "read_bytes",
     "read_json",
     "read_text",
+    "write_bytes",
     "write_json",
     "write_text",
 ]
@@ -60,6 +62,62 @@ def read_text(path: Union[str, Path]) -> str:
     path = _require_path(path)
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
+
+
+def read_bytes(path: Union[str, Path]) -> bytes:
+    """Read the entire contents of a file as raw bytes.
+
+    Args:
+        path: File path as str or Path.
+
+    Returns:
+        The file contents as a :class:`bytes` object.
+
+    Raises:
+        TypeError: if *path* is not a str or Path.
+        FileNotFoundError: if *path* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_read_bytes.bin")
+        >>> _ = open(path, "wb").write(b"binary data")
+        >>> read_bytes(path)
+        b'binary data'
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def write_bytes(path: Union[str, Path], data: bytes) -> None:
+    """Write raw bytes to a file, creating parent directories as needed.
+
+    Args:
+        path: File path as str or Path.
+        data: The bytes to write.
+
+    Raises:
+        TypeError: if *path* is not a str or Path, or *data* is not bytes.
+        OSError: if there is an issue writing to the file.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_write_bytes.bin")
+        >>> write_bytes(path, b"binary data")
+        >>> read_bytes(path)
+        b'binary data'
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    if not isinstance(data, (bytes, bytearray)):
+        raise TypeError("data must be bytes")
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
 
 
 def write_text(path: Union[str, Path], content: str, encoding: str = "utf-8") -> None:

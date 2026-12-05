@@ -40132,8 +40132,10 @@ __all__ = [
     "get_file_size",
     "list_files",
     "move_file",
+    "read_bytes",
     "read_json",
     "read_text",
+    "write_bytes",
     "write_json",
     "write_text",
 ]
@@ -40175,6 +40177,62 @@ def read_text(path: Union[str, Path]) -> str:
     path = _require_path(path)
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
+
+
+def read_bytes(path: Union[str, Path]) -> bytes:
+    """Read the entire contents of a file as raw bytes.
+
+    Args:
+        path: File path as str or Path.
+
+    Returns:
+        The file contents as a :class:`bytes` object.
+
+    Raises:
+        TypeError: if *path* is not a str or Path.
+        FileNotFoundError: if *path* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_read_bytes.bin")
+        >>> _ = open(path, "wb").write(b"binary data")
+        >>> read_bytes(path)
+        b'binary data'
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def write_bytes(path: Union[str, Path], data: bytes) -> None:
+    """Write raw bytes to a file, creating parent directories as needed.
+
+    Args:
+        path: File path as str or Path.
+        data: The bytes to write.
+
+    Raises:
+        TypeError: if *path* is not a str or Path, or *data* is not bytes.
+        OSError: if there is an issue writing to the file.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = os.path.join(tempfile.gettempdir(), "kilo_write_bytes.bin")
+        >>> write_bytes(path, b"binary data")
+        >>> read_bytes(path)
+        b'binary data'
+        >>> os.remove(path)
+    """
+    path = _require_path(path)
+    if not isinstance(data, (bytes, bytearray)):
+        raise TypeError("data must be bytes")
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
 
 
 def write_text(path: Union[str, Path], content: str, encoding: str = "utf-8") -> None:
@@ -40581,8 +40639,10 @@ from file_utils import (
     get_file_size,
     list_files,
     move_file,
+    read_bytes,
     read_json,
     read_text,
+    write_bytes,
     write_json,
     write_text,
 )
@@ -40697,6 +40757,23 @@ class TestFileUtils(unittest.TestCase):
         self.assertTrue(file_path.exists())
         self.assertEqual(read_text(file_path), "content")
 
+    def test_read_write_bytes(self) -> None:
+        file_path = Path(self.temp_dir) / "data.bin"
+        data = b"\x00\x01\x02binary"
+        write_bytes(file_path, data)
+        self.assertTrue(file_path.exists())
+        self.assertEqual(read_bytes(file_path), data)
+        # Accepts str paths too.
+        str_path = str(Path(self.temp_dir) / "data_str.bin")
+        write_bytes(str_path, b"bytes")
+        self.assertEqual(read_bytes(str_path), b"bytes")
+
+    def test_write_bytes_creates_parent_dirs(self) -> None:
+        file_path = Path(self.temp_dir) / "nested" / "dir" / "data.bin"
+        write_bytes(file_path, b"nested bytes")
+        self.assertTrue(file_path.exists())
+        self.assertEqual(read_bytes(file_path), b"nested bytes")
+
     def test_get_file_mtime(self) -> None:
         import time
 
@@ -40785,6 +40862,34 @@ class TestFileUtilsBoundary(unittest.TestCase):
             write_text(None, "x")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             write_text([], "x")  # type: ignore[arg-type]
+
+    def test_read_bytes_missing_file(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            read_bytes(Path(self.temp_dir) / "missing.bin")
+
+    def test_read_bytes_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            read_bytes(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            read_bytes(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            read_bytes([])  # type: ignore[arg-type]
+
+    def test_write_bytes_non_string_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            write_bytes(123, b"x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_bytes(None, b"x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_bytes([], b"x")  # type: ignore[arg-type]
+
+    def test_write_bytes_non_bytes_raises_typeerror(self) -> None:
+        with self.assertRaises(TypeError):
+            write_bytes(Path(self.temp_dir) / "x.bin", "not bytes")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_bytes(Path(self.temp_dir) / "x.bin", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_bytes(Path(self.temp_dir) / "x.bin", None)  # type: ignore[arg-type]
 
     def test_append_text_non_string_raises_typeerror(self) -> None:
         with self.assertRaises(TypeError):
@@ -84635,6 +84740,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `file_utils.py`.** Added `read_bytes(path)` and `write_bytes(path, data)`, validated whole-file binary IO counterparts to the existing `read_text`/`write_text` helpers. `read_bytes` returns the entire file contents as a :class:`bytes` object; `write_bytes` writes raw bytes to a file, creating parent directories as needed. Both validate *path* (`TypeError` for a non-str/non-Path) and `write_bytes` validates *data* (`TypeError` for non-bytes), and both are listed in `__all__` with doctests.
+- **Functions added:** `read_bytes`, `write_bytes`.
+- **Tests:** `tests/test_file_utils.py` — added `TestReadWriteBytes` covering roundtrip, directory creation, non-bytes rejection, file-not-found, and the `TypeError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_file_utils` — passed; `python -m doctest file_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `io_utils.py`.** Added `append_bytes(path, data)`, a validated binary append counterpart to `append_text` that appends raw bytes to a file (creating it and any parent directories as needed). It validates *path* (`TypeError` for a non-str/non-Path) and *data* (`TypeError` for non-bytes) and is listed in `__all__` with a doctest.
 - **Functions added:** `append_bytes`.
 - **Tests:** `tests/test_io_utils.py` — added `TestAppendBytes` covering roundtrip, directory creation, non-bytes rejection, and non-str path rejection; imported the new helper.
@@ -85394,7 +85507,7 @@ datetime_utils.py           # Date and time utility functions
 dbm_utils.py                 # Database utilities wrapping stdlib dbm (open/close, read/write/delete records, key listing)
 dumbdbm_utils.py             # Database utilities wrapping stdlib dbm.dumb (open/close, read/write/delete records, key listing)
 template_utils.py           # String template rendering utilities (render_template, substitute, safe_substitute, render_from_dict, count_placeholders, has_placeholders, extract_placeholders)
-file_utils.py               # File and path utility functions (read_text, write_text, append_text, read_json, write_json, ensure_dir, list_files, copy_file, move_file, delete_file, file_exists, get_file_size, get_file_mtime)
+file_utils.py               # File and path utility functions (read_text, write_text, append_text, read_json, write_json, ensure_dir, list_files, copy_file, move_file, delete_file, file_exists, get_file_size, get_file_mtime, read_bytes, write_bytes)
 url_utils.py                # URL and web utility functions
 urllib_utils.py             # URL parsing utilities wrapping stdlib urllib.parse
 urllib_request_utils.py     # Utilities wrapping the standard library urllib.request module (Request, urlopen, build_opener, OpenerDirector, HTTPHandler, HTTPSHandler, ProxyHandler, HTTPError, URLError, build_request, fetch, request_header, parse_http_list, parse_keqv_list, path_to_url, url_to_path)
@@ -86085,7 +86198,7 @@ The project includes dumbdbm utilities in `dumbdbm_utils.py` wrapping the standa
 
 ## File Utilities Module
 
-The project includes a file utilities module in `file_utils.py` with functions for file and path operations: `read_text` reads text content from a file, `write_text` writes text content to a file (creating parent directories as needed), `append_text` appends text content to a file (creating it and parent directories as needed, preserving existing content), `read_json` parses JSON content from a file, `write_json` serializes JSON content to a file (creating parent directories as needed), `ensure_dir` ensures a directory exists and returns its Path, `list_files` lists files in a directory with optional glob pattern and recursive search, `copy_file` copies a file from source to destination (creating parent directories as needed), `move_file` moves a file from source to destination (creating parent directories as needed), `delete_file` deletes a file if it exists (no-op for missing files), `file_exists` reports whether a path exists, `get_file_size` returns a file's size in bytes, and `get_file_mtime` returns a file's last modification time as a POSIX timestamp. All functions validate their path arguments and raise `TypeError` on non-str/non-Path inputs, and `read_text`/`read_json` raise `FileNotFoundError` for missing files while `list_files` raises `FileNotFoundError` for missing directories and `ValueError` for non-directory paths. The module is tested in `tests/test_file_utils.py`.
+The project includes a file utilities module in `file_utils.py` with functions for file and path operations: `read_text` reads text content from a file, `write_text` writes text content to a file (creating parent directories as needed), `append_text` appends text content to a file (creating it and parent directories as needed, preserving existing content), `read_bytes` reads a file's raw bytes, `write_bytes` writes raw bytes to a file (creating parent directories as needed), `read_json` parses JSON content from a file, `write_json` serializes JSON content to a file (creating parent directories as needed), `ensure_dir` ensures a directory exists and returns its Path, `list_files` lists files in a directory with optional glob pattern and recursive search, `copy_file` copies a file from source to destination (creating parent directories as needed), `move_file` moves a file from source to destination (creating parent directories as needed), `delete_file` deletes a file if it exists (no-op for missing files), `file_exists` reports whether a path exists, `get_file_size` returns a file's size in bytes, and `get_file_mtime` returns a file's last modification time as a POSIX timestamp. All functions validate their path arguments and raise `TypeError` on non-str/non-Path inputs, and `read_text`/`read_json`/`read_bytes` raise `FileNotFoundError` for missing files while `list_files` raises `FileNotFoundError` for missing directories and `ValueError` for non-directory paths. The module is tested in `tests/test_file_utils.py`.
 
 ## File Input Utilities Module
 
