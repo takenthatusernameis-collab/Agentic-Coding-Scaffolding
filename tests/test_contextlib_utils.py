@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from contextlib_utils import (
+    AsyncExitStack,
     ContextDecorator,
     ExitStack,
     aclosing,
@@ -65,6 +66,14 @@ class TestContextlibUtils(unittest.TestCase):
             buf = io.StringIO()
             stack.callback(buf.close)
         self.assertTrue(buf.closed)
+
+    def test_asyncexitstack(self):
+        async def main():
+            stack = AsyncExitStack()
+            await stack.__aenter__()
+            await stack.aclose()
+
+        asyncio.run(main())
 
     def test_contextdecorator(self):
         class MyDecorator(ContextDecorator):

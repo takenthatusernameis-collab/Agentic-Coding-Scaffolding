@@ -4,7 +4,18 @@ Board empty (bootstrap). Tree green at HEAD with all embedded copies in sync, `s
 
 This session's work (genuine, additive):
 
-- `hashlib_utils.py`: added `file_digest(file_obj, algorithm="sha256")`, a validated wrapper for :func:`hashlib.file_digest` that reads a binary file object and returns a :class:`hashlib.hash` object for its contents. It validates *algorithm* (`TypeError` for a non-string, `ValueError` for an unsupported algorithm) and *file_obj* (`TypeError` for a non-readable object) and is listed in `__all__` with a doctest.
+- `contextlib_utils.py`: added `AsyncExitStack`, a wrapper for :class:`contextlib.AsyncExitStack` (Python 3.7+) that provides an asynchronous context manager stack for managing multiple async context managers and ensuring they are all exited, even if an exception occurs. It is listed in `__all__` with a doctest.
+- `tests/test_contextlib_utils.py`: added `test_asyncexitstack` covering basic async enter/exit; imported the new class.
+- Updated `README.md` to list `AsyncExitStack` in the `contextlib_utils.py` entry and prose; prepended a CHANGELOG.md `Unreleased` entry.
+- Ran `make refresh-scaffold` to re-embed `contextlib_utils.py`, `tests/test_contextlib_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`tests.test_contextlib_utils` 14 passed; `python -m doctest contextlib_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` OK. No `.github/workflows/**` changes.
+
+---
+
+## This session
 - `tests/test_hashlib_utils.py`: added `TestFileDigest` covering hashlib equivalence, the default algorithm, another algorithm, unsupported-algorithm rejection, and the `TypeError` paths; imported the new helper.
 - `contextlib_utils.py`: removed a stray blank line between import groups so the module is ruff-isort clean (no behavior change).
 - Updated `README.md` to mention `file_digest` in the `hashlib_utils.py` entry; prepended a CHANGELOG.md `Unreleased` entry.

@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `contextlib_utils.py`.** Added `AsyncExitStack`, a wrapper for :class:`contextlib.AsyncExitStack` (Python 3.7+) that provides an asynchronous context manager stack for managing multiple async context managers and ensuring they are all exited, even if an exception occurs. It is listed in `__all__` with a doctest.
+- **Classes added:** `AsyncExitStack`.
+- **Tests:** `tests/test_contextlib_utils.py` — added `test_asyncexitstack` covering basic async enter/exit; imported the new class.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_contextlib_utils.py` — 14 passed; `python -m doctest contextlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `hashlib_utils.py`.** Added `file_digest(file_obj, algorithm="sha256")`, a validated wrapper for :func:`hashlib.file_digest` that reads a binary file object and returns a :class:`hashlib.hash` object for its contents. It validates *algorithm* (`TypeError` for a non-string, `ValueError` for an unsupported algorithm) and *file_obj* (`TypeError` for a non-readable object) and is listed in `__all__` with a doctest.
 - **Functions added:** `file_digest`.
 - **Tests:** `tests/test_hashlib_utils.py` — added `TestFileDigest` covering hashlib equivalence, the default algorithm, another algorithm, unsupported-algorithm rejection, and the `TypeError` paths; imported the new helper.

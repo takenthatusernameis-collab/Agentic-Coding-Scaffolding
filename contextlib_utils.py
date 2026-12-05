@@ -14,6 +14,7 @@ __all__: list[str] = [
     "redirect_stderr",
     "chdir",
     "ExitStack",
+    "AsyncExitStack",
     "ContextDecorator",
     "contextmanager",
     "asynccontextmanager",
@@ -82,6 +83,27 @@ def aclosing(thing: Any) -> contextlib.aclosing:
 
 
 class ExitStack(contextlib.ExitStack):
+    pass
+
+
+class AsyncExitStack(contextlib.AsyncExitStack):
+    """Asynchronous context manager stack.
+
+    Wraps :class:`contextlib.AsyncExitStack` (Python 3.7+). Enter multiple
+    asynchronous context managers and ensure they are all exited, even if
+    an exception occurs.
+
+    Example:
+        >>> import asyncio
+        >>> async def demo():
+        ...     stack = AsyncExitStack()
+        ...     # Use with async context managers
+        ...     await stack.__aenter__()
+        ...     await stack.aclose()
+        ...     return "ok"
+        >>> asyncio.run(demo())
+        'ok'
+    """
     pass
 
 

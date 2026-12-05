@@ -79720,6 +79720,7 @@ __all__: list[str] = [
     "redirect_stderr",
     "chdir",
     "ExitStack",
+    "AsyncExitStack",
     "ContextDecorator",
     "contextmanager",
     "asynccontextmanager",
@@ -79791,6 +79792,27 @@ class ExitStack(contextlib.ExitStack):
     pass
 
 
+class AsyncExitStack(contextlib.AsyncExitStack):
+    """Asynchronous context manager stack.
+
+    Wraps :class:`contextlib.AsyncExitStack` (Python 3.7+). Enter multiple
+    asynchronous context managers and ensure they are all exited, even if
+    an exception occurs.
+
+    Example:
+        >>> import asyncio
+        >>> async def demo():
+        ...     stack = AsyncExitStack()
+        ...     # Use with async context managers
+        ...     await stack.__aenter__()
+        ...     await stack.aclose()
+        ...     return "ok"
+        >>> asyncio.run(demo())
+        'ok'
+    """
+    pass
+
+
 class ContextDecorator(contextlib.ContextDecorator):
     pass
 CONTEXTLIB_UTILS
@@ -79806,6 +79828,7 @@ import tempfile
 import unittest
 
 from contextlib_utils import (
+    AsyncExitStack,
     ContextDecorator,
     ExitStack,
     aclosing,
@@ -79864,6 +79887,14 @@ class TestContextlibUtils(unittest.TestCase):
             buf = io.StringIO()
             stack.callback(buf.close)
         self.assertTrue(buf.closed)
+
+    def test_asyncexitstack(self):
+        async def main():
+            stack = AsyncExitStack()
+            await stack.__aenter__()
+            await stack.aclose()
+
+        asyncio.run(main())
 
     def test_contextdecorator(self):
         class MyDecorator(ContextDecorator):
@@ -84435,6 +84466,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `contextlib_utils.py`.** Added `AsyncExitStack`, a wrapper for :class:`contextlib.AsyncExitStack` (Python 3.7+) that provides an asynchronous context manager stack for managing multiple async context managers and ensuring they are all exited, even if an exception occurs. It is listed in `__all__` with a doctest.
+- **Classes added:** `AsyncExitStack`.
+- **Tests:** `tests/test_contextlib_utils.py` — added `test_asyncexitstack` covering basic async enter/exit; imported the new class.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_contextlib_utils.py` — 14 passed; `python -m doctest contextlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `hashlib_utils.py`.** Added `file_digest(file_obj, algorithm="sha256")`, a validated wrapper for :func:`hashlib.file_digest` that reads a binary file object and returns a :class:`hashlib.hash` object for its contents. It validates *algorithm* (`TypeError` for a non-string, `ValueError` for an unsupported algorithm) and *file_obj* (`TypeError` for a non-readable object) and is listed in `__all__` with a doctest.
 - **Functions added:** `file_digest`.
 - **Tests:** `tests/test_hashlib_utils.py` — added `TestFileDigest` covering hashlib equivalence, the default algorithm, another algorithm, unsupported-algorithm rejection, and the `TypeError` paths; imported the new helper.
@@ -85180,7 +85219,7 @@ memoize_utils.py          # Memoization utilities (memoize decorator) with cache
 maybe_utils.py             # Maybe/Option type utilities for functional programming patterns (Maybe, some, nothing, from_optional, map, flat_map, etc.)
 either_utils.py            # Either/Result type utilities for functional programming patterns (Either, right, left, ok, err, from_optional, map, map_left, flat_map, and_then, filter, or_else, fold, swap, unwrap, unwrap_left, unwrap_or, unwrap_or_else, is_right, is_left, is_ok, is_err)
 context_utils.py          # Context manager utilities for temporarily altering the runtime environment (working directory, environment variables, standard streams)
-contextlib_utils.py        # Contextlib utility functions wrapping stdlib contextlib (suppress, nullcontext, closing, redirect_stdout/stderr, chdir, ExitStack)
+contextlib_utils.py        # Contextlib utility functions wrapping stdlib contextlib (suppress, nullcontext, closing, redirect_stdout/stderr, chdir, ExitStack, AsyncExitStack)
 itertools_utils.py         # Iteration helpers wrapping itertools (chain, flatten, chunk, product, combinations, permutations, partition, zip_longest, unique_everseen, unique_justseen, sliding_window/window, grouper, roundrobin, padnone, ncycles, count_from, count_if, has_any, is_empty_iterable, batched_iterable, etc.)
 
 timing_utils.py           # Performance measurement helpers
@@ -86376,7 +86415,7 @@ The project includes simple lexical analysis utilities in `shlex_utils.py` wrapp
 
 ## Contextlib Utilities Module
 
-The project includes contextlib utility functions in `contextlib_utils.py` for wrapping the standard library `contextlib` module: `suppress` returns a context manager that silences listed exceptions, `nullcontext` returns a context manager that yields a given value, `closing` ensures an object's `close()` method is called on exit, `redirect_stdout` and `redirect_stderr` temporarily redirect the standard streams, `chdir` temporarily changes the current working directory, and `ExitStack` is a re-export of the standard library exit stack. All functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_contextlib_utils.py`.
+The project includes contextlib utility functions in `contextlib_utils.py` for wrapping the standard library `contextlib` module: `suppress` returns a context manager that silences listed exceptions, `nullcontext` returns a context manager that yields a given value, `closing` ensures an object's `close()` method is called on exit, `redirect_stdout` and `redirect_stderr` temporarily redirect the standard streams, `chdir` temporarily changes the current working directory, `ExitStack` is a re-export of the standard library exit stack, and `AsyncExitStack` provides an asynchronous exit stack for managing multiple async context managers. All functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_contextlib_utils.py`.
 
 ## Typing Utilities Module
 
