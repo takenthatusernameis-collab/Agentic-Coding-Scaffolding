@@ -26,6 +26,7 @@ __all__ = [
     "flip",
     "lru_cache",
     "partial",
+    "partialmethod",
     "pipe",
     "reduce",
     "singledispatch",
@@ -267,6 +268,45 @@ def partial(func: Callable[..., R], *args: Any, **kwargs: Any) -> Callable[..., 
     if not callable(func):
         raise TypeError("func must be callable")
     return _functools.partial(func, *args, **kwargs)
+
+
+def partialmethod(func: Callable[..., R], *args: Any, **kwargs: Any) -> Any:
+    """Return a descriptor for a method with some arguments pre-applied.
+
+    A thin wrapper around :func:`functools.partialmethod` (Python 3.4+), the
+    method-level counterpart to :func:`partial`. The returned descriptor, when
+    accessed on an instance, calls *func* with the instance as the first
+    positional argument followed by the pre-supplied *args*/*kwargs. This is
+    useful for defining several related methods on a class from a single more
+    general implementation.
+
+    Args:
+        func: The underlying method to partially apply.
+        *args: Positional arguments fixed ahead of time (after ``self``).
+        **kwargs: Keyword arguments fixed ahead of time.
+
+    Returns:
+        A descriptor that produces the partially applied method on access.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> class Greeter:
+        ...     def __init__(self, greeting: str) -> None:
+        ...         self.greeting = greeting
+        ...     def greet(self, punct: str = "!") -> str:
+        ...         return f"{self.greeting}{punct}"
+        ...     excited = partialmethod(greet, punct="!!")
+        >>> g = Greeter("Hello")
+        >>> g.greet()
+        'Hello!'
+        >>> g.excited()
+        'Hello!!'
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.partialmethod(func, *args, **kwargs)
 
 
 def reduce(

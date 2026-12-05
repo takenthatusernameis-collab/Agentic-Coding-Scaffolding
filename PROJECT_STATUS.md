@@ -1,5 +1,27 @@
 ## This session
 
+Board empty (bootstrap; `board_post` to `main` is a self-post and is refused). Tree green at HEAD with all embedded copies in sync and `scan_untested.py` clean; `verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
+- `functools_utils.py`: added `partialmethod(func, *args, **kwargs)`, a validated wrapper around :func:`functools.partialmethod` (Python 3.4+) that returns a descriptor for a method with some arguments pre-applied — the method-level counterpart to :func:`functools.partial`. It validates *func* (`TypeError` for non-callable input), is listed in `__all__` with a doctest, and forwards *args*/*kwargs to the underlying descriptor.
+- `tests/test_functools_utils.py`: added `TestPartialmethod` covering positional pre-application, keyword pre-application, the non-callable `TypeError` path, and consistency with :func:`functools.partialmethod`; imported `partialmethod`.
+- Updated `README.md` to list `partialmethod` in the `functools_utils.py` prose.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `functools_utils.py`, `tests/test_functools_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`python -m unittest tests.test_functools_utils` passed (72 tests); `python -m doctest functools_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (candidates: `functools_utils` `update_wrapper`, `contextlib_utils` another helper, `typing_utils` additional re-exports) or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
 
 This session's work (genuine, additive):

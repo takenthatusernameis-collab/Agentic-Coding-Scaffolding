@@ -67018,6 +67018,7 @@ __all__ = [
     "flip",
     "lru_cache",
     "partial",
+    "partialmethod",
     "pipe",
     "reduce",
     "singledispatch",
@@ -67259,6 +67260,45 @@ def partial(func: Callable[..., R], *args: Any, **kwargs: Any) -> Callable[..., 
     if not callable(func):
         raise TypeError("func must be callable")
     return _functools.partial(func, *args, **kwargs)
+
+
+def partialmethod(func: Callable[..., R], *args: Any, **kwargs: Any) -> Any:
+    """Return a descriptor for a method with some arguments pre-applied.
+
+    A thin wrapper around :func:`functools.partialmethod` (Python 3.4+), the
+    method-level counterpart to :func:`partial`. The returned descriptor, when
+    accessed on an instance, calls *func* with the instance as the first
+    positional argument followed by the pre-supplied *args*/*kwargs. This is
+    useful for defining several related methods on a class from a single more
+    general implementation.
+
+    Args:
+        func: The underlying method to partially apply.
+        *args: Positional arguments fixed ahead of time (after ``self``).
+        **kwargs: Keyword arguments fixed ahead of time.
+
+    Returns:
+        A descriptor that produces the partially applied method on access.
+
+    Raises:
+        TypeError: If ``func`` is not callable.
+
+    Examples:
+        >>> class Greeter:
+        ...     def __init__(self, greeting: str) -> None:
+        ...         self.greeting = greeting
+        ...     def greet(self, punct: str = "!") -> str:
+        ...         return f"{self.greeting}{punct}"
+        ...     excited = partialmethod(greet, punct="!!")
+        >>> g = Greeter("Hello")
+        >>> g.greet()
+        'Hello!'
+        >>> g.excited()
+        'Hello!!'
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return _functools.partialmethod(func, *args, **kwargs)
 
 
 def reduce(
@@ -67618,6 +67658,7 @@ from functools_utils import (
     flip,
     lru_cache,
     partial,
+    partialmethod,
     pipe,
     reduce,
     singledispatch,
@@ -68351,6 +68392,47 @@ class TestWraps(unittest.TestCase):
     def test_wraps_non_callable_raises(self) -> None:
         with self.assertRaises(TypeError):
             wraps("not callable")  # type: ignore[arg-type]
+
+
+class TestPartialmethod(unittest.TestCase):
+    def test_partialmethod_positional(self) -> None:
+        class Adder:
+            def add(self, a: int, b: int) -> int:
+                return a + b
+
+            add_five = partialmethod(add, 5)
+
+        self.assertEqual(Adder().add_five(3), 8)
+
+    def test_partialmethod_keyword(self) -> None:
+        class Greeter:
+            def greet(self, punct: str = "!") -> str:
+                return f"Hello{punct}"
+
+            excited = partialmethod(greet, punct="!!")
+
+        self.assertEqual(Greeter().excited(), "Hello!!")
+
+    def test_partialmethod_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            partialmethod("not callable")  # type: ignore[arg-type]
+
+    def test_partialmethod_consistency_with_functools(self) -> None:
+        import functools
+
+        class StdAdder:
+            def add(self, a: int, b: int) -> int:
+                return a + b
+
+            add_five = functools.partialmethod(add, 5)
+
+        class OurAdder:
+            def add(self, a: int, b: int) -> int:
+                return a + b
+
+            add_five = partialmethod(add, 5)
+
+        self.assertEqual(StdAdder().add_five(3), OurAdder().add_five(3))
 
 
 if __name__ == "__main__":
@@ -84821,6 +84903,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `functools_utils.py`.** Added `partialmethod(func, *args, **kwargs)`, a validated wrapper around :func:`functools.partialmethod` (Python 3.4+) that returns a descriptor for a method with some arguments pre-applied — the method-level counterpart to :func:`functools.partial`. It validates *func* (`TypeError` for non-callable input), is listed in `__all__` with a doctest, and forwards *args*/*kwargs to the underlying descriptor.
+- **Functions added:** `partialmethod`.
+- **Tests:** `tests/test_functools_utils.py` — added `TestPartialmethod` covering positional pre-application, keyword pre-application, the non-callable `TypeError` path, and consistency with :func:`functools.partialmethod`; imported `partialmethod`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_functools_utils` — passed (72 tests); `python -m doctest functools_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `functools_utils.py`.** Added `wraps(wrapped, assigned=..., updated=...)`, a validated wrapper around :func:`functools.wraps` (a :func:`functools.partial` of :func:`functools.update_wrapper`) that copies a wrapped function's metadata (`__module__`, `__name__`, `__qualname__`, `__annotations__`, `__doc__`) onto a decorator's wrapper function and updates its `__dict__`. It validates *wrapped* (`TypeError` for non-callable input), is listed in `__all__` with a doctest, and mirrors stdlib :func:`functools.WRAPPER_ASSIGNMENTS`/`WRAPPER_UPDATES` defaults.
 - **Functions added:** `wraps`.
 - **Tests:** `tests/test_functools_utils.py` — added `TestWraps` covering metadata copy (`__name__`, `__doc__`, call-through) and the non-callable `TypeError` path; imported `wraps`.
@@ -86524,7 +86614,7 @@ The project includes compression and decompression utilities in `compression_uti
 
 ## Functools Utilities Module
 
-The project includes functional programming utilities in `functools_utils.py` for composing, piping, currying functions, single-dispatch generics, caching, ordering, and wrapper metadata copying: `compose`, `pipe`, `curry`, `apply`, `singledispatch`, `singledispatchmethod`, `lru_cache`, `cache`, `cached_property`, `partial`, `reduce`, `flip`, `const`, `cmp_to_key`, `total_ordering`, and `wraps`. The module is tested in `tests/test_functools_utils.py`.
+The project includes functional programming utilities in `functools_utils.py` for composing, piping, currying functions, single-dispatch generics, caching, ordering, and wrapper metadata copying: `compose`, `pipe`, `curry`, `apply`, `singledispatch`, `singledispatchmethod`, `lru_cache`, `cache`, `cached_property`, `partial`, `partialmethod`, `reduce`, `flip`, `const`, `cmp_to_key`, `total_ordering`, and `wraps`. The module is tested in `tests/test_functools_utils.py`.
 
 ## IP Utilities Module
 

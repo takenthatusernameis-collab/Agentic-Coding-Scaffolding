@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `functools_utils.py`.** Added `partialmethod(func, *args, **kwargs)`, a validated wrapper around :func:`functools.partialmethod` (Python 3.4+) that returns a descriptor for a method with some arguments pre-applied — the method-level counterpart to :func:`functools.partial`. It validates *func* (`TypeError` for non-callable input), is listed in `__all__` with a doctest, and forwards *args*/*kwargs to the underlying descriptor.
+- **Functions added:** `partialmethod`.
+- **Tests:** `tests/test_functools_utils.py` — added `TestPartialmethod` covering positional pre-application, keyword pre-application, the non-callable `TypeError` path, and consistency with :func:`functools.partialmethod`; imported `partialmethod`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_functools_utils` — passed (72 tests); `python -m doctest functools_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `functools_utils.py`.** Added `wraps(wrapped, assigned=..., updated=...)`, a validated wrapper around :func:`functools.wraps` (a :func:`functools.partial` of :func:`functools.update_wrapper`) that copies a wrapped function's metadata (`__module__`, `__name__`, `__qualname__`, `__annotations__`, `__doc__`) onto a decorator's wrapper function and updates its `__dict__`. It validates *wrapped* (`TypeError` for non-callable input), is listed in `__all__` with a doctest, and mirrors stdlib :func:`functools.WRAPPER_ASSIGNMENTS`/`WRAPPER_UPDATES` defaults.
 - **Functions added:** `wraps`.
 - **Tests:** `tests/test_functools_utils.py` — added `TestWraps` covering metadata copy (`__name__`, `__doc__`, call-through) and the non-callable `TypeError` path; imported `wraps`.

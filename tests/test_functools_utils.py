@@ -16,6 +16,7 @@ from functools_utils import (
     flip,
     lru_cache,
     partial,
+    partialmethod,
     pipe,
     reduce,
     singledispatch,
@@ -749,6 +750,47 @@ class TestWraps(unittest.TestCase):
     def test_wraps_non_callable_raises(self) -> None:
         with self.assertRaises(TypeError):
             wraps("not callable")  # type: ignore[arg-type]
+
+
+class TestPartialmethod(unittest.TestCase):
+    def test_partialmethod_positional(self) -> None:
+        class Adder:
+            def add(self, a: int, b: int) -> int:
+                return a + b
+
+            add_five = partialmethod(add, 5)
+
+        self.assertEqual(Adder().add_five(3), 8)
+
+    def test_partialmethod_keyword(self) -> None:
+        class Greeter:
+            def greet(self, punct: str = "!") -> str:
+                return f"Hello{punct}"
+
+            excited = partialmethod(greet, punct="!!")
+
+        self.assertEqual(Greeter().excited(), "Hello!!")
+
+    def test_partialmethod_non_callable_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            partialmethod("not callable")  # type: ignore[arg-type]
+
+    def test_partialmethod_consistency_with_functools(self) -> None:
+        import functools
+
+        class StdAdder:
+            def add(self, a: int, b: int) -> int:
+                return a + b
+
+            add_five = functools.partialmethod(add, 5)
+
+        class OurAdder:
+            def add(self, a: int, b: int) -> int:
+                return a + b
+
+            add_five = partialmethod(add, 5)
+
+        self.assertEqual(StdAdder().add_five(3), OurAdder().add_five(3))
 
 
 if __name__ == "__main__":
