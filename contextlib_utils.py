@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import os
-from contextlib import contextmanager
+
 from typing import Any, Iterator
 
 __all__: list[str] = [
@@ -16,6 +16,7 @@ __all__: list[str] = [
     "chdir",
     "ExitStack",
     "ContextDecorator",
+    "contextmanager",
     "asynccontextmanager",
     "aclosing",
 ]
@@ -41,7 +42,7 @@ def redirect_stderr(new_target: Any) -> contextlib.redirect_stderr:
     return contextlib.redirect_stderr(new_target)
 
 
-@contextmanager
+@contextlib.contextmanager
 def chdir(path: Any) -> Iterator[None]:
     """Temporarily change the current working directory.
 
@@ -65,6 +66,12 @@ def chdir(path: Any) -> Iterator[None]:
         yield
     finally:
         os.chdir(previous)
+
+
+def contextmanager(func: Any) -> Any:
+    if not callable(func):
+        raise TypeError("func must be callable")
+    return contextlib.contextmanager(func)
 
 
 def asynccontextmanager(func: Any) -> Any:

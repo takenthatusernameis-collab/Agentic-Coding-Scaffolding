@@ -13,6 +13,7 @@ from contextlib_utils import (
     asynccontextmanager,
     chdir,
     closing,
+    contextmanager,
     nullcontext,
     redirect_stderr,
     redirect_stdout,
@@ -102,6 +103,19 @@ class TestContextlibUtils(unittest.TestCase):
                 self.assertEqual(v, 7)
 
         asyncio.run(main())
+
+
+    def test_contextmanager(self):
+        @contextmanager
+        def ctx():
+            yield 5
+
+        with ctx() as v:
+            self.assertEqual(v, 5)
+
+    def test_contextmanager_type_error(self):
+        with self.assertRaises(TypeError):
+            contextmanager(42)
 
 
 if __name__ == "__main__":
