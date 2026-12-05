@@ -6,6 +6,8 @@ from typing_utils import (
     ClassVar,
     Final,
     Literal,
+    Self,
+    assert_type,
     get_args,
     get_origin,
     get_type_hints,
@@ -52,6 +54,7 @@ class TestTypingUtils(unittest.TestCase):
         self.assertIs(Final, typing.Final)
         self.assertIs(Literal, typing.Literal)
         self.assertIs(ClassVar, typing.ClassVar)
+        self.assertIs(Self, typing.Self)
 
 
 if __name__ == "__main__":

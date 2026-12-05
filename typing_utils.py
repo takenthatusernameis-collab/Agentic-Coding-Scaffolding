@@ -3,6 +3,8 @@
 import typing as _typing
 
 __all__ = [
+    "Self",
+    "assert_type",
     "get_args",
     "get_origin",
     "get_type_hints",

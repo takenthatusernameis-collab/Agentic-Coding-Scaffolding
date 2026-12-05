@@ -149274,6 +149274,8 @@ cat > "$OUTPUT_DIR/typing_utils.py" <<'TYPING_UTILS'
 import typing as _typing
 
 __all__ = [
+    "Self",
+    "assert_type",
     "get_args",
     "get_origin",
     "get_type_hints",
@@ -149353,6 +149355,15 @@ def is_literal(tp):
     return False
 
 
+def assert_type(val, typ, /):
+    """Assert that ``val`` has type ``typ`` at runtime-checkable boundaries.
+
+    Wraps :func:`typing.assert_type`.
+    """
+    return _typing.assert_type(val, typ)
+
+
+Self = _typing.Self
 overload = _typing.overload
 Final = _typing.Final
 Literal = _typing.Literal
@@ -149369,6 +149380,8 @@ from typing_utils import (
     ClassVar,
     Final,
     Literal,
+    Self,
+    assert_type,
     get_args,
     get_origin,
     get_type_hints,
@@ -149415,6 +149428,7 @@ class TestTypingUtils(unittest.TestCase):
         self.assertIs(Final, typing.Final)
         self.assertIs(Literal, typing.Literal)
         self.assertIs(ClassVar, typing.ClassVar)
+        self.assertIs(Self, typing.Self)
 
 
 if __name__ == "__main__":
