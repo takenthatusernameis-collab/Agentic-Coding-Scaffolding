@@ -29117,6 +29117,10 @@ __all__: List[str] = [
     "exp2",
     "erf",
     "erfc",
+    "gamma",
+    "lgamma",
+    "atan2",
+    "fmod",
     "log",
     "log1p",
     "log10",
@@ -30945,6 +30949,138 @@ def erfc(x: int | float) -> float:
         raise TypeError(f"x must be an int or float, got {type(x).__name__}")
     _require_finite(x, "x")
     return math.erfc(x)
+
+
+def gamma(x: int | float) -> float:
+    """Return the gamma function of *x*.
+
+    This mirrors :func:`math.gamma`. The gamma function extends the factorial
+    to real numbers via ``gamma(n) == (n - 1)!`` for positive integers.
+
+    Args:
+        x: A real number that is not a non-positive integer.
+
+    Returns:
+        The gamma function of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, is a non-positive integer
+            (a pole of the gamma function), or if the result overflows.
+
+    Examples:
+        >>> gamma(5)
+        24.0
+        >>> round(gamma(0.5), 6)
+        1.772454
+        >>> gamma(1)
+        1.0
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    try:
+        return math.gamma(x)
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")
+
+
+def lgamma(x: int | float) -> float:
+    """Return the natural logarithm of the absolute value of the gamma function.
+
+    This mirrors :func:`math.lgamma`. It is defined for every real number
+    except the non-positive integers and is numerically stable for large *x*.
+
+    Args:
+        x: A real number that is not a non-positive integer.
+
+    Returns:
+        ``log(abs(gamma(x)))`` as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, or is a non-positive integer.
+
+    Examples:
+        >>> lgamma(1)
+        0.0
+        >>> round(lgamma(5), 6)
+        3.178054
+        >>> round(lgamma(0.5), 6)
+        0.572365
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.lgamma(x)
+
+
+def atan2(y: int | float, x: int | float) -> float:
+    """Return the arc tangent of ``y / x`` in radians.
+
+    This mirrors :func:`math.atan2`. Unlike :func:`math.atan` of the quotient,
+    it uses the signs of both arguments to place the result in the correct
+    quadrant; the result lies in the range ``[-pi, pi]``.
+
+    Args:
+        y: The numerator (the vertical coordinate).
+        x: The denominator (the horizontal coordinate).
+
+    Returns:
+        The angle in radians between the positive *x* axis and the point
+        ``(x, y)``.
+
+    Raises:
+        TypeError: If either argument is not an int or float (including ``bool``).
+        ValueError: If either argument is ``NaN`` or infinite.
+
+    Examples:
+        >>> atan2(0, 1)
+        0.0
+        >>> round(atan2(1, 1), 6)
+        0.785398
+        >>> round(atan2(1, 0), 6)
+        1.570796
+    """
+    for name, value in (("y", y), ("x", x)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{name} must be an int or float, got {type(value).__name__}")
+        _require_finite(value, name)
+    return math.atan2(y, x)
+
+
+def fmod(x: int | float, y: int | float) -> float:
+    """Return the floating-point remainder of *x* divided by *y*.
+
+    This mirrors :func:`math.fmod`. The result keeps the sign of *x*, which
+    differs from the ``%`` operator for negative operands.
+
+    Args:
+        x: Dividend.
+        y: Divisor.
+
+    Returns:
+        The floating-point remainder with the sign of *x*.
+
+    Raises:
+        TypeError: If either argument is not an int or float (including ``bool``).
+        ValueError: If either argument is ``NaN`` or infinite, or if *y* is zero.
+
+    Examples:
+        >>> fmod(5, 2)
+        1.0
+        >>> fmod(-5, 2)
+        -1.0
+        >>> fmod(5.5, 2)
+        1.5
+    """
+    for name, value in (("x", x), ("y", y)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{name} must be an int or float, got {type(value).__name__}")
+        _require_finite(value, name)
+    if y == 0:
+        raise ValueError("fmod divisor cannot be zero")
+    return math.fmod(x, y)
 MATH
 
 # --- data_utils.py ---
@@ -39333,6 +39469,7 @@ import math
 import unittest
 
 from math_utils import (
+    atan2,
     cbrt,
     ceil,
     clamp,
@@ -39348,7 +39485,9 @@ from math_utils import (
     factorial,
     fibonacci,
     floor,
+    fmod,
     fsum,
+    gamma,
     gcd,
     gcd_many,
     hypot,
@@ -39374,6 +39513,7 @@ from math_utils import (
     isqrt,
     lcm,
     lcm_many,
+    lgamma,
     log,
     log1p,
     log2,
@@ -41202,6 +41342,121 @@ class TestErfc(unittest.TestCase):
             erfc(float("nan"))
         with self.assertRaises(ValueError):
             erfc(float("inf"))
+
+
+class TestGamma(unittest.TestCase):
+    def test_gamma_positive_integer(self) -> None:
+        self.assertEqual(gamma(5), 24.0)
+        self.assertEqual(gamma(1), 1.0)
+
+    def test_gamma_half_integer(self) -> None:
+        self.assertAlmostEqual(gamma(0.5), math.sqrt(math.pi))
+
+    def test_gamma_matches_math(self) -> None:
+        for x in (0.1, 0.5, 1, 2.5, 5, 10):
+            self.assertAlmostEqual(gamma(x), math.gamma(x))
+
+    def test_gamma_pole_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            gamma(0)
+        with self.assertRaises(ValueError):
+            gamma(-1)
+
+    def test_gamma_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            gamma(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            gamma("1")  # type: ignore[arg-type]
+
+    def test_gamma_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            gamma(float("nan"))
+        with self.assertRaises(ValueError):
+            gamma(float("inf"))
+
+
+class TestLgamma(unittest.TestCase):
+    def test_lgamma_one(self) -> None:
+        self.assertEqual(lgamma(1), 0.0)
+
+    def test_lgamma_known_values(self) -> None:
+        self.assertAlmostEqual(lgamma(5), math.log(24.0))
+        self.assertAlmostEqual(lgamma(0.5), math.log(math.sqrt(math.pi)))
+
+    def test_lgamma_matches_math(self) -> None:
+        for x in (0.1, 0.5, 1, 2.5, 5, 10):
+            self.assertAlmostEqual(lgamma(x), math.lgamma(x))
+
+    def test_lgamma_pole_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            lgamma(0)
+        with self.assertRaises(ValueError):
+            lgamma(-2)
+
+    def test_lgamma_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            lgamma(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lgamma("1")  # type: ignore[arg-type]
+
+    def test_lgamma_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            lgamma(float("nan"))
+        with self.assertRaises(ValueError):
+            lgamma(float("inf"))
+
+
+class TestAtan2(unittest.TestCase):
+    def test_atan2_origin_axis(self) -> None:
+        self.assertEqual(atan2(0, 1), 0.0)
+
+    def test_atan2_known_values(self) -> None:
+        self.assertAlmostEqual(atan2(1, 1), math.pi / 4)
+        self.assertAlmostEqual(atan2(1, 0), math.pi / 2)
+        self.assertAlmostEqual(atan2(0, -1), math.pi)
+
+    def test_atan2_matches_math(self) -> None:
+        for y, x in ((1, 1), (-1, 1), (1, -1), (-1, -1), (0, 1), (2.5, 0.5)):
+            self.assertAlmostEqual(atan2(y, x), math.atan2(y, x))
+
+    def test_atan2_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            atan2(True, 1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            atan2(1, "1")  # type: ignore[arg-type]
+
+    def test_atan2_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            atan2(float("nan"), 1)
+        with self.assertRaises(ValueError):
+            atan2(1, float("inf"))
+
+
+class TestFmod(unittest.TestCase):
+    def test_fmod_known_values(self) -> None:
+        self.assertEqual(fmod(5, 2), 1.0)
+        self.assertEqual(fmod(-5, 2), -1.0)
+        self.assertEqual(fmod(5.5, 2), 1.5)
+
+    def test_fmod_matches_math(self) -> None:
+        for x, y in ((5, 2), (-5, 2), (5.5, 2), (-5.5, 2), (1, 3)):
+            self.assertAlmostEqual(fmod(x, y), math.fmod(x, y))
+
+    def test_fmod_zero_divisor_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            fmod(5, 0)
+
+    def test_fmod_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            fmod(True, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fmod(5, "2")  # type: ignore[arg-type]
+
+    def test_fmod_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            fmod(float("nan"), 2)
+        with self.assertRaises(ValueError):
+            fmod(5, float("inf"))
 TESTMATH
 
 # --- tests/test_data_utils.py ---
@@ -89800,6 +90055,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `math_utils.py`.** Added `gamma(x)` and `lgamma(x)`, validated wrappers around :func:`math.gamma` and :func:`math.lgamma` returning the gamma function and the natural log of its absolute value; `gamma` raises `ValueError` at the poles (non-positive integers) and on overflow. Also added `atan2(y, x)`, a validated wrapper around :func:`math.atan2` returning the quadrant-aware arctangent in `[-pi, pi]`, and `fmod(x, y)`, a validated wrapper around :func:`math.fmod` returning the floating-point remainder with the sign of *x* (`ValueError` for a zero divisor). All four accept real numbers (`TypeError` for a non-int/float including `bool`; `ValueError` for `NaN` or infinite input) and are listed in `__all__` with doctests.
+- **Functions added:** `gamma`, `lgamma`, `atan2`, `fmod`.
+- **Tests:** `tests/test_math_utils.py` — added `TestGamma`, `TestLgamma`, `TestAtan2`, and `TestFmod` covering known values, stdlib equivalence, pole/zero-divisor handling, and the type/value error paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index and prose for `math_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_math_utils` — 320 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (pre-existing `typing_utils.py` note aside); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `math_utils.py`.** Added `exp2(x)`, a validated wrapper around :func:`math.exp2` returning `2` raised to the power of *x*. It accepts any real number (`TypeError` for a non-int/float including `bool`; `ValueError` for `NaN` or infinite input) and is listed in `__all__` with doctests.
 - **Functions added:** `exp2`.
 - **Tests:** `tests/test_math_utils.py` — added `TestExp2` covering zero, integer powers, negative exponents, fractional exponents, stdlib equivalence, and the type/value error paths; imported the new helper.
@@ -90844,7 +91108,7 @@ shapes.py                    # Geometry utilities for areas and perimeters (poin
 strings.py                   # String utilities for text operations (reverse_string, reverse_words, is_palindrome, count_vowels, has_vowels, count_consonants, has_consonants, count_lowercase, count_uppercase, has_uppercase, count_digits, has_digits, count_letters, has_letters, count_punctuation, has_punctuation, count_whitespace, has_whitespace, truncate, levenshtein_distance, title_case, camel_to_snake, snake_to_camel, word_count, slugify, pad_left, pad_right, center, lstrip_chars, rstrip_chars, strip_chars, strip_non_ascii, truncate_bytes, repeat_string, remove_vowels, remove_consonants, is_alpha, count_alpha, has_alpha, is_alphanumeric, count_alphanumeric, count_ascii, has_alphanumeric, has_ascii, is_binary, count_binary, has_binary, is_ascii, is_digit, is_hex, count_hex, has_hex, is_integer, count_integer, has_integer, is_decimal, count_decimal, has_decimal, is_whitespace, is_space, is_printable, count_printable, has_printable, is_identifier, is_pangram, is_rotation, is_subsequence, count_subsequence, has_subsequence, is_anagram, is_isogram, is_title, count_title, has_title, is_upper, is_lower, swap_case, count_occurrences, has_occurrences, first_n, last_n, take, drop, between, contains_any, contains_all, count_words, remove_punctuation, remove_digits, remove_blank_lines, chunk_string, initials, common_prefix, common_suffix, char_frequency, char_count, remove_whitespace, normalize_whitespace, starts_with, ends_with, find, rfind, removeprefix, removesuffix, remove_prefix, remove_suffix, partition, rpartition, split_lines, join_lines, replace_many, strip_html, capitalize_words, and is_blank, ensure_prefix, ensure_suffix, ensure_leading_newline, ensure_trailing_newline, ensure_surrounded_by_newlines, count_leading_newlines, count_trailing_newlines, strip_leading_newlines, strip_trailing_newlines)
 utils.py                     # General utility helper functions
 stats.py                     # Statistical utility functions
-math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, gcd_many, lcm_many, is_prime, is_composite, is_square, is_cube, is_fibonacci, is_perfect_power, clamp, is_even, is_odd, combination, permutation, integer_root, product, distance, hypot, signum, exp, expm1, exp2, erf, erfc)
+math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, gcd_many, lcm_many, is_prime, is_composite, is_square, is_cube, is_fibonacci, is_perfect_power, clamp, is_even, is_odd, combination, permutation, integer_root, product, distance, hypot, signum, exp, expm1, exp2, erf, erfc, gamma, lgamma, atan2, fmod)
 mmap_utils.py               # Utilities wrapping the standard library mmap module
 mock_utils.py               # Utilities wrapping the standard library unittest.mock module (Mock, MagicMock, AsyncMock, patch, sentinel, make_mock, is_mock, assert_called_once_with, call_count, reset_mocks)
 data_utils.py                # Data utility functions
@@ -91520,7 +91784,7 @@ MIT
 
 ## Math Utilities Module
 
-The project includes a mathematical utilities module in `math_utils.py` with functions for common mathematical operations: `factorial`, `fibonacci`, `gcd`, `is_coprime`, `lcm`, `is_prime`, `is_composite`, `is_square`, `clamp`, and `is_even`. It also provides `combination` and `permutation` for combinatorial calculations, `integer_root` for exact integer square roots, `product` for multiplying a list of numbers, `distance`/`hypot` for Euclidean geometry, `exp`/`expm1`/`exp2` for exponentials, and `erf`/`erfc` for the error function and its complement. The module is tested in `tests/test_math_utils.py`.
+The project includes a mathematical utilities module in `math_utils.py` with functions for common mathematical operations: `factorial`, `fibonacci`, `gcd`, `is_coprime`, `lcm`, `is_prime`, `is_composite`, `is_square`, `clamp`, and `is_even`. It also provides `combination` and `permutation` for combinatorial calculations, `integer_root` for exact integer square roots, `product` for multiplying a list of numbers, `distance`/`hypot` for Euclidean geometry, `exp`/`expm1`/`exp2` for exponentials, `erf`/`erfc` for the error function and its complement, `gamma`/`lgamma` for the gamma function and its log, `atan2` for quadrant-aware arctangent, and `fmod` for floating-point remainders. The module is tested in `tests/test_math_utils.py`.
 
 ## Data Utilities Module
 

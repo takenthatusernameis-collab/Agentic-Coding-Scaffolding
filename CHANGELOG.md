@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `math_utils.py`.** Added `gamma(x)` and `lgamma(x)`, validated wrappers around :func:`math.gamma` and :func:`math.lgamma` returning the gamma function and the natural log of its absolute value; `gamma` raises `ValueError` at the poles (non-positive integers) and on overflow. Also added `atan2(y, x)`, a validated wrapper around :func:`math.atan2` returning the quadrant-aware arctangent in `[-pi, pi]`, and `fmod(x, y)`, a validated wrapper around :func:`math.fmod` returning the floating-point remainder with the sign of *x* (`ValueError` for a zero divisor). All four accept real numbers (`TypeError` for a non-int/float including `bool`; `ValueError` for `NaN` or infinite input) and are listed in `__all__` with doctests.
+- **Functions added:** `gamma`, `lgamma`, `atan2`, `fmod`.
+- **Tests:** `tests/test_math_utils.py` — added `TestGamma`, `TestLgamma`, `TestAtan2`, and `TestFmod` covering known values, stdlib equivalence, pole/zero-divisor handling, and the type/value error paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index and prose for `math_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_math_utils` — 320 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (pre-existing `typing_utils.py` note aside); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `math_utils.py`.** Added `exp2(x)`, a validated wrapper around :func:`math.exp2` returning `2` raised to the power of *x*. It accepts any real number (`TypeError` for a non-int/float including `bool`; `ValueError` for `NaN` or infinite input) and is listed in `__all__` with doctests.
 - **Functions added:** `exp2`.
 - **Tests:** `tests/test_math_utils.py` — added `TestExp2` covering zero, integer powers, negative exponents, fractional exponents, stdlib equivalence, and the type/value error paths; imported the new helper.

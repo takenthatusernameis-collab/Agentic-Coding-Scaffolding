@@ -4,6 +4,7 @@ import math
 import unittest
 
 from math_utils import (
+    atan2,
     cbrt,
     ceil,
     clamp,
@@ -19,7 +20,9 @@ from math_utils import (
     factorial,
     fibonacci,
     floor,
+    fmod,
     fsum,
+    gamma,
     gcd,
     gcd_many,
     hypot,
@@ -45,6 +48,7 @@ from math_utils import (
     isqrt,
     lcm,
     lcm_many,
+    lgamma,
     log,
     log1p,
     log2,
@@ -1873,3 +1877,118 @@ class TestErfc(unittest.TestCase):
             erfc(float("nan"))
         with self.assertRaises(ValueError):
             erfc(float("inf"))
+
+
+class TestGamma(unittest.TestCase):
+    def test_gamma_positive_integer(self) -> None:
+        self.assertEqual(gamma(5), 24.0)
+        self.assertEqual(gamma(1), 1.0)
+
+    def test_gamma_half_integer(self) -> None:
+        self.assertAlmostEqual(gamma(0.5), math.sqrt(math.pi))
+
+    def test_gamma_matches_math(self) -> None:
+        for x in (0.1, 0.5, 1, 2.5, 5, 10):
+            self.assertAlmostEqual(gamma(x), math.gamma(x))
+
+    def test_gamma_pole_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            gamma(0)
+        with self.assertRaises(ValueError):
+            gamma(-1)
+
+    def test_gamma_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            gamma(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            gamma("1")  # type: ignore[arg-type]
+
+    def test_gamma_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            gamma(float("nan"))
+        with self.assertRaises(ValueError):
+            gamma(float("inf"))
+
+
+class TestLgamma(unittest.TestCase):
+    def test_lgamma_one(self) -> None:
+        self.assertEqual(lgamma(1), 0.0)
+
+    def test_lgamma_known_values(self) -> None:
+        self.assertAlmostEqual(lgamma(5), math.log(24.0))
+        self.assertAlmostEqual(lgamma(0.5), math.log(math.sqrt(math.pi)))
+
+    def test_lgamma_matches_math(self) -> None:
+        for x in (0.1, 0.5, 1, 2.5, 5, 10):
+            self.assertAlmostEqual(lgamma(x), math.lgamma(x))
+
+    def test_lgamma_pole_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            lgamma(0)
+        with self.assertRaises(ValueError):
+            lgamma(-2)
+
+    def test_lgamma_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            lgamma(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lgamma("1")  # type: ignore[arg-type]
+
+    def test_lgamma_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            lgamma(float("nan"))
+        with self.assertRaises(ValueError):
+            lgamma(float("inf"))
+
+
+class TestAtan2(unittest.TestCase):
+    def test_atan2_origin_axis(self) -> None:
+        self.assertEqual(atan2(0, 1), 0.0)
+
+    def test_atan2_known_values(self) -> None:
+        self.assertAlmostEqual(atan2(1, 1), math.pi / 4)
+        self.assertAlmostEqual(atan2(1, 0), math.pi / 2)
+        self.assertAlmostEqual(atan2(0, -1), math.pi)
+
+    def test_atan2_matches_math(self) -> None:
+        for y, x in ((1, 1), (-1, 1), (1, -1), (-1, -1), (0, 1), (2.5, 0.5)):
+            self.assertAlmostEqual(atan2(y, x), math.atan2(y, x))
+
+    def test_atan2_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            atan2(True, 1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            atan2(1, "1")  # type: ignore[arg-type]
+
+    def test_atan2_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            atan2(float("nan"), 1)
+        with self.assertRaises(ValueError):
+            atan2(1, float("inf"))
+
+
+class TestFmod(unittest.TestCase):
+    def test_fmod_known_values(self) -> None:
+        self.assertEqual(fmod(5, 2), 1.0)
+        self.assertEqual(fmod(-5, 2), -1.0)
+        self.assertEqual(fmod(5.5, 2), 1.5)
+
+    def test_fmod_matches_math(self) -> None:
+        for x, y in ((5, 2), (-5, 2), (5.5, 2), (-5.5, 2), (1, 3)):
+            self.assertAlmostEqual(fmod(x, y), math.fmod(x, y))
+
+    def test_fmod_zero_divisor_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            fmod(5, 0)
+
+    def test_fmod_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            fmod(True, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fmod(5, "2")  # type: ignore[arg-type]
+
+    def test_fmod_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            fmod(float("nan"), 2)
+        with self.assertRaises(ValueError):
+            fmod(5, float("inf"))

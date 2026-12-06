@@ -55,6 +55,10 @@ __all__: List[str] = [
     "exp2",
     "erf",
     "erfc",
+    "gamma",
+    "lgamma",
+    "atan2",
+    "fmod",
     "log",
     "log1p",
     "log10",
@@ -1883,3 +1887,135 @@ def erfc(x: int | float) -> float:
         raise TypeError(f"x must be an int or float, got {type(x).__name__}")
     _require_finite(x, "x")
     return math.erfc(x)
+
+
+def gamma(x: int | float) -> float:
+    """Return the gamma function of *x*.
+
+    This mirrors :func:`math.gamma`. The gamma function extends the factorial
+    to real numbers via ``gamma(n) == (n - 1)!`` for positive integers.
+
+    Args:
+        x: A real number that is not a non-positive integer.
+
+    Returns:
+        The gamma function of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, is a non-positive integer
+            (a pole of the gamma function), or if the result overflows.
+
+    Examples:
+        >>> gamma(5)
+        24.0
+        >>> round(gamma(0.5), 6)
+        1.772454
+        >>> gamma(1)
+        1.0
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    try:
+        return math.gamma(x)
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")
+
+
+def lgamma(x: int | float) -> float:
+    """Return the natural logarithm of the absolute value of the gamma function.
+
+    This mirrors :func:`math.lgamma`. It is defined for every real number
+    except the non-positive integers and is numerically stable for large *x*.
+
+    Args:
+        x: A real number that is not a non-positive integer.
+
+    Returns:
+        ``log(abs(gamma(x)))`` as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, or is a non-positive integer.
+
+    Examples:
+        >>> lgamma(1)
+        0.0
+        >>> round(lgamma(5), 6)
+        3.178054
+        >>> round(lgamma(0.5), 6)
+        0.572365
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.lgamma(x)
+
+
+def atan2(y: int | float, x: int | float) -> float:
+    """Return the arc tangent of ``y / x`` in radians.
+
+    This mirrors :func:`math.atan2`. Unlike :func:`math.atan` of the quotient,
+    it uses the signs of both arguments to place the result in the correct
+    quadrant; the result lies in the range ``[-pi, pi]``.
+
+    Args:
+        y: The numerator (the vertical coordinate).
+        x: The denominator (the horizontal coordinate).
+
+    Returns:
+        The angle in radians between the positive *x* axis and the point
+        ``(x, y)``.
+
+    Raises:
+        TypeError: If either argument is not an int or float (including ``bool``).
+        ValueError: If either argument is ``NaN`` or infinite.
+
+    Examples:
+        >>> atan2(0, 1)
+        0.0
+        >>> round(atan2(1, 1), 6)
+        0.785398
+        >>> round(atan2(1, 0), 6)
+        1.570796
+    """
+    for name, value in (("y", y), ("x", x)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{name} must be an int or float, got {type(value).__name__}")
+        _require_finite(value, name)
+    return math.atan2(y, x)
+
+
+def fmod(x: int | float, y: int | float) -> float:
+    """Return the floating-point remainder of *x* divided by *y*.
+
+    This mirrors :func:`math.fmod`. The result keeps the sign of *x*, which
+    differs from the ``%`` operator for negative operands.
+
+    Args:
+        x: Dividend.
+        y: Divisor.
+
+    Returns:
+        The floating-point remainder with the sign of *x*.
+
+    Raises:
+        TypeError: If either argument is not an int or float (including ``bool``).
+        ValueError: If either argument is ``NaN`` or infinite, or if *y* is zero.
+
+    Examples:
+        >>> fmod(5, 2)
+        1.0
+        >>> fmod(-5, 2)
+        -1.0
+        >>> fmod(5.5, 2)
+        1.5
+    """
+    for name, value in (("x", x), ("y", y)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{name} must be an int or float, got {type(value).__name__}")
+        _require_finite(value, name)
+    if y == 0:
+        raise ValueError("fmod divisor cannot be zero")
+    return math.fmod(x, y)
