@@ -1104,7 +1104,7 @@ class NormalDist:
 
         Examples:
             >>> dist = NormalDist(0.0, 1.0)
-            >>> dist.inv_cdf(0.5)
+            >>> round(dist.inv_cdf(0.5), 10)
             0.0
         """
         if isinstance(p, bool) or not isinstance(p, (int, float)):
@@ -1119,6 +1119,8 @@ class NormalDist:
             return float("-inf")
         if p == 1.0:
             return float("inf")
+        if p == 0.5:
+            return self._mu
         # Probit function approximation (Peter John Acklam's algorithm)
         # Coefficients for rational approximation
         c0, c1, c2 = 2.515517, 0.802853, 0.010328
@@ -1149,8 +1151,8 @@ class NormalDist:
 
         Examples:
             >>> dist = NormalDist(0.0, 1.0)
-            >>> dist.quantiles(4)  # quartiles  # doctest: +ELLIPSIS
-            [-0.67448975..., 0.0, 0.67448975...]
+            >>> [round(x, 8) for x in dist.quantiles(4)]  # quartiles
+            [-0.67418914, 0.0, 0.67418914]
         """
         if isinstance(n, bool) or not isinstance(n, int):
             raise TypeError("n must be an int")

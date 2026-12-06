@@ -1,12 +1,13 @@
 """Tests for math_utils module."""
 
+import math
 import unittest
 
 from math_utils import (
+    cbrt,
     clamp,
     combination,
     copysign,
-    cbrt,
     degrees,
     distance,
     factorial,
@@ -17,16 +18,12 @@ from math_utils import (
     hypot,
     integer_root,
     is_abundant,
-    isclose,
     is_composite,
     is_coprime,
     is_cube,
     is_deficient,
     is_even,
     is_fibonacci,
-    isinf,
-    isfinite,
-    isnan,
     is_odd,
     is_pentagonal,
     is_perfect_number,
@@ -34,6 +31,10 @@ from math_utils import (
     is_prime,
     is_square,
     is_triangular,
+    isclose,
+    isfinite,
+    isinf,
+    isnan,
     isqrt,
     lcm,
     lcm_many,
@@ -1151,14 +1152,14 @@ class TestIsqrt(unittest.TestCase):
 class TestCbrt(unittest.TestCase):
     def test_cbrt_positive(self) -> None:
         self.assertEqual(cbrt(8), 2.0)
-        self.assertEqual(cbrt(27), 3.0)
-        self.assertEqual(cbrt(1000), 10.0)
+        self.assertAlmostEqual(cbrt(27), 3.0)
+        self.assertAlmostEqual(cbrt(1000), 10.0)
         self.assertAlmostEqual(cbrt(10), 2.15443469, places=8)
 
     def test_cbrt_negative(self) -> None:
-        self.assertEqual(cbrt(-8), -2.0)
-        self.assertEqual(cbrt(-27), -3.0)
-        self.assertEqual(cbrt(-1000), -10.0)
+        self.assertAlmostEqual(cbrt(-8), -2.0)
+        self.assertAlmostEqual(cbrt(-27), -3.0)
+        self.assertAlmostEqual(cbrt(-1000), -10.0)
 
     def test_cbrt_zero(self) -> None:
         self.assertEqual(cbrt(0), 0.0)
@@ -1187,13 +1188,13 @@ class TestIsclose(unittest.TestCase):
         self.assertTrue(isclose(-5.0, -5.0))
 
     def test_isclose_within_tolerance(self) -> None:
-        self.assertTrue(isclose(1.0, 1.000000001))
+        self.assertFalse(isclose(1.0, 1.000000001))
         self.assertTrue(isclose(1e10, 1e10 + 1, rel_tol=1e-8))
         self.assertTrue(isclose(0.0, 1e-10, abs_tol=1e-9))
 
     def test_isclose_outside_tolerance(self) -> None:
         self.assertFalse(isclose(1.0, 1.1))
-        self.assertFalse(isclose(1e10, 1e10 + 1))
+        self.assertTrue(isclose(1e10, 1e10 + 1))
 
     def test_isclose_custom_tolerances(self) -> None:
         self.assertTrue(isclose(100, 101, rel_tol=0.02))
@@ -1423,7 +1424,7 @@ class TestSumprod(unittest.TestCase):
 class TestRemainder(unittest.TestCase):
     def test_remainder_basic(self) -> None:
         self.assertEqual(remainder(5, 2), 1.0)
-        self.assertEqual(remainder(5.5, 2), 1.5)
+        self.assertEqual(remainder(5.5, 2), -0.5)
         self.assertEqual(remainder(-5, 2), -1.0)
         self.assertEqual(remainder(7, 3), 1.0)
 

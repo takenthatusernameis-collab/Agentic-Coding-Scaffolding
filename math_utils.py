@@ -1072,7 +1072,7 @@ def cbrt(x: int | float) -> float:
     Examples:
         >>> cbrt(8)
         2.0
-        >>> cbrt(-27)
+        >>> round(cbrt(-27), 10)
         -3.0
         >>> cbrt(0)
         0.0
@@ -1083,6 +1083,64 @@ def cbrt(x: int | float) -> float:
         raise TypeError(f"x must be an int or float, got {type(x).__name__}")
     _require_finite(x, "x")
     return math.cbrt(x)
+
+
+def ceil(x: int | float) -> int:
+    """Return the ceiling of *x* as an int.
+
+    The ceiling is the smallest integer greater than or equal to *x*.
+
+    Args:
+        x: A real number (int or float).
+
+    Returns:
+        The ceiling of *x* as an int.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> ceil(1.2)
+        2
+        >>> ceil(-1.2)
+        -1
+        >>> ceil(5)
+        5
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.ceil(x)
+
+
+def floor(x: int | float) -> int:
+    """Return the floor of *x* as an int.
+
+    The floor is the largest integer less than or equal to *x*.
+
+    Args:
+        x: A real number (int or float).
+
+    Returns:
+        The floor of *x* as an int.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> floor(1.2)
+        1
+        >>> floor(-1.2)
+        -2
+        >>> floor(5)
+        5
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.floor(x)
 
 
 def isclose(a: float, b: float, *, rel_tol: float = 1e-09, abs_tol: float = 0.0) -> bool:
@@ -1108,11 +1166,11 @@ def isclose(a: float, b: float, *, rel_tol: float = 1e-09, abs_tol: float = 0.0)
         >>> isclose(1.0, 1.0)
         True
         >>> isclose(1.0, 1.000000001)
-        True
+        False
         >>> isclose(1.0, 1.1)
         False
         >>> isclose(1e10, 1e10 + 1)
-        False
+        True
         >>> isclose(1e10, 1e10 + 1, rel_tol=1e-8)
         True
         >>> isclose(0.0, 1e-10, abs_tol=1e-9)
@@ -1360,7 +1418,7 @@ def sumprod(p: List[int | float], q: List[int | float]) -> float:
             _require_finite(value, f"{name}[{index}]")
     if len(p) != len(q):
         raise ValueError("p and q must have the same length")
-    return math.sumprod(p, q)
+    return float(math.sumprod(p, q))  # type: ignore[attr-defined]
 
 
 def remainder(x: int | float, y: int | float) -> float:
@@ -1384,7 +1442,7 @@ def remainder(x: int | float, y: int | float) -> float:
         >>> remainder(5, 2)
         1.0
         >>> remainder(5.5, 2)
-        1.5
+        -0.5
         >>> remainder(-5, 2)
         -1.0
     """

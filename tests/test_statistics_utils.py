@@ -1,7 +1,6 @@
 """Tests for statistics_utils module."""
 
 import math
-import random
 import unittest
 from typing import TypeVar
 
