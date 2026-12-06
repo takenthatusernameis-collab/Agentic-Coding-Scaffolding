@@ -61507,6 +61507,8 @@ __all__: list[str] = [
     "is_not",
     "length_hint",
     "getitem",
+    "setitem",
+    "delitem",
 ]
 
 
@@ -62453,6 +62455,73 @@ def getitem(obj: Any, key: Any) -> Any:
         raise TypeError(
             f"object of type {type(obj).__name__} does not support indexing"
         ) from exc
+
+
+def setitem(obj: Any, key: Any, value: Any) -> None:
+    """Set ``obj[key] = value``.
+
+    Args:
+        obj: The object to index.
+        key: The key or index to set.
+        value: The value to store.
+
+    Returns:
+        ``None``.
+
+    Raises:
+        TypeError: If *obj* does not support item assignment.
+        KeyError: If *key* is not present.  # audit-ignore: KeyError
+        IndexError: If *key* is out of range.  # audit-ignore: IndexError
+
+    Examples:
+        >>> d = {"a": 1}
+        >>> setitem(d, "a", 2)
+        >>> d
+        {'a': 2}
+        >>> lst = [1, 2, 3]
+        >>> setitem(lst, 1, 9)
+        >>> lst
+        [1, 9, 3]
+    """
+    try:
+        obj[key] = value
+    except TypeError as exc:
+        raise TypeError(
+            f"object of type {type(obj).__name__} does not support item assignment"
+        ) from exc
+
+
+def delitem(obj: Any, key: Any) -> None:
+    """Delete ``obj[key]``.
+
+    Args:
+        obj: The object to index.
+        key: The key or index to delete.
+
+    Returns:
+        ``None``.
+
+    Raises:
+        TypeError: If *obj* does not support item deletion.
+        KeyError: If *key* is not present.  # audit-ignore: KeyError
+        IndexError: If *key* is out of range.  # audit-ignore: IndexError
+
+    Examples:
+        >>> d = {"a": 1, "b": 2}
+        >>> delitem(d, "a")
+        >>> d
+        {'b': 2}
+        >>> lst = [1, 2, 3]
+        >>> delitem(lst, 1)
+        >>> lst
+        [1, 3]
+    """
+    try:
+        del obj[key]
+    except TypeError as exc:
+        raise TypeError(
+            f"object of type {type(obj).__name__} does not support item deletion"
+        ) from exc
 OPUTILS
 
 # --- tests/test_operator_utils.py ---
@@ -62471,6 +62540,7 @@ from operator_utils import (
     concat,
     contains,
     countOf,
+    delitem,
     divide,
     eq,
     floordiv,
@@ -62497,6 +62567,7 @@ from operator_utils import (
     pos,
     power,
     rshift,
+    setitem,
     subtract,
     truth,
     xor,
@@ -62967,9 +63038,29 @@ class TestMembership(unittest.TestCase):
         self.assertEqual(getitem([10, 20, 30], 1), 20)
         self.assertEqual(getitem({"a": 1}, "a"), 1)
 
-    def test_getitem_unsupported(self):
+    def test_setitem(self):
+        d = {"a": 1}
+        setitem(d, "a", 2)
+        self.assertEqual(d, {"a": 2})
+        lst = [1, 2, 3]
+        setitem(lst, 1, 9)
+        self.assertEqual(lst, [1, 9, 3])
+
+    def test_setitem_unsupported(self):
         with self.assertRaises(TypeError):
-            getitem(5, 0)
+            setitem(5, 0, 1)
+
+    def test_delitem(self):
+        d = {"a": 1, "b": 2}
+        delitem(d, "a")
+        self.assertEqual(d, {"b": 2})
+        lst = [1, 2, 3]
+        delitem(lst, 1)
+        self.assertEqual(lst, [1, 3])
+
+    def test_delitem_unsupported(self):
+        with self.assertRaises(TypeError):
+            delitem(5, 0)
 
 
 

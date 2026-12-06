@@ -12,6 +12,7 @@ from operator_utils import (
     concat,
     contains,
     countOf,
+    delitem,
     divide,
     eq,
     floordiv,
@@ -38,6 +39,7 @@ from operator_utils import (
     pos,
     power,
     rshift,
+    setitem,
     subtract,
     truth,
     xor,
@@ -508,9 +510,29 @@ class TestMembership(unittest.TestCase):
         self.assertEqual(getitem([10, 20, 30], 1), 20)
         self.assertEqual(getitem({"a": 1}, "a"), 1)
 
-    def test_getitem_unsupported(self):
+    def test_setitem(self):
+        d = {"a": 1}
+        setitem(d, "a", 2)
+        self.assertEqual(d, {"a": 2})
+        lst = [1, 2, 3]
+        setitem(lst, 1, 9)
+        self.assertEqual(lst, [1, 9, 3])
+
+    def test_setitem_unsupported(self):
         with self.assertRaises(TypeError):
-            getitem(5, 0)
+            setitem(5, 0, 1)
+
+    def test_delitem(self):
+        d = {"a": 1, "b": 2}
+        delitem(d, "a")
+        self.assertEqual(d, {"b": 2})
+        lst = [1, 2, 3]
+        delitem(lst, 1)
+        self.assertEqual(lst, [1, 3])
+
+    def test_delitem_unsupported(self):
+        with self.assertRaises(TypeError):
+            delitem(5, 0)
 
 
 
