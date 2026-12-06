@@ -1,8 +1,6 @@
-node_modules
-package.json
-package-lock.json
-pnpm-lock.yaml
-bun.lock
-yarn.lock
-.gitignore
-agent-manager.json
+# Ignore Kilo session data
+.kilo/sessions/
+.kilo/cache/
+
+# Ignore local config overrides
+.kilo/local.json
