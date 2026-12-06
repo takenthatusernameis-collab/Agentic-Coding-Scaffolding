@@ -22,6 +22,9 @@ __all__: List[str] = [
     "clamp",
     "is_even",
     "is_odd",
+    "is_perfect_number",
+    "is_abundant",
+    "is_deficient",
     "combination",
     "permutation",
     "integer_root",
@@ -852,3 +855,102 @@ def signum(value: int | float) -> int:
     if value > 0:
         return 1
     return 0
+
+
+def _proper_divisor_sum(n: int) -> int:
+    if n < 1:
+        return 0
+    total = 1
+    i = 2
+    while i * i <= n:
+        if n % i == 0:
+            total += i
+            if i != n // i:
+                total += n // i
+        i += 1
+    if n == 1:
+        total = 0
+    return total
+
+
+def is_perfect_number(n: int) -> bool:
+    """Return True if *n* is a perfect number.
+
+    A perfect number equals the sum of its proper divisors.
+
+    Args:
+        n: The integer to test.
+
+    Returns:
+        True if *n* is perfect, False otherwise.
+
+    Raises:
+        TypeError: If *n* is not an int.
+        ValueError: If *n* < 1.
+
+    Examples:
+        >>> is_perfect_number(6)
+        True
+        >>> is_perfect_number(28)
+        True
+        >>> is_perfect_number(12)
+        False
+    """
+    n = _require_int(n, "n")
+    if n < 1:
+        raise ValueError("Perfect number check is only defined for integers >= 1")
+    return _proper_divisor_sum(n) == n
+
+
+def is_abundant(n: int) -> bool:
+    """Return True if *n* is an abundant number.
+
+    An abundant number's proper divisor sum exceeds *n*.
+
+    Args:
+        n: The integer to test.
+
+    Returns:
+        True if *n* is abundant, False otherwise.
+
+    Raises:
+        TypeError: If *n* is not an int.
+        ValueError: If *n* < 1.
+
+    Examples:
+        >>> is_abundant(12)
+        True
+        >>> is_abundant(6)
+        False
+    """
+    n = _require_int(n, "n")
+    if n < 1:
+        raise ValueError("Abundant number check is only defined for integers >= 1")
+    return _proper_divisor_sum(n) > n
+
+
+def is_deficient(n: int) -> bool:
+    """Return True if *n* is a deficient number.
+
+    A deficient number's proper divisor sum is less than *n*.
+
+    Args:
+        n: The integer to test.
+
+    Returns:
+        True if *n* is deficient, False otherwise.
+
+    Raises:
+        TypeError: If *n* is not an int.
+        ValueError: If *n* < 1.
+
+    Examples:
+        >>> is_deficient(8)
+        True
+        >>> is_deficient(6)
+        False
+    """
+    n = _require_int(n, "n")
+    if n < 1:
+        raise ValueError("Deficient number check is only defined for integers >= 1")
+    return _proper_divisor_sum(n) < n
