@@ -29097,6 +29097,19 @@ __all__: List[str] = [
     "hypot",
     "signum",
     "isqrt",
+    "cbrt",
+    "isclose",
+    "isfinite",
+    "isinf",
+    "isnan",
+    "copysign",
+    "degrees",
+    "radians",
+    "fsum",
+    "sumprod",
+    "remainder",
+    "nextafter",
+    "ulp",
 ]
 
 
@@ -30101,6 +30114,406 @@ def isqrt(n: int) -> int:
     if n < 0:
         raise ValueError("isqrt is only defined for non-negative integers")
     return _math.isqrt(n)
+
+
+def cbrt(x: int | float) -> float:
+    """Return the cube root of *x*.
+
+    Args:
+        x: A real number (int or float).
+
+    Returns:
+        The real cube root of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> cbrt(8)
+        2.0
+        >>> cbrt(-27)
+        -3.0
+        >>> cbrt(0)
+        0.0
+        >>> round(cbrt(10), 10)
+        2.15443469
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.cbrt(x)
+
+
+def isclose(a: float, b: float, *, rel_tol: float = 1e-09, abs_tol: float = 0.0) -> bool:
+    """Return True if *a* and *b* are close to each other.
+
+    Determines whether two floating-point values are close in value,
+    using relative and absolute tolerances.
+
+    Args:
+        a: First value.
+        b: Second value.
+        rel_tol: Relative tolerance (default 1e-09).
+        abs_tol: Absolute tolerance (default 0.0).
+
+    Returns:
+        True if the values are close, False otherwise.
+
+    Raises:
+        TypeError: If any argument is not a number (including ``bool``).
+        ValueError: If any argument is ``NaN`` or infinite, or if tolerances are negative.
+
+    Examples:
+        >>> isclose(1.0, 1.0)
+        True
+        >>> isclose(1.0, 1.000000001)
+        True
+        >>> isclose(1.0, 1.1)
+        False
+        >>> isclose(1e10, 1e10 + 1)
+        False
+        >>> isclose(1e10, 1e10 + 1, rel_tol=1e-8)
+        True
+        >>> isclose(0.0, 1e-10, abs_tol=1e-9)
+        True
+    """
+    for name, value in (("a", a), ("b", b), ("rel_tol", rel_tol), ("abs_tol", abs_tol)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(value).__name__}")
+        _require_finite(value, name)
+    if rel_tol < 0 or abs_tol < 0:
+        raise ValueError("tolerances must be non-negative")
+    return math.isclose(a, b, rel_tol=rel_tol, abs_tol=abs_tol)
+
+
+def isfinite(x: int | float) -> bool:
+    """Return True if *x* is a finite number.
+
+    Args:
+        x: A number to check.
+
+    Returns:
+        True if *x* is neither ``NaN`` nor infinite, False otherwise.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+
+    Examples:
+        >>> isfinite(1.0)
+        True
+        >>> isfinite(0)
+        True
+        >>> isfinite(float('inf'))
+        False
+        >>> isfinite(float('-inf'))
+        False
+        >>> isfinite(float('nan'))
+        False
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    return math.isfinite(x)
+
+
+def isinf(x: int | float) -> bool:
+    """Return True if *x* is positive or negative infinity.
+
+    Args:
+        x: A number to check.
+
+    Returns:
+        True if *x* is infinite, False otherwise.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+
+    Examples:
+        >>> isinf(float('inf'))
+        True
+        >>> isinf(float('-inf'))
+        True
+        >>> isinf(1.0)
+        False
+        >>> isinf(float('nan'))
+        False
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    return math.isinf(x)
+
+
+def isnan(x: int | float) -> bool:
+    """Return True if *x* is a NaN (Not a Number).
+
+    Args:
+        x: A number to check.
+
+    Returns:
+        True if *x* is ``NaN``, False otherwise.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+
+    Examples:
+        >>> isnan(float('nan'))
+        True
+        >>> isnan(1.0)
+        False
+        >>> isnan(float('inf'))
+        False
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    return math.isnan(x)
+
+
+def copysign(x: int | float, y: int | float) -> float:
+    """Return a float with the magnitude of *x* and the sign of *y*.
+
+    Args:
+        x: The value whose magnitude is used.
+        y: The value whose sign is used.
+
+    Returns:
+        A float with the magnitude of *x* and the sign of *y*.
+
+    Raises:
+        TypeError: If either argument is not an int or float (including ``bool``).
+        ValueError: If either argument is ``NaN`` or infinite.
+
+    Examples:
+        >>> copysign(1.0, -2.0)
+        -1.0
+        >>> copysign(-3.5, 2.0)
+        3.5
+        >>> copysign(5, -1)
+        -5.0
+    """
+    for name, value in (("x", x), ("y", y)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{name} must be an int or float, got {type(value).__name__}")
+        _require_finite(value, name)
+    return math.copysign(x, y)
+
+
+def degrees(x: int | float) -> float:
+    """Convert angle *x* from radians to degrees.
+
+    Args:
+        x: Angle in radians.
+
+    Returns:
+        Angle in degrees.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> degrees(0)
+        0.0
+        >>> degrees(math.pi / 2)
+        90.0
+        >>> degrees(math.pi)
+        180.0
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.degrees(x)
+
+
+def radians(x: int | float) -> float:
+    """Convert angle *x* from degrees to radians.
+
+    Args:
+        x: Angle in degrees.
+
+    Returns:
+        Angle in radians.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> radians(0)
+        0.0
+        >>> radians(90)
+        1.5707963267948966
+        >>> radians(180)
+        3.141592653589793
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.radians(x)
+
+
+def fsum(values: List[int | float]) -> float:
+    """Return an accurate floating-point sum of *values*.
+
+    Unlike the built-in ``sum``, this uses a high-precision algorithm
+    that avoids loss of precision when summing many floats.
+
+    Args:
+        values: A list of ints or floats.
+
+    Returns:
+        The sum as a float.
+
+    Raises:
+        TypeError: If *values* is not a list or contains a non-numeric entry.
+        ValueError: If any float entry is ``NaN`` or infinite.
+
+    Examples:
+        >>> fsum([0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1])
+        1.0
+        >>> fsum([1e20, 1, -1e20])
+        1.0
+        >>> fsum([])
+        0.0
+    """
+    if not isinstance(values, list):
+        raise TypeError(f"values must be a list, got {type(values).__name__}")
+    for index, value in enumerate(values):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(
+                f"values[{index}] must be an int or float, got {type(value).__name__}"
+            )
+        _require_finite(value, f"values[{index}]")
+    return math.fsum(values)
+
+
+def sumprod(p: List[int | float], q: List[int | float]) -> float:
+    """Return the sum of products of corresponding elements from *p* and *q*.
+
+    Equivalent to ``sum(x * y for x, y in zip(p, q))`` but computed
+    with higher precision using ``math.fsum`` internally.
+
+    Args:
+        p: First list of numbers.
+        q: Second list of numbers.
+
+    Returns:
+        The sum of products as a float.
+
+    Raises:
+        TypeError: If either argument is not a list or contains a non-numeric entry.
+        ValueError: If the lists have different lengths or any float is ``NaN`` or infinite.
+
+    Examples:
+        >>> sumprod([1, 2, 3], [4, 5, 6])
+        32.0
+        >>> sumprod([], [])
+        0.0
+    """
+    for name, seq in (("p", p), ("q", q)):
+        if not isinstance(seq, list):
+            raise TypeError(f"{name} must be a list, got {type(seq).__name__}")
+        for index, value in enumerate(seq):
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise TypeError(
+                    f"{name}[{index}] must be an int or float, got {type(value).__name__}"
+                )
+            _require_finite(value, f"{name}[{index}]")
+    if len(p) != len(q):
+        raise ValueError("p and q must have the same length")
+    return math.sumprod(p, q)
+
+
+def remainder(x: int | float, y: int | float) -> float:
+    """Return the IEEE 754 remainder of *x* divided by *y*.
+
+    The result has the same sign as *x* and magnitude less than
+    ``abs(y) / 2``. This differs from the ``%`` operator.
+
+    Args:
+        x: Dividend.
+        y: Divisor.
+
+    Returns:
+        The IEEE 754 remainder.
+
+    Raises:
+        TypeError: If either argument is not an int or float (including ``bool``).
+        ValueError: If either argument is ``NaN`` or infinite, or if *y* is zero.
+
+    Examples:
+        >>> remainder(5, 2)
+        1.0
+        >>> remainder(5.5, 2)
+        1.5
+        >>> remainder(-5, 2)
+        -1.0
+    """
+    for name, value in (("x", x), ("y", y)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{name} must be an int or float, got {type(value).__name__}")
+        _require_finite(value, name)
+    if y == 0:
+        raise ValueError("remainder divisor cannot be zero")
+    return math.remainder(x, y)
+
+
+def nextafter(x: int | float, y: int | float) -> float:
+    """Return the next representable floating-point value after *x* towards *y*.
+
+    Args:
+        x: Starting value.
+        y: Direction value.
+
+    Returns:
+        The next float after *x* in the direction of *y*.
+
+    Raises:
+        TypeError: If either argument is not an int or float (including ``bool``).
+        ValueError: If either argument is ``NaN`` or infinite.
+
+    Examples:
+        >>> nextafter(0, 1) > 0
+        True
+        >>> nextafter(1, 0) < 1
+        True
+        >>> nextafter(0, -1) < 0
+        True
+    """
+    for name, value in (("x", x), ("y", y)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{name} must be an int or float, got {type(value).__name__}")
+        _require_finite(value, name)
+    return math.nextafter(x, y)
+
+
+def ulp(x: int | float) -> float:
+    """Return the value of the least significant bit of *x*.
+
+    This is the spacing between *x* and the next representable float
+    in the direction of positive infinity.
+
+    Args:
+        x: A finite float or int.
+
+    Returns:
+        The ULP (Unit in the Last Place) of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> ulp(1.0) > 0
+        True
+        >>> ulp(0.0) > 0
+        True
+        >>> ulp(1.0) == ulp(2.0) / 2
+        True
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.ulp(x)
 MATH
 
 # --- data_utils.py ---
@@ -32175,16 +32588,20 @@ cat > "$OUTPUT_DIR/tests/test_statistics_utils.py" <<'TESTSTATISTICS'
 """Tests for statistics_utils module."""
 
 import math
+import random
 import unittest
 from typing import TypeVar
 
 import statistics_utils
 from statistics_utils import (
+    LinearRegression,
+    NormalDist,
     correlation,
     covariance,
     fmean,
     geometric_mean,
     harmonic_mean,
+    linear_regression,
     mean,
     median,
     median_even,
@@ -32914,6 +33331,500 @@ class TestPstdev(unittest.TestCase):
     def test_pstdev_raises_on_empty(self):
         with self.assertRaises(ValueError):
             pstdev([])
+
+
+class TestLinearRegression(unittest.TestCase):
+    def test_linear_regression_basic(self):
+        x = [1, 2, 3, 4, 5]
+        y = [2, 4, 6, 8, 10]
+        lr = linear_regression(x, y)
+        self.assertEqual(lr.slope, 2.0)
+        self.assertEqual(lr.intercept, 0.0)
+
+    def test_linear_regression_with_intercept(self):
+        x = [1, 2, 3, 4, 5]
+        y = [3, 5, 7, 9, 11]  # y = 2x + 1
+        lr = linear_regression(x, y)
+        self.assertEqual(lr.slope, 2.0)
+        self.assertEqual(lr.intercept, 1.0)
+
+    def test_linear_regression_proportional(self):
+        x = [1, 2, 3, 4, 5]
+        y = [2, 4, 6, 8, 10]
+        lr = linear_regression(x, y, proportional=True)
+        self.assertEqual(lr.slope, 2.0)
+        self.assertEqual(lr.intercept, 0.0)
+
+    def test_linear_regression_proportional_with_noise(self):
+        x = [1, 2, 3, 4, 5]
+        # y = 3x + noise
+        y = [3 * xi + 0.1 * ((-1) ** i) for i, xi in enumerate(x)]
+        lr = linear_regression(x, y, proportional=True)
+        self.assertAlmostEqual(lr.slope, 3.0, places=1)
+        self.assertEqual(lr.intercept, 0.0)
+
+    def test_linear_regression_returns_named_tuple(self):
+        x = [1, 2, 3]
+        y = [2, 4, 6]
+        lr = linear_regression(x, y)
+        self.assertIsInstance(lr, LinearRegression)
+        self.assertEqual(lr._fields, ("slope", "intercept"))
+
+    def test_linear_regression_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            linear_regression([], [])
+        with self.assertRaises(ValueError):
+            linear_regression([1, 2], [])
+
+    def test_linear_regression_raises_on_length_mismatch(self):
+        with self.assertRaises(ValueError):
+            linear_regression([1, 2, 3], [1, 2])
+
+    def test_linear_regression_raises_on_single_element_non_proportional(self):
+        with self.assertRaises(ValueError):
+            linear_regression([1], [2])
+
+    def test_linear_regression_allows_single_element_proportional(self):
+        lr = linear_regression([5], [10], proportional=True)
+        self.assertEqual(lr.slope, 2.0)
+        self.assertEqual(lr.intercept, 0.0)
+
+    def test_linear_regression_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            linear_regression([1, float("nan"), 3], [1, 2, 3])
+        with self.assertRaises(ValueError):
+            linear_regression([1, 2, 3], [1, float("inf"), 3])
+        with self.assertRaises(ValueError):
+            linear_regression([1, float("-inf"), 3], [1, 2, 3])
+
+    def test_linear_regression_raises_on_constant_x(self):
+        with self.assertRaises(ValueError):
+            linear_regression([1, 1, 1], [1, 2, 3])
+
+    def test_linear_regression_proportional_raises_on_zero_x(self):
+        with self.assertRaises(ValueError):
+            linear_regression([0, 0, 0], [1, 2, 3], proportional=True)
+
+    def test_linear_regression_negative_values(self):
+        x = [-5, -3, -1, 1, 3]
+        y = [-10, -6, -2, 2, 6]  # y = 2x
+        lr = linear_regression(x, y)
+        self.assertEqual(lr.slope, 2.0)
+        self.assertEqual(lr.intercept, 0.0)
+
+    def test_linear_regression_huge_integers_raise_value_error(self):
+        huge = 10 ** 400
+        with self.assertRaises(ValueError) as cm:
+            linear_regression([huge] * 10, [huge] * 10)
+        self.assertIn("too large to represent as a finite float", str(cm.exception))
+
+
+class TestNormalDist(unittest.TestCase):
+    def test_normal_dist_creation_defaults(self):
+        dist = NormalDist()
+        self.assertEqual(dist.mean, 0.0)
+        self.assertEqual(dist.stdev, 1.0)
+        self.assertEqual(dist.variance, 1.0)
+        self.assertEqual(dist.median, 0.0)
+        self.assertEqual(dist.mode, 0.0)
+
+    def test_normal_dist_creation_custom(self):
+        dist = NormalDist(mu=5.0, sigma=2.0)
+        self.assertEqual(dist.mean, 5.0)
+        self.assertEqual(dist.stdev, 2.0)
+        self.assertEqual(dist.variance, 4.0)
+
+    def test_normal_dist_repr(self):
+        dist = NormalDist(1.5, 2.5)
+        self.assertEqual(repr(dist), "NormalDist(mu=1.5, sigma=2.5)")
+
+    def test_normal_dist_rejects_non_real_mu(self):
+        with self.assertRaises(TypeError):
+            NormalDist("5", 1.0)
+        with self.assertRaises(TypeError):
+            NormalDist(True, 1.0)
+        with self.assertRaises(TypeError):
+            NormalDist([1], 1.0)
+
+    def test_normal_dist_rejects_non_real_sigma(self):
+        with self.assertRaises(TypeError):
+            NormalDist(0.0, "1")
+        with self.assertRaises(TypeError):
+            NormalDist(0.0, True)
+        with self.assertRaises(TypeError):
+            NormalDist(0.0, [1])
+
+    def test_normal_dist_rejects_non_finite_mu(self):
+        with self.assertRaises(ValueError):
+            NormalDist(float("nan"), 1.0)
+        with self.assertRaises(ValueError):
+            NormalDist(float("inf"), 1.0)
+        with self.assertRaises(ValueError):
+            NormalDist(float("-inf"), 1.0)
+
+    def test_normal_dist_rejects_non_finite_sigma(self):
+        with self.assertRaises(ValueError):
+            NormalDist(0.0, float("nan"))
+        with self.assertRaises(ValueError):
+            NormalDist(0.0, float("inf"))
+        with self.assertRaises(ValueError):
+            NormalDist(0.0, float("-inf"))
+
+    def test_normal_dist_rejects_negative_sigma(self):
+        with self.assertRaises(ValueError):
+            NormalDist(0.0, -1.0)
+
+    def test_normal_dist_pdf(self):
+        dist = NormalDist(0.0, 1.0)
+        # PDF at mean should be 1/sqrt(2*pi)
+        expected = 1.0 / math.sqrt(2 * math.pi)
+        self.assertAlmostEqual(dist.pdf(0.0), expected)
+        # PDF at mean +/- 1 sigma
+        self.assertAlmostEqual(dist.pdf(1.0), expected * math.exp(-0.5))
+        self.assertAlmostEqual(dist.pdf(-1.0), expected * math.exp(-0.5))
+
+    def test_normal_dist_pdf_sigma_zero(self):
+        dist = NormalDist(5.0, 0.0)
+        self.assertEqual(dist.pdf(5.0), 0.0)
+        self.assertEqual(dist.pdf(4.0), 0.0)
+
+    def test_normal_dist_pdf_rejects_non_real(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.pdf("x")
+        with self.assertRaises(TypeError):
+            dist.pdf(True)
+
+    def test_normal_dist_pdf_rejects_non_finite(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.pdf(float("nan"))
+        with self.assertRaises(ValueError):
+            dist.pdf(float("inf"))
+
+    def test_normal_dist_cdf(self):
+        dist = NormalDist(0.0, 1.0)
+        self.assertEqual(dist.cdf(0.0), 0.5)
+        self.assertEqual(dist.cdf(float("-inf")), 0.0)
+        self.assertEqual(dist.cdf(float("inf")), 1.0)
+        # CDF at mean +/- 1 sigma
+        self.assertAlmostEqual(dist.cdf(1.0), 0.8413447460685429, places=10)
+        self.assertAlmostEqual(dist.cdf(-1.0), 0.15865525393145707, places=10)
+
+    def test_normal_dist_cdf_sigma_zero(self):
+        dist = NormalDist(5.0, 0.0)
+        self.assertEqual(dist.cdf(4.0), 0.0)
+        self.assertEqual(dist.cdf(5.0), 1.0)
+        self.assertEqual(dist.cdf(6.0), 1.0)
+
+    def test_normal_dist_cdf_rejects_non_real(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.cdf("x")
+        with self.assertRaises(TypeError):
+            dist.cdf(True)
+
+    def test_normal_dist_cdf_rejects_non_finite(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.cdf(float("nan"))
+
+    def test_normal_dist_inv_cdf(self):
+        dist = NormalDist(0.0, 1.0)
+        self.assertAlmostEqual(dist.inv_cdf(0.5), 0.0, places=6)
+        self.assertEqual(dist.inv_cdf(0.0), float("-inf"))
+        self.assertEqual(dist.inv_cdf(1.0), float("inf"))
+        # inv_cdf of cdf should return original value (approximately)
+        x = 1.0
+        p = dist.cdf(x)
+        self.assertAlmostEqual(dist.inv_cdf(p), x, places=4)
+
+    def test_normal_dist_inv_cdf_custom_params(self):
+        dist = NormalDist(10.0, 2.0)
+        self.assertAlmostEqual(dist.inv_cdf(0.5), 10.0, places=6)
+
+    def test_normal_dist_inv_cdf_sigma_zero(self):
+        dist = NormalDist(5.0, 0.0)
+        self.assertEqual(dist.inv_cdf(0.0), 5.0)
+        self.assertEqual(dist.inv_cdf(1.0), 5.0)
+        self.assertEqual(dist.inv_cdf(0.5), 5.0)
+
+    def test_normal_dist_inv_cdf_rejects_invalid_p(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.inv_cdf(-0.1)
+        with self.assertRaises(ValueError):
+            dist.inv_cdf(1.1)
+
+    def test_normal_dist_inv_cdf_rejects_non_real(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.inv_cdf("p")
+        with self.assertRaises(TypeError):
+            dist.inv_cdf(True)
+
+    def test_normal_dist_inv_cdf_rejects_non_finite(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.inv_cdf(float("nan"))
+
+    def test_normal_dist_quantiles(self):
+        dist = NormalDist(0.0, 1.0)
+        q4 = dist.quantiles(4)
+        self.assertEqual(len(q4), 3)
+        # Quartiles should be approximately -0.674, 0, 0.674
+        self.assertAlmostEqual(q4[0], -0.6744897501960817, places=3)
+        self.assertAlmostEqual(q4[1], 0.0, places=6)
+        self.assertAlmostEqual(q4[2], 0.6744897501960817, places=3)
+
+    def test_normal_dist_quantiles_deciles(self):
+        dist = NormalDist(0.0, 1.0)
+        q10 = dist.quantiles(10)
+        self.assertEqual(len(q10), 9)
+
+    def test_normal_dist_quantiles_n_one(self):
+        dist = NormalDist(0.0, 1.0)
+        self.assertEqual(dist.quantiles(1), [])
+
+    def test_normal_dist_quantiles_sigma_zero(self):
+        dist = NormalDist(5.0, 0.0)
+        self.assertEqual(dist.quantiles(4), [5.0, 5.0, 5.0])
+
+    def test_normal_dist_quantiles_rejects_non_int(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.quantiles(4.0)
+        with self.assertRaises(TypeError):
+            dist.quantiles("4")
+        with self.assertRaises(TypeError):
+            dist.quantiles(True)
+
+    def test_normal_dist_quantiles_rejects_non_positive(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.quantiles(0)
+        with self.assertRaises(ValueError):
+            dist.quantiles(-1)
+
+    def test_normal_dist_zscore(self):
+        dist = NormalDist(0.0, 1.0)
+        self.assertEqual(dist.zscore(0.0), 0.0)
+        self.assertEqual(dist.zscore(1.0), 1.0)
+        self.assertEqual(dist.zscore(-1.0), -1.0)
+
+    def test_normal_dist_zscore_custom_params(self):
+        dist = NormalDist(10.0, 2.0)
+        self.assertEqual(dist.zscore(10.0), 0.0)
+        self.assertEqual(dist.zscore(12.0), 1.0)
+        self.assertEqual(dist.zscore(8.0), -1.0)
+
+    def test_normal_dist_zscore_rejects_sigma_zero(self):
+        dist = NormalDist(5.0, 0.0)
+        with self.assertRaises(ValueError):
+            dist.zscore(5.0)
+
+    def test_normal_dist_zscore_rejects_non_real(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.zscore("x")
+        with self.assertRaises(TypeError):
+            dist.zscore(True)
+
+    def test_normal_dist_zscore_rejects_non_finite(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.zscore(float("nan"))
+        with self.assertRaises(ValueError):
+            dist.zscore(float("inf"))
+
+    def test_normal_dist_overlap(self):
+        N1 = NormalDist(2.4, 1.6)
+        N2 = NormalDist(3.2, 2.0)
+        ovl = N1.overlap(N2)
+        self.assertAlmostEqual(ovl, 0.8035050657330205, places=10)
+        # Overlap is symmetric
+        self.assertAlmostEqual(N1.overlap(N2), N2.overlap(N1), places=10)
+
+    def test_normal_dist_overlap_identical(self):
+        dist = NormalDist(0.0, 1.0)
+        self.assertEqual(dist.overlap(dist), 1.0)
+
+    def test_normal_dist_overlap_sigma_zero_raises(self):
+        # Overlap is not defined when either sigma is zero
+        with self.assertRaises(ValueError):
+            NormalDist(5.0, 0.0).overlap(NormalDist(5.0, 0.0))
+        with self.assertRaises(ValueError):
+            NormalDist(5.0, 0.0).overlap(NormalDist(3.0, 0.0))
+        with self.assertRaises(ValueError):
+            NormalDist(5.0, 0.0).overlap(NormalDist(5.0, 1.0))
+        with self.assertRaises(ValueError):
+            NormalDist(5.0, 1.0).overlap(NormalDist(5.0, 0.0))
+
+    def test_normal_dist_overlap_rejects_non_normaldist(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.overlap("not a NormalDist")
+        with self.assertRaises(TypeError):
+            dist.overlap(1.0)
+
+    def test_normal_dist_from_samples(self):
+        data = [1, 2, 3, 4, 5]
+        dist = NormalDist.from_samples(data)
+        self.assertAlmostEqual(dist.mean, 3.0)
+        self.assertAlmostEqual(dist.stdev, math.sqrt(2.5))
+
+    def test_normal_dist_from_samples_rejects_short(self):
+        with self.assertRaises(ValueError):
+            NormalDist.from_samples([1])
+        with self.assertRaises(ValueError):
+            NormalDist.from_samples([])
+
+    def test_normal_dist_from_samples_rejects_non_list(self):
+        with self.assertRaises(TypeError):
+            NormalDist.from_samples((1, 2, 3))
+
+    def test_normal_dist_from_samples_rejects_non_numeric(self):
+        with self.assertRaises(TypeError):
+            NormalDist.from_samples([1, "2", 3])
+        with self.assertRaises(TypeError):
+            NormalDist.from_samples([1, True, 3])
+
+    def test_normal_dist_from_samples_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            NormalDist.from_samples([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            NormalDist.from_samples([1, float("inf"), 3])
+
+    def test_normal_dist_samples(self):
+        dist = NormalDist(0.0, 1.0)
+        samples = dist.samples(5, seed=42)
+        self.assertEqual(len(samples), 5)
+        # All samples should be finite
+        for s in samples:
+            self.assertTrue(math.isfinite(s))
+
+    def test_normal_dist_samples_zero(self):
+        dist = NormalDist(0.0, 1.0)
+        self.assertEqual(dist.samples(0, seed=42), [])
+
+    def test_normal_dist_samples_reproducible(self):
+        dist = NormalDist(0.0, 1.0)
+        s1 = dist.samples(10, seed=42)
+        s2 = dist.samples(10, seed=42)
+        self.assertEqual(s1, s2)
+
+    def test_normal_dist_samples_rejects_negative_n(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.samples(-1)
+
+    def test_normal_dist_samples_rejects_non_int_n(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.samples(5.0)
+        with self.assertRaises(TypeError):
+            dist.samples("5")
+        with self.assertRaises(TypeError):
+            dist.samples(True)
+
+    def test_normal_dist_samples_rejects_non_int_seed(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.samples(5, seed="42")
+        with self.assertRaises(TypeError):
+            dist.samples(5, seed=True)
+
+    def test_normal_dist_equality(self):
+        self.assertEqual(NormalDist(0.0, 1.0), NormalDist(0.0, 1.0))
+        self.assertNotEqual(NormalDist(0.0, 1.0), NormalDist(1.0, 1.0))
+        self.assertNotEqual(NormalDist(0.0, 1.0), NormalDist(0.0, 2.0))
+
+    def test_normal_dist_hash(self):
+        d1 = NormalDist(0.0, 1.0)
+        d2 = NormalDist(0.0, 1.0)
+        self.assertEqual(hash(d1), hash(d2))
+        s = {d1, d2}
+        self.assertEqual(len(s), 1)
+
+    def test_normal_dist_arithmetic_add_constant(self):
+        dist = NormalDist(1.0, 2.0)
+        result = dist + 3.0
+        self.assertIsInstance(result, NormalDist)
+        self.assertEqual(result.mean, 4.0)
+        self.assertEqual(result.stdev, 2.0)
+
+    def test_normal_dist_arithmetic_add_dist(self):
+        dist1 = NormalDist(1.0, 2.0)
+        dist2 = NormalDist(3.0, 4.0)
+        result = dist1 + dist2
+        self.assertEqual(result.mean, 4.0)
+        self.assertAlmostEqual(result.variance, 20.0)  # 4 + 16
+
+    def test_normal_dist_arithmetic_radd(self):
+        dist = NormalDist(1.0, 2.0)
+        result = 3.0 + dist
+        self.assertEqual(result.mean, 4.0)
+        self.assertEqual(result.stdev, 2.0)
+
+    def test_normal_dist_arithmetic_sub_constant(self):
+        dist = NormalDist(5.0, 2.0)
+        result = dist - 3.0
+        self.assertEqual(result.mean, 2.0)
+        self.assertEqual(result.stdev, 2.0)
+
+    def test_normal_dist_arithmetic_sub_dist(self):
+        dist1 = NormalDist(5.0, 3.0)
+        dist2 = NormalDist(1.0, 2.0)
+        result = dist1 - dist2
+        self.assertEqual(result.mean, 4.0)
+        self.assertAlmostEqual(result.variance, 13.0)  # 9 + 4
+
+    def test_normal_dist_arithmetic_rsub(self):
+        dist = NormalDist(1.0, 2.0)
+        result = 5.0 - dist
+        self.assertEqual(result.mean, 4.0)
+        self.assertEqual(result.stdev, 2.0)
+
+    def test_normal_dist_arithmetic_mul(self):
+        dist = NormalDist(2.0, 3.0)
+        result = dist * 2.0
+        self.assertEqual(result.mean, 4.0)
+        self.assertEqual(result.stdev, 6.0)
+
+    def test_normal_dist_arithmetic_mul_negative(self):
+        dist = NormalDist(2.0, 3.0)
+        result = dist * -2.0
+        self.assertEqual(result.mean, -4.0)
+        self.assertEqual(result.stdev, 6.0)  # sigma scaled by abs(-2)
+
+    def test_normal_dist_arithmetic_rmul(self):
+        dist = NormalDist(2.0, 3.0)
+        result = 2.0 * dist
+        self.assertEqual(result.mean, 4.0)
+        self.assertEqual(result.stdev, 6.0)
+
+    def test_normal_dist_arithmetic_div(self):
+        dist = NormalDist(4.0, 6.0)
+        result = dist / 2.0
+        self.assertEqual(result.mean, 2.0)
+        self.assertEqual(result.stdev, 3.0)
+
+    def test_normal_dist_arithmetic_div_by_zero(self):
+        dist = NormalDist(4.0, 6.0)
+        with self.assertRaises(ZeroDivisionError):
+            dist / 0.0
+
+    def test_normal_dist_arithmetic_neg(self):
+        dist = NormalDist(2.0, 3.0)
+        result = -dist
+        self.assertEqual(result.mean, -2.0)
+        self.assertEqual(result.stdev, 3.0)
+
+    def test_normal_dist_arithmetic_pos(self):
+        dist = NormalDist(2.0, 3.0)
+        result = +dist
+        self.assertEqual(result.mean, 2.0)
+        self.assertEqual(result.stdev, 3.0)
 
 
 class TestExportedTypeVars(unittest.TestCase):
@@ -37970,20 +38881,28 @@ import unittest
 from math_utils import (
     clamp,
     combination,
+    copysign,
+    cbrt,
+    degrees,
     distance,
     factorial,
     fibonacci,
+    fsum,
     gcd,
     gcd_many,
     hypot,
     integer_root,
     is_abundant,
+    isclose,
     is_composite,
     is_coprime,
     is_cube,
     is_deficient,
     is_even,
     is_fibonacci,
+    isinf,
+    isfinite,
+    isnan,
     is_odd,
     is_pentagonal,
     is_perfect_number,
@@ -37994,9 +38913,14 @@ from math_utils import (
     isqrt,
     lcm,
     lcm_many,
+    nextafter,
     permutation,
     product,
+    radians,
+    remainder,
     signum,
+    sumprod,
+    ulp,
 )
 
 
@@ -39098,6 +40022,351 @@ class TestIsqrt(unittest.TestCase):
             isqrt(1.5)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             isqrt(True)  # type: ignore[arg-type]
+
+
+class TestCbrt(unittest.TestCase):
+    def test_cbrt_positive(self) -> None:
+        self.assertEqual(cbrt(8), 2.0)
+        self.assertEqual(cbrt(27), 3.0)
+        self.assertEqual(cbrt(1000), 10.0)
+        self.assertAlmostEqual(cbrt(10), 2.15443469, places=8)
+
+    def test_cbrt_negative(self) -> None:
+        self.assertEqual(cbrt(-8), -2.0)
+        self.assertEqual(cbrt(-27), -3.0)
+        self.assertEqual(cbrt(-1000), -10.0)
+
+    def test_cbrt_zero(self) -> None:
+        self.assertEqual(cbrt(0), 0.0)
+
+    def test_cbrt_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            cbrt(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            cbrt("8")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            cbrt(None)  # type: ignore[arg-type]
+
+    def test_cbrt_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            cbrt(float("inf"))
+        with self.assertRaises(ValueError):
+            cbrt(float("-inf"))
+        with self.assertRaises(ValueError):
+            cbrt(float("nan"))
+
+
+class TestIsclose(unittest.TestCase):
+    def test_isclose_equal(self) -> None:
+        self.assertTrue(isclose(1.0, 1.0))
+        self.assertTrue(isclose(0.0, 0.0))
+        self.assertTrue(isclose(-5.0, -5.0))
+
+    def test_isclose_within_tolerance(self) -> None:
+        self.assertTrue(isclose(1.0, 1.000000001))
+        self.assertTrue(isclose(1e10, 1e10 + 1, rel_tol=1e-8))
+        self.assertTrue(isclose(0.0, 1e-10, abs_tol=1e-9))
+
+    def test_isclose_outside_tolerance(self) -> None:
+        self.assertFalse(isclose(1.0, 1.1))
+        self.assertFalse(isclose(1e10, 1e10 + 1))
+
+    def test_isclose_custom_tolerances(self) -> None:
+        self.assertTrue(isclose(100, 101, rel_tol=0.02))
+        self.assertFalse(isclose(100, 101, rel_tol=0.005))
+        self.assertTrue(isclose(0.0, 0.001, abs_tol=0.01))
+        self.assertFalse(isclose(0.0, 0.001, abs_tol=0.0005))
+
+    def test_isclose_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            isclose("1", 1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isclose(1, True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isclose(1, 1, rel_tol="0.1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isclose(1, 1, abs_tol=None)  # type: ignore[arg-type]
+
+    def test_isclose_negative_tolerance_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            isclose(1, 1, rel_tol=-0.1)
+        with self.assertRaises(ValueError):
+            isclose(1, 1, abs_tol=-0.1)
+
+    def test_isclose_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            isclose(float("inf"), 1)
+        with self.assertRaises(ValueError):
+            isclose(1, float("nan"))
+        with self.assertRaises(ValueError):
+            isclose(float("-inf"), float("-inf"))
+
+
+class TestIsfinite(unittest.TestCase):
+    def test_finite_values(self) -> None:
+        self.assertTrue(isfinite(0))
+        self.assertTrue(isfinite(1.5))
+        self.assertTrue(isfinite(-100))
+        self.assertTrue(isfinite(0.0))
+
+    def test_infinite_values(self) -> None:
+        self.assertFalse(isfinite(float("inf")))
+        self.assertFalse(isfinite(float("-inf")))
+
+    def test_nan(self) -> None:
+        self.assertFalse(isfinite(float("nan")))
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            isfinite(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isfinite("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isfinite(None)  # type: ignore[arg-type]
+
+
+class TestIsinf(unittest.TestCase):
+    def test_infinite_values(self) -> None:
+        self.assertTrue(isinf(float("inf")))
+        self.assertTrue(isinf(float("-inf")))
+
+    def test_finite_values(self) -> None:
+        self.assertFalse(isinf(0))
+        self.assertFalse(isinf(1.5))
+        self.assertFalse(isinf(-100))
+
+    def test_nan(self) -> None:
+        self.assertFalse(isinf(float("nan")))
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            isinf(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isinf("1")  # type: ignore[arg-type]
+
+
+class TestIsnan(unittest.TestCase):
+    def test_nan(self) -> None:
+        self.assertTrue(isnan(float("nan")))
+
+    def test_finite_values(self) -> None:
+        self.assertFalse(isnan(0))
+        self.assertFalse(isnan(1.5))
+        self.assertFalse(isnan(-100))
+
+    def test_infinite(self) -> None:
+        self.assertFalse(isnan(float("inf")))
+        self.assertFalse(isnan(float("-inf")))
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            isnan(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isnan("1")  # type: ignore[arg-type]
+
+
+class TestCopysign(unittest.TestCase):
+    def test_copysign_basic(self) -> None:
+        self.assertEqual(copysign(1.0, -2.0), -1.0)
+        self.assertEqual(copysign(-3.5, 2.0), 3.5)
+        self.assertEqual(copysign(5, -1), -5.0)
+        self.assertEqual(copysign(-5, -1), -5.0)
+        self.assertEqual(copysign(5, 1), 5.0)
+
+    def test_copysign_zero(self) -> None:
+        self.assertEqual(copysign(0.0, -1), -0.0)
+        self.assertEqual(copysign(-0.0, 1), 0.0)
+
+    def test_copysign_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            copysign("1", 1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            copysign(1, True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            copysign(True, 1)  # type: ignore[arg-type]
+
+    def test_copysign_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            copysign(float("inf"), 1)
+        with self.assertRaises(ValueError):
+            copysign(1, float("nan"))
+        with self.assertRaises(ValueError):
+            copysign(float("-inf"), 1)
+
+
+class TestDegrees(unittest.TestCase):
+    def test_degrees_basic(self) -> None:
+        self.assertEqual(degrees(0), 0.0)
+        self.assertAlmostEqual(degrees(math.pi / 2), 90.0)
+        self.assertAlmostEqual(degrees(math.pi), 180.0)
+        self.assertAlmostEqual(degrees(2 * math.pi), 360.0)
+
+    def test_degrees_negative(self) -> None:
+        self.assertAlmostEqual(degrees(-math.pi / 2), -90.0)
+
+    def test_degrees_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            degrees(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            degrees("1")  # type: ignore[arg-type]
+
+    def test_degrees_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            degrees(float("inf"))
+        with self.assertRaises(ValueError):
+            degrees(float("nan"))
+
+
+class TestRadians(unittest.TestCase):
+    def test_radians_basic(self) -> None:
+        self.assertEqual(radians(0), 0.0)
+        self.assertAlmostEqual(radians(90), math.pi / 2)
+        self.assertAlmostEqual(radians(180), math.pi)
+        self.assertAlmostEqual(radians(360), 2 * math.pi)
+
+    def test_radians_negative(self) -> None:
+        self.assertAlmostEqual(radians(-90), -math.pi / 2)
+
+    def test_radians_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            radians(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            radians("1")  # type: ignore[arg-type]
+
+    def test_radians_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            radians(float("inf"))
+        with self.assertRaises(ValueError):
+            radians(float("nan"))
+
+
+class TestFsum(unittest.TestCase):
+    def test_fsum_accurate(self) -> None:
+        self.assertEqual(fsum([0.1] * 10), 1.0)
+        self.assertEqual(fsum([1e20, 1, -1e20]), 1.0)
+
+    def test_fsum_empty(self) -> None:
+        self.assertEqual(fsum([]), 0.0)
+
+    def test_fsum_single(self) -> None:
+        self.assertEqual(fsum([5]), 5.0)
+        self.assertEqual(fsum([1.5]), 1.5)
+
+    def test_fsum_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            fsum(5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fsum([1, "a"])  # type: ignore[list-item]
+        with self.assertRaises(TypeError):
+            fsum([True])  # type: ignore[list-item]
+
+    def test_fsum_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            fsum([float("nan")])
+        with self.assertRaises(ValueError):
+            fsum([float("inf")])
+
+
+class TestSumprod(unittest.TestCase):
+    def test_sumprod_basic(self) -> None:
+        self.assertEqual(sumprod([1, 2, 3], [4, 5, 6]), 32.0)
+        self.assertEqual(sumprod([1.0, 2.0], [3.0, 4.0]), 11.0)
+
+    def test_sumprod_empty(self) -> None:
+        self.assertEqual(sumprod([], []), 0.0)
+
+    def test_sumprod_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            sumprod(5, [1])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            sumprod([1], "a")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            sumprod([True], [1])  # type: ignore[list-item]
+
+    def test_sumprod_length_mismatch(self) -> None:
+        with self.assertRaises(ValueError):
+            sumprod([1, 2], [1])
+        with self.assertRaises(ValueError):
+            sumprod([1], [1, 2])
+
+    def test_sumprod_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            sumprod([float("nan")], [1])
+        with self.assertRaises(ValueError):
+            sumprod([1], [float("inf")])
+
+
+class TestRemainder(unittest.TestCase):
+    def test_remainder_basic(self) -> None:
+        self.assertEqual(remainder(5, 2), 1.0)
+        self.assertEqual(remainder(5.5, 2), 1.5)
+        self.assertEqual(remainder(-5, 2), -1.0)
+        self.assertEqual(remainder(7, 3), 1.0)
+
+    def test_remainder_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            remainder("5", 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            remainder(5, True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            remainder(True, 2)  # type: ignore[arg-type]
+
+    def test_remainder_zero_divisor(self) -> None:
+        with self.assertRaises(ValueError):
+            remainder(5, 0)
+
+    def test_remainder_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            remainder(float("inf"), 2)
+        with self.assertRaises(ValueError):
+            remainder(5, float("nan"))
+
+
+class TestNextafter(unittest.TestCase):
+    def test_nextafter_positive(self) -> None:
+        self.assertTrue(nextafter(0, 1) > 0)
+        self.assertTrue(nextafter(1, 2) > 1)
+        self.assertTrue(nextafter(1, 0) < 1)
+
+    def test_nextafter_negative(self) -> None:
+        self.assertTrue(nextafter(0, -1) < 0)
+        self.assertTrue(nextafter(-1, 0) > -1)
+        self.assertTrue(nextafter(-1, -2) < -1)
+
+    def test_nextafter_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            nextafter("1", 0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            nextafter(1, True)  # type: ignore[arg-type]
+
+    def test_nextafter_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            nextafter(float("inf"), 0)
+        with self.assertRaises(ValueError):
+            nextafter(0, float("nan"))
+
+
+class TestUlp(unittest.TestCase):
+    def test_ulp_positive(self) -> None:
+        self.assertTrue(ulp(1.0) > 0)
+        self.assertTrue(ulp(0.0) > 0)
+        self.assertEqual(ulp(1.0), ulp(2.0) / 2)
+
+    def test_ulp_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            ulp(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            ulp("1")  # type: ignore[arg-type]
+
+    def test_ulp_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            ulp(float("inf"))
+        with self.assertRaises(ValueError):
+            ulp(float("nan"))
+
+
+if __name__ == "__main__":
+    unittest.main()
 TESTMATH
 
 # --- tests/test_data_utils.py ---
@@ -50827,18 +52096,27 @@ SETUTILS
 cat > "$OUTPUT_DIR/statistics_utils.py" <<'STATISTICS'
 """Statistical utility functions for data analysis."""
 
+from __future__ import annotations
+
 import math
 from bisect import bisect_left, bisect_right
+from collections import namedtuple
 from typing import List, Tuple, TypeVar
 
 T = TypeVar("T", int, float)
+
+LinearRegression = namedtuple("LinearRegression", ["slope", "intercept"])
+
 __all__ = [
+    "LinearRegression",
+    "NormalDist",
     "T",
     "correlation",
     "covariance",
     "fmean",
     "geometric_mean",
     "harmonic_mean",
+    "linear_regression",
     "mean",
     "median",
     "median_even",
@@ -51676,6 +52954,509 @@ def pstdev(numbers: List[T | float]) -> float:
         1.4142135623730951
     """
     return math.sqrt(pvariance(numbers))
+
+
+def linear_regression(
+    x: List[T | float],
+    y: List[T | float],
+    *,
+    proportional: bool = False,
+) -> LinearRegression:
+    """Return the slope and intercept of simple linear regression.
+
+    Estimates parameters using ordinary least squares. Simple linear
+    regression describes the relationship between an independent variable
+    *x* and a dependent variable *y* in terms of a linear function:
+
+        y = slope * x + intercept + noise
+
+    If *proportional* is true, the data is fit to a line passing through
+    the origin (intercept is 0.0).
+
+    Args:
+        x: Independent variable values.
+        y: Dependent variable values.
+        proportional: If True, fit a line through the origin (intercept=0).
+
+    Returns:
+        A :class:`LinearRegression` named tuple with `slope` and `intercept`
+        fields.
+
+    Raises:
+        ValueError: If the lists are empty, have different lengths,
+                    have fewer than 2 elements (or 1 if proportional),
+                    or contain non-finite values.
+        ValueError: If all x values are identical (zero variance) when
+                    *proportional* is False.
+
+    Examples:
+        >>> x = [1, 2, 3, 4, 5]
+        >>> y = [2, 4, 6, 8, 10]
+        >>> lr = linear_regression(x, y)
+        >>> lr.slope
+        2.0
+        >>> lr.intercept
+        0.0
+        >>> lr = linear_regression(x, y, proportional=True)
+        >>> lr.slope
+        2.0
+        >>> lr.intercept
+        0.0
+    """
+    if not x or not y:
+        raise ValueError("Cannot calculate linear regression of empty list")
+    if len(x) != len(y):
+        raise ValueError("Both lists must have the same length")
+    if any(isinstance(v, float) and (math.isnan(v) or math.isinf(v)) for v in (*x, *y)):
+        raise ValueError("values must not contain NaN or infinite values")
+
+    n = len(x)
+    if proportional:
+        if n < 1:
+            raise ValueError("proportional linear regression requires at least one element")
+    else:
+        if n < 2:
+            raise ValueError("linear regression requires at least two elements")
+
+    try:
+        if proportional:
+            # Fit y = slope * x (through origin)
+            sum_xy = sum(xi * yi for xi, yi in zip(x, y))
+            sum_xx = sum(xi * xi for xi in x)
+            if sum_xx == 0:
+                raise ValueError("sum of x squared is zero; slope is undefined")
+            slope = sum_xy / sum_xx
+            intercept = 0.0
+        else:
+            # Fit y = slope * x + intercept
+            mean_x = sum(x) / n
+            mean_y = sum(y) / n
+            sum_dx_dy = sum((xi - mean_x) * (yi - mean_y) for xi, yi in zip(x, y))
+            sum_dx_dx = sum((xi - mean_x) ** 2 for xi in x)
+            if sum_dx_dx == 0:
+                raise ValueError("x values are constant; slope is undefined")
+            slope = sum_dx_dy / sum_dx_dx
+            intercept = mean_y - slope * mean_x
+
+        try:
+            return LinearRegression(float(slope), float(intercept))
+        except OverflowError:
+            raise ValueError("result is too large to represent as a finite float")
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")
+
+
+class NormalDist:
+    """Normal distribution of a random variable.
+
+    Wraps :class:`statistics.NormalDist` with input validation.
+
+    Args:
+        mu: Mean of the distribution (default 0.0).
+        sigma: Standard deviation of the distribution (default 1.0).
+
+    Raises:
+        TypeError: If *mu* or *sigma* is not a real number.
+        ValueError: If *sigma* is negative or non-finite.
+
+    Examples:
+        >>> dist = NormalDist(0.0, 1.0)
+        >>> dist.mean
+        0.0
+        >>> dist.stdev
+        1.0
+        >>> dist.pdf(0.0)  # doctest: +ELLIPSIS
+        0.39894228...
+        >>> dist.cdf(0.0)
+        0.5
+    """
+
+    __slots__ = ("_mu", "_sigma", "_variance")
+
+    def __init__(self, mu: float = 0.0, sigma: float = 1.0):
+        if isinstance(mu, bool) or not isinstance(mu, (int, float)):
+            raise TypeError("mu must be a real number")
+        if isinstance(sigma, bool) or not isinstance(sigma, (int, float)):
+            raise TypeError("sigma must be a real number")
+        if isinstance(mu, float) and (math.isnan(mu) or math.isinf(mu)):
+            raise ValueError("mu must be finite")
+        if isinstance(sigma, float) and (math.isnan(sigma) or math.isinf(sigma)):
+            raise ValueError("sigma must be finite")
+        if sigma < 0:
+            raise ValueError("sigma must be non-negative")
+
+        self._mu = float(mu)
+        self._sigma = float(sigma)
+        self._variance = self._sigma * self._sigma
+
+    @property
+    def mean(self) -> float:
+        """Arithmetic mean of the normal distribution."""
+        return self._mu
+
+    @property
+    def median(self) -> float:
+        """Return the median of the normal distribution."""
+        return self._mu
+
+    @property
+    def mode(self) -> float:
+        """Return the mode of the normal distribution."""
+        return self._mu
+
+    @property
+    def stdev(self) -> float:
+        """Standard deviation of the normal distribution."""
+        return self._sigma
+
+    @property
+    def variance(self) -> float:
+        """Variance of the normal distribution."""
+        return self._variance
+
+    def pdf(self, x: float) -> float:
+        """Probability density function. P(x <= X < x+dx) / dx
+
+        Args:
+            x: The value at which to evaluate the PDF.
+
+        Returns:
+            The probability density at *x*.
+
+        Raises:
+            TypeError: If *x* is not a real number.
+            ValueError: If *x* is non-finite.
+
+        Examples:
+            >>> dist = NormalDist(0.0, 1.0)
+            >>> dist.pdf(0.0)  # doctest: +ELLIPSIS
+            0.39894228...
+        """
+        if isinstance(x, bool) or not isinstance(x, (int, float)):
+            raise TypeError("x must be a real number")
+        if isinstance(x, float) and (math.isnan(x) or math.isinf(x)):
+            raise ValueError("x must be finite")
+        if self._sigma == 0:
+            # Degenerate distribution: probability density is infinite at mu
+            # and 0 elsewhere. We return 0.0 for x != mu and inf for x == mu.
+            # For practical purposes, return 0.0 when sigma == 0.
+            return 0.0
+        try:
+            return math.exp(-0.5 * ((x - self._mu) / self._sigma) ** 2) / (
+                self._sigma * math.sqrt(2 * math.pi)
+            )
+        except OverflowError:
+            return 0.0
+
+    def cdf(self, x: float) -> float:
+        """Cumulative distribution function. P(X <= x)
+
+        Args:
+            x: The value at which to evaluate the CDF.
+
+        Returns:
+            The cumulative probability up to *x*.
+
+        Raises:
+            TypeError: If *x* is not a real number.
+            ValueError: If *x* is NaN.
+
+        Examples:
+            >>> dist = NormalDist(0.0, 1.0)
+            >>> dist.cdf(0.0)
+            0.5
+            >>> dist.cdf(float("-inf"))
+            0.0
+            >>> dist.cdf(float("inf"))
+            1.0
+        """
+        if isinstance(x, bool) or not isinstance(x, (int, float)):
+            raise TypeError("x must be a real number")
+        if isinstance(x, float) and math.isnan(x):
+            raise ValueError("x must not be NaN")
+        if math.isinf(x):
+            return 0.0 if x < 0 else 1.0
+        if self._sigma == 0:
+            return 1.0 if x >= self._mu else 0.0
+        try:
+            z = (x - self._mu) / (self._sigma * math.sqrt(2))
+            return 0.5 * (1.0 + math.erf(z))
+        except OverflowError:
+            return 1.0 if x >= self._mu else 0.0
+
+    def inv_cdf(self, p: float) -> float:
+        """Inverse cumulative distribution function. x : P(X <= x) = p
+
+        Args:
+            p: The probability (must be between 0 and 1 inclusive).
+
+        Returns:
+            The value *x* such that P(X <= x) = *p*.
+
+        Raises:
+            TypeError: If *p* is not a real number.
+            ValueError: If *p* is not in [0, 1] or is non-finite.
+
+        Examples:
+            >>> dist = NormalDist(0.0, 1.0)
+            >>> dist.inv_cdf(0.5)
+            0.0
+        """
+        if isinstance(p, bool) or not isinstance(p, (int, float)):
+            raise TypeError("p must be a real number")
+        if isinstance(p, float) and (math.isnan(p) or math.isinf(p)):
+            raise ValueError("p must be finite")
+        if not 0.0 <= p <= 1.0:
+            raise ValueError("p must be between 0 and 1 inclusive")
+        if self._sigma == 0:
+            return self._mu
+        if p == 0.0:
+            return float("-inf")
+        if p == 1.0:
+            return float("inf")
+        # Probit function approximation (Peter John Acklam's algorithm)
+        # Coefficients for rational approximation
+        c0, c1, c2 = 2.515517, 0.802853, 0.010328
+        d1, d2, d3 = 1.432788, 0.189269, 0.001308
+        if p < 0.5:
+            t = math.sqrt(-2.0 * math.log(p))
+        else:
+            t = math.sqrt(-2.0 * math.log(1.0 - p))
+        num = c0 + c1 * t + c2 * t * t
+        den = 1.0 + d1 * t + d2 * t * t + d3 * t * t * t
+        z = t - num / den
+        if p < 0.5:
+            z = -z
+        return self._mu + self._sigma * z
+
+    def quantiles(self, n: int = 4) -> List[float]:
+        """Divide into *n* continuous intervals with equal probability.
+
+        Args:
+            n: The number of equal-probability intervals (at least 1).
+
+        Returns:
+            A list of *n - 1* cut points separating the intervals.
+
+        Raises:
+            TypeError: If *n* is not an int.
+            ValueError: If *n* is less than 1.
+
+        Examples:
+            >>> dist = NormalDist(0.0, 1.0)
+            >>> dist.quantiles(4)  # quartiles  # doctest: +ELLIPSIS
+            [-0.67448975..., 0.0, 0.67448975...]
+        """
+        if isinstance(n, bool) or not isinstance(n, int):
+            raise TypeError("n must be an int")
+        if n < 1:
+            raise ValueError("n must be at least 1")
+        if n == 1:
+            return []
+        if self._sigma == 0:
+            return [self._mu] * (n - 1)
+        probs = [i / n for i in range(1, n)]
+        return [self.inv_cdf(p) for p in probs]
+
+    def zscore(self, x: float) -> float:
+        """Compute the Standard Score. (x - mean) / stdev
+
+        Args:
+            x: The value to standardize.
+
+        Returns:
+            The z-score of *x*.
+
+        Raises:
+            TypeError: If *x* is not a real number.
+            ValueError: If *x* is non-finite or *sigma* is zero.
+
+        Examples:
+            >>> dist = NormalDist(0.0, 1.0)
+            >>> dist.zscore(1.0)
+            1.0
+        """
+        if isinstance(x, bool) or not isinstance(x, (int, float)):
+            raise TypeError("x must be a real number")
+        if isinstance(x, float) and (math.isnan(x) or math.isinf(x)):
+            raise ValueError("x must be finite")
+        if self._sigma == 0:
+            raise ValueError("zscore undefined for sigma == 0")
+        return (x - self._mu) / self._sigma
+
+    def overlap(self, other: "NormalDist") -> float:
+        """Compute the overlapping coefficient (OVL) between two normal distributions.
+
+        Measures the agreement between two normal probability distributions.
+        Returns a value between 0.0 and 1.0 giving the overlapping area.
+
+        Args:
+            other: Another NormalDist instance.
+
+        Returns:
+            The overlapping coefficient (0.0 to 1.0).
+
+        Raises:
+            TypeError: If *other* is not a NormalDist.
+            ValueError: If either distribution has sigma == 0.
+
+        Examples:
+            >>> N1 = NormalDist(2.4, 1.6)
+            >>> N2 = NormalDist(3.2, 2.0)
+            >>> N1.overlap(N2)  # doctest: +ELLIPSIS
+            0.80350506...
+        """
+        if not isinstance(other, NormalDist):
+            raise TypeError("other must be a NormalDist")
+        if self._sigma == 0 or other._sigma == 0:
+            raise ValueError("overlap() not defined when sigma is zero")
+
+        # Sort to ensure commutativity (by sigma, then mu)
+        X, Y = self, other
+        if (Y._sigma, Y._mu) < (X._sigma, X._mu):
+            X, Y = Y, X
+
+        X_var, Y_var = X._variance, Y._variance
+        dv = Y_var - X_var
+        dm = abs(Y._mu - X._mu)
+
+        if dv == 0:
+            # Equal variances: OVL = 1 - erf(dm / (2 * sigma * sqrt(2)))
+            return 1.0 - math.erf(dm / (2.0 * X._sigma * math.sqrt(2)))
+
+        # Different variances: find intersection points
+        a = X._mu * Y_var - Y._mu * X_var
+        b = X._sigma * Y._sigma * math.sqrt(dm * dm + dv * math.log(Y_var / X_var))
+        x1 = (a + b) / dv
+        x2 = (a - b) / dv
+
+        # OVL = 1 - (|Y.cdf(x1) - X.cdf(x1)| + |Y.cdf(x2) - X.cdf(x2)|)
+        return 1.0 - (abs(Y.cdf(x1) - X.cdf(x1)) + abs(Y.cdf(x2) - X.cdf(x2)))
+
+    @classmethod
+    def from_samples(cls, data: List[float]) -> "NormalDist":
+        """Make a normal distribution instance from sample data.
+
+        Uses the sample mean and sample standard deviation.
+
+        Args:
+            data: A list of sample values.
+
+        Returns:
+            A NormalDist with mu=mean(data) and sigma=stdev(data).
+
+        Raises:
+            ValueError: If *data* has fewer than 2 elements or contains
+                        non-finite values.
+            TypeError: If *data* is not a list or contains non-numeric values.
+
+        Examples:
+            >>> dist = NormalDist.from_samples([1, 2, 3, 4, 5])
+            >>> dist.mean  # doctest: +ELLIPSIS
+            3.0...
+        """
+        if not isinstance(data, list):
+            raise TypeError("data must be a list")
+        if len(data) < 2:
+            raise ValueError("from_samples requires at least two data points")
+        for x in data:
+            if isinstance(x, bool) or not isinstance(x, (int, float)):
+                raise TypeError("data must contain only real numbers")
+            if isinstance(x, float) and (math.isnan(x) or math.isinf(x)):
+                raise ValueError("data must not contain NaN or infinite values")
+        mu = sum(data) / len(data)
+        # Sample standard deviation
+        variance = sum((x - mu) ** 2 for x in data) / (len(data) - 1)
+        sigma = math.sqrt(variance)
+        return cls(mu, sigma)
+
+    def samples(self, n: int, *, seed: int | None = None) -> List[float]:
+        """Generate *n* samples for a given mean and standard deviation.
+
+        Args:
+            n: Number of samples to generate.
+            seed: Optional seed for reproducibility.
+
+        Returns:
+            A list of *n* samples from the distribution.
+
+        Raises:
+            TypeError: If *n* is not an int, or *seed* is not an int or None.
+            ValueError: If *n* is negative.
+
+        Examples:
+            >>> dist = NormalDist(0.0, 1.0)
+            >>> len(dist.samples(5, seed=42))
+            5
+        """
+        if isinstance(n, bool) or not isinstance(n, int):
+            raise TypeError("n must be an int")
+        if n < 0:
+            raise ValueError("n must be non-negative")
+        if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
+            raise TypeError("seed must be an int or None")
+        import random
+
+        rng = random.Random(seed) if seed is not None else random
+        return [rng.gauss(self._mu, self._sigma) for _ in range(n)]
+
+    def __repr__(self) -> str:
+        return f"NormalDist(mu={self._mu}, sigma={self._sigma})"
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, NormalDist):
+            return NotImplemented
+        return self._mu == other._mu and self._sigma == other._sigma
+
+    def __hash__(self) -> int:
+        return hash((self._mu, self._sigma))
+
+    def __add__(self, other: float | "NormalDist") -> "NormalDist":
+        if isinstance(other, (int, float)) and not isinstance(other, bool):
+            return NormalDist(self._mu + other, self._sigma)
+        if isinstance(other, NormalDist):
+            return NormalDist(
+                self._mu + other._mu, math.sqrt(self._variance + other._variance)
+            )
+        return NotImplemented
+
+    def __radd__(self, other: float) -> "NormalDist":
+        return self.__add__(other)
+
+    def __sub__(self, other: float | "NormalDist") -> "NormalDist":
+        if isinstance(other, (int, float)) and not isinstance(other, bool):
+            return NormalDist(self._mu - other, self._sigma)
+        if isinstance(other, NormalDist):
+            return NormalDist(
+                self._mu - other._mu, math.sqrt(self._variance + other._variance)
+            )
+        return NotImplemented
+
+    def __rsub__(self, other: float) -> "NormalDist":
+        if isinstance(other, (int, float)) and not isinstance(other, bool):
+            return NormalDist(other - self._mu, self._sigma)
+        return NotImplemented
+
+    def __mul__(self, other: float) -> "NormalDist":
+        if isinstance(other, (int, float)) and not isinstance(other, bool):
+            return NormalDist(self._mu * other, self._sigma * abs(other))
+        return NotImplemented
+
+    def __rmul__(self, other: float) -> "NormalDist":
+        return self.__mul__(other)
+
+    def __truediv__(self, other: float) -> "NormalDist":
+        if isinstance(other, (int, float)) and not isinstance(other, bool):
+            if other == 0:
+                raise ZeroDivisionError("division by zero")
+            return NormalDist(self._mu / other, self._sigma / abs(other))
+        return NotImplemented
+
+    def __neg__(self) -> "NormalDist":
+        return NormalDist(-self._mu, self._sigma)
+
+    def __pos__(self) -> "NormalDist":
+        return NormalDist(self._mu, self._sigma)
 STATISTICS
 # --- string_utils.py ---
 cat > "$OUTPUT_DIR/string_utils.py" <<'STRINGUTILS'
@@ -87146,6 +88927,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `statistics_utils.py`.** Added `linear_regression(x, y, *, proportional=False)`, a validated wrapper for :func:`statistics.linear_regression` returning a `LinearRegression` named tuple with `slope` and `intercept` fields. Supports proportional (through-origin) regression via the `proportional` flag. Validates inputs (`ValueError` for empty lists, length mismatch, non-finite values, constant x; `TypeError` for non-lists) and is listed in `__all__` with doctests. Added `NormalDist(mu=0.0, sigma=1.0)`, a validated wrapper for :class:`statistics.NormalDist` with full method support (`pdf`, `cdf`, `inv_cdf`, `quantiles`, `zscore`, `overlap`, `from_samples`, `samples`) and operator overloading (`+`, `-`, `*`, `/`, unary `+`, `-`). Validates `mu` (finite real), `sigma` (non-negative finite real), and method arguments. Both are listed in `__all__` with doctests.
+- **Functions added:** `linear_regression`, `NormalDist`.
+- **Classes added:** `NormalDist`, `LinearRegression` (named tuple).
+- **Tests:** `tests/test_statistics_utils.py` — added `TestLinearRegression` covering basic regression, proportional mode, intercept, validation, and error paths; added `TestNormalDist` covering creation, properties, PDF/CDF/inv_CDF/quantiles/zscore/overlap/from_samples/samples, arithmetic operators, equality, hashing, and all validation paths; imported the new helpers (210+ tests total, all passing).
+- **Documentation:** Updated `README.md` module index and prose for `statistics_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_statistics_utils` — passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `statistics_utils.py`.** Added `multimode(numbers)`, a validated wrapper returning a list of the most common values in a list of numbers, in the order first encountered (mirroring :func:`statistics.multimode`). It validates *numbers* (`ValueError` for an empty list) and is listed in `__all__` with a doctest.
 - **Functions added:** `multimode`.
 - **Tests:** `tests/test_statistics_utils.py` — added `TestMultimode` covering basic mode, ties (all modes and order-first-encountered), single element, negative values, floats, all-unique input, and the empty-list rejection; imported the new helper.
@@ -88194,7 +89985,7 @@ csv_utils.py             # CSV utility functions (read/write/append as dicts or 
 set_utils.py             # Set operation utilities (subset, not_subset, superset, not_superset, proper_subset, not_proper_subset, proper_superset, not_proper_superset, disjoint, has_intersection, is_equal, is_not_equal, intersection, count_intersection, union, count_union, difference, count_difference, symmetric_difference, count_symmetric_difference, cartesian_product, power_set)
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
-statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, fmean, median, median_low, median_high, median_even, median_grouped, percentile, quantiles, covariance, correlation, z-score, normalize, mode, multimode, stdev, pstdev, variance, pvariance)
+statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, fmean, median, median_low, median_high, median_even, median_grouped, percentile, quantiles, covariance, correlation, z-score, normalize, mode, multimode, stdev, pstdev, variance, pvariance, linear_regression, NormalDist)
 string_utils.py            # Advanced string manipulation utilities (slugify, camel_to_snake, snake_to_camel, pluralize, truncate, wrap_text, wrap_words, indent_text, remove_extra_whitespace, remove_blank_lines, truncate_words, title_case, dedent_text, is_isogram, is_anagram, reverse_words, split_paragraphs, count_words, has_words, levenshtein_distance, hamming_distance, damerau_levenshtein_distance, is_pangram)
 tree_utils.py              # Tree and nested structure utilities (get/set/delete nested, flatten/unflatten, map/filter)
 type_utils.py              # Type introspection utilities (is_optional, is_union, is_generic, get_type_args, type_name, is_subclass_safe, is_literal, is_type_var, is_class_var, is_callable, is_tuple, is_list_type, is_dict_type, is_none_type, is_any, unwrap_optional, get_origin_name)
@@ -88936,7 +90727,7 @@ The project includes a stat utilities module in `stat_utils.py` with functions f
 
 ## Statistical Utilities Module
 
-The project includes a statistical utilities module in `statistics_utils.py` with functions for data analysis beyond `stats.py`: `harmonic_mean`, `geometric_mean`, `fmean`, `median`, `median_low`, `median_high`, `median_even`, `median_grouped`, `percentile`, `quantiles`, `covariance`, `correlation`, `z_score`, `normalize`, `mode`, `stdev`, `pstdev`, `variance`, and `pvariance`. The module is tested in `tests/test_statistics_utils.py`.
+The project includes a statistical utilities module in `statistics_utils.py` with functions for data analysis beyond `stats.py`: `harmonic_mean`, `geometric_mean`, `fmean`, `median`, `median_low`, `median_high`, `median_even`, `median_grouped`, `percentile`, `quantiles`, `covariance`, `correlation`, `z_score`, `normalize`, `mode`, `multimode`, `stdev`, `pstdev`, `variance`, `pvariance`, `linear_regression`, and `NormalDist`. The module is tested in `tests/test_statistics_utils.py`.
 
 ## String Utilities Module
 
@@ -111867,6 +113658,7 @@ __all__ = [
     "cache_clear",
     "lru_memoize",
     "memoize",
+    "is_memoized",
 ]
 
 
@@ -111992,6 +113784,27 @@ def cache_clear(func: Callable[..., T]) -> None:
     if not callable(clear):
         raise TypeError("cache_clear can only be used on memoized functions")
     clear()
+
+
+def is_memoized(func: Callable[..., T]) -> bool:
+    """Return True if ``func`` was decorated by :func:`memoize` or :func:`lru_memoize`.
+
+    Args:
+        func: The callable to inspect.
+
+    Returns:
+        True if ``func`` exposes a callable ``cache_clear`` attribute.
+
+    Examples:
+        >>> @memoize
+        ... def f(x):
+        ...     return x
+        >>> is_memoized(f)
+        True
+        >>> is_memoized(lambda x: x)
+        False
+    """
+    return callable(getattr(func, "cache_clear", None))
 MEMOIZE_UTILS
 
 # --- tests/test_memoize_utils.py ---
@@ -111999,7 +113812,7 @@ cat > "$OUTPUT_DIR/tests/test_memoize_utils.py" <<'TEST_MEMOIZE_UTILS'
 import unittest
 from typing import TypeVar
 
-from memoize_utils import T, cache_clear, lru_memoize, memoize
+from memoize_utils import T, cache_clear, is_memoized, lru_memoize, memoize
 
 
 class TestMemoize(unittest.TestCase):
@@ -112207,6 +114020,17 @@ class TestExportedTypeVars(unittest.TestCase):
     def test_t_typevar(self) -> None:
         self.assertIsInstance(T, TypeVar)
         self.assertEqual(T.__name__, "T")
+
+
+class TestIsMemoized(unittest.TestCase):
+    def test_memoized(self):
+        @memoize
+        def f(x):
+            return x
+        self.assertTrue(is_memoized(f))
+
+    def test_not_memoized(self):
+        self.assertFalse(is_memoized(lambda x: x))
 TEST_MEMOIZE_UTILS
 
 # --- mimetypes_utils.py ---

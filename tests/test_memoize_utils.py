@@ -1,7 +1,7 @@
 import unittest
 from typing import TypeVar
 
-from memoize_utils import T, cache_clear, lru_memoize, memoize
+from memoize_utils import T, cache_clear, is_memoized, lru_memoize, memoize
 
 
 class TestMemoize(unittest.TestCase):
@@ -209,3 +209,14 @@ class TestExportedTypeVars(unittest.TestCase):
     def test_t_typevar(self) -> None:
         self.assertIsInstance(T, TypeVar)
         self.assertEqual(T.__name__, "T")
+
+
+class TestIsMemoized(unittest.TestCase):
+    def test_memoized(self):
+        @memoize
+        def f(x):
+            return x
+        self.assertTrue(is_memoized(f))
+
+    def test_not_memoized(self):
+        self.assertFalse(is_memoized(lambda x: x))

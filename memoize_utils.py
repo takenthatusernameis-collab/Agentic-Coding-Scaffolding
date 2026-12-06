@@ -18,6 +18,7 @@ __all__ = [
     "cache_clear",
     "lru_memoize",
     "memoize",
+    "is_memoized",
 ]
 
 
@@ -143,3 +144,24 @@ def cache_clear(func: Callable[..., T]) -> None:
     if not callable(clear):
         raise TypeError("cache_clear can only be used on memoized functions")
     clear()
+
+
+def is_memoized(func: Callable[..., T]) -> bool:
+    """Return True if ``func`` was decorated by :func:`memoize` or :func:`lru_memoize`.
+
+    Args:
+        func: The callable to inspect.
+
+    Returns:
+        True if ``func`` exposes a callable ``cache_clear`` attribute.
+
+    Examples:
+        >>> @memoize
+        ... def f(x):
+        ...     return x
+        >>> is_memoized(f)
+        True
+        >>> is_memoized(lambda x: x)
+        False
+    """
+    return callable(getattr(func, "cache_clear", None))
