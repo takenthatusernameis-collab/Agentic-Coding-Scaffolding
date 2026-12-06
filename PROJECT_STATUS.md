@@ -1,5 +1,26 @@
 ## This session
 
+Bootstrap: board empty (no handover task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD 71b8bfde advanced past the verified checkpoint via workflow auto-commits) with a clean tree; the state-delta battery then passed and advanced the checkpoint to HEAD. Because `tests/` had changed since the last recorded full-suite run (e582b46d), a full `python -m unittest discover tests/` run was performed at this coherent milestone — and it caught a genuine RED: `tests/test_threading_utils.TestBarrier.test_create_barrier_with_action_and_timeout` errored with `AttributeError: 'Barrier' object has no attribute 'timeout'`.
+
+Root cause: a prior session's test asserted `barrier.timeout == 5.0`, but the stdlib `threading.Barrier` exposes no public `timeout` attribute (the default is stored privately as `_timeout`). The `create_barrier` wrapper itself is correct — it forwards `timeout` to `threading.Barrier`. The defect was in the test, which asserted a non-existent public attribute.
+
+This session's work (genuine, integrity-gate fix — not a re-verification loop):
+
+- `tests/test_threading_utils.py`: corrected `test_create_barrier_with_action_and_timeout` to verify the timeout contract behaviourally instead of reading a private attribute. The action path is unchanged (parties=1 releases immediately and runs the action); the timeout path now creates a two-party barrier with a short default timeout and asserts that a lone `wait()` times out and breaks the barrier (`threading.BrokenBarrierError`, `barrier.broken is True`). This exercises the real `wait()`-uses-default-timeout contract without depending on CPython internals.
+- Ran `make refresh-scaffold` to re-embed `tests/test_threading_utils.py` into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_threading_utils` — 31 passed; full suite `python -m unittest discover tests/` — 13406 passed (4 skipped), now green; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; state-delta checkpoint advanced to 71b8bfde. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (full suite 13406 passed / 4 skipped, doctests, contract audit, lint, type check, scaffold sync, public API; full-suite + state-delta checkpoint at 71b8bfde). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG.md entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Bootstrap: board empty. `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):

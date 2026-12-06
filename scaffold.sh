@@ -86591,6 +86591,12 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Fix — `tests/test_threading_utils.py`.** Corrected `TestBarrier.test_create_barrier_with_action_and_timeout`, which asserted a non-existent public `barrier.timeout` attribute (the stdlib `threading.Barrier` stores its default timeout privately as `_timeout`) and errored with `AttributeError` in the full suite. The test now verifies the timeout contract behaviourally: a two-party barrier with a short default timeout is created and a lone `wait()` is asserted to time out and break the barrier (`threading.BrokenBarrierError`, `barrier.broken is True`). The `create_barrier` wrapper was already correct and is unchanged.
+- **Defect class:** test defect (incorrect assertion against a private/absent attribute); no shipped-code behaviour change.
+- **Validation:** `python -m unittest tests.test_threading_utils` — 31 passed; full suite `python -m unittest discover tests/` — 13406 passed (4 skipped); `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync (re-embedded `tests/test_threading_utils.py`). No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `operator_utils.py`.** Added `iand(a, b)`, `ior(a, b)`, `ixor(a, b)`, `ilshift(a, b)`, `irshift(a, b)`, `imatmul(a, b)`, and `iconcat(a, b)`, validated in-place bitwise and sequence wrappers for the standard `&=`, `|=`, `^=`, `<<=`, `>>=`, `@=`, and `+=` operators. The bitwise helpers validate their operands as integers (`TypeError` for a non-integer including `bool`; `ValueError` for a negative shift count); `imatmul` and `iconcat` raise `TypeError` when the operands do not support the operation. All are listed in `__all__` with doctests.
 - **Functions added:** `iand`, `ior`, `ixor`, `ilshift`, `irshift`, `imatmul`, `iconcat`.
 - **Tests:** `tests/test_operator_utils.py` — added `TestInPlaceBitwiseOperators` covering basic in-place results, non-integer rejection, negative shift rejection, and the unsupported-operand `TypeError` paths; imported the new helpers.
@@ -150851,9 +150857,16 @@ class TestBarrier(unittest.TestCase):
 
         barrier = create_barrier(1, action=action, timeout=5.0)
         self.assertEqual(barrier.parties, 1)
-        self.assertEqual(barrier.timeout, 5.0)
         barrier.wait()
         self.assertTrue(action_called)
+
+        # The default timeout is applied by wait(): a lone waiter on a two-party
+        # barrier times out and breaks the barrier (threading.Barrier exposes no
+        # public ``timeout`` attribute, so the contract is verified behaviourally).
+        timed = create_barrier(2, timeout=0.1)
+        with self.assertRaises(threading.BrokenBarrierError):
+            timed.wait()
+        self.assertTrue(timed.broken)
 
     def test_create_barrier_invalid_parties(self):
         with self.assertRaises(TypeError):

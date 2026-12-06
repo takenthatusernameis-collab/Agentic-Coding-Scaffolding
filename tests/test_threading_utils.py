@@ -70,9 +70,16 @@ class TestBarrier(unittest.TestCase):
 
         barrier = create_barrier(1, action=action, timeout=5.0)
         self.assertEqual(barrier.parties, 1)
-        self.assertEqual(barrier.timeout, 5.0)
         barrier.wait()
         self.assertTrue(action_called)
+
+        # The default timeout is applied by wait(): a lone waiter on a two-party
+        # barrier times out and breaks the barrier (threading.Barrier exposes no
+        # public ``timeout`` attribute, so the contract is verified behaviourally).
+        timed = create_barrier(2, timeout=0.1)
+        with self.assertRaises(threading.BrokenBarrierError):
+            timed.wait()
+        self.assertTrue(timed.broken)
 
     def test_create_barrier_invalid_parties(self):
         with self.assertRaises(TypeError):
