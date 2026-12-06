@@ -16,6 +16,7 @@ __all__ = [
     "days_between",
     "end_of_day",
     "end_of_month",
+    "end_of_year",
     "format_date",
     "format_datetime",
     "get_weekday_name",
@@ -27,6 +28,7 @@ __all__ = [
     "parse_datetime",
     "start_of_day",
     "start_of_month",
+    "start_of_year",
 ]
 
 
@@ -493,6 +495,66 @@ def end_of_month(dt: DateTimeLike) -> datetime:
     last_day = _days_in_month(dt_val.year, dt_val.month)
     return dt_val.replace(
         day=last_day, hour=23, minute=59, second=59, microsecond=999999
+    )
+
+
+def start_of_year(dt: DateTimeLike) -> datetime:
+    """Return the first day of the year containing *dt* at midnight.
+
+    The result is the first moment of the year (``January 1,
+    00:00:00.000000``), complementing :func:`end_of_year`. Convenient for
+    building inclusive date-range bounds at year granularity.
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        A datetime representing midnight on January 1 of the year containing
+        *dt*.
+
+    Raises:
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> start_of_year("2024-06-15")
+        datetime.datetime(2024, 1, 1, 0, 0)
+        >>> start_of_year("2024-12-31 23:59:59")
+        datetime.datetime(2024, 1, 1, 0, 0)
+    """
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return dt_val.replace(
+        month=1, day=1, hour=0, minute=0, second=0, microsecond=0
+    )
+
+
+def end_of_year(dt: DateTimeLike) -> datetime:
+    """Return the last moment of the year containing *dt*.
+
+    The result is December 31 at ``23:59:59.999999`` (the final representable
+    microsecond), complementing :func:`start_of_year`. Convenient for building
+    inclusive date-range bounds at year granularity.
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        A datetime representing the final microsecond of December 31 of the
+        year containing *dt*.
+
+    Raises:
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> end_of_year("2024-06-15")
+        datetime.datetime(2024, 12, 31, 23, 59, 59, 999999)
+        >>> end_of_year("2024-01-01")
+        datetime.datetime(2024, 12, 31, 23, 59, 59, 999999)
+    """
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return dt_val.replace(
+        month=12, day=31, hour=23, minute=59, second=59, microsecond=999999
     )
 
 

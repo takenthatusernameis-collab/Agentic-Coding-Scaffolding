@@ -14,6 +14,7 @@ from datetime_utils import (
     days_between,
     end_of_day,
     end_of_month,
+    end_of_year,
     format_date,
     format_datetime,
     get_weekday_name,
@@ -25,6 +26,7 @@ from datetime_utils import (
     parse_datetime,
     start_of_day,
     start_of_month,
+    start_of_year,
 )
 
 
@@ -488,6 +490,65 @@ class TestEndOfDay(unittest.TestCase):
         start = start_of_day("2024-03-10 09:00:00")
         end = end_of_day("2024-03-10 09:00:00")
         self.assertGreater(end, start)
+
+
+class TestStartOfYear(unittest.TestCase):
+    def test_start_of_year_mid_year(self) -> None:
+        result = start_of_year("2024-06-15")
+        self.assertEqual(result, datetime(2024, 1, 1))
+
+    def test_start_of_year_with_time(self) -> None:
+        result = start_of_year("2024-12-31 23:59:59")
+        self.assertEqual(result, datetime(2024, 1, 1))
+
+    def test_start_of_year_january_first(self) -> None:
+        result = start_of_year("2024-01-01")
+        self.assertEqual(result, datetime(2024, 1, 1))
+
+    def test_start_of_year_with_datetime_object(self) -> None:
+        dt = datetime(2024, 7, 4, 12, 0, 0)
+        result = start_of_year(dt)
+        self.assertEqual(result, datetime(2024, 1, 1))
+
+    def test_start_of_year_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            start_of_year("not-a-date")
+
+    def test_start_of_year_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            start_of_year(12345)  # type: ignore[arg-type]
+
+
+class TestEndOfYear(unittest.TestCase):
+    def test_end_of_year_mid_year(self) -> None:
+        result = end_of_year("2024-06-15")
+        self.assertEqual(result, datetime(2024, 12, 31, 23, 59, 59, 999999))
+
+    def test_end_of_year_leap_year(self) -> None:
+        result = end_of_year("2024-02-29")
+        self.assertEqual(result, datetime(2024, 12, 31, 23, 59, 59, 999999))
+
+    def test_end_of_year_with_time(self) -> None:
+        result = end_of_year("2024-01-01 12:30:00")
+        self.assertEqual(result, datetime(2024, 12, 31, 23, 59, 59, 999999))
+
+    def test_end_of_year_with_datetime_object(self) -> None:
+        dt = datetime(2024, 6, 15, 8, 0, 0)
+        result = end_of_year(dt)
+        self.assertEqual(result, datetime(2024, 12, 31, 23, 59, 59, 999999))
+
+    def test_end_of_year_is_after_start_of_year(self) -> None:
+        start = start_of_year("2024-03-10")
+        end = end_of_year("2024-03-10")
+        self.assertGreater(end, start)
+
+    def test_end_of_year_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            end_of_year("not-a-date")
+
+    def test_end_of_year_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            end_of_year(12345)  # type: ignore[arg-type]
 
 
 class TestIsSameDay(unittest.TestCase):

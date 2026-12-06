@@ -31330,6 +31330,7 @@ __all__ = [
     "days_between",
     "end_of_day",
     "end_of_month",
+    "end_of_year",
     "format_date",
     "format_datetime",
     "get_weekday_name",
@@ -31341,6 +31342,7 @@ __all__ = [
     "parse_datetime",
     "start_of_day",
     "start_of_month",
+    "start_of_year",
 ]
 
 
@@ -31807,6 +31809,66 @@ def end_of_month(dt: DateTimeLike) -> datetime:
     last_day = _days_in_month(dt_val.year, dt_val.month)
     return dt_val.replace(
         day=last_day, hour=23, minute=59, second=59, microsecond=999999
+    )
+
+
+def start_of_year(dt: DateTimeLike) -> datetime:
+    """Return the first day of the year containing *dt* at midnight.
+
+    The result is the first moment of the year (``January 1,
+    00:00:00.000000``), complementing :func:`end_of_year`. Convenient for
+    building inclusive date-range bounds at year granularity.
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        A datetime representing midnight on January 1 of the year containing
+        *dt*.
+
+    Raises:
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> start_of_year("2024-06-15")
+        datetime.datetime(2024, 1, 1, 0, 0)
+        >>> start_of_year("2024-12-31 23:59:59")
+        datetime.datetime(2024, 1, 1, 0, 0)
+    """
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return dt_val.replace(
+        month=1, day=1, hour=0, minute=0, second=0, microsecond=0
+    )
+
+
+def end_of_year(dt: DateTimeLike) -> datetime:
+    """Return the last moment of the year containing *dt*.
+
+    The result is December 31 at ``23:59:59.999999`` (the final representable
+    microsecond), complementing :func:`start_of_year`. Convenient for building
+    inclusive date-range bounds at year granularity.
+
+    Args:
+        dt: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        A datetime representing the final microsecond of December 31 of the
+        year containing *dt*.
+
+    Raises:
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> end_of_year("2024-06-15")
+        datetime.datetime(2024, 12, 31, 23, 59, 59, 999999)
+        >>> end_of_year("2024-01-01")
+        datetime.datetime(2024, 12, 31, 23, 59, 59, 999999)
+    """
+    dt_val = _coerce_datetime(dt, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return dt_val.replace(
+        month=12, day=31, hour=23, minute=59, second=59, microsecond=999999
     )
 
 
@@ -41815,6 +41877,7 @@ from datetime_utils import (
     days_between,
     end_of_day,
     end_of_month,
+    end_of_year,
     format_date,
     format_datetime,
     get_weekday_name,
@@ -41826,6 +41889,7 @@ from datetime_utils import (
     parse_datetime,
     start_of_day,
     start_of_month,
+    start_of_year,
 )
 
 
@@ -42289,6 +42353,65 @@ class TestEndOfDay(unittest.TestCase):
         start = start_of_day("2024-03-10 09:00:00")
         end = end_of_day("2024-03-10 09:00:00")
         self.assertGreater(end, start)
+
+
+class TestStartOfYear(unittest.TestCase):
+    def test_start_of_year_mid_year(self) -> None:
+        result = start_of_year("2024-06-15")
+        self.assertEqual(result, datetime(2024, 1, 1))
+
+    def test_start_of_year_with_time(self) -> None:
+        result = start_of_year("2024-12-31 23:59:59")
+        self.assertEqual(result, datetime(2024, 1, 1))
+
+    def test_start_of_year_january_first(self) -> None:
+        result = start_of_year("2024-01-01")
+        self.assertEqual(result, datetime(2024, 1, 1))
+
+    def test_start_of_year_with_datetime_object(self) -> None:
+        dt = datetime(2024, 7, 4, 12, 0, 0)
+        result = start_of_year(dt)
+        self.assertEqual(result, datetime(2024, 1, 1))
+
+    def test_start_of_year_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            start_of_year("not-a-date")
+
+    def test_start_of_year_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            start_of_year(12345)  # type: ignore[arg-type]
+
+
+class TestEndOfYear(unittest.TestCase):
+    def test_end_of_year_mid_year(self) -> None:
+        result = end_of_year("2024-06-15")
+        self.assertEqual(result, datetime(2024, 12, 31, 23, 59, 59, 999999))
+
+    def test_end_of_year_leap_year(self) -> None:
+        result = end_of_year("2024-02-29")
+        self.assertEqual(result, datetime(2024, 12, 31, 23, 59, 59, 999999))
+
+    def test_end_of_year_with_time(self) -> None:
+        result = end_of_year("2024-01-01 12:30:00")
+        self.assertEqual(result, datetime(2024, 12, 31, 23, 59, 59, 999999))
+
+    def test_end_of_year_with_datetime_object(self) -> None:
+        dt = datetime(2024, 6, 15, 8, 0, 0)
+        result = end_of_year(dt)
+        self.assertEqual(result, datetime(2024, 12, 31, 23, 59, 59, 999999))
+
+    def test_end_of_year_is_after_start_of_year(self) -> None:
+        start = start_of_year("2024-03-10")
+        end = end_of_year("2024-03-10")
+        self.assertGreater(end, start)
+
+    def test_end_of_year_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            end_of_year("not-a-date")
+
+    def test_end_of_year_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            end_of_year(12345)  # type: ignore[arg-type]
 
 
 class TestIsSameDay(unittest.TestCase):
@@ -90055,6 +90178,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `datetime_utils.py`.** Added `start_of_year(dt)` and `end_of_year(dt)`, validated wrappers returning the first and last moments of the year containing *dt* (January 1 at midnight and December 31 at `23:59:59.999999`), complementing the existing `start_of_month`/`end_of_month` pair. Both accept a datetime or a parseable string (`%Y-%m-%d` / `%Y-%m-%d %H:%M:%S`) and raise `ValueError` when a string cannot be parsed; they are listed in `__all__` with doctests.
+- **Functions added:** `start_of_year`, `end_of_year`.
+- **Tests:** `tests/test_datetime_utils.py` — added `TestStartOfYear` and `TestEndOfYear` covering mid-year and boundary dates, datetime objects, invalid-string rejection, and non-datetime-like rejection; imported the new helpers.
+- **Documentation:** Updated `README.md` prose for `datetime_utils.py` to list `start_of_year`/`end_of_year`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_datetime_utils` — passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `math_utils.py`.** Added `gamma(x)` and `lgamma(x)`, validated wrappers around :func:`math.gamma` and :func:`math.lgamma` returning the gamma function and the natural log of its absolute value; `gamma` raises `ValueError` at the poles (non-positive integers) and on overflow. Also added `atan2(y, x)`, a validated wrapper around :func:`math.atan2` returning the quadrant-aware arctangent in `[-pi, pi]`, and `fmod(x, y)`, a validated wrapper around :func:`math.fmod` returning the floating-point remainder with the sign of *x* (`ValueError` for a zero divisor). All four accept real numbers (`TypeError` for a non-int/float including `bool`; `ValueError` for `NaN` or infinite input) and are listed in `__all__` with doctests.
 - **Functions added:** `gamma`, `lgamma`, `atan2`, `fmod`.
 - **Tests:** `tests/test_math_utils.py` — added `TestGamma`, `TestLgamma`, `TestAtan2`, and `TestFmod` covering known values, stdlib equivalence, pole/zero-divisor handling, and the type/value error paths; imported the new helpers.
@@ -91796,7 +91928,7 @@ The project includes dataclass utilities in `dataclasses_utils.py` wrapping the 
 
 ## Datetime Utilities Module
 
-The project includes a date and time utilities module in `datetime_utils.py` with functions for date/time parsing, formatting, and arithmetic: `parse_datetime`, `format_datetime`, `days_between`, `is_leap_year`, `add_days`, `add_weeks`, and `get_weekday_name`. The module is tested in `tests/test_datetime_utils.py`.
+The project includes a date and time utilities module in `datetime_utils.py` with functions for date/time parsing, formatting, and arithmetic: `parse_datetime`, `format_datetime`, `days_between`, `is_leap_year`, `add_days`, `add_weeks`, `get_weekday_name`, `start_of_month`, `end_of_month`, `start_of_year`, and `end_of_year`. The module is tested in `tests/test_datetime_utils.py`.
 
 ## Database Utilities Module
 

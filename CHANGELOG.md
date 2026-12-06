@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `datetime_utils.py`.** Added `start_of_year(dt)` and `end_of_year(dt)`, validated wrappers returning the first and last moments of the year containing *dt* (January 1 at midnight and December 31 at `23:59:59.999999`), complementing the existing `start_of_month`/`end_of_month` pair. Both accept a datetime or a parseable string (`%Y-%m-%d` / `%Y-%m-%d %H:%M:%S`) and raise `ValueError` when a string cannot be parsed; they are listed in `__all__` with doctests.
+- **Functions added:** `start_of_year`, `end_of_year`.
+- **Tests:** `tests/test_datetime_utils.py` — added `TestStartOfYear` and `TestEndOfYear` covering mid-year and boundary dates, datetime objects, invalid-string rejection, and non-datetime-like rejection; imported the new helpers.
+- **Documentation:** Updated `README.md` prose for `datetime_utils.py` to list `start_of_year`/`end_of_year`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_datetime_utils` — passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `math_utils.py`.** Added `gamma(x)` and `lgamma(x)`, validated wrappers around :func:`math.gamma` and :func:`math.lgamma` returning the gamma function and the natural log of its absolute value; `gamma` raises `ValueError` at the poles (non-positive integers) and on overflow. Also added `atan2(y, x)`, a validated wrapper around :func:`math.atan2` returning the quadrant-aware arctangent in `[-pi, pi]`, and `fmod(x, y)`, a validated wrapper around :func:`math.fmod` returning the floating-point remainder with the sign of *x* (`ValueError` for a zero divisor). All four accept real numbers (`TypeError` for a non-int/float including `bool`; `ValueError` for `NaN` or infinite input) and are listed in `__all__` with doctests.
 - **Functions added:** `gamma`, `lgamma`, `atan2`, `fmod`.
 - **Tests:** `tests/test_math_utils.py` — added `TestGamma`, `TestLgamma`, `TestAtan2`, and `TestFmod` covering known values, stdlib equivalence, pole/zero-divisor handling, and the type/value error paths; imported the new helpers.
