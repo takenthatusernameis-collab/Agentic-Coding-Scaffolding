@@ -11,6 +11,8 @@ from math_utils import (
     copysign,
     degrees,
     distance,
+    exp,
+    expm1,
     factorial,
     fibonacci,
     floor,
@@ -40,12 +42,18 @@ from math_utils import (
     isqrt,
     lcm,
     lcm_many,
+    log,
+    log1p,
+    log2,
+    log10,
     nextafter,
     permutation,
+    pow,
     product,
     radians,
     remainder,
     signum,
+    sqrt,
     sumprod,
     ulp,
 )
@@ -1540,3 +1548,233 @@ class TestFloor(unittest.TestCase):
             floor(float("nan"))
         with self.assertRaises(ValueError):
             floor(float("inf"))
+
+
+class TestExp(unittest.TestCase):
+    def test_exp_zero(self) -> None:
+        self.assertEqual(exp(0), 1.0)
+
+    def test_exp_one(self) -> None:
+        self.assertAlmostEqual(exp(1), math.e)
+
+    def test_exp_negative(self) -> None:
+        self.assertAlmostEqual(exp(-1), 1 / math.e)
+
+    def test_exp_integer_returns_float(self) -> None:
+        self.assertIsInstance(exp(2), float)
+
+    def test_exp_matches_math(self) -> None:
+        for x in (0, 1, -1, 2.5, -0.5):
+            self.assertAlmostEqual(exp(x), math.exp(x))
+
+    def test_exp_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            exp(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            exp("1")  # type: ignore[arg-type]
+
+    def test_exp_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            exp(float("nan"))
+        with self.assertRaises(ValueError):
+            exp(float("inf"))
+
+
+class TestExpm1(unittest.TestCase):
+    def test_expm1_zero(self) -> None:
+        self.assertEqual(expm1(0), 0.0)
+
+    def test_expm1_matches_math(self) -> None:
+        for x in (0, 1, -1, 0.5, -0.5):
+            self.assertAlmostEqual(expm1(x), math.expm1(x))
+
+    def test_expm1_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            expm1(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            expm1("1")  # type: ignore[arg-type]
+
+    def test_expm1_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            expm1(float("nan"))
+        with self.assertRaises(ValueError):
+            expm1(float("inf"))
+
+
+class TestLog(unittest.TestCase):
+    def test_log_one(self) -> None:
+        self.assertEqual(log(1), 0.0)
+
+    def test_log_natural(self) -> None:
+        self.assertAlmostEqual(log(math.e), 1.0)
+
+    def test_log_custom_base(self) -> None:
+        self.assertEqual(log(100, 10), 2.0)
+        self.assertEqual(log(8, 2), 3.0)
+
+    def test_log_matches_math(self) -> None:
+        for x in (1, 2, 10, 0.5):
+            self.assertAlmostEqual(log(x), math.log(x))
+            self.assertAlmostEqual(log(x, 10), math.log(x, 10))
+
+    def test_log_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            log(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            log("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            log(10, True)  # type: ignore[arg-type]
+
+    def test_log_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            log(0)
+        with self.assertRaises(ValueError):
+            log(-1)
+        with self.assertRaises(ValueError):
+            log(float("nan"))
+        with self.assertRaises(ValueError):
+            log(float("inf"))
+        with self.assertRaises(ValueError):
+            log(10, 1)
+        with self.assertRaises(ValueError):
+            log(10, 0)
+        with self.assertRaises(ValueError):
+            log(10, -2)
+
+
+class TestLog1p(unittest.TestCase):
+    def test_log1p_zero(self) -> None:
+        self.assertEqual(log1p(0), 0.0)
+
+    def test_log1p_matches_math(self) -> None:
+        for x in (0, 1, -0.5, 0.5, 10):
+            self.assertAlmostEqual(log1p(x), math.log1p(x))
+
+    def test_log1p_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            log1p(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            log1p("1")  # type: ignore[arg-type]
+
+    def test_log1p_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            log1p(-1)
+        with self.assertRaises(ValueError):
+            log1p(-2)
+        with self.assertRaises(ValueError):
+            log1p(float("nan"))
+        with self.assertRaises(ValueError):
+            log1p(float("inf"))
+
+
+class TestLog10(unittest.TestCase):
+    def test_log10_one(self) -> None:
+        self.assertEqual(log10(1), 0.0)
+
+    def test_log10_ten(self) -> None:
+        self.assertEqual(log10(10), 1.0)
+
+    def test_log10_hundred(self) -> None:
+        self.assertEqual(log10(100), 2.0)
+
+    def test_log10_matches_math(self) -> None:
+        for x in (1, 2, 10, 100, 0.5):
+            self.assertAlmostEqual(log10(x), math.log10(x))
+
+    def test_log10_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            log10(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            log10("1")  # type: ignore[arg-type]
+
+    def test_log10_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            log10(0)
+        with self.assertRaises(ValueError):
+            log10(-1)
+        with self.assertRaises(ValueError):
+            log10(float("nan"))
+        with self.assertRaises(ValueError):
+            log10(float("inf"))
+
+
+class TestLog2(unittest.TestCase):
+    def test_log2_one(self) -> None:
+        self.assertEqual(log2(1), 0.0)
+
+    def test_log2_two(self) -> None:
+        self.assertEqual(log2(2), 1.0)
+
+    def test_log2_eight(self) -> None:
+        self.assertEqual(log2(8), 3.0)
+
+    def test_log2_matches_math(self) -> None:
+        for x in (1, 2, 8, 1024, 0.5):
+            self.assertAlmostEqual(log2(x), math.log2(x))
+
+    def test_log2_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            log2(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            log2("1")  # type: ignore[arg-type]
+
+    def test_log2_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            log2(0)
+        with self.assertRaises(ValueError):
+            log2(-1)
+        with self.assertRaises(ValueError):
+            log2(float("nan"))
+        with self.assertRaises(ValueError):
+            log2(float("inf"))
+
+
+class TestPow(unittest.TestCase):
+    def test_pow_basic(self) -> None:
+        self.assertEqual(pow(2, 3), 8.0)
+        self.assertEqual(pow(4, 0.5), 2.0)
+        self.assertEqual(pow(9, 0.5), 3.0)
+
+    def test_pow_matches_math(self) -> None:
+        for x, y in ((2, 3), (4, 0.5), (10, 2), (0.5, 2), (-2, 3)):
+            self.assertAlmostEqual(pow(x, y), math.pow(x, y))
+
+    def test_pow_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            pow(True, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            pow(2, "3")  # type: ignore[arg-type]
+
+    def test_pow_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            pow(float("nan"), 2)
+        with self.assertRaises(ValueError):
+            pow(2, float("inf"))
+
+
+class TestSqrt(unittest.TestCase):
+    def test_sqrt_zero(self) -> None:
+        self.assertEqual(sqrt(0), 0.0)
+
+    def test_sqrt_perfect_squares(self) -> None:
+        self.assertEqual(sqrt(4), 2.0)
+        self.assertEqual(sqrt(9), 3.0)
+        self.assertEqual(sqrt(16), 4.0)
+
+    def test_sqrt_matches_math(self) -> None:
+        for x in (0, 1, 2, 100, 0.25):
+            self.assertAlmostEqual(sqrt(x), math.sqrt(x))
+
+    def test_sqrt_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            sqrt(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            sqrt("4")  # type: ignore[arg-type]
+
+    def test_sqrt_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            sqrt(-1)
+        with self.assertRaises(ValueError):
+            sqrt(float("nan"))
+        with self.assertRaises(ValueError):
+            sqrt(float("inf"))

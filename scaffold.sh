@@ -29112,6 +29112,14 @@ __all__: List[str] = [
     "remainder",
     "nextafter",
     "ulp",
+    "exp",
+    "expm1",
+    "log",
+    "log1p",
+    "log10",
+    "log2",
+    "pow",
+    "sqrt",
 ]
 
 
@@ -30574,6 +30582,271 @@ def ulp(x: int | float) -> float:
         raise TypeError(f"x must be an int or float, got {type(x).__name__}")
     _require_finite(x, "x")
     return math.ulp(x)
+
+
+def exp(x: int | float) -> float:
+    """Return e raised to the power of *x*.
+
+    This mirrors :func:`math.exp`.
+
+    Args:
+        x: The exponent (a real number).
+
+    Returns:
+        e raised to the power of *x*.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, or if the result overflows.
+
+    Examples:
+        >>> exp(0)
+        1.0
+        >>> round(exp(1), 5)
+        2.71828
+        >>> round(exp(-1), 5)
+        0.36788
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    try:
+        return math.exp(x)
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")
+
+
+def expm1(x: int | float) -> float:
+    """Return ``e**x - 1`` computed accurately for small *x*.
+
+    This mirrors :func:`math.expm1`.
+
+    Args:
+        x: The exponent (a real number).
+
+    Returns:
+        ``e**x - 1``.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> expm1(0)
+        0.0
+        >>> round(expm1(1), 5)
+        1.71828
+        >>> expm1(-1) < 0
+        True
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.expm1(x)
+
+
+def log(x: int | float, base: int | float | None = None) -> float:
+    """Return the logarithm of *x* to the given *base*.
+
+    When *base* is not given, returns the natural logarithm of *x*. This
+    mirrors :func:`math.log`.
+
+    Args:
+        x: The value (must be positive).
+        base: The logarithm base (must be positive and not 1).
+
+    Returns:
+        The logarithm of *x*.
+
+    Raises:
+        TypeError: If *x* or *base* is not a real number (including ``bool``).
+        ValueError: If *x* is not positive, *base* is not positive, *base* is
+            1, or any argument is ``NaN`` or infinite.
+
+    Examples:
+        >>> log(1)
+        0.0
+        >>> round(log(math.e), 10)
+        1.0
+        >>> log(100, 10)
+        2.0
+        >>> round(log(8, 2), 10)
+        3.0
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be a real number, got {type(x).__name__}")
+    _require_finite(x, "x")
+    if x <= 0:
+        raise ValueError("math domain error: log of a non-positive number")
+    if base is None:
+        return math.log(x)
+    if isinstance(base, bool) or not isinstance(base, (int, float)):
+        raise TypeError(f"base must be a real number, got {type(base).__name__}")
+    _require_finite(base, "base")
+    if base <= 0:
+        raise ValueError("math domain error: log base must be positive")
+    if base == 1:
+        raise ValueError("math domain error: log base cannot be 1")
+    return math.log(x, base)
+
+
+def log1p(x: int | float) -> float:
+    """Return the natural logarithm of ``1 + x`` accurately for small *x*.
+
+    This mirrors :func:`math.log1p`.
+
+    Args:
+        x: A real number greater than -1.
+
+    Returns:
+        The natural logarithm of ``1 + x``.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN``, infinite, or less than or equal to -1.
+
+    Examples:
+        >>> log1p(0)
+        0.0
+        >>> round(log1p(1), 5)
+        0.69315
+        >>> round(log1p(-0.5), 5)
+        -0.69315
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    if x <= -1:
+        raise ValueError("math domain error: log1p of a value <= -1")
+    return math.log1p(x)
+
+
+def log10(x: int | float) -> float:
+    """Return the base-10 logarithm of *x*.
+
+    This mirrors :func:`math.log10`.
+
+    Args:
+        x: A positive real number.
+
+    Returns:
+        The base-10 logarithm of *x*.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is not positive or is ``NaN`` or infinite.
+
+    Examples:
+        >>> log10(1)
+        0.0
+        >>> log10(10)
+        1.0
+        >>> log10(100)
+        2.0
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    if x <= 0:
+        raise ValueError("math domain error: log10 of a non-positive number")
+    return math.log10(x)
+
+
+def log2(x: int | float) -> float:
+    """Return the base-2 logarithm of *x*.
+
+    This mirrors :func:`math.log2`.
+
+    Args:
+        x: A positive real number.
+
+    Returns:
+        The base-2 logarithm of *x*.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is not positive or is ``NaN`` or infinite.
+
+    Examples:
+        >>> log2(1)
+        0.0
+        >>> log2(2)
+        1.0
+        >>> log2(8)
+        3.0
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    if x <= 0:
+        raise ValueError("math domain error: log2 of a non-positive number")
+    return math.log2(x)
+
+
+def pow(x: int | float, y: int | float) -> float:
+    """Return *x* raised to the power *y*.
+
+    This mirrors :func:`math.pow`, always returning a float.
+
+    Args:
+        x: The base.
+        y: The exponent.
+
+    Returns:
+        *x* raised to the power *y*.
+
+    Raises:
+        TypeError: If *x* or *y* is not a real number (including ``bool``).
+        ValueError: If either argument is ``NaN`` or infinite, or if the
+            result is not a real number (e.g. a negative base with a
+            non-integer exponent).
+
+    Examples:
+        >>> pow(2, 3)
+        8.0
+        >>> pow(4, 0.5)
+        2.0
+        >>> pow(9, 0.5)
+        3.0
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be a real number, got {type(x).__name__}")
+    if isinstance(y, bool) or not isinstance(y, (int, float)):
+        raise TypeError(f"y must be a real number, got {type(y).__name__}")
+    _require_finite(x, "x")
+    _require_finite(y, "y")
+    return math.pow(x, y)
+
+
+def sqrt(x: int | float) -> float:
+    """Return the square root of *x*.
+
+    This mirrors :func:`math.sqrt`.
+
+    Args:
+        x: A non-negative real number.
+
+    Returns:
+        The square root of *x*.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is negative or is ``NaN`` or infinite.
+
+    Examples:
+        >>> sqrt(0)
+        0.0
+        >>> sqrt(4)
+        2.0
+        >>> round(sqrt(2), 5)
+        1.41421
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    if x < 0:
+        raise ValueError("math domain error: sqrt of a negative number")
+    return math.sqrt(x)
 MATH
 
 # --- data_utils.py ---
@@ -38969,6 +39242,8 @@ from math_utils import (
     copysign,
     degrees,
     distance,
+    exp,
+    expm1,
     factorial,
     fibonacci,
     floor,
@@ -38998,12 +39273,18 @@ from math_utils import (
     isqrt,
     lcm,
     lcm_many,
+    log,
+    log1p,
+    log2,
+    log10,
     nextafter,
     permutation,
+    pow,
     product,
     radians,
     remainder,
     signum,
+    sqrt,
     sumprod,
     ulp,
 )
@@ -40498,6 +40779,236 @@ class TestFloor(unittest.TestCase):
             floor(float("nan"))
         with self.assertRaises(ValueError):
             floor(float("inf"))
+
+
+class TestExp(unittest.TestCase):
+    def test_exp_zero(self) -> None:
+        self.assertEqual(exp(0), 1.0)
+
+    def test_exp_one(self) -> None:
+        self.assertAlmostEqual(exp(1), math.e)
+
+    def test_exp_negative(self) -> None:
+        self.assertAlmostEqual(exp(-1), 1 / math.e)
+
+    def test_exp_integer_returns_float(self) -> None:
+        self.assertIsInstance(exp(2), float)
+
+    def test_exp_matches_math(self) -> None:
+        for x in (0, 1, -1, 2.5, -0.5):
+            self.assertAlmostEqual(exp(x), math.exp(x))
+
+    def test_exp_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            exp(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            exp("1")  # type: ignore[arg-type]
+
+    def test_exp_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            exp(float("nan"))
+        with self.assertRaises(ValueError):
+            exp(float("inf"))
+
+
+class TestExpm1(unittest.TestCase):
+    def test_expm1_zero(self) -> None:
+        self.assertEqual(expm1(0), 0.0)
+
+    def test_expm1_matches_math(self) -> None:
+        for x in (0, 1, -1, 0.5, -0.5):
+            self.assertAlmostEqual(expm1(x), math.expm1(x))
+
+    def test_expm1_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            expm1(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            expm1("1")  # type: ignore[arg-type]
+
+    def test_expm1_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            expm1(float("nan"))
+        with self.assertRaises(ValueError):
+            expm1(float("inf"))
+
+
+class TestLog(unittest.TestCase):
+    def test_log_one(self) -> None:
+        self.assertEqual(log(1), 0.0)
+
+    def test_log_natural(self) -> None:
+        self.assertAlmostEqual(log(math.e), 1.0)
+
+    def test_log_custom_base(self) -> None:
+        self.assertEqual(log(100, 10), 2.0)
+        self.assertEqual(log(8, 2), 3.0)
+
+    def test_log_matches_math(self) -> None:
+        for x in (1, 2, 10, 0.5):
+            self.assertAlmostEqual(log(x), math.log(x))
+            self.assertAlmostEqual(log(x, 10), math.log(x, 10))
+
+    def test_log_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            log(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            log("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            log(10, True)  # type: ignore[arg-type]
+
+    def test_log_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            log(0)
+        with self.assertRaises(ValueError):
+            log(-1)
+        with self.assertRaises(ValueError):
+            log(float("nan"))
+        with self.assertRaises(ValueError):
+            log(float("inf"))
+        with self.assertRaises(ValueError):
+            log(10, 1)
+        with self.assertRaises(ValueError):
+            log(10, 0)
+        with self.assertRaises(ValueError):
+            log(10, -2)
+
+
+class TestLog1p(unittest.TestCase):
+    def test_log1p_zero(self) -> None:
+        self.assertEqual(log1p(0), 0.0)
+
+    def test_log1p_matches_math(self) -> None:
+        for x in (0, 1, -0.5, 0.5, 10):
+            self.assertAlmostEqual(log1p(x), math.log1p(x))
+
+    def test_log1p_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            log1p(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            log1p("1")  # type: ignore[arg-type]
+
+    def test_log1p_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            log1p(-1)
+        with self.assertRaises(ValueError):
+            log1p(-2)
+        with self.assertRaises(ValueError):
+            log1p(float("nan"))
+        with self.assertRaises(ValueError):
+            log1p(float("inf"))
+
+
+class TestLog10(unittest.TestCase):
+    def test_log10_one(self) -> None:
+        self.assertEqual(log10(1), 0.0)
+
+    def test_log10_ten(self) -> None:
+        self.assertEqual(log10(10), 1.0)
+
+    def test_log10_hundred(self) -> None:
+        self.assertEqual(log10(100), 2.0)
+
+    def test_log10_matches_math(self) -> None:
+        for x in (1, 2, 10, 100, 0.5):
+            self.assertAlmostEqual(log10(x), math.log10(x))
+
+    def test_log10_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            log10(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            log10("1")  # type: ignore[arg-type]
+
+    def test_log10_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            log10(0)
+        with self.assertRaises(ValueError):
+            log10(-1)
+        with self.assertRaises(ValueError):
+            log10(float("nan"))
+        with self.assertRaises(ValueError):
+            log10(float("inf"))
+
+
+class TestLog2(unittest.TestCase):
+    def test_log2_one(self) -> None:
+        self.assertEqual(log2(1), 0.0)
+
+    def test_log2_two(self) -> None:
+        self.assertEqual(log2(2), 1.0)
+
+    def test_log2_eight(self) -> None:
+        self.assertEqual(log2(8), 3.0)
+
+    def test_log2_matches_math(self) -> None:
+        for x in (1, 2, 8, 1024, 0.5):
+            self.assertAlmostEqual(log2(x), math.log2(x))
+
+    def test_log2_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            log2(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            log2("1")  # type: ignore[arg-type]
+
+    def test_log2_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            log2(0)
+        with self.assertRaises(ValueError):
+            log2(-1)
+        with self.assertRaises(ValueError):
+            log2(float("nan"))
+        with self.assertRaises(ValueError):
+            log2(float("inf"))
+
+
+class TestPow(unittest.TestCase):
+    def test_pow_basic(self) -> None:
+        self.assertEqual(pow(2, 3), 8.0)
+        self.assertEqual(pow(4, 0.5), 2.0)
+        self.assertEqual(pow(9, 0.5), 3.0)
+
+    def test_pow_matches_math(self) -> None:
+        for x, y in ((2, 3), (4, 0.5), (10, 2), (0.5, 2), (-2, 3)):
+            self.assertAlmostEqual(pow(x, y), math.pow(x, y))
+
+    def test_pow_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            pow(True, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            pow(2, "3")  # type: ignore[arg-type]
+
+    def test_pow_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            pow(float("nan"), 2)
+        with self.assertRaises(ValueError):
+            pow(2, float("inf"))
+
+
+class TestSqrt(unittest.TestCase):
+    def test_sqrt_zero(self) -> None:
+        self.assertEqual(sqrt(0), 0.0)
+
+    def test_sqrt_perfect_squares(self) -> None:
+        self.assertEqual(sqrt(4), 2.0)
+        self.assertEqual(sqrt(9), 3.0)
+        self.assertEqual(sqrt(16), 4.0)
+
+    def test_sqrt_matches_math(self) -> None:
+        for x in (0, 1, 2, 100, 0.25):
+            self.assertAlmostEqual(sqrt(x), math.sqrt(x))
+
+    def test_sqrt_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            sqrt(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            sqrt("4")  # type: ignore[arg-type]
+
+    def test_sqrt_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            sqrt(-1)
+        with self.assertRaises(ValueError):
+            sqrt(float("nan"))
+        with self.assertRaises(ValueError):
+            sqrt(float("inf"))
 TESTMATH
 
 # --- tests/test_data_utils.py ---

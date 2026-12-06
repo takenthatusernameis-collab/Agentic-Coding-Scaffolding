@@ -50,6 +50,14 @@ __all__: List[str] = [
     "remainder",
     "nextafter",
     "ulp",
+    "exp",
+    "expm1",
+    "log",
+    "log1p",
+    "log10",
+    "log2",
+    "pow",
+    "sqrt",
 ]
 
 
@@ -1512,3 +1520,268 @@ def ulp(x: int | float) -> float:
         raise TypeError(f"x must be an int or float, got {type(x).__name__}")
     _require_finite(x, "x")
     return math.ulp(x)
+
+
+def exp(x: int | float) -> float:
+    """Return e raised to the power of *x*.
+
+    This mirrors :func:`math.exp`.
+
+    Args:
+        x: The exponent (a real number).
+
+    Returns:
+        e raised to the power of *x*.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, or if the result overflows.
+
+    Examples:
+        >>> exp(0)
+        1.0
+        >>> round(exp(1), 5)
+        2.71828
+        >>> round(exp(-1), 5)
+        0.36788
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    try:
+        return math.exp(x)
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")
+
+
+def expm1(x: int | float) -> float:
+    """Return ``e**x - 1`` computed accurately for small *x*.
+
+    This mirrors :func:`math.expm1`.
+
+    Args:
+        x: The exponent (a real number).
+
+    Returns:
+        ``e**x - 1``.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> expm1(0)
+        0.0
+        >>> round(expm1(1), 5)
+        1.71828
+        >>> expm1(-1) < 0
+        True
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.expm1(x)
+
+
+def log(x: int | float, base: int | float | None = None) -> float:
+    """Return the logarithm of *x* to the given *base*.
+
+    When *base* is not given, returns the natural logarithm of *x*. This
+    mirrors :func:`math.log`.
+
+    Args:
+        x: The value (must be positive).
+        base: The logarithm base (must be positive and not 1).
+
+    Returns:
+        The logarithm of *x*.
+
+    Raises:
+        TypeError: If *x* or *base* is not a real number (including ``bool``).
+        ValueError: If *x* is not positive, *base* is not positive, *base* is
+            1, or any argument is ``NaN`` or infinite.
+
+    Examples:
+        >>> log(1)
+        0.0
+        >>> round(log(math.e), 10)
+        1.0
+        >>> log(100, 10)
+        2.0
+        >>> round(log(8, 2), 10)
+        3.0
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be a real number, got {type(x).__name__}")
+    _require_finite(x, "x")
+    if x <= 0:
+        raise ValueError("math domain error: log of a non-positive number")
+    if base is None:
+        return math.log(x)
+    if isinstance(base, bool) or not isinstance(base, (int, float)):
+        raise TypeError(f"base must be a real number, got {type(base).__name__}")
+    _require_finite(base, "base")
+    if base <= 0:
+        raise ValueError("math domain error: log base must be positive")
+    if base == 1:
+        raise ValueError("math domain error: log base cannot be 1")
+    return math.log(x, base)
+
+
+def log1p(x: int | float) -> float:
+    """Return the natural logarithm of ``1 + x`` accurately for small *x*.
+
+    This mirrors :func:`math.log1p`.
+
+    Args:
+        x: A real number greater than -1.
+
+    Returns:
+        The natural logarithm of ``1 + x``.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN``, infinite, or less than or equal to -1.
+
+    Examples:
+        >>> log1p(0)
+        0.0
+        >>> round(log1p(1), 5)
+        0.69315
+        >>> round(log1p(-0.5), 5)
+        -0.69315
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    if x <= -1:
+        raise ValueError("math domain error: log1p of a value <= -1")
+    return math.log1p(x)
+
+
+def log10(x: int | float) -> float:
+    """Return the base-10 logarithm of *x*.
+
+    This mirrors :func:`math.log10`.
+
+    Args:
+        x: A positive real number.
+
+    Returns:
+        The base-10 logarithm of *x*.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is not positive or is ``NaN`` or infinite.
+
+    Examples:
+        >>> log10(1)
+        0.0
+        >>> log10(10)
+        1.0
+        >>> log10(100)
+        2.0
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    if x <= 0:
+        raise ValueError("math domain error: log10 of a non-positive number")
+    return math.log10(x)
+
+
+def log2(x: int | float) -> float:
+    """Return the base-2 logarithm of *x*.
+
+    This mirrors :func:`math.log2`.
+
+    Args:
+        x: A positive real number.
+
+    Returns:
+        The base-2 logarithm of *x*.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is not positive or is ``NaN`` or infinite.
+
+    Examples:
+        >>> log2(1)
+        0.0
+        >>> log2(2)
+        1.0
+        >>> log2(8)
+        3.0
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    if x <= 0:
+        raise ValueError("math domain error: log2 of a non-positive number")
+    return math.log2(x)
+
+
+def pow(x: int | float, y: int | float) -> float:
+    """Return *x* raised to the power *y*.
+
+    This mirrors :func:`math.pow`, always returning a float.
+
+    Args:
+        x: The base.
+        y: The exponent.
+
+    Returns:
+        *x* raised to the power *y*.
+
+    Raises:
+        TypeError: If *x* or *y* is not a real number (including ``bool``).
+        ValueError: If either argument is ``NaN`` or infinite, or if the
+            result is not a real number (e.g. a negative base with a
+            non-integer exponent).
+
+    Examples:
+        >>> pow(2, 3)
+        8.0
+        >>> pow(4, 0.5)
+        2.0
+        >>> pow(9, 0.5)
+        3.0
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be a real number, got {type(x).__name__}")
+    if isinstance(y, bool) or not isinstance(y, (int, float)):
+        raise TypeError(f"y must be a real number, got {type(y).__name__}")
+    _require_finite(x, "x")
+    _require_finite(y, "y")
+    return math.pow(x, y)
+
+
+def sqrt(x: int | float) -> float:
+    """Return the square root of *x*.
+
+    This mirrors :func:`math.sqrt`.
+
+    Args:
+        x: A non-negative real number.
+
+    Returns:
+        The square root of *x*.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is negative or is ``NaN`` or infinite.
+
+    Examples:
+        >>> sqrt(0)
+        0.0
+        >>> sqrt(4)
+        2.0
+        >>> round(sqrt(2), 5)
+        1.41421
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    if x < 0:
+        raise ValueError("math domain error: sqrt of a negative number")
+    return math.sqrt(x)
