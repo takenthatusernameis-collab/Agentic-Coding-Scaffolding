@@ -61502,6 +61502,10 @@ __all__: list[str] = [
     "contains",
     "countOf",
     "indexOf",
+    "concat",
+    "is_",
+    "is_not",
+    "length_hint",
 ]
 
 
@@ -62329,6 +62333,96 @@ def indexOf(container: Any, member: Any) -> int:
         raise TypeError(
             f"container of type {type(container).__name__} does not support indexing"
         ) from exc
+
+
+def concat(a: Any, b: Any) -> Any:
+    """Return ``a + b`` (concatenation) for sequences.
+
+    Args:
+        a: The left operand.
+        b: The right operand.
+
+    Returns:
+        The concatenation of *a* and *b*.
+
+    Raises:
+        TypeError: If *a* and *b* cannot be concatenated.
+
+    Examples:
+        >>> concat([1, 2], [3, 4])
+        [1, 2, 3, 4]
+        >>> concat("ab", "cd")
+        'abcd'
+    """
+    try:
+        return a + b
+    except TypeError as exc:
+        raise TypeError(
+            f"operands of type {type(a).__name__} and {type(b).__name__} cannot be concatenated"
+        ) from exc
+
+
+def is_(a: Any, b: Any) -> bool:
+    """Return ``True`` if *a* and *b* are the same object.
+
+    Args:
+        a: The first object.
+        b: The second object.
+
+    Returns:
+        True if *a* is *b*, False otherwise.
+
+    Examples:
+        >>> is_(None, None)
+        True
+        >>> x = [1, 2]
+        >>> is_(x, x)
+        True
+        >>> is_([1, 2], [1, 2])
+        False
+    """
+    return a is b
+
+
+def is_not(a: Any, b: Any) -> bool:
+    """Return ``True`` if *a* and *b* are not the same object.
+
+    Args:
+        a: The first object.
+        b: The second object.
+
+    Returns:
+        True if *a* is not *b*, False otherwise.
+
+    Examples:
+        >>> is_not(None, 0)
+        True
+        >>> x = [1, 2]
+        >>> is_not(x, x)
+        False
+    """
+    return a is not b
+
+
+def length_hint(obj: Any, default: int = 0) -> int:
+    """Return an estimated length for *obj*, or *default* if unknown.
+
+    Args:
+        obj: The object to inspect.
+        default: The value to return when no hint is available.
+
+    Returns:
+        The estimated length of *obj*.
+
+    Examples:
+        >>> length_hint([1, 2, 3])
+        3
+        >>> length_hint("abc")
+        3
+    """
+    import operator as _operator
+
+    return int(_operator.length_hint(obj, default))
 OPUTILS
 
 # --- tests/test_operator_utils.py ---
@@ -62344,6 +62438,7 @@ from operator_utils import (
     attrgetter,
     between,
     clamp,
+    concat,
     contains,
     countOf,
     divide,
@@ -62354,8 +62449,11 @@ from operator_utils import (
     identity,
     indexOf,
     invert,
+    is_,
+    is_not,
     itemgetter,
     le,
+    length_hint,
     lshift,
     lt,
     methodcaller,
@@ -62808,6 +62906,32 @@ class TestMembership(unittest.TestCase):
     def test_index_of_unsupported_container(self):
         with self.assertRaises(TypeError):
             indexOf({1, 2, 3}, 2)
+
+
+    def test_concat(self):
+        self.assertEqual(concat([1, 2], [3, 4]), [1, 2, 3, 4])
+        self.assertEqual(concat("ab", "cd"), "abcd")
+
+    def test_concat_unsupported(self):
+        with self.assertRaises(TypeError):
+            concat([1, 2], 3)
+
+    def test_is(self):
+        self.assertTrue(is_(None, None))
+        x = [1, 2]
+        self.assertTrue(is_(x, x))
+        self.assertFalse(is_([1, 2], [1, 2]))
+
+    def test_is_not(self):
+        self.assertTrue(is_not(None, 0))
+        x = [1, 2]
+        self.assertFalse(is_not(x, x))
+
+    def test_length_hint(self):
+        self.assertEqual(length_hint([1, 2, 3]), 3)
+        self.assertEqual(length_hint("abc"), 3)
+        self.assertEqual(length_hint(object(), 5), 5)
+
 
 
 if __name__ == "__main__":

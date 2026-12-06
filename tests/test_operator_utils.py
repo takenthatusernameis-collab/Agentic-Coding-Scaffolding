@@ -9,6 +9,7 @@ from operator_utils import (
     attrgetter,
     between,
     clamp,
+    concat,
     contains,
     countOf,
     divide,
@@ -19,8 +20,11 @@ from operator_utils import (
     identity,
     indexOf,
     invert,
+    is_,
+    is_not,
     itemgetter,
     le,
+    length_hint,
     lshift,
     lt,
     methodcaller,
@@ -473,6 +477,32 @@ class TestMembership(unittest.TestCase):
     def test_index_of_unsupported_container(self):
         with self.assertRaises(TypeError):
             indexOf({1, 2, 3}, 2)
+
+
+    def test_concat(self):
+        self.assertEqual(concat([1, 2], [3, 4]), [1, 2, 3, 4])
+        self.assertEqual(concat("ab", "cd"), "abcd")
+
+    def test_concat_unsupported(self):
+        with self.assertRaises(TypeError):
+            concat([1, 2], 3)
+
+    def test_is(self):
+        self.assertTrue(is_(None, None))
+        x = [1, 2]
+        self.assertTrue(is_(x, x))
+        self.assertFalse(is_([1, 2], [1, 2]))
+
+    def test_is_not(self):
+        self.assertTrue(is_not(None, 0))
+        x = [1, 2]
+        self.assertFalse(is_not(x, x))
+
+    def test_length_hint(self):
+        self.assertEqual(length_hint([1, 2, 3]), 3)
+        self.assertEqual(length_hint("abc"), 3)
+        self.assertEqual(length_hint(object(), 5), 5)
+
 
 
 if __name__ == "__main__":
