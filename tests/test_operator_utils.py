@@ -20,6 +20,7 @@ from operator_utils import (
     getitem,
     gt,
     identity,
+    index,
     indexOf,
     invert,
     is_,
@@ -29,6 +30,7 @@ from operator_utils import (
     length_hint,
     lshift,
     lt,
+    matmul,
     methodcaller,
     modulo,
     multiply,
@@ -533,6 +535,31 @@ class TestMembership(unittest.TestCase):
     def test_delitem_unsupported(self):
         with self.assertRaises(TypeError):
             delitem(5, 0)
+
+    def test_matmul(self):
+        class M:
+            def __init__(self, v):
+                self.v = v
+
+            def __matmul__(self, other):
+                return M(self.v * other.v)
+
+        self.assertEqual(matmul(M(3), M(4)).v, 12)
+
+    def test_matmul_unsupported(self):
+        with self.assertRaises(TypeError):
+            matmul([1, 2], 3)
+
+    def test_index(self):
+        self.assertEqual(index(5), 5)
+        self.assertEqual(index(True), 1)
+        self.assertEqual(index(-3), -3)
+
+    def test_index_invalid(self):
+        with self.assertRaises(TypeError):
+            index("x")
+        with self.assertRaises(TypeError):
+            index(1.5)
 
 
 

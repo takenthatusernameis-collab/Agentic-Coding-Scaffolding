@@ -52,6 +52,8 @@ __all__: list[str] = [
     "getitem",
     "setitem",
     "delitem",
+    "matmul",
+    "index",
 ]
 
 
@@ -1064,4 +1066,63 @@ def delitem(obj: Any, key: Any) -> None:
     except TypeError as exc:
         raise TypeError(
             f"object of type {type(obj).__name__} does not support item deletion"
+        ) from exc
+
+
+def matmul(a: Any, b: Any) -> Any:
+    """Return ``a @ b`` (matrix multiplication).
+
+    Args:
+        a: The left operand.
+        b: The right operand.
+
+    Returns:
+        The matrix product ``a @ b``.
+
+    Raises:
+        TypeError: If *a* and *b* do not support matrix multiplication.
+
+    Examples:
+        >>> class M:
+        ...     def __init__(self, v):
+        ...         self.v = v
+        ...     def __matmul__(self, other):
+        ...         return M(self.v * other.v)
+        >>> matmul(M(3), M(4)).v
+        12
+    """
+    try:
+        return a @ b
+    except TypeError as exc:
+        raise TypeError(
+            f"operands of type {type(a).__name__} and {type(b).__name__} "
+            "do not support matrix multiplication"
+        ) from exc
+
+
+def index(obj: Any) -> int:
+    """Return the integer value of *obj* (``operator.index(obj)``).
+
+    Args:
+        obj: An object supporting ``__index__`` (an integer-like value).
+
+    Returns:
+        The integer represented by *obj*.
+
+    Raises:
+        TypeError: If *obj* does not support integer conversion.
+
+    Examples:
+        >>> index(5)
+        5
+        >>> index(True)
+        1
+    """
+    import operator as _operator
+
+    try:
+        return int(_operator.index(obj))
+    except TypeError as exc:
+        raise TypeError(
+            f"object of type {type(obj).__name__} does not support integer conversion"
         ) from exc

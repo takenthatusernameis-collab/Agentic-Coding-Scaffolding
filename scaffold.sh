@@ -61509,6 +61509,8 @@ __all__: list[str] = [
     "getitem",
     "setitem",
     "delitem",
+    "matmul",
+    "index",
 ]
 
 
@@ -62522,6 +62524,65 @@ def delitem(obj: Any, key: Any) -> None:
         raise TypeError(
             f"object of type {type(obj).__name__} does not support item deletion"
         ) from exc
+
+
+def matmul(a: Any, b: Any) -> Any:
+    """Return ``a @ b`` (matrix multiplication).
+
+    Args:
+        a: The left operand.
+        b: The right operand.
+
+    Returns:
+        The matrix product ``a @ b``.
+
+    Raises:
+        TypeError: If *a* and *b* do not support matrix multiplication.
+
+    Examples:
+        >>> class M:
+        ...     def __init__(self, v):
+        ...         self.v = v
+        ...     def __matmul__(self, other):
+        ...         return M(self.v * other.v)
+        >>> matmul(M(3), M(4)).v
+        12
+    """
+    try:
+        return a @ b
+    except TypeError as exc:
+        raise TypeError(
+            f"operands of type {type(a).__name__} and {type(b).__name__} "
+            "do not support matrix multiplication"
+        ) from exc
+
+
+def index(obj: Any) -> int:
+    """Return the integer value of *obj* (``operator.index(obj)``).
+
+    Args:
+        obj: An object supporting ``__index__`` (an integer-like value).
+
+    Returns:
+        The integer represented by *obj*.
+
+    Raises:
+        TypeError: If *obj* does not support integer conversion.
+
+    Examples:
+        >>> index(5)
+        5
+        >>> index(True)
+        1
+    """
+    import operator as _operator
+
+    try:
+        return int(_operator.index(obj))
+    except TypeError as exc:
+        raise TypeError(
+            f"object of type {type(obj).__name__} does not support integer conversion"
+        ) from exc
 OPUTILS
 
 # --- tests/test_operator_utils.py ---
@@ -62548,6 +62609,7 @@ from operator_utils import (
     getitem,
     gt,
     identity,
+    index,
     indexOf,
     invert,
     is_,
@@ -62557,6 +62619,7 @@ from operator_utils import (
     length_hint,
     lshift,
     lt,
+    matmul,
     methodcaller,
     modulo,
     multiply,
@@ -63061,6 +63124,31 @@ class TestMembership(unittest.TestCase):
     def test_delitem_unsupported(self):
         with self.assertRaises(TypeError):
             delitem(5, 0)
+
+    def test_matmul(self):
+        class M:
+            def __init__(self, v):
+                self.v = v
+
+            def __matmul__(self, other):
+                return M(self.v * other.v)
+
+        self.assertEqual(matmul(M(3), M(4)).v, 12)
+
+    def test_matmul_unsupported(self):
+        with self.assertRaises(TypeError):
+            matmul([1, 2], 3)
+
+    def test_index(self):
+        self.assertEqual(index(5), 5)
+        self.assertEqual(index(True), 1)
+        self.assertEqual(index(-3), -3)
+
+    def test_index_invalid(self):
+        with self.assertRaises(TypeError):
+            index("x")
+        with self.assertRaises(TypeError):
+            index(1.5)
 
 
 
@@ -85886,6 +85974,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `operator_utils.py`.** Added `matmul(a, b)` and `index(obj)`, validated wrappers for the standard :func:`operator.matmul` and :func:`operator.index`. `matmul` returns the matrix product ``a @ b`` (``TypeError`` when the operands do not support matrix multiplication); `index` returns the integer value of an integer-like object (``TypeError`` when it does not support integer conversion). Both are listed in `__all__` with doctests. Also corrected the `README.md` module index and prose, which had drifted and omitted the existing `concat`/`is_`/`is_not`/`length_hint`/`getitem`/`setitem`/`delitem` helpers.
+- **Functions added:** `matmul`, `index`.
+- **Tests:** `tests/test_operator_utils.py` — added `test_matmul`, `test_matmul_unsupported`, `test_index`, and `test_index_invalid`; imported the new helpers.
+- **Documentation:** Updated `operator_utils.py`, `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers) plus documentation-drift correction.
+- **Validation:** `python -m unittest tests.test_operator_utils` — passed (82 tests); `python -m doctest operator_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `contextlib_utils.py`.** Added `AsyncContextDecorator`, a wrapper for :class:`contextlib.AsyncContextDecorator` providing a base class for asynchronous context managers that can also be used as async function decorators. Subclass and implement ``__aenter__``/``__aexit__`` to create an async context manager usable both with ``async with`` and as a decorator. Listed in `__all__` with a doctest.
 - **Classes added:** `AsyncContextDecorator`.
 - **Tests:** `tests/test_contextlib_utils.py` — added `test_asynccontextdecorator_as_decorator` covering decorator usage; imported `AsyncContextDecorator`.
@@ -87006,7 +87103,7 @@ mailbox_utils.py             # Mailbox utilities wrapping stdlib mailbox (create
 unittest_utils.py            # Unittest utilities wrapping stdlib unittest (TestCase, TestSuite, TestLoader, TextTestRunner, make_suite, run_tests, main)
 typing_utils.py            # Typing utilities wrapping stdlib typing (get_type_hints, get_origin, get_args, is_typeddict, assert_never, final, runtime_checkable, clear_overloads, no_type_check)
 functools_utils.py         # Functional programming utilities (compose, pipe, curry, apply)
-operator_utils.py          # Operator utilities (identity, negate, pos, absolute, truth, add, subtract, multiply, divide, floordiv, power, modulo, clamp, between, contains, countOf, indexOf)
+operator_utils.py          # Operator utilities (identity, negate, pos, absolute, truth, add, subtract, multiply, divide, floordiv, power, modulo, matmul, clamp, between, contains, countOf, indexOf, concat, is_, is_not, length_hint, index, getitem, setitem, delitem)
 config_schema.py           # Typed configuration schema utilities (SchemaField, ConfigSchema, validators)
 cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting function calls
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module
@@ -87915,7 +88012,7 @@ The project includes heap queue utilities in `heapq_utils.py` wrapping the stand
 
 ## Operator Utilities Module
 
-The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, `pos` (unary plus), `absolute` (absolute value), `truth` (truthiness), arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, and `modulo`, plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
+The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, `pos` (unary plus), `absolute` (absolute value), `truth` (truthiness), arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, `modulo`, and `matmul` (matrix multiplication), plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). It also provides membership and lookup helpers `contains`, `countOf`, and `indexOf`, sequence helpers `concat`, `length_hint`, and `index` (integer conversion), identity checks `is_`/`is_not`, and item accessors `getitem`, `setitem`, and `delitem`. All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
 
 ## System Utilities Module
 

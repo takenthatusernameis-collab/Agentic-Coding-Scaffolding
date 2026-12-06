@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `operator_utils.py`.** Added `matmul(a, b)` and `index(obj)`, validated wrappers for the standard :func:`operator.matmul` and :func:`operator.index`. `matmul` returns the matrix product ``a @ b`` (``TypeError`` when the operands do not support matrix multiplication); `index` returns the integer value of an integer-like object (``TypeError`` when it does not support integer conversion). Both are listed in `__all__` with doctests. Also corrected the `README.md` module index and prose, which had drifted and omitted the existing `concat`/`is_`/`is_not`/`length_hint`/`getitem`/`setitem`/`delitem` helpers.
+- **Functions added:** `matmul`, `index`.
+- **Tests:** `tests/test_operator_utils.py` — added `test_matmul`, `test_matmul_unsupported`, `test_index`, and `test_index_invalid`; imported the new helpers.
+- **Documentation:** Updated `operator_utils.py`, `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers) plus documentation-drift correction.
+- **Validation:** `python -m unittest tests.test_operator_utils` — passed (82 tests); `python -m doctest operator_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `contextlib_utils.py`.** Added `AsyncContextDecorator`, a wrapper for :class:`contextlib.AsyncContextDecorator` providing a base class for asynchronous context managers that can also be used as async function decorators. Subclass and implement ``__aenter__``/``__aexit__`` to create an async context manager usable both with ``async with`` and as a decorator. Listed in `__all__` with a doctest.
 - **Classes added:** `AsyncContextDecorator`.
 - **Tests:** `tests/test_contextlib_utils.py` — added `test_asynccontextdecorator_as_decorator` covering decorator usage; imported `AsyncContextDecorator`.
