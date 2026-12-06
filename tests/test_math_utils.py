@@ -5,20 +5,28 @@ import unittest
 from math_utils import (
     clamp,
     combination,
+    copysign,
+    cbrt,
+    degrees,
     distance,
     factorial,
     fibonacci,
+    fsum,
     gcd,
     gcd_many,
     hypot,
     integer_root,
     is_abundant,
+    isclose,
     is_composite,
     is_coprime,
     is_cube,
     is_deficient,
     is_even,
     is_fibonacci,
+    isinf,
+    isfinite,
+    isnan,
     is_odd,
     is_pentagonal,
     is_perfect_number,
@@ -29,9 +37,14 @@ from math_utils import (
     isqrt,
     lcm,
     lcm_many,
+    nextafter,
     permutation,
     product,
+    radians,
+    remainder,
     signum,
+    sumprod,
+    ulp,
 )
 
 
@@ -1133,3 +1146,348 @@ class TestIsqrt(unittest.TestCase):
             isqrt(1.5)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             isqrt(True)  # type: ignore[arg-type]
+
+
+class TestCbrt(unittest.TestCase):
+    def test_cbrt_positive(self) -> None:
+        self.assertEqual(cbrt(8), 2.0)
+        self.assertEqual(cbrt(27), 3.0)
+        self.assertEqual(cbrt(1000), 10.0)
+        self.assertAlmostEqual(cbrt(10), 2.15443469, places=8)
+
+    def test_cbrt_negative(self) -> None:
+        self.assertEqual(cbrt(-8), -2.0)
+        self.assertEqual(cbrt(-27), -3.0)
+        self.assertEqual(cbrt(-1000), -10.0)
+
+    def test_cbrt_zero(self) -> None:
+        self.assertEqual(cbrt(0), 0.0)
+
+    def test_cbrt_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            cbrt(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            cbrt("8")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            cbrt(None)  # type: ignore[arg-type]
+
+    def test_cbrt_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            cbrt(float("inf"))
+        with self.assertRaises(ValueError):
+            cbrt(float("-inf"))
+        with self.assertRaises(ValueError):
+            cbrt(float("nan"))
+
+
+class TestIsclose(unittest.TestCase):
+    def test_isclose_equal(self) -> None:
+        self.assertTrue(isclose(1.0, 1.0))
+        self.assertTrue(isclose(0.0, 0.0))
+        self.assertTrue(isclose(-5.0, -5.0))
+
+    def test_isclose_within_tolerance(self) -> None:
+        self.assertTrue(isclose(1.0, 1.000000001))
+        self.assertTrue(isclose(1e10, 1e10 + 1, rel_tol=1e-8))
+        self.assertTrue(isclose(0.0, 1e-10, abs_tol=1e-9))
+
+    def test_isclose_outside_tolerance(self) -> None:
+        self.assertFalse(isclose(1.0, 1.1))
+        self.assertFalse(isclose(1e10, 1e10 + 1))
+
+    def test_isclose_custom_tolerances(self) -> None:
+        self.assertTrue(isclose(100, 101, rel_tol=0.02))
+        self.assertFalse(isclose(100, 101, rel_tol=0.005))
+        self.assertTrue(isclose(0.0, 0.001, abs_tol=0.01))
+        self.assertFalse(isclose(0.0, 0.001, abs_tol=0.0005))
+
+    def test_isclose_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            isclose("1", 1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isclose(1, True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isclose(1, 1, rel_tol="0.1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isclose(1, 1, abs_tol=None)  # type: ignore[arg-type]
+
+    def test_isclose_negative_tolerance_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            isclose(1, 1, rel_tol=-0.1)
+        with self.assertRaises(ValueError):
+            isclose(1, 1, abs_tol=-0.1)
+
+    def test_isclose_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            isclose(float("inf"), 1)
+        with self.assertRaises(ValueError):
+            isclose(1, float("nan"))
+        with self.assertRaises(ValueError):
+            isclose(float("-inf"), float("-inf"))
+
+
+class TestIsfinite(unittest.TestCase):
+    def test_finite_values(self) -> None:
+        self.assertTrue(isfinite(0))
+        self.assertTrue(isfinite(1.5))
+        self.assertTrue(isfinite(-100))
+        self.assertTrue(isfinite(0.0))
+
+    def test_infinite_values(self) -> None:
+        self.assertFalse(isfinite(float("inf")))
+        self.assertFalse(isfinite(float("-inf")))
+
+    def test_nan(self) -> None:
+        self.assertFalse(isfinite(float("nan")))
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            isfinite(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isfinite("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isfinite(None)  # type: ignore[arg-type]
+
+
+class TestIsinf(unittest.TestCase):
+    def test_infinite_values(self) -> None:
+        self.assertTrue(isinf(float("inf")))
+        self.assertTrue(isinf(float("-inf")))
+
+    def test_finite_values(self) -> None:
+        self.assertFalse(isinf(0))
+        self.assertFalse(isinf(1.5))
+        self.assertFalse(isinf(-100))
+
+    def test_nan(self) -> None:
+        self.assertFalse(isinf(float("nan")))
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            isinf(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isinf("1")  # type: ignore[arg-type]
+
+
+class TestIsnan(unittest.TestCase):
+    def test_nan(self) -> None:
+        self.assertTrue(isnan(float("nan")))
+
+    def test_finite_values(self) -> None:
+        self.assertFalse(isnan(0))
+        self.assertFalse(isnan(1.5))
+        self.assertFalse(isnan(-100))
+
+    def test_infinite(self) -> None:
+        self.assertFalse(isnan(float("inf")))
+        self.assertFalse(isnan(float("-inf")))
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            isnan(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isnan("1")  # type: ignore[arg-type]
+
+
+class TestCopysign(unittest.TestCase):
+    def test_copysign_basic(self) -> None:
+        self.assertEqual(copysign(1.0, -2.0), -1.0)
+        self.assertEqual(copysign(-3.5, 2.0), 3.5)
+        self.assertEqual(copysign(5, -1), -5.0)
+        self.assertEqual(copysign(-5, -1), -5.0)
+        self.assertEqual(copysign(5, 1), 5.0)
+
+    def test_copysign_zero(self) -> None:
+        self.assertEqual(copysign(0.0, -1), -0.0)
+        self.assertEqual(copysign(-0.0, 1), 0.0)
+
+    def test_copysign_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            copysign("1", 1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            copysign(1, True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            copysign(True, 1)  # type: ignore[arg-type]
+
+    def test_copysign_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            copysign(float("inf"), 1)
+        with self.assertRaises(ValueError):
+            copysign(1, float("nan"))
+        with self.assertRaises(ValueError):
+            copysign(float("-inf"), 1)
+
+
+class TestDegrees(unittest.TestCase):
+    def test_degrees_basic(self) -> None:
+        self.assertEqual(degrees(0), 0.0)
+        self.assertAlmostEqual(degrees(math.pi / 2), 90.0)
+        self.assertAlmostEqual(degrees(math.pi), 180.0)
+        self.assertAlmostEqual(degrees(2 * math.pi), 360.0)
+
+    def test_degrees_negative(self) -> None:
+        self.assertAlmostEqual(degrees(-math.pi / 2), -90.0)
+
+    def test_degrees_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            degrees(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            degrees("1")  # type: ignore[arg-type]
+
+    def test_degrees_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            degrees(float("inf"))
+        with self.assertRaises(ValueError):
+            degrees(float("nan"))
+
+
+class TestRadians(unittest.TestCase):
+    def test_radians_basic(self) -> None:
+        self.assertEqual(radians(0), 0.0)
+        self.assertAlmostEqual(radians(90), math.pi / 2)
+        self.assertAlmostEqual(radians(180), math.pi)
+        self.assertAlmostEqual(radians(360), 2 * math.pi)
+
+    def test_radians_negative(self) -> None:
+        self.assertAlmostEqual(radians(-90), -math.pi / 2)
+
+    def test_radians_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            radians(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            radians("1")  # type: ignore[arg-type]
+
+    def test_radians_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            radians(float("inf"))
+        with self.assertRaises(ValueError):
+            radians(float("nan"))
+
+
+class TestFsum(unittest.TestCase):
+    def test_fsum_accurate(self) -> None:
+        self.assertEqual(fsum([0.1] * 10), 1.0)
+        self.assertEqual(fsum([1e20, 1, -1e20]), 1.0)
+
+    def test_fsum_empty(self) -> None:
+        self.assertEqual(fsum([]), 0.0)
+
+    def test_fsum_single(self) -> None:
+        self.assertEqual(fsum([5]), 5.0)
+        self.assertEqual(fsum([1.5]), 1.5)
+
+    def test_fsum_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            fsum(5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fsum([1, "a"])  # type: ignore[list-item]
+        with self.assertRaises(TypeError):
+            fsum([True])  # type: ignore[list-item]
+
+    def test_fsum_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            fsum([float("nan")])
+        with self.assertRaises(ValueError):
+            fsum([float("inf")])
+
+
+class TestSumprod(unittest.TestCase):
+    def test_sumprod_basic(self) -> None:
+        self.assertEqual(sumprod([1, 2, 3], [4, 5, 6]), 32.0)
+        self.assertEqual(sumprod([1.0, 2.0], [3.0, 4.0]), 11.0)
+
+    def test_sumprod_empty(self) -> None:
+        self.assertEqual(sumprod([], []), 0.0)
+
+    def test_sumprod_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            sumprod(5, [1])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            sumprod([1], "a")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            sumprod([True], [1])  # type: ignore[list-item]
+
+    def test_sumprod_length_mismatch(self) -> None:
+        with self.assertRaises(ValueError):
+            sumprod([1, 2], [1])
+        with self.assertRaises(ValueError):
+            sumprod([1], [1, 2])
+
+    def test_sumprod_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            sumprod([float("nan")], [1])
+        with self.assertRaises(ValueError):
+            sumprod([1], [float("inf")])
+
+
+class TestRemainder(unittest.TestCase):
+    def test_remainder_basic(self) -> None:
+        self.assertEqual(remainder(5, 2), 1.0)
+        self.assertEqual(remainder(5.5, 2), 1.5)
+        self.assertEqual(remainder(-5, 2), -1.0)
+        self.assertEqual(remainder(7, 3), 1.0)
+
+    def test_remainder_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            remainder("5", 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            remainder(5, True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            remainder(True, 2)  # type: ignore[arg-type]
+
+    def test_remainder_zero_divisor(self) -> None:
+        with self.assertRaises(ValueError):
+            remainder(5, 0)
+
+    def test_remainder_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            remainder(float("inf"), 2)
+        with self.assertRaises(ValueError):
+            remainder(5, float("nan"))
+
+
+class TestNextafter(unittest.TestCase):
+    def test_nextafter_positive(self) -> None:
+        self.assertTrue(nextafter(0, 1) > 0)
+        self.assertTrue(nextafter(1, 2) > 1)
+        self.assertTrue(nextafter(1, 0) < 1)
+
+    def test_nextafter_negative(self) -> None:
+        self.assertTrue(nextafter(0, -1) < 0)
+        self.assertTrue(nextafter(-1, 0) > -1)
+        self.assertTrue(nextafter(-1, -2) < -1)
+
+    def test_nextafter_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            nextafter("1", 0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            nextafter(1, True)  # type: ignore[arg-type]
+
+    def test_nextafter_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            nextafter(float("inf"), 0)
+        with self.assertRaises(ValueError):
+            nextafter(0, float("nan"))
+
+
+class TestUlp(unittest.TestCase):
+    def test_ulp_positive(self) -> None:
+        self.assertTrue(ulp(1.0) > 0)
+        self.assertTrue(ulp(0.0) > 0)
+        self.assertEqual(ulp(1.0), ulp(2.0) / 2)
+
+    def test_ulp_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            ulp(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            ulp("1")  # type: ignore[arg-type]
+
+    def test_ulp_non_finite(self) -> None:
+        with self.assertRaises(ValueError):
+            ulp(float("inf"))
+        with self.assertRaises(ValueError):
+            ulp(float("nan"))
+
+
+if __name__ == "__main__":
+    unittest.main()

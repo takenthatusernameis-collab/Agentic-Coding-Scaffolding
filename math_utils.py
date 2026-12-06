@@ -35,6 +35,19 @@ __all__: List[str] = [
     "hypot",
     "signum",
     "isqrt",
+    "cbrt",
+    "isclose",
+    "isfinite",
+    "isinf",
+    "isnan",
+    "copysign",
+    "degrees",
+    "radians",
+    "fsum",
+    "sumprod",
+    "remainder",
+    "nextafter",
+    "ulp",
 ]
 
 
@@ -1039,3 +1052,403 @@ def isqrt(n: int) -> int:
     if n < 0:
         raise ValueError("isqrt is only defined for non-negative integers")
     return _math.isqrt(n)
+
+
+def cbrt(x: int | float) -> float:
+    """Return the cube root of *x*.
+
+    Args:
+        x: A real number (int or float).
+
+    Returns:
+        The real cube root of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> cbrt(8)
+        2.0
+        >>> cbrt(-27)
+        -3.0
+        >>> cbrt(0)
+        0.0
+        >>> round(cbrt(10), 10)
+        2.15443469
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.cbrt(x)
+
+
+def isclose(a: float, b: float, *, rel_tol: float = 1e-09, abs_tol: float = 0.0) -> bool:
+    """Return True if *a* and *b* are close to each other.
+
+    Determines whether two floating-point values are close in value,
+    using relative and absolute tolerances.
+
+    Args:
+        a: First value.
+        b: Second value.
+        rel_tol: Relative tolerance (default 1e-09).
+        abs_tol: Absolute tolerance (default 0.0).
+
+    Returns:
+        True if the values are close, False otherwise.
+
+    Raises:
+        TypeError: If any argument is not a number (including ``bool``).
+        ValueError: If any argument is ``NaN`` or infinite, or if tolerances are negative.
+
+    Examples:
+        >>> isclose(1.0, 1.0)
+        True
+        >>> isclose(1.0, 1.000000001)
+        True
+        >>> isclose(1.0, 1.1)
+        False
+        >>> isclose(1e10, 1e10 + 1)
+        False
+        >>> isclose(1e10, 1e10 + 1, rel_tol=1e-8)
+        True
+        >>> isclose(0.0, 1e-10, abs_tol=1e-9)
+        True
+    """
+    for name, value in (("a", a), ("b", b), ("rel_tol", rel_tol), ("abs_tol", abs_tol)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(value).__name__}")
+        _require_finite(value, name)
+    if rel_tol < 0 or abs_tol < 0:
+        raise ValueError("tolerances must be non-negative")
+    return math.isclose(a, b, rel_tol=rel_tol, abs_tol=abs_tol)
+
+
+def isfinite(x: int | float) -> bool:
+    """Return True if *x* is a finite number.
+
+    Args:
+        x: A number to check.
+
+    Returns:
+        True if *x* is neither ``NaN`` nor infinite, False otherwise.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+
+    Examples:
+        >>> isfinite(1.0)
+        True
+        >>> isfinite(0)
+        True
+        >>> isfinite(float('inf'))
+        False
+        >>> isfinite(float('-inf'))
+        False
+        >>> isfinite(float('nan'))
+        False
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    return math.isfinite(x)
+
+
+def isinf(x: int | float) -> bool:
+    """Return True if *x* is positive or negative infinity.
+
+    Args:
+        x: A number to check.
+
+    Returns:
+        True if *x* is infinite, False otherwise.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+
+    Examples:
+        >>> isinf(float('inf'))
+        True
+        >>> isinf(float('-inf'))
+        True
+        >>> isinf(1.0)
+        False
+        >>> isinf(float('nan'))
+        False
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    return math.isinf(x)
+
+
+def isnan(x: int | float) -> bool:
+    """Return True if *x* is a NaN (Not a Number).
+
+    Args:
+        x: A number to check.
+
+    Returns:
+        True if *x* is ``NaN``, False otherwise.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+
+    Examples:
+        >>> isnan(float('nan'))
+        True
+        >>> isnan(1.0)
+        False
+        >>> isnan(float('inf'))
+        False
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    return math.isnan(x)
+
+
+def copysign(x: int | float, y: int | float) -> float:
+    """Return a float with the magnitude of *x* and the sign of *y*.
+
+    Args:
+        x: The value whose magnitude is used.
+        y: The value whose sign is used.
+
+    Returns:
+        A float with the magnitude of *x* and the sign of *y*.
+
+    Raises:
+        TypeError: If either argument is not an int or float (including ``bool``).
+        ValueError: If either argument is ``NaN`` or infinite.
+
+    Examples:
+        >>> copysign(1.0, -2.0)
+        -1.0
+        >>> copysign(-3.5, 2.0)
+        3.5
+        >>> copysign(5, -1)
+        -5.0
+    """
+    for name, value in (("x", x), ("y", y)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{name} must be an int or float, got {type(value).__name__}")
+        _require_finite(value, name)
+    return math.copysign(x, y)
+
+
+def degrees(x: int | float) -> float:
+    """Convert angle *x* from radians to degrees.
+
+    Args:
+        x: Angle in radians.
+
+    Returns:
+        Angle in degrees.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> degrees(0)
+        0.0
+        >>> degrees(math.pi / 2)
+        90.0
+        >>> degrees(math.pi)
+        180.0
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.degrees(x)
+
+
+def radians(x: int | float) -> float:
+    """Convert angle *x* from degrees to radians.
+
+    Args:
+        x: Angle in degrees.
+
+    Returns:
+        Angle in radians.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> radians(0)
+        0.0
+        >>> radians(90)
+        1.5707963267948966
+        >>> radians(180)
+        3.141592653589793
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.radians(x)
+
+
+def fsum(values: List[int | float]) -> float:
+    """Return an accurate floating-point sum of *values*.
+
+    Unlike the built-in ``sum``, this uses a high-precision algorithm
+    that avoids loss of precision when summing many floats.
+
+    Args:
+        values: A list of ints or floats.
+
+    Returns:
+        The sum as a float.
+
+    Raises:
+        TypeError: If *values* is not a list or contains a non-numeric entry.
+        ValueError: If any float entry is ``NaN`` or infinite.
+
+    Examples:
+        >>> fsum([0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1])
+        1.0
+        >>> fsum([1e20, 1, -1e20])
+        1.0
+        >>> fsum([])
+        0.0
+    """
+    if not isinstance(values, list):
+        raise TypeError(f"values must be a list, got {type(values).__name__}")
+    for index, value in enumerate(values):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(
+                f"values[{index}] must be an int or float, got {type(value).__name__}"
+            )
+        _require_finite(value, f"values[{index}]")
+    return math.fsum(values)
+
+
+def sumprod(p: List[int | float], q: List[int | float]) -> float:
+    """Return the sum of products of corresponding elements from *p* and *q*.
+
+    Equivalent to ``sum(x * y for x, y in zip(p, q))`` but computed
+    with higher precision using ``math.fsum`` internally.
+
+    Args:
+        p: First list of numbers.
+        q: Second list of numbers.
+
+    Returns:
+        The sum of products as a float.
+
+    Raises:
+        TypeError: If either argument is not a list or contains a non-numeric entry.
+        ValueError: If the lists have different lengths or any float is ``NaN`` or infinite.
+
+    Examples:
+        >>> sumprod([1, 2, 3], [4, 5, 6])
+        32.0
+        >>> sumprod([], [])
+        0.0
+    """
+    for name, seq in (("p", p), ("q", q)):
+        if not isinstance(seq, list):
+            raise TypeError(f"{name} must be a list, got {type(seq).__name__}")
+        for index, value in enumerate(seq):
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise TypeError(
+                    f"{name}[{index}] must be an int or float, got {type(value).__name__}"
+                )
+            _require_finite(value, f"{name}[{index}]")
+    if len(p) != len(q):
+        raise ValueError("p and q must have the same length")
+    return math.sumprod(p, q)
+
+
+def remainder(x: int | float, y: int | float) -> float:
+    """Return the IEEE 754 remainder of *x* divided by *y*.
+
+    The result has the same sign as *x* and magnitude less than
+    ``abs(y) / 2``. This differs from the ``%`` operator.
+
+    Args:
+        x: Dividend.
+        y: Divisor.
+
+    Returns:
+        The IEEE 754 remainder.
+
+    Raises:
+        TypeError: If either argument is not an int or float (including ``bool``).
+        ValueError: If either argument is ``NaN`` or infinite, or if *y* is zero.
+
+    Examples:
+        >>> remainder(5, 2)
+        1.0
+        >>> remainder(5.5, 2)
+        1.5
+        >>> remainder(-5, 2)
+        -1.0
+    """
+    for name, value in (("x", x), ("y", y)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{name} must be an int or float, got {type(value).__name__}")
+        _require_finite(value, name)
+    if y == 0:
+        raise ValueError("remainder divisor cannot be zero")
+    return math.remainder(x, y)
+
+
+def nextafter(x: int | float, y: int | float) -> float:
+    """Return the next representable floating-point value after *x* towards *y*.
+
+    Args:
+        x: Starting value.
+        y: Direction value.
+
+    Returns:
+        The next float after *x* in the direction of *y*.
+
+    Raises:
+        TypeError: If either argument is not an int or float (including ``bool``).
+        ValueError: If either argument is ``NaN`` or infinite.
+
+    Examples:
+        >>> nextafter(0, 1) > 0
+        True
+        >>> nextafter(1, 0) < 1
+        True
+        >>> nextafter(0, -1) < 0
+        True
+    """
+    for name, value in (("x", x), ("y", y)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{name} must be an int or float, got {type(value).__name__}")
+        _require_finite(value, name)
+    return math.nextafter(x, y)
+
+
+def ulp(x: int | float) -> float:
+    """Return the value of the least significant bit of *x*.
+
+    This is the spacing between *x* and the next representable float
+    in the direction of positive infinity.
+
+    Args:
+        x: A finite float or int.
+
+    Returns:
+        The ULP (Unit in the Last Place) of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> ulp(1.0) > 0
+        True
+        >>> ulp(0.0) > 0
+        True
+        >>> ulp(1.0) == ulp(2.0) / 2
+        True
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.ulp(x)
