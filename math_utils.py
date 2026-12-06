@@ -36,6 +36,8 @@ __all__: List[str] = [
     "signum",
     "isqrt",
     "cbrt",
+    "ceil",
+    "floor",
     "isclose",
     "isfinite",
     "isinf",
