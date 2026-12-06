@@ -17,6 +17,7 @@ from math_utils import (
     is_coprime,
     is_cube,
     is_triangular,
+    is_pentagonal,
     is_deficient,
     is_even,
     is_fibonacci,
@@ -857,6 +858,26 @@ class TestIsTriangular(unittest.TestCase):
             is_triangular(True)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_triangular(3.0)  # type: ignore[arg-type]
+
+
+class TestIsPentagonal(unittest.TestCase):
+    def test_pentagonal_values(self) -> None:
+        for n in (0, 1, 5, 12, 22, 35, 51, 70, 92, 117, 14950, 1499500):
+            self.assertTrue(is_pentagonal(n))
+
+    def test_non_pentagonal(self) -> None:
+        for n in (2, 3, 4, 6, 7, 8, 9, 10, 11, 13, 14, 15, 100):
+            self.assertFalse(is_pentagonal(n))
+
+    def test_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            is_pentagonal(-1)
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            is_pentagonal(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_pentagonal(3.0)  # type: ignore[arg-type]
 
 
 class TestIsFibonacci(unittest.TestCase):

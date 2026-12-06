@@ -18,6 +18,7 @@ __all__: List[str] = [
     "is_square",
     "is_cube",
     "is_triangular",
+    "is_pentagonal",
     "is_fibonacci",
     "is_perfect_power",
     "clamp",
@@ -425,6 +426,49 @@ def is_triangular(n: int) -> bool:
     discriminant = 8 * n + 1
     root = math.isqrt(discriminant)
     return root * root == discriminant and root % 2 == 1
+
+
+def is_pentagonal(n: int) -> bool:
+    """Return True if *n* is a pentagonal number.
+
+    A pentagonal number is a figurate number extending triangular and square
+    numbers to the pentagon; the kth pentagonal number is ``k * (3*k - 1) // 2``
+    (0, 1, 5, 12, 22, 35, 51, ...).
+
+    Args:
+        n: The integer to test.
+
+    Returns:
+        True if *n* is a pentagonal number, False otherwise.
+
+    Raises:
+        TypeError: If *n* is not an int.
+        ValueError: If *n* is negative.
+
+    Examples:
+        >>> is_pentagonal(0)
+        True
+        >>> is_pentagonal(1)
+        True
+        >>> is_pentagonal(5)
+        True
+        >>> is_pentagonal(12)
+        True
+        >>> is_pentagonal(22)
+        True
+        >>> is_pentagonal(6)
+        False
+        >>> is_pentagonal(11)
+        False
+    """
+    n = _require_int(n, "n")
+    if n < 0:
+        raise ValueError("Pentagonal check is only defined for non-negative integers")
+    if n == 0:
+        return True
+    discriminant = 24 * n + 1
+    root = math.isqrt(discriminant)
+    return root * root == discriminant and (1 + root) % 6 == 0
 
 
 def is_fibonacci(n: int) -> bool:
