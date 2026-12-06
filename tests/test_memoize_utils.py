@@ -1,7 +1,7 @@
 import unittest
 from typing import TypeVar
 
-from memoize_utils import T, lru_memoize, memoize
+from memoize_utils import T, cache_clear, lru_memoize, memoize
 
 
 class TestMemoize(unittest.TestCase):
@@ -54,6 +54,19 @@ class TestMemoize(unittest.TestCase):
         compute.cache_clear()
         self.assertEqual(compute(), 2)
         self.assertEqual(len(calls), 2)
+
+    def test_cache_clear_standalone(self):
+        calls = []
+
+        @memoize
+        def compute() -> int:
+            calls.append(1)
+            return len(calls)
+
+        self.assertEqual(compute(), 1)
+        self.assertEqual(compute(), 1)
+        cache_clear(compute)
+        self.assertEqual(compute(), 2)
 
     def test_non_callable_raises(self):
         with self.assertRaises(TypeError):

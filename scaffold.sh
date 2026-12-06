@@ -111644,6 +111644,7 @@ T = TypeVar("T")
 
 __all__ = [
     "T",
+    "cache_clear",
     "lru_memoize",
     "memoize",
 ]
@@ -111747,6 +111748,30 @@ def lru_memoize(
 
     wrapper.cache_clear = cache_clear  # type: ignore[attr-defined]
     return wrapper
+
+
+def cache_clear(func: Callable[..., T]) -> None:
+    """Clear the cache of a function memoized with :func:`memoize` or :func:`lru_memoize`.
+
+    Args:
+        func: A function previously decorated with :func:`memoize` or :func:`lru_memoize`.
+
+    Raises:
+        TypeError: If ``func`` does not expose a ``cache_clear`` attribute,
+            meaning it was not memoized.
+
+    Example:
+        >>> @memoize
+        ... def add(a: int, b: int) -> int:
+        ...     return a + b
+        >>> add(1, 2)
+        3
+        >>> cache_clear(add)
+    """
+    clear = getattr(func, "cache_clear", None)
+    if not callable(clear):
+        raise TypeError("cache_clear can only be used on memoized functions")
+    clear()
 MEMOIZE_UTILS
 
 # --- tests/test_memoize_utils.py ---
@@ -111754,7 +111779,7 @@ cat > "$OUTPUT_DIR/tests/test_memoize_utils.py" <<'TEST_MEMOIZE_UTILS'
 import unittest
 from typing import TypeVar
 
-from memoize_utils import T, lru_memoize, memoize
+from memoize_utils import T, cache_clear, lru_memoize, memoize
 
 
 class TestMemoize(unittest.TestCase):
@@ -111807,6 +111832,19 @@ class TestMemoize(unittest.TestCase):
         compute.cache_clear()
         self.assertEqual(compute(), 2)
         self.assertEqual(len(calls), 2)
+
+    def test_cache_clear_standalone(self):
+        calls = []
+
+        @memoize
+        def compute() -> int:
+            calls.append(1)
+            return len(calls)
+
+        self.assertEqual(compute(), 1)
+        self.assertEqual(compute(), 1)
+        cache_clear(compute)
+        self.assertEqual(compute(), 2)
 
     def test_non_callable_raises(self):
         with self.assertRaises(TypeError):

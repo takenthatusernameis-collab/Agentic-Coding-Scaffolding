@@ -1,6 +1,8 @@
 ## This session
 
-Bootstrap: board empty. Added `isqrt` to math_utils.py.
+Bootstrap: board empty. Added `cache_clear` standalone helper to memoize_utils.py.
+
+---
 
 ---
 

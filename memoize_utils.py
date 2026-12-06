@@ -15,6 +15,7 @@ T = TypeVar("T")
 
 __all__ = [
     "T",
+    "cache_clear",
     "lru_memoize",
     "memoize",
 ]
@@ -118,3 +119,27 @@ def lru_memoize(
 
     wrapper.cache_clear = cache_clear  # type: ignore[attr-defined]
     return wrapper
+
+
+def cache_clear(func: Callable[..., T]) -> None:
+    """Clear the cache of a function memoized with :func:`memoize` or :func:`lru_memoize`.
+
+    Args:
+        func: A function previously decorated with :func:`memoize` or :func:`lru_memoize`.
+
+    Raises:
+        TypeError: If ``func`` does not expose a ``cache_clear`` attribute,
+            meaning it was not memoized.
+
+    Example:
+        >>> @memoize
+        ... def add(a: int, b: int) -> int:
+        ...     return a + b
+        >>> add(1, 2)
+        3
+        >>> cache_clear(add)
+    """
+    clear = getattr(func, "cache_clear", None)
+    if not callable(clear):
+        raise TypeError("cache_clear can only be used on memoized functions")
+    clear()
