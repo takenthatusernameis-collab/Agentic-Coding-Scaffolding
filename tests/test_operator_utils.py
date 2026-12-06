@@ -3,6 +3,7 @@
 import unittest
 
 from operator_utils import (
+    absolute,
     add,
     and_,
     attrgetter,
@@ -75,6 +76,26 @@ class TestOperatorUtils(unittest.TestCase):
             pos(True)
         with self.assertRaises(TypeError):
             pos(None)  # type: ignore[arg-type]
+
+    def test_absolute(self):
+        self.assertEqual(absolute(5), 5)
+        self.assertEqual(absolute(-3), 3)
+        self.assertEqual(absolute(0), 0)
+        self.assertEqual(absolute(-2.5), 2.5)
+        self.assertEqual(absolute(0.0), 0.0)
+
+    def test_absolute_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                absolute(bad)
+
+    def test_absolute_rejects_non_number(self):
+        with self.assertRaises(TypeError):
+            absolute("5")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            absolute(True)
+        with self.assertRaises(TypeError):
+            absolute(None)  # type: ignore[arg-type]
 
     def test_add_subtract_multiply(self):
         self.assertEqual(add(2, 3), 5)

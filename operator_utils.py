@@ -15,6 +15,7 @@ __all__: list[str] = [
     "identity",
     "negate",
     "pos",
+    "absolute",
     "add",
     "subtract",
     "multiply",
@@ -96,6 +97,31 @@ def pos(value: Any) -> Any:
     """
     _validate_number(value, "value")
     return +value
+
+
+def absolute(value: Any) -> Any:
+    """Return the absolute value of ``value`` (``abs(value)``).
+
+    Args:
+        value: The number whose absolute value to compute.
+
+    Returns:
+        The non-negative magnitude of *value*.
+
+    Raises:
+        TypeError: If *value* is not a number.
+        ValueError: If *value* is NaN or infinite.
+
+    Examples:
+        >>> absolute(5)
+        5
+        >>> absolute(-3)
+        3
+        >>> absolute(-2.5)
+        2.5
+    """
+    _validate_number(value, "value")
+    return abs(value)
 
 
 def add(a: Any, b: Any) -> Any:
