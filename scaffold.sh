@@ -86952,6 +86952,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `either_utils.py`.** Added module-level convenience functions `map`, `map_left`, `flat_map`, `and_then`, `or_else`, `fold`, `swap`, `unwrap_or`, `unwrap_or_else`, and `filter` that delegate to the corresponding `Either` instance methods. Each validates that its first argument is an `Either` (`TypeError` otherwise) and is listed in `__all__` with a doctest.
+- **Functions added:** `map`, `map_left`, `flat_map`, `and_then`, `or_else`, `fold`, `swap`, `unwrap_or`, `unwrap_or_else`, `filter`.
+- **Tests:** `tests/test_either_utils.py` — added `TestMap`, `TestMapLeft`, `TestFlatMap`, `TestAndThen`, `TestOrElse`, `TestFold`, `TestSwap`, `TestUnwrapOr`, `TestUnwrapOrElse`, and `TestFilter` covering Right/Left behavior and the `TypeError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_either_utils` — passed; `python -m doctest either_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `math_utils.py`.** Added `is_triangular(n)`, a validated helper returning True when *n* is a triangular number (`k*(k+1)/2`), using the perfect-square test on `8*n+1`. Validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for negative). Listed in `__all__` with a doctest.
 - **Functions added:** `is_triangular`.
 - **Tests:** `tests/test_math_utils.py` — added `TestIsTriangular`; imported the new helper.
@@ -183008,9 +183016,19 @@ __all__ = [
     "R",
     "T",
     "U",
-    "sequence",
-    "traverse",
+    "and_then",
+    "filter",
+    "flat_map",
+    "fold",
+    "map",
+    "map_left",
+    "or_else",
     "partition",
+    "sequence",
+    "swap",
+    "traverse",
+    "unwrap_or",
+    "unwrap_or_else",
     "is_right",
     "is_left",
 ]
@@ -183062,6 +183080,136 @@ def is_left(either: "Either[L, R]") -> bool:
     if not isinstance(either, Either):
         raise TypeError("either must be an Either")
     return either.is_left()
+
+
+def map(either: "Either[L, R]", fn: Callable[[R], U]) -> "Either[L, U]":
+    """Apply *fn* to the contained value if Right, otherwise return Left unchanged.
+
+    >>> map(Either.right(5), lambda x: x * 2)
+    Right(10)
+    >>> map(Either.left("err"), lambda x: x * 2)
+    Left('err')
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.map(fn)
+
+
+def map_left(either: "Either[L, R]", fn: Callable[[L], T]) -> "Either[T, R]":
+    """Apply *fn* to the left value if Left, otherwise return Right unchanged.
+
+    >>> map_left(Either.left("err"), lambda e: e.upper())
+    Left('ERR')
+    >>> map_left(Either.right(5), lambda e: e.upper())
+    Right(5)
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.map_left(fn)
+
+
+def flat_map(either: "Either[L, R]", fn: Callable[[R], "Either[L, U]"]) -> "Either[L, U]":
+    """Apply an Either-returning function if Right, otherwise return Left unchanged.
+
+    >>> flat_map(Either.right(5), lambda x: Either.right(x + 1))
+    Right(6)
+    >>> flat_map(Either.left("err"), lambda x: Either.right(x))
+    Left('err')
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.flat_map(fn)
+
+
+def and_then(either: "Either[L, R]", fn: Callable[[R], "Either[L, U]"]) -> "Either[L, U]":
+    """Alias for :func:`flat_map`.
+
+    >>> and_then(Either.right(5), lambda x: Either.right(x + 1))
+    Right(6)
+    >>> and_then(Either.left("err"), lambda x: Either.right(x))
+    Left('err')
+    """
+    return flat_map(either, fn)
+
+
+def or_else(either: "Either[L, R]", other: "Either[L, R]") -> "Either[L, R]":
+    """Return *either* if Right, otherwise *other*.
+
+    >>> or_else(Either.right(1), Either.right(2)).unwrap()
+    1
+    >>> or_else(Either.left("a"), Either.right(2)).unwrap()
+    2
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.or_else(other)
+
+
+def fold(either: "Either[L, R]", left_fn: Callable[[L], T], right_fn: Callable[[R], T]) -> T:
+    """Apply one of two functions depending on variant.
+
+    >>> fold(Either.right(5), lambda e: -1, lambda x: x * 2)
+    10
+    >>> fold(Either.left("err"), lambda e: len(e), lambda x: x)
+    3
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.fold(left_fn, right_fn)
+
+
+def swap(either: "Either[L, R]") -> "Either[R, L]":
+    """Swap Left and Right.
+
+    >>> swap(Either.right(5)).unwrap_left()
+    5
+    >>> swap(Either.left("err")).unwrap()
+    'err'
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.swap()
+
+
+def unwrap_or(either: "Either[L, R]", default: R) -> R:
+    """Return the contained value if Right, otherwise *default*.
+
+    >>> unwrap_or(Either.right(10), 0)
+    10
+    >>> unwrap_or(Either.left("err"), 0)
+    0
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.unwrap_or(default)
+
+
+def unwrap_or_else(either: "Either[L, R]", fn: Callable[[L], R]) -> R:
+    """Return the contained value if Right, otherwise compute from the Left via *fn*.
+
+    >>> unwrap_or_else(Either.right(10), lambda e: 0)
+    10
+    >>> unwrap_or_else(Either.left("err"), lambda e: len(e))
+    3
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.unwrap_or_else(fn)
+
+
+def filter(either: "Either[L, R]", predicate: Callable[[R], bool]) -> "Either[L, R]":
+    """Keep the Right value if it matches the predicate, otherwise turn it into a Left.
+
+    >>> filter(Either.right(10), lambda x: x > 5)
+    Right(10)
+    >>> filter(Either.right(3), lambda x: x > 5)
+    Left(3)
+    >>> filter(Either.left("err"), lambda x: x > 5)
+    Left('err')
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.filter(predicate)
 EITHER_UTILS
 
 # --- tests/test_either_utils.py ---
@@ -183071,7 +183219,29 @@ cat > "$OUTPUT_DIR/tests/test_either_utils.py" <<'TEST_EITHER_UTILS'
 import unittest
 from typing import Callable, TypeVar, cast
 
-from either_utils import E, Either, L, R, T, U, is_left, is_right, partition, sequence, traverse
+from either_utils import (
+    E,
+    Either,
+    L,
+    R,
+    T,
+    U,
+    and_then,
+    filter,
+    flat_map,
+    fold,
+    is_left,
+    is_right,
+    map,
+    map_left,
+    or_else,
+    partition,
+    sequence,
+    swap,
+    traverse,
+    unwrap_or,
+    unwrap_or_else,
+)
 
 
 class TestEither(unittest.TestCase):
@@ -183307,6 +183477,164 @@ class TestIsLeft:
     def test_type_error(self):
         try:
             is_left("no")  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestMap:
+    def test_right(self):
+        assert map(Either.right(5), lambda x: x * 2) == Either.right(10)
+
+    def test_left(self):
+        assert map(Either.left("err"), lambda x: x * 2) == Either.left("err")
+
+    def test_type_error(self):
+        try:
+            map("no", lambda x: x)  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestMapLeft:
+    def test_left(self):
+        assert map_left(Either.left("err"), lambda e: e.upper()) == Either.left("ERR")
+
+    def test_right(self):
+        assert map_left(Either.right(5), lambda e: e.upper()) == Either.right(5)
+
+    def test_type_error(self):
+        try:
+            map_left("no", lambda e: e)  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestFlatMap:
+    def test_right(self):
+        assert flat_map(Either.right(5), lambda x: Either.right(x + 1)) == Either.right(6)
+
+    def test_left(self):
+        assert flat_map(Either.left("err"), lambda x: Either.right(x)) == Either.left("err")
+
+    def test_type_error(self):
+        try:
+            flat_map("no", lambda x: Either.right(x))  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestAndThen:
+    def test_right(self):
+        assert and_then(Either.right(5), lambda x: Either.right(x + 1)) == Either.right(6)
+
+    def test_left(self):
+        assert and_then(Either.left("err"), lambda x: Either.right(x)) == Either.left("err")
+
+    def test_aliases_flat_map(self):
+        assert and_then is flat_map
+
+
+class TestOrElse:
+    def test_right(self):
+        assert or_else(Either.right(1), Either.right(2)) == Either.right(1)
+
+    def test_left(self):
+        assert or_else(Either.left("a"), Either.right(2)) == Either.right(2)
+
+    def test_type_error(self):
+        try:
+            or_else("no", Either.right(2))  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestFold:
+    def test_right(self):
+        assert fold(Either.right(5), lambda e: -1, lambda x: x * 2) == 10
+
+    def test_left(self):
+        assert fold(Either.left("err"), lambda e: len(e), lambda x: x) == 3
+
+    def test_type_error(self):
+        try:
+            fold("no", lambda e: -1, lambda x: x)  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestSwap:
+    def test_right(self):
+        assert swap(Either.right(5)) == Either.left(5)
+
+    def test_left(self):
+        assert swap(Either.left("err")) == Either.right("err")
+
+    def test_type_error(self):
+        try:
+            swap("no")  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestUnwrapOr:
+    def test_right(self):
+        assert unwrap_or(Either.right(10), 0) == 10
+
+    def test_left(self):
+        assert unwrap_or(Either.left("err"), 0) == 0
+
+    def test_type_error(self):
+        try:
+            unwrap_or("no", 0)  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestUnwrapOrElse:
+    def test_right(self):
+        assert unwrap_or_else(Either.right(10), lambda e: 0) == 10
+
+    def test_left(self):
+        assert unwrap_or_else(Either.left("err"), lambda e: len(e)) == 3
+
+    def test_type_error(self):
+        try:
+            unwrap_or_else("no", lambda e: 0)  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestFilter:
+    def test_right_matches(self):
+        assert filter(Either.right(10), lambda x: x > 5) == Either.right(10)
+
+    def test_right_does_not_match(self):
+        assert filter(Either.right(3), lambda x: x > 5) == Either.left(3)
+
+    def test_left(self):
+        assert filter(Either.left("err"), lambda x: x > 5) == Either.left("err")
+
+    def test_type_error(self):
+        try:
+            filter("no", lambda x: x > 5)  # type: ignore[arg-type]
         except TypeError:
             pass
         else:

@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `either_utils.py`.** Added module-level convenience functions `map`, `map_left`, `flat_map`, `and_then`, `or_else`, `fold`, `swap`, `unwrap_or`, `unwrap_or_else`, and `filter` that delegate to the corresponding `Either` instance methods. Each validates that its first argument is an `Either` (`TypeError` otherwise) and is listed in `__all__` with a doctest.
+- **Functions added:** `map`, `map_left`, `flat_map`, `and_then`, `or_else`, `fold`, `swap`, `unwrap_or`, `unwrap_or_else`, `filter`.
+- **Tests:** `tests/test_either_utils.py` — added `TestMap`, `TestMapLeft`, `TestFlatMap`, `TestAndThen`, `TestOrElse`, `TestFold`, `TestSwap`, `TestUnwrapOr`, `TestUnwrapOrElse`, and `TestFilter` covering Right/Left behavior and the `TypeError` paths; imported the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_either_utils` — passed; `python -m doctest either_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `math_utils.py`.** Added `is_triangular(n)`, a validated helper returning True when *n* is a triangular number (`k*(k+1)/2`), using the perfect-square test on `8*n+1`. Validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for negative). Listed in `__all__` with a doctest.
 - **Functions added:** `is_triangular`.
 - **Tests:** `tests/test_math_utils.py` — added `TestIsTriangular`; imported the new helper.

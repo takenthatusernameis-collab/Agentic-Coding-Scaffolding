@@ -1,5 +1,24 @@
 ## This session
 
+Bootstrap: board empty. Tree green at HEAD d01c6e38 (probe rc=2; working tree clean; `refresh_scaffold.py --check` in sync; `scan_untested.py` clean). Extended `either_utils.py` with module-level convenience functions that delegate to the corresponding `Either` instance methods, mirroring the pattern established in `maybe_utils.py`. Added `map`, `map_left`, `flat_map`, `and_then`, `or_else`, `fold`, `swap`, `unwrap_or`, `unwrap_or_else`, and `filter`. Each validates that its first argument is an `Either` (`TypeError` otherwise), is listed in `__all__`, and has a doctest.
+
+- `either_utils.py`: added `map`, `map_left`, `flat_map`, `and_then`, `or_else`, `fold`, `swap`, `unwrap_or`, `unwrap_or_else`, `filter` (listed in `__all__`, with validation and doctests).
+- `tests/test_either_utils.py`: added `TestMap`, `TestMapLeft`, `TestFlatMap`, `TestAndThen`, `TestOrElse`, `TestFold`, `TestSwap`, `TestUnwrapOr`, `TestUnwrapOrElse`, and `TestFilter` covering Right/Left behavior and the `TypeError` paths; imported the new helpers (31 tests total, all passing).
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `either_utils.py` and `tests/test_either_utils.py` into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_either_utils` — 31 passed; `python -m doctest either_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — 0 issues (one pre-existing `threading_utils.py:get_native_id` note unrelated); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_doctests` OK. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (candidates: `either_utils` already fully covered; consider `typing_utils` `Self`/`assert_type`, `contextlib_utils` `ContextDecorator`, or wrap a remaining high-value stdlib submodule), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Bootstrap: board empty. Added `cache_clear` standalone helper to memoize_utils.py.
 
 ---

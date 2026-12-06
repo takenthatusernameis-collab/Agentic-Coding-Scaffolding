@@ -3,7 +3,29 @@
 import unittest
 from typing import Callable, TypeVar, cast
 
-from either_utils import E, Either, L, R, T, U, is_left, is_right, partition, sequence, traverse
+from either_utils import (
+    E,
+    Either,
+    L,
+    R,
+    T,
+    U,
+    and_then,
+    filter,
+    flat_map,
+    fold,
+    is_left,
+    is_right,
+    map,
+    map_left,
+    or_else,
+    partition,
+    sequence,
+    swap,
+    traverse,
+    unwrap_or,
+    unwrap_or_else,
+)
 
 
 class TestEither(unittest.TestCase):
@@ -239,6 +261,164 @@ class TestIsLeft:
     def test_type_error(self):
         try:
             is_left("no")  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestMap:
+    def test_right(self):
+        assert map(Either.right(5), lambda x: x * 2) == Either.right(10)
+
+    def test_left(self):
+        assert map(Either.left("err"), lambda x: x * 2) == Either.left("err")
+
+    def test_type_error(self):
+        try:
+            map("no", lambda x: x)  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestMapLeft:
+    def test_left(self):
+        assert map_left(Either.left("err"), lambda e: e.upper()) == Either.left("ERR")
+
+    def test_right(self):
+        assert map_left(Either.right(5), lambda e: e.upper()) == Either.right(5)
+
+    def test_type_error(self):
+        try:
+            map_left("no", lambda e: e)  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestFlatMap:
+    def test_right(self):
+        assert flat_map(Either.right(5), lambda x: Either.right(x + 1)) == Either.right(6)
+
+    def test_left(self):
+        assert flat_map(Either.left("err"), lambda x: Either.right(x)) == Either.left("err")
+
+    def test_type_error(self):
+        try:
+            flat_map("no", lambda x: Either.right(x))  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestAndThen:
+    def test_right(self):
+        assert and_then(Either.right(5), lambda x: Either.right(x + 1)) == Either.right(6)
+
+    def test_left(self):
+        assert and_then(Either.left("err"), lambda x: Either.right(x)) == Either.left("err")
+
+    def test_aliases_flat_map(self):
+        assert and_then is flat_map
+
+
+class TestOrElse:
+    def test_right(self):
+        assert or_else(Either.right(1), Either.right(2)) == Either.right(1)
+
+    def test_left(self):
+        assert or_else(Either.left("a"), Either.right(2)) == Either.right(2)
+
+    def test_type_error(self):
+        try:
+            or_else("no", Either.right(2))  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestFold:
+    def test_right(self):
+        assert fold(Either.right(5), lambda e: -1, lambda x: x * 2) == 10
+
+    def test_left(self):
+        assert fold(Either.left("err"), lambda e: len(e), lambda x: x) == 3
+
+    def test_type_error(self):
+        try:
+            fold("no", lambda e: -1, lambda x: x)  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestSwap:
+    def test_right(self):
+        assert swap(Either.right(5)) == Either.left(5)
+
+    def test_left(self):
+        assert swap(Either.left("err")) == Either.right("err")
+
+    def test_type_error(self):
+        try:
+            swap("no")  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestUnwrapOr:
+    def test_right(self):
+        assert unwrap_or(Either.right(10), 0) == 10
+
+    def test_left(self):
+        assert unwrap_or(Either.left("err"), 0) == 0
+
+    def test_type_error(self):
+        try:
+            unwrap_or("no", 0)  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestUnwrapOrElse:
+    def test_right(self):
+        assert unwrap_or_else(Either.right(10), lambda e: 0) == 10
+
+    def test_left(self):
+        assert unwrap_or_else(Either.left("err"), lambda e: len(e)) == 3
+
+    def test_type_error(self):
+        try:
+            unwrap_or_else("no", lambda e: 0)  # type: ignore[arg-type]
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+class TestFilter:
+    def test_right_matches(self):
+        assert filter(Either.right(10), lambda x: x > 5) == Either.right(10)
+
+    def test_right_does_not_match(self):
+        assert filter(Either.right(3), lambda x: x > 5) == Either.left(3)
+
+    def test_left(self):
+        assert filter(Either.left("err"), lambda x: x > 5) == Either.left("err")
+
+    def test_type_error(self):
+        try:
+            filter("no", lambda x: x > 5)  # type: ignore[arg-type]
         except TypeError:
             pass
         else:

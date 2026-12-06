@@ -226,9 +226,19 @@ __all__ = [
     "R",
     "T",
     "U",
-    "sequence",
-    "traverse",
+    "and_then",
+    "filter",
+    "flat_map",
+    "fold",
+    "map",
+    "map_left",
+    "or_else",
     "partition",
+    "sequence",
+    "swap",
+    "traverse",
+    "unwrap_or",
+    "unwrap_or_else",
     "is_right",
     "is_left",
 ]
@@ -280,3 +290,133 @@ def is_left(either: "Either[L, R]") -> bool:
     if not isinstance(either, Either):
         raise TypeError("either must be an Either")
     return either.is_left()
+
+
+def map(either: "Either[L, R]", fn: Callable[[R], U]) -> "Either[L, U]":
+    """Apply *fn* to the contained value if Right, otherwise return Left unchanged.
+
+    >>> map(Either.right(5), lambda x: x * 2)
+    Right(10)
+    >>> map(Either.left("err"), lambda x: x * 2)
+    Left('err')
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.map(fn)
+
+
+def map_left(either: "Either[L, R]", fn: Callable[[L], T]) -> "Either[T, R]":
+    """Apply *fn* to the left value if Left, otherwise return Right unchanged.
+
+    >>> map_left(Either.left("err"), lambda e: e.upper())
+    Left('ERR')
+    >>> map_left(Either.right(5), lambda e: e.upper())
+    Right(5)
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.map_left(fn)
+
+
+def flat_map(either: "Either[L, R]", fn: Callable[[R], "Either[L, U]"]) -> "Either[L, U]":
+    """Apply an Either-returning function if Right, otherwise return Left unchanged.
+
+    >>> flat_map(Either.right(5), lambda x: Either.right(x + 1))
+    Right(6)
+    >>> flat_map(Either.left("err"), lambda x: Either.right(x))
+    Left('err')
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.flat_map(fn)
+
+
+def and_then(either: "Either[L, R]", fn: Callable[[R], "Either[L, U]"]) -> "Either[L, U]":
+    """Alias for :func:`flat_map`.
+
+    >>> and_then(Either.right(5), lambda x: Either.right(x + 1))
+    Right(6)
+    >>> and_then(Either.left("err"), lambda x: Either.right(x))
+    Left('err')
+    """
+    return flat_map(either, fn)
+
+
+def or_else(either: "Either[L, R]", other: "Either[L, R]") -> "Either[L, R]":
+    """Return *either* if Right, otherwise *other*.
+
+    >>> or_else(Either.right(1), Either.right(2)).unwrap()
+    1
+    >>> or_else(Either.left("a"), Either.right(2)).unwrap()
+    2
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.or_else(other)
+
+
+def fold(either: "Either[L, R]", left_fn: Callable[[L], T], right_fn: Callable[[R], T]) -> T:
+    """Apply one of two functions depending on variant.
+
+    >>> fold(Either.right(5), lambda e: -1, lambda x: x * 2)
+    10
+    >>> fold(Either.left("err"), lambda e: len(e), lambda x: x)
+    3
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.fold(left_fn, right_fn)
+
+
+def swap(either: "Either[L, R]") -> "Either[R, L]":
+    """Swap Left and Right.
+
+    >>> swap(Either.right(5)).unwrap_left()
+    5
+    >>> swap(Either.left("err")).unwrap()
+    'err'
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.swap()
+
+
+def unwrap_or(either: "Either[L, R]", default: R) -> R:
+    """Return the contained value if Right, otherwise *default*.
+
+    >>> unwrap_or(Either.right(10), 0)
+    10
+    >>> unwrap_or(Either.left("err"), 0)
+    0
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.unwrap_or(default)
+
+
+def unwrap_or_else(either: "Either[L, R]", fn: Callable[[L], R]) -> R:
+    """Return the contained value if Right, otherwise compute from the Left via *fn*.
+
+    >>> unwrap_or_else(Either.right(10), lambda e: 0)
+    10
+    >>> unwrap_or_else(Either.left("err"), lambda e: len(e))
+    3
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.unwrap_or_else(fn)
+
+
+def filter(either: "Either[L, R]", predicate: Callable[[R], bool]) -> "Either[L, R]":
+    """Keep the Right value if it matches the predicate, otherwise turn it into a Left.
+
+    >>> filter(Either.right(10), lambda x: x > 5)
+    Right(10)
+    >>> filter(Either.right(3), lambda x: x > 5)
+    Left(3)
+    >>> filter(Either.left("err"), lambda x: x > 5)
+    Left('err')
+    """
+    if not isinstance(either, Either):
+        raise TypeError("either must be an Either")
+    return either.filter(predicate)
