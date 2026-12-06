@@ -18,6 +18,7 @@ from statistics_utils import (
     median_high,
     median_low,
     mode,
+    multimode,
     normalize,
     percentile,
     pstdev,
@@ -640,6 +641,33 @@ class TestMode(unittest.TestCase):
     def test_mode_raises_on_empty(self):
         with self.assertRaises(ValueError):
             mode([])
+
+
+class TestMultimode(unittest.TestCase):
+    def test_multimode_basic(self):
+        self.assertEqual(multimode([1, 2, 2, 3, 3, 3]), [3])
+
+    def test_multimode_tie_all_modes(self):
+        self.assertEqual(multimode([1, 1, 2, 2]), [1, 2])
+
+    def test_multimode_tie_order_first_encountered(self):
+        self.assertEqual(multimode([2, 2, 1, 1]), [2, 1])
+
+    def test_multimode_single_element(self):
+        self.assertEqual(multimode([5]), [5])
+
+    def test_multimode_negative(self):
+        self.assertEqual(multimode([-3, -3, -1]), [-3])
+
+    def test_multimode_floats(self):
+        self.assertEqual(multimode([1.5, 1.5, 2.5]), [1.5])
+
+    def test_multimode_all_unique(self):
+        self.assertEqual(multimode([1, 2, 3]), [1, 2, 3])
+
+    def test_multimode_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            multimode([])
 
 
 class TestVariance(unittest.TestCase):

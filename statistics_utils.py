@@ -19,6 +19,7 @@ __all__ = [
     "median_high",
     "median_low",
     "mode",
+    "multimode",
     "normalize",
     "pstdev",
     "pvariance",
@@ -720,6 +721,39 @@ def mode(numbers: List[T | float]) -> T | float:
             best = x
             best_count = counts[x]
     return best
+
+
+def multimode(numbers: List[T | float]) -> List[T | float]:
+    """Return a list of the most common values in a list of numbers.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        A list of the most common values, in the order first encountered.
+
+    Raises:
+        ValueError: If the list is empty.
+
+    Examples:
+        >>> multimode([1, 2, 2, 3, 3, 3])
+        [3]
+        >>> multimode([1, 1, 2, 2])
+        [1, 2]
+        >>> multimode([5])
+        [5]
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate multimode of empty list")
+    counts: dict[T | float, int] = {}
+    for x in numbers:
+        counts[x] = counts.get(x, 0) + 1
+    max_count = max(counts.values())
+    modes: list[T | float] = []
+    for x in numbers:
+        if counts[x] == max_count and x not in modes:
+            modes.append(x)
+    return modes
 
 
 def variance(numbers: List[T | float]) -> float:

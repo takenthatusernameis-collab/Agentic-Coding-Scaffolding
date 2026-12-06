@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `statistics_utils.py`.** Added `multimode(numbers)`, a validated wrapper returning a list of the most common values in a list of numbers, in the order first encountered (mirroring :func:`statistics.multimode`). It validates *numbers* (`ValueError` for an empty list) and is listed in `__all__` with a doctest.
+- **Functions added:** `multimode`.
+- **Tests:** `tests/test_statistics_utils.py` — added `TestMultimode` covering basic mode, ties (all modes and order-first-encountered), single element, negative values, floats, all-unique input, and the empty-list rejection; imported the new helper.
+- **Documentation:** Updated `README.md` module index and prose for `statistics_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_statistics_utils` — passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `statistics_utils.py`.** Added `median_low` and `median_high`, validated helpers returning the lower and upper median of a list (the smaller and larger of the two middle elements for even-length lists; the median for odd-length lists). Each validates its input (`ValueError` for an empty list or non-finite values) and is listed in `__all__` with a doctest.
 - **Functions added:** `median_low`, `median_high`.
 - **Tests:** `tests/test_statistics_utils.py` — added `TestMedianLow` and `TestMedianHigh` covering odd/even lengths, unsorted input, negative values, empty-list rejection, and non-finite rejection; imported the new helpers.
