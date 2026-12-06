@@ -52,6 +52,8 @@ __all__: List[str] = [
     "ulp",
     "exp",
     "expm1",
+    "erf",
+    "erfc",
     "log",
     "log1p",
     "log10",
@@ -1785,3 +1787,67 @@ def sqrt(x: int | float) -> float:
     if x < 0:
         raise ValueError("math domain error: sqrt of a negative number")
     return math.sqrt(x)
+
+
+def erf(x: int | float) -> float:
+    """Return the error function of *x*.
+
+    This mirrors :func:`math.erf`. The error function is defined for every
+    real number and equals ``2/sqrt(pi)`` times the integral of ``exp(-t**2)``
+    from ``0`` to *x*; it is the cumulative distribution of the standard
+    normal distribution up to a scale factor.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The error function of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> erf(0)
+        0.0
+        >>> round(erf(1), 6)
+        0.842701
+        >>> round(erf(-1), 6)
+        -0.842701
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.erf(x)
+
+
+def erfc(x: int | float) -> float:
+    """Return the complementary error function of *x*.
+
+    This mirrors :func:`math.erfc`. It satisfies
+    ``erfc(x) == 1 - erf(x)`` and is defined for every real number; the
+    stdlib implementation avoids the loss of precision that ``1 - erf(x)``
+    suffers for large *x*.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The complementary error function of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> erfc(0)
+        1.0
+        >>> round(erfc(1), 6)
+        0.157299
+        >>> round(erfc(-1), 6)
+        1.842701
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.erfc(x)

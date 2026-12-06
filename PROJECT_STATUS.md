@@ -1,5 +1,27 @@
 ## This session
 
+Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. `verify_state_delta.py --probe` returned 1 (clean tree, no source change since verified checkpoint). Genuine additive work was performed.
+
+This session's work (genuine, additive):
+
+- `math_utils.py`: added `erf(x)` and `erfc(x)`, validated wrappers around :func:`math.erf` and :func:`math.erfc` returning the error function and its complement. Both accept any real number (`TypeError` for a non-int/float including `bool`; `ValueError` for `NaN` or infinite input) and are listed in `__all__` with doctests.
+- `tests/test_math_utils.py`: added `TestErf` and `TestErfc` covering zero, known values, odd symmetry, the complement identity, stdlib equivalence, and the type/value error paths; imported the new helpers (291 tests total, all passing).
+- Updated `README.md` prose for `math_utils.py` to mention `erf`/`erfc`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `math_utils.py`, `tests/test_math_utils.py`, `README.md`, and `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_math_utils` — 291 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` OK. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (remaining `math_utils` gaps: `gamma`/`lgamma`, `atan2`, `fmod`, `exp2`; or wrap a remaining high-value stdlib submodule), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
 
 This session's work (genuine, additive):

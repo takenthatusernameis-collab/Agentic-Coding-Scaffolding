@@ -11,6 +11,8 @@ from math_utils import (
     copysign,
     degrees,
     distance,
+    erf,
+    erfc,
     exp,
     expm1,
     factorial,
@@ -1778,3 +1780,61 @@ class TestSqrt(unittest.TestCase):
             sqrt(float("nan"))
         with self.assertRaises(ValueError):
             sqrt(float("inf"))
+
+
+class TestErf(unittest.TestCase):
+    def test_erf_zero(self) -> None:
+        self.assertEqual(erf(0), 0.0)
+
+    def test_erf_known_values(self) -> None:
+        self.assertAlmostEqual(erf(1), 0.842700792949715)
+        self.assertAlmostEqual(erf(-1), -0.842700792949715)
+
+    def test_erf_odd_symmetry(self) -> None:
+        for x in (0.5, 1.0, 2.5, 10.0):
+            self.assertAlmostEqual(erf(-x), -erf(x))
+
+    def test_erf_matches_math(self) -> None:
+        for x in (0, 0.1, 0.5, 1, 3, -2.5):
+            self.assertAlmostEqual(erf(x), math.erf(x))
+
+    def test_erf_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            erf(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            erf("1")  # type: ignore[arg-type]
+
+    def test_erf_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            erf(float("nan"))
+        with self.assertRaises(ValueError):
+            erf(float("inf"))
+
+
+class TestErfc(unittest.TestCase):
+    def test_erfc_zero(self) -> None:
+        self.assertEqual(erfc(0), 1.0)
+
+    def test_erfc_known_values(self) -> None:
+        self.assertAlmostEqual(erfc(1), 0.15729920705028513)
+        self.assertAlmostEqual(erfc(-1), 1.8427007929497149)
+
+    def test_erfc_complement(self) -> None:
+        for x in (0.5, 1.0, 2.5, 10.0):
+            self.assertAlmostEqual(erfc(x), 1.0 - erf(x))
+
+    def test_erfc_matches_math(self) -> None:
+        for x in (0, 0.1, 0.5, 1, 3, -2.5):
+            self.assertAlmostEqual(erfc(x), math.erfc(x))
+
+    def test_erfc_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            erfc(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            erfc("1")  # type: ignore[arg-type]
+
+    def test_erfc_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            erfc(float("nan"))
+        with self.assertRaises(ValueError):
+            erfc(float("inf"))

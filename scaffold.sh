@@ -29114,6 +29114,8 @@ __all__: List[str] = [
     "ulp",
     "exp",
     "expm1",
+    "erf",
+    "erfc",
     "log",
     "log1p",
     "log10",
@@ -30847,6 +30849,70 @@ def sqrt(x: int | float) -> float:
     if x < 0:
         raise ValueError("math domain error: sqrt of a negative number")
     return math.sqrt(x)
+
+
+def erf(x: int | float) -> float:
+    """Return the error function of *x*.
+
+    This mirrors :func:`math.erf`. The error function is defined for every
+    real number and equals ``2/sqrt(pi)`` times the integral of ``exp(-t**2)``
+    from ``0`` to *x*; it is the cumulative distribution of the standard
+    normal distribution up to a scale factor.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The error function of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> erf(0)
+        0.0
+        >>> round(erf(1), 6)
+        0.842701
+        >>> round(erf(-1), 6)
+        -0.842701
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.erf(x)
+
+
+def erfc(x: int | float) -> float:
+    """Return the complementary error function of *x*.
+
+    This mirrors :func:`math.erfc`. It satisfies
+    ``erfc(x) == 1 - erf(x)`` and is defined for every real number; the
+    stdlib implementation avoids the loss of precision that ``1 - erf(x)``
+    suffers for large *x*.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The complementary error function of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> erfc(0)
+        1.0
+        >>> round(erfc(1), 6)
+        0.157299
+        >>> round(erfc(-1), 6)
+        1.842701
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.erfc(x)
 MATH
 
 # --- data_utils.py ---
@@ -39242,6 +39308,8 @@ from math_utils import (
     copysign,
     degrees,
     distance,
+    erf,
+    erfc,
     exp,
     expm1,
     factorial,
@@ -41009,6 +41077,64 @@ class TestSqrt(unittest.TestCase):
             sqrt(float("nan"))
         with self.assertRaises(ValueError):
             sqrt(float("inf"))
+
+
+class TestErf(unittest.TestCase):
+    def test_erf_zero(self) -> None:
+        self.assertEqual(erf(0), 0.0)
+
+    def test_erf_known_values(self) -> None:
+        self.assertAlmostEqual(erf(1), 0.842700792949715)
+        self.assertAlmostEqual(erf(-1), -0.842700792949715)
+
+    def test_erf_odd_symmetry(self) -> None:
+        for x in (0.5, 1.0, 2.5, 10.0):
+            self.assertAlmostEqual(erf(-x), -erf(x))
+
+    def test_erf_matches_math(self) -> None:
+        for x in (0, 0.1, 0.5, 1, 3, -2.5):
+            self.assertAlmostEqual(erf(x), math.erf(x))
+
+    def test_erf_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            erf(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            erf("1")  # type: ignore[arg-type]
+
+    def test_erf_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            erf(float("nan"))
+        with self.assertRaises(ValueError):
+            erf(float("inf"))
+
+
+class TestErfc(unittest.TestCase):
+    def test_erfc_zero(self) -> None:
+        self.assertEqual(erfc(0), 1.0)
+
+    def test_erfc_known_values(self) -> None:
+        self.assertAlmostEqual(erfc(1), 0.15729920705028513)
+        self.assertAlmostEqual(erfc(-1), 1.8427007929497149)
+
+    def test_erfc_complement(self) -> None:
+        for x in (0.5, 1.0, 2.5, 10.0):
+            self.assertAlmostEqual(erfc(x), 1.0 - erf(x))
+
+    def test_erfc_matches_math(self) -> None:
+        for x in (0, 0.1, 0.5, 1, 3, -2.5):
+            self.assertAlmostEqual(erfc(x), math.erfc(x))
+
+    def test_erfc_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            erfc(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            erfc("1")  # type: ignore[arg-type]
+
+    def test_erfc_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            erfc(float("nan"))
+        with self.assertRaises(ValueError):
+            erfc(float("inf"))
 TESTMATH
 
 # --- tests/test_data_utils.py ---
@@ -89607,6 +89733,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `math_utils.py`.** Added `erf(x)` and `erfc(x)`, validated wrappers around :func:`math.erf` and :func:`math.erfc` returning the error function and its complement. Both accept any real number (`TypeError` for a non-int/float including `bool`; `ValueError` for `NaN` or infinite input) and are listed in `__all__` with doctests.
+- **Functions added:** `erf`, `erfc`.
+- **Tests:** `tests/test_math_utils.py` — added `TestErf` and `TestErfc` covering zero, known values, odd symmetry, the complement identity, stdlib equivalence, and the type/value error paths; imported the new helpers.
+- **Documentation:** Updated `README.md` prose for `math_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_math_utils` — 291 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `calendar_utils.py`.** Added `month(year, month, w=0, l=0)`, a validated wrapper around :func:`calendar.month` that renders a month's calendar as a multi-line string. It validates *year* and *month* (`TypeError` for a non-int including `bool`; `ValueError` for a month outside 1-12) and forwards *w*/*l* to the stdlib renderer, and is listed in `__all__` with a doctest.
 - **Functions added:** `month`.
 - **Tests:** `tests/test_calendar_utils.py` — added `test_month_renders_header_and_days`, `test_month_matches_stdlib`, `test_month_type_error`, `test_month_bool_rejected`, and `test_month_value_error` covering rendered output, stdlib equivalence, and the validation paths; imported the new helper.
@@ -91309,7 +91444,7 @@ MIT
 
 ## Math Utilities Module
 
-The project includes a mathematical utilities module in `math_utils.py` with functions for common mathematical operations: `factorial`, `fibonacci`, `gcd`, `is_coprime`, `lcm`, `is_prime`, `is_composite`, `is_square`, `clamp`, and `is_even`. It also provides `combination` and `permutation` for combinatorial calculations, `integer_root` for exact integer square roots, `product` for multiplying a list of numbers, and `distance`/`hypot` for Euclidean geometry. The module is tested in `tests/test_math_utils.py`.
+The project includes a mathematical utilities module in `math_utils.py` with functions for common mathematical operations: `factorial`, `fibonacci`, `gcd`, `is_coprime`, `lcm`, `is_prime`, `is_composite`, `is_square`, `clamp`, and `is_even`. It also provides `combination` and `permutation` for combinatorial calculations, `integer_root` for exact integer square roots, `product` for multiplying a list of numbers, `distance`/`hypot` for Euclidean geometry, and `erf`/`erfc` for the error function and its complement. The module is tested in `tests/test_math_utils.py`.
 
 ## Data Utilities Module
 
