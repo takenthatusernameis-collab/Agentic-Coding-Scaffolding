@@ -29114,6 +29114,7 @@ __all__: List[str] = [
     "ulp",
     "exp",
     "expm1",
+    "exp2",
     "erf",
     "erfc",
     "log",
@@ -30645,6 +30646,37 @@ def expm1(x: int | float) -> float:
         raise TypeError(f"x must be an int or float, got {type(x).__name__}")
     _require_finite(x, "x")
     return math.expm1(x)
+
+
+def exp2(x: int | float) -> float:
+    """Return ``2`` raised to the power of *x*.
+
+    This mirrors :func:`math.exp2`.
+
+    Args:
+        x: The exponent (a real number).
+
+    Returns:
+        ``2`` raised to the power of *x*.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> exp2(0)
+        1.0
+        >>> exp2(3)
+        8.0
+        >>> round(exp2(0.5), 6)
+        1.414214
+        >>> round(exp2(-2), 6)
+        0.25
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.exp2(x)
 
 
 def log(x: int | float, base: int | float | None = None) -> float:
@@ -39311,6 +39343,7 @@ from math_utils import (
     erf,
     erfc,
     exp,
+    exp2,
     expm1,
     factorial,
     fibonacci,
@@ -40898,6 +40931,40 @@ class TestExpm1(unittest.TestCase):
             expm1(float("nan"))
         with self.assertRaises(ValueError):
             expm1(float("inf"))
+
+
+class TestExp2(unittest.TestCase):
+    def test_exp2_zero(self) -> None:
+        self.assertEqual(exp2(0), 1.0)
+
+    def test_exp2_integer_powers(self) -> None:
+        self.assertEqual(exp2(3), 8.0)
+        self.assertEqual(exp2(4), 16.0)
+        self.assertEqual(exp2(10), 1024.0)
+
+    def test_exp2_negative(self) -> None:
+        self.assertEqual(exp2(-1), 0.5)
+        self.assertEqual(exp2(-2), 0.25)
+
+    def test_exp2_fractional(self) -> None:
+        self.assertAlmostEqual(exp2(0.5), math.exp2(0.5))
+        self.assertAlmostEqual(exp2(-0.5), math.exp2(-0.5))
+
+    def test_exp2_matches_math(self) -> None:
+        for x in (0, 1, 3, 10, 0.5, -2.5):
+            self.assertAlmostEqual(exp2(x), math.exp2(x))
+
+    def test_exp2_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            exp2(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            exp2("2")  # type: ignore[arg-type]
+
+    def test_exp2_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            exp2(float("nan"))
+        with self.assertRaises(ValueError):
+            exp2(float("inf"))
 
 
 class TestLog(unittest.TestCase):
@@ -89733,6 +89800,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `math_utils.py`.** Added `exp2(x)`, a validated wrapper around :func:`math.exp2` returning `2` raised to the power of *x*. It accepts any real number (`TypeError` for a non-int/float including `bool`; `ValueError` for `NaN` or infinite input) and is listed in `__all__` with doctests.
+- **Functions added:** `exp2`.
+- **Tests:** `tests/test_math_utils.py` — added `TestExp2` covering zero, integer powers, negative exponents, fractional exponents, stdlib equivalence, and the type/value error paths; imported the new helper.
+- **Documentation:** Updated `README.md` module index and prose for `math_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_math_utils` — passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `math_utils.py`.** Added `erf(x)` and `erfc(x)`, validated wrappers around :func:`math.erf` and :func:`math.erfc` returning the error function and its complement. Both accept any real number (`TypeError` for a non-int/float including `bool`; `ValueError` for `NaN` or infinite input) and are listed in `__all__` with doctests.
 - **Functions added:** `erf`, `erfc`.
 - **Tests:** `tests/test_math_utils.py` — added `TestErf` and `TestErfc` covering zero, known values, odd symmetry, the complement identity, stdlib equivalence, and the type/value error paths; imported the new helpers.
@@ -90768,7 +90844,7 @@ shapes.py                    # Geometry utilities for areas and perimeters (poin
 strings.py                   # String utilities for text operations (reverse_string, reverse_words, is_palindrome, count_vowels, has_vowels, count_consonants, has_consonants, count_lowercase, count_uppercase, has_uppercase, count_digits, has_digits, count_letters, has_letters, count_punctuation, has_punctuation, count_whitespace, has_whitespace, truncate, levenshtein_distance, title_case, camel_to_snake, snake_to_camel, word_count, slugify, pad_left, pad_right, center, lstrip_chars, rstrip_chars, strip_chars, strip_non_ascii, truncate_bytes, repeat_string, remove_vowels, remove_consonants, is_alpha, count_alpha, has_alpha, is_alphanumeric, count_alphanumeric, count_ascii, has_alphanumeric, has_ascii, is_binary, count_binary, has_binary, is_ascii, is_digit, is_hex, count_hex, has_hex, is_integer, count_integer, has_integer, is_decimal, count_decimal, has_decimal, is_whitespace, is_space, is_printable, count_printable, has_printable, is_identifier, is_pangram, is_rotation, is_subsequence, count_subsequence, has_subsequence, is_anagram, is_isogram, is_title, count_title, has_title, is_upper, is_lower, swap_case, count_occurrences, has_occurrences, first_n, last_n, take, drop, between, contains_any, contains_all, count_words, remove_punctuation, remove_digits, remove_blank_lines, chunk_string, initials, common_prefix, common_suffix, char_frequency, char_count, remove_whitespace, normalize_whitespace, starts_with, ends_with, find, rfind, removeprefix, removesuffix, remove_prefix, remove_suffix, partition, rpartition, split_lines, join_lines, replace_many, strip_html, capitalize_words, and is_blank, ensure_prefix, ensure_suffix, ensure_leading_newline, ensure_trailing_newline, ensure_surrounded_by_newlines, count_leading_newlines, count_trailing_newlines, strip_leading_newlines, strip_trailing_newlines)
 utils.py                     # General utility helper functions
 stats.py                     # Statistical utility functions
-math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, gcd_many, lcm_many, is_prime, is_composite, is_square, is_cube, is_fibonacci, is_perfect_power, clamp, is_even, is_odd, combination, permutation, integer_root, product, distance, hypot, signum)
+math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, gcd_many, lcm_many, is_prime, is_composite, is_square, is_cube, is_fibonacci, is_perfect_power, clamp, is_even, is_odd, combination, permutation, integer_root, product, distance, hypot, signum, exp, expm1, exp2, erf, erfc)
 mmap_utils.py               # Utilities wrapping the standard library mmap module
 mock_utils.py               # Utilities wrapping the standard library unittest.mock module (Mock, MagicMock, AsyncMock, patch, sentinel, make_mock, is_mock, assert_called_once_with, call_count, reset_mocks)
 data_utils.py                # Data utility functions
@@ -91444,7 +91520,7 @@ MIT
 
 ## Math Utilities Module
 
-The project includes a mathematical utilities module in `math_utils.py` with functions for common mathematical operations: `factorial`, `fibonacci`, `gcd`, `is_coprime`, `lcm`, `is_prime`, `is_composite`, `is_square`, `clamp`, and `is_even`. It also provides `combination` and `permutation` for combinatorial calculations, `integer_root` for exact integer square roots, `product` for multiplying a list of numbers, `distance`/`hypot` for Euclidean geometry, and `erf`/`erfc` for the error function and its complement. The module is tested in `tests/test_math_utils.py`.
+The project includes a mathematical utilities module in `math_utils.py` with functions for common mathematical operations: `factorial`, `fibonacci`, `gcd`, `is_coprime`, `lcm`, `is_prime`, `is_composite`, `is_square`, `clamp`, and `is_even`. It also provides `combination` and `permutation` for combinatorial calculations, `integer_root` for exact integer square roots, `product` for multiplying a list of numbers, `distance`/`hypot` for Euclidean geometry, `exp`/`expm1`/`exp2` for exponentials, and `erf`/`erfc` for the error function and its complement. The module is tested in `tests/test_math_utils.py`.
 
 ## Data Utilities Module
 

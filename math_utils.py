@@ -52,6 +52,7 @@ __all__: List[str] = [
     "ulp",
     "exp",
     "expm1",
+    "exp2",
     "erf",
     "erfc",
     "log",
@@ -1583,6 +1584,37 @@ def expm1(x: int | float) -> float:
         raise TypeError(f"x must be an int or float, got {type(x).__name__}")
     _require_finite(x, "x")
     return math.expm1(x)
+
+
+def exp2(x: int | float) -> float:
+    """Return ``2`` raised to the power of *x*.
+
+    This mirrors :func:`math.exp2`.
+
+    Args:
+        x: The exponent (a real number).
+
+    Returns:
+        ``2`` raised to the power of *x*.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> exp2(0)
+        1.0
+        >>> exp2(3)
+        8.0
+        >>> round(exp2(0.5), 6)
+        1.414214
+        >>> round(exp2(-2), 6)
+        0.25
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        raise TypeError(f"x must be an int or float, got {type(x).__name__}")
+    _require_finite(x, "x")
+    return math.exp2(x)
 
 
 def log(x: int | float, base: int | float | None = None) -> float:

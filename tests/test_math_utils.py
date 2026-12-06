@@ -14,6 +14,7 @@ from math_utils import (
     erf,
     erfc,
     exp,
+    exp2,
     expm1,
     factorial,
     fibonacci,
@@ -1601,6 +1602,40 @@ class TestExpm1(unittest.TestCase):
             expm1(float("nan"))
         with self.assertRaises(ValueError):
             expm1(float("inf"))
+
+
+class TestExp2(unittest.TestCase):
+    def test_exp2_zero(self) -> None:
+        self.assertEqual(exp2(0), 1.0)
+
+    def test_exp2_integer_powers(self) -> None:
+        self.assertEqual(exp2(3), 8.0)
+        self.assertEqual(exp2(4), 16.0)
+        self.assertEqual(exp2(10), 1024.0)
+
+    def test_exp2_negative(self) -> None:
+        self.assertEqual(exp2(-1), 0.5)
+        self.assertEqual(exp2(-2), 0.25)
+
+    def test_exp2_fractional(self) -> None:
+        self.assertAlmostEqual(exp2(0.5), math.exp2(0.5))
+        self.assertAlmostEqual(exp2(-0.5), math.exp2(-0.5))
+
+    def test_exp2_matches_math(self) -> None:
+        for x in (0, 1, 3, 10, 0.5, -2.5):
+            self.assertAlmostEqual(exp2(x), math.exp2(x))
+
+    def test_exp2_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            exp2(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            exp2("2")  # type: ignore[arg-type]
+
+    def test_exp2_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            exp2(float("nan"))
+        with self.assertRaises(ValueError):
+            exp2(float("inf"))
 
 
 class TestLog(unittest.TestCase):

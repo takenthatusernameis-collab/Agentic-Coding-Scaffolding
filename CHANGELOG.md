@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `math_utils.py`.** Added `exp2(x)`, a validated wrapper around :func:`math.exp2` returning `2` raised to the power of *x*. It accepts any real number (`TypeError` for a non-int/float including `bool`; `ValueError` for `NaN` or infinite input) and is listed in `__all__` with doctests.
+- **Functions added:** `exp2`.
+- **Tests:** `tests/test_math_utils.py` — added `TestExp2` covering zero, integer powers, negative exponents, fractional exponents, stdlib equivalence, and the type/value error paths; imported the new helper.
+- **Documentation:** Updated `README.md` module index and prose for `math_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_math_utils` — passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `math_utils.py`.** Added `erf(x)` and `erfc(x)`, validated wrappers around :func:`math.erf` and :func:`math.erfc` returning the error function and its complement. Both accept any real number (`TypeError` for a non-int/float including `bool`; `ValueError` for `NaN` or infinite input) and are listed in `__all__` with doctests.
 - **Functions added:** `erf`, `erfc`.
 - **Tests:** `tests/test_math_utils.py` — added `TestErf` and `TestErfc` covering zero, known values, odd symmetry, the complement identity, stdlib equivalence, and the type/value error paths; imported the new helpers.
