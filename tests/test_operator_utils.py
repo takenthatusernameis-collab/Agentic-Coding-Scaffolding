@@ -9,12 +9,15 @@ from operator_utils import (
     attrgetter,
     between,
     clamp,
+    contains,
+    countOf,
     divide,
     eq,
     floordiv,
     ge,
     gt,
     identity,
+    indexOf,
     invert,
     itemgetter,
     le,
@@ -434,6 +437,42 @@ class TestOperatorUtils(unittest.TestCase):
     def test_methodcaller_rejects_non_string(self):
         with self.assertRaises(TypeError):
             methodcaller(123)
+
+
+class TestMembership(unittest.TestCase):
+    def test_contains_true(self):
+        self.assertTrue(contains([1, 2, 3], 2))
+        self.assertTrue(contains("banana", "a"))
+
+    def test_contains_false(self):
+        self.assertFalse(contains([1, 2, 3], 5))
+        self.assertFalse(contains("banana", "z"))
+
+    def test_contains_unsupported_container(self):
+        with self.assertRaises(TypeError):
+            contains(123, 2)
+
+    def test_count_of(self):
+        self.assertEqual(countOf([1, 2, 2, 3], 2), 2)
+        self.assertEqual(countOf("banana", "a"), 3)
+        self.assertEqual(countOf((1, 2, 3), 4), 0)
+
+    def test_count_of_unsupported_container(self):
+        with self.assertRaises(TypeError):
+            countOf({1, 2, 3}, 2)
+
+    def test_index_of(self):
+        self.assertEqual(indexOf([1, 2, 3, 2], 2), 1)
+        self.assertEqual(indexOf("banana", "a"), 1)
+        self.assertEqual(indexOf((1, 2, 3), 3), 2)
+
+    def test_index_of_not_found(self):
+        with self.assertRaises(ValueError):
+            indexOf([1, 2, 3], 5)
+
+    def test_index_of_unsupported_container(self):
+        with self.assertRaises(TypeError):
+            indexOf({1, 2, 3}, 2)
 
 
 if __name__ == "__main__":

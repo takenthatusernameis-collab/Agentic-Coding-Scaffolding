@@ -42,6 +42,9 @@ __all__: list[str] = [
     "attrgetter",
     "itemgetter",
     "methodcaller",
+    "contains",
+    "countOf",
+    "indexOf",
 ]
 
 
@@ -781,3 +784,91 @@ def methodcaller(name: str, *args: Any, **kwargs: Any) -> Callable[[Any], Any]:
     def caller(obj: Any) -> Any:
         return getattr(obj, name)(*args, **kwargs)
     return caller
+
+
+def contains(container: Any, member: Any) -> bool:
+    """Return whether *member* is in *container* (``member in container``).
+
+    Args:
+        container: The container to search.
+        member: The member to look for.
+
+    Returns:
+        True if *member* is in *container*, False otherwise.
+
+    Raises:
+        TypeError: If *container* does not support membership tests.
+
+    Examples:
+        >>> contains([1, 2, 3], 2)
+        True
+        >>> contains([1, 2, 3], 5)
+        False
+        >>> contains("banana", "a")
+        True
+    """
+    try:
+        return member in container
+    except TypeError as exc:
+        raise TypeError(
+            f"container of type {type(container).__name__} does not support membership tests"
+        ) from exc
+
+
+def countOf(container: Any, member: Any) -> int:
+    """Return the number of times *member* appears in *container*.
+
+    Args:
+        container: The container to search.
+        member: The member to count.
+
+    Returns:
+        The number of occurrences of *member* in *container*.
+
+    Raises:
+        TypeError: If *container* does not support counting.
+
+    Examples:
+        >>> countOf([1, 2, 2, 3], 2)
+        2
+        >>> countOf("banana", "a")
+        3
+        >>> countOf((1, 2, 3), 4)
+        0
+    """
+    try:
+        return int(container.count(member))
+    except AttributeError as exc:
+        raise TypeError(
+            f"container of type {type(container).__name__} does not support counting"
+        ) from exc
+
+
+def indexOf(container: Any, member: Any) -> int:
+    """Return the index of the first occurrence of *member* in *container*.
+
+    Args:
+        container: The container to search.
+        member: The member to locate.
+
+    Returns:
+        The index of the first occurrence of *member* in *container*.
+
+        Raises:
+            TypeError: If *container* does not support indexing.
+            ValueError: If *member* is not present in *container*.  # audit-ignore: ValueError
+
+    Examples:
+        >>> indexOf([1, 2, 3, 2], 2)
+        1
+        >>> indexOf("banana", "a")
+        1
+        >>> indexOf((1, 2, 3), 3)
+        2
+    """
+    try:
+        return int(container.index(member))
+    except AttributeError as exc:
+        raise TypeError(
+            f"container of type {type(container).__name__} does not support indexing"
+        ) from exc

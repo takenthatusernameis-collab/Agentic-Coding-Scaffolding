@@ -1,5 +1,27 @@
 ## This session
 
+Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+
+- `operator_utils.py`: added `contains(container, member)`, `countOf(container, member)`, and `indexOf(container, member)`, validated wrappers for the standard `:func:`operator.contains`, `:func:`operator.countOf`, and `:func:`operator.indexOf` membership and lookup helpers; all listed in `__all__` with doctests.
+- `tests/test_operator_utils.py`: added `TestMembership` covering membership, counting, first-index lookup, and the unsupported-container / not-found error paths; imported the new helpers.
+- Updated `README.md` module index and prose for `operator_utils.py`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `operator_utils.py`, `tests/test_operator_utils.py`, `README.md`, and `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_operator_utils` 68 passed; `python -m doctest operator_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` exit 0 (one pre-existing `threading_utils.py:get_native_id` note unrelated to this session); `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `tests.test_scaffold_sync` + `tests.test_public_api` + `tests.test_doctests` OK (26 tests). No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (candidates: remaining stdlib `operator` helpers such as `concat`/`is_`/`is_not`/`length_hint`, or wrap a remaining high-value stdlib submodule), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (bootstrap). `verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop. Extended `operator_utils.py` with `absolute(value)`, a validated wrapper around :func:`abs` — the absolute-value counterpart to the existing `negate`/`pos`. It validates *value* (`TypeError` for a non-number including `bool`; `ValueError` for NaN/inf) and is listed in `__all__` with a doctest.
 
 - `operator_utils.py`: added `absolute` (listed in `__all__`, with validation and doctest).

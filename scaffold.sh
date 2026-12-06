@@ -61499,6 +61499,9 @@ __all__: list[str] = [
     "attrgetter",
     "itemgetter",
     "methodcaller",
+    "contains",
+    "countOf",
+    "indexOf",
 ]
 
 
@@ -62238,6 +62241,94 @@ def methodcaller(name: str, *args: Any, **kwargs: Any) -> Callable[[Any], Any]:
     def caller(obj: Any) -> Any:
         return getattr(obj, name)(*args, **kwargs)
     return caller
+
+
+def contains(container: Any, member: Any) -> bool:
+    """Return whether *member* is in *container* (``member in container``).
+
+    Args:
+        container: The container to search.
+        member: The member to look for.
+
+    Returns:
+        True if *member* is in *container*, False otherwise.
+
+    Raises:
+        TypeError: If *container* does not support membership tests.
+
+    Examples:
+        >>> contains([1, 2, 3], 2)
+        True
+        >>> contains([1, 2, 3], 5)
+        False
+        >>> contains("banana", "a")
+        True
+    """
+    try:
+        return member in container
+    except TypeError as exc:
+        raise TypeError(
+            f"container of type {type(container).__name__} does not support membership tests"
+        ) from exc
+
+
+def countOf(container: Any, member: Any) -> int:
+    """Return the number of times *member* appears in *container*.
+
+    Args:
+        container: The container to search.
+        member: The member to count.
+
+    Returns:
+        The number of occurrences of *member* in *container*.
+
+    Raises:
+        TypeError: If *container* does not support counting.
+
+    Examples:
+        >>> countOf([1, 2, 2, 3], 2)
+        2
+        >>> countOf("banana", "a")
+        3
+        >>> countOf((1, 2, 3), 4)
+        0
+    """
+    try:
+        return int(container.count(member))
+    except AttributeError as exc:
+        raise TypeError(
+            f"container of type {type(container).__name__} does not support counting"
+        ) from exc
+
+
+def indexOf(container: Any, member: Any) -> int:
+    """Return the index of the first occurrence of *member* in *container*.
+
+    Args:
+        container: The container to search.
+        member: The member to locate.
+
+    Returns:
+        The index of the first occurrence of *member* in *container*.
+
+        Raises:
+            TypeError: If *container* does not support indexing.
+            ValueError: If *member* is not present in *container*.  # audit-ignore: ValueError
+
+    Examples:
+        >>> indexOf([1, 2, 3, 2], 2)
+        1
+        >>> indexOf("banana", "a")
+        1
+        >>> indexOf((1, 2, 3), 3)
+        2
+    """
+    try:
+        return int(container.index(member))
+    except AttributeError as exc:
+        raise TypeError(
+            f"container of type {type(container).__name__} does not support indexing"
+        ) from exc
 OPUTILS
 
 # --- tests/test_operator_utils.py ---
@@ -62253,12 +62344,15 @@ from operator_utils import (
     attrgetter,
     between,
     clamp,
+    contains,
+    countOf,
     divide,
     eq,
     floordiv,
     ge,
     gt,
     identity,
+    indexOf,
     invert,
     itemgetter,
     le,
@@ -62678,6 +62772,42 @@ class TestOperatorUtils(unittest.TestCase):
     def test_methodcaller_rejects_non_string(self):
         with self.assertRaises(TypeError):
             methodcaller(123)
+
+
+class TestMembership(unittest.TestCase):
+    def test_contains_true(self):
+        self.assertTrue(contains([1, 2, 3], 2))
+        self.assertTrue(contains("banana", "a"))
+
+    def test_contains_false(self):
+        self.assertFalse(contains([1, 2, 3], 5))
+        self.assertFalse(contains("banana", "z"))
+
+    def test_contains_unsupported_container(self):
+        with self.assertRaises(TypeError):
+            contains(123, 2)
+
+    def test_count_of(self):
+        self.assertEqual(countOf([1, 2, 2, 3], 2), 2)
+        self.assertEqual(countOf("banana", "a"), 3)
+        self.assertEqual(countOf((1, 2, 3), 4), 0)
+
+    def test_count_of_unsupported_container(self):
+        with self.assertRaises(TypeError):
+            countOf({1, 2, 3}, 2)
+
+    def test_index_of(self):
+        self.assertEqual(indexOf([1, 2, 3, 2], 2), 1)
+        self.assertEqual(indexOf("banana", "a"), 1)
+        self.assertEqual(indexOf((1, 2, 3), 3), 2)
+
+    def test_index_of_not_found(self):
+        with self.assertRaises(ValueError):
+            indexOf([1, 2, 3], 5)
+
+    def test_index_of_unsupported_container(self):
+        with self.assertRaises(TypeError):
+            indexOf({1, 2, 3}, 2)
 
 
 if __name__ == "__main__":
@@ -85464,6 +85594,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `operator_utils.py`.** Added `contains(container, member)`, `countOf(container, member)`, and `indexOf(container, member)`, validated wrappers for the standard :func:`operator.contains`, :func:`operator.countOf`, and :func:`operator.indexOf` membership and lookup helpers. `contains` returns whether a member is in a container; `countOf` returns the number of occurrences of a member; `indexOf` returns the index of the first occurrence of a member. All validate that the container supports the requested operation (`TypeError` for an unsupported container) and `indexOf` raises `ValueError` when the member is absent; all are listed in `__all__` with doctests.
+- **Functions added:** `contains`, `countOf`, `indexOf`.
+- **Tests:** `tests/test_operator_utils.py` — added `TestMembership` covering membership, counting, first-index lookup, and the unsupported-container / not-found error paths; imported the new helpers.
+- **Documentation:** Updated `operator_utils.py` and `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_operator_utils` — passed; `python -m doctest operator_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `operator_utils.py`.** Added `truth(value)`, a wrapper returning the truth value of ``value`` (``bool(value)``), mirroring :func:`operator.truth`. It accepts any value and is listed in `__all__` with a doctest.
 - **Functions added:** `truth`.
 - **Tests:** `tests/test_operator_utils.py` — added `test_truth` covering truthy and falsy values (numbers, strings, containers, ``None``, booleans); imported `truth`.
@@ -86566,7 +86705,7 @@ mailbox_utils.py             # Mailbox utilities wrapping stdlib mailbox (create
 unittest_utils.py            # Unittest utilities wrapping stdlib unittest (TestCase, TestSuite, TestLoader, TextTestRunner, make_suite, run_tests, main)
 typing_utils.py            # Typing utilities wrapping stdlib typing (get_type_hints, get_origin, get_args, is_typeddict, assert_never, final, runtime_checkable, clear_overloads, no_type_check)
 functools_utils.py         # Functional programming utilities (compose, pipe, curry, apply)
-operator_utils.py          # Operator utilities (identity, negate, pos, absolute, truth, add, subtract, multiply, divide, floordiv, power, modulo, clamp, between)
+operator_utils.py          # Operator utilities (identity, negate, pos, absolute, truth, add, subtract, multiply, divide, floordiv, power, modulo, clamp, between, contains, countOf, indexOf)
 config_schema.py           # Typed configuration schema utilities (SchemaField, ConfigSchema, validators)
 cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting function calls
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module

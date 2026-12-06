@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `operator_utils.py`.** Added `contains(container, member)`, `countOf(container, member)`, and `indexOf(container, member)`, validated wrappers for the standard :func:`operator.contains`, :func:`operator.countOf`, and :func:`operator.indexOf` membership and lookup helpers. `contains` returns whether a member is in a container; `countOf` returns the number of occurrences of a member; `indexOf` returns the index of the first occurrence of a member. All validate that the container supports the requested operation (`TypeError` for an unsupported container) and `indexOf` raises `ValueError` when the member is absent; all are listed in `__all__` with doctests.
+- **Functions added:** `contains`, `countOf`, `indexOf`.
+- **Tests:** `tests/test_operator_utils.py` — added `TestMembership` covering membership, counting, first-index lookup, and the unsupported-container / not-found error paths; imported the new helpers.
+- **Documentation:** Updated `operator_utils.py` and `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_operator_utils` — passed; `python -m doctest operator_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `operator_utils.py`.** Added `truth(value)`, a wrapper returning the truth value of ``value`` (``bool(value)``), mirroring :func:`operator.truth`. It accepts any value and is listed in `__all__` with a doctest.
 - **Functions added:** `truth`.
 - **Tests:** `tests/test_operator_utils.py` — added `test_truth` covering truthy and falsy values (numbers, strings, containers, ``None``, booleans); imported `truth`.
