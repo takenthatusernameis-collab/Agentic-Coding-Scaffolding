@@ -37804,12 +37804,15 @@ from math_utils import (
     gcd_many,
     hypot,
     integer_root,
+    is_abundant,
     is_composite,
     is_coprime,
     is_cube,
+    is_deficient,
     is_even,
     is_fibonacci,
     is_odd,
+    is_perfect_number,
     is_perfect_power,
     is_prime,
     is_square,
@@ -38801,6 +38804,67 @@ class TestSignum(unittest.TestCase):
     def test_nan_raises(self) -> None:
         with self.assertRaises(ValueError):
             signum(float("nan"))
+
+
+class TestIsPerfectNumber(unittest.TestCase):
+    def test_perfect_numbers(self) -> None:
+        self.assertTrue(is_perfect_number(6))
+        self.assertTrue(is_perfect_number(28))
+        self.assertTrue(is_perfect_number(496))
+
+    def test_non_perfect_numbers(self) -> None:
+        self.assertFalse(is_perfect_number(12))
+        self.assertFalse(is_perfect_number(1))
+
+    def test_invalid_values(self) -> None:
+        with self.assertRaises(ValueError):
+            is_perfect_number(0)
+        with self.assertRaises(ValueError):
+            is_perfect_number(-1)
+        with self.assertRaises(TypeError):
+            is_perfect_number(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_perfect_number(True)  # type: ignore[arg-type]
+
+
+class TestIsAbundant(unittest.TestCase):
+    def test_abundant_numbers(self) -> None:
+        self.assertTrue(is_abundant(12))
+        self.assertTrue(is_abundant(24))
+
+    def test_non_abundant_numbers(self) -> None:
+        self.assertFalse(is_abundant(6))
+        self.assertFalse(is_abundant(1))
+
+    def test_invalid_values(self) -> None:
+        with self.assertRaises(ValueError):
+            is_abundant(0)
+        with self.assertRaises(ValueError):
+            is_abundant(-1)
+        with self.assertRaises(TypeError):
+            is_abundant(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_abundant(True)  # type: ignore[arg-type]
+
+
+class TestIsDeficient(unittest.TestCase):
+    def test_deficient_numbers(self) -> None:
+        self.assertTrue(is_deficient(8))
+        self.assertTrue(is_deficient(1))
+
+    def test_non_deficient_numbers(self) -> None:
+        self.assertFalse(is_deficient(6))
+        self.assertFalse(is_deficient(12))
+
+    def test_invalid_values(self) -> None:
+        with self.assertRaises(ValueError):
+            is_deficient(0)
+        with self.assertRaises(ValueError):
+            is_deficient(-1)
+        with self.assertRaises(TypeError):
+            is_deficient(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_deficient(True)  # type: ignore[arg-type]
 TESTMATH
 
 # --- tests/test_data_utils.py ---
