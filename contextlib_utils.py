@@ -16,6 +16,7 @@ __all__: list[str] = [
     "ExitStack",
     "AsyncExitStack",
     "ContextDecorator",
+    "AsyncContextDecorator",
     "AbstractContextManager",
     "AbstractAsyncContextManager",
     "contextmanager",
@@ -150,6 +151,28 @@ class ContextDecorator(contextlib.ContextDecorator):
         >>> with MyDecorator() as value:
         ...     print(value)
         entered
+    """
+
+
+class AsyncContextDecorator(contextlib.AsyncContextDecorator):
+    """Base class for async context managers that can also be used as decorators.
+
+    Wraps :class:`contextlib.AsyncContextDecorator`. Subclass and implement
+    ``__aenter__``/``__aexit__`` to create an async context manager usable
+    both with ``async with`` and as an async function decorator.
+
+    Example:
+        >>> import asyncio
+        >>> class MyDecorator(AsyncContextDecorator):
+        ...     async def __aenter__(self):
+        ...         return self
+        ...     async def __aexit__(self, *exc):
+        ...         return False
+        >>> @MyDecorator()
+        ... async def func():
+        ...     return 42
+        >>> asyncio.run(func())
+        42
     """
 
 

@@ -1735,3 +1735,23 @@ Repository green. Suggested follow-up: another genuinely additive improvement �
 ## Next task (for following agent)
 
 Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (candidates: `contextlib_utils` `ContextDecorator`, `typing_utils` additional re-exports), or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+---
+
+## This session
+
+Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+- `contextlib_utils.py`: added `AsyncContextDecorator`, a wrapper for :class:`contextlib.AsyncContextDecorator` providing a base class for async context managers usable as async function decorators. Listed in `__all__` with a doctest.
+- `tests/test_contextlib_utils.py`: added `test_asynccontextdecorator_as_decorator`; imported `AsyncContextDecorator` (19 tests total, all passing).
+- Updated `README.md` module index and prose to list `AsyncContextDecorator`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `contextlib_utils.py`, `tests/test_contextlib_utils.py`, `README.md`, and `CHANGELOG.md`.
+
+## Verification
+
+`tests.test_contextlib_utils` 19 passed; `python -m doctest contextlib_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.

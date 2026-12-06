@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `contextlib_utils.py`.** Added `AsyncContextDecorator`, a wrapper for :class:`contextlib.AsyncContextDecorator` providing a base class for asynchronous context managers that can also be used as async function decorators. Subclass and implement ``__aenter__``/``__aexit__`` to create an async context manager usable both with ``async with`` and as a decorator. Listed in `__all__` with a doctest.
+- **Classes added:** `AsyncContextDecorator`.
+- **Tests:** `tests/test_contextlib_utils.py` — added `test_asynccontextdecorator_as_decorator` covering decorator usage; imported `AsyncContextDecorator`.
+- **Documentation:** Updated `contextlib_utils.py` and `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_contextlib_utils` — passed; `python -m doctest contextlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `operator_utils.py`.** Added `contains(container, member)`, `countOf(container, member)`, and `indexOf(container, member)`, validated wrappers for the standard :func:`operator.contains`, :func:`operator.countOf`, and :func:`operator.indexOf` membership and lookup helpers. `contains` returns whether a member is in a container; `countOf` returns the number of occurrences of a member; `indexOf` returns the index of the first occurrence of a member. All validate that the container supports the requested operation (`TypeError` for an unsupported container) and `indexOf` raises `ValueError` when the member is absent; all are listed in `__all__` with doctests.
 - **Functions added:** `contains`, `countOf`, `indexOf`.
 - **Tests:** `tests/test_operator_utils.py` — added `TestMembership` covering membership, counting, first-index lookup, and the unsupported-container / not-found error paths; imported the new helpers.

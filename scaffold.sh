@@ -81021,6 +81021,7 @@ __all__: list[str] = [
     "ExitStack",
     "AsyncExitStack",
     "ContextDecorator",
+    "AsyncContextDecorator",
     "AbstractContextManager",
     "AbstractAsyncContextManager",
     "contextmanager",
@@ -81158,6 +81159,28 @@ class ContextDecorator(contextlib.ContextDecorator):
     """
 
 
+class AsyncContextDecorator(contextlib.AsyncContextDecorator):
+    """Base class for async context managers that can also be used as decorators.
+
+    Wraps :class:`contextlib.AsyncContextDecorator`. Subclass and implement
+    ``__aenter__``/``__aexit__`` to create an async context manager usable
+    both with ``async with`` and as an async function decorator.
+
+    Example:
+        >>> import asyncio
+        >>> class MyDecorator(AsyncContextDecorator):
+        ...     async def __aenter__(self):
+        ...         return self
+        ...     async def __aexit__(self, *exc):
+        ...         return False
+        >>> @MyDecorator()
+        ... async def func():
+        ...     return 42
+        >>> asyncio.run(func())
+        42
+    """
+
+
 class AbstractContextManager(contextlib.AbstractContextManager):
     """The abstract base class for context managers.
 
@@ -81204,6 +81227,7 @@ import unittest
 from contextlib_utils import (
     AbstractAsyncContextManager,
     AbstractContextManager,
+    AsyncContextDecorator,
     AsyncExitStack,
     ContextDecorator,
     ExitStack,
@@ -81313,6 +81337,20 @@ class TestContextlibUtils(unittest.TestCase):
             self.assertEqual(values, [1, 2])
 
         asyncio.run(main())
+
+    def test_asynccontextdecorator_as_decorator(self):
+        class MyDecorator(AsyncContextDecorator):
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+
+        @MyDecorator()
+        async def func():
+            return 42
+
+        self.assertEqual(asyncio.run(func()), 42)
 
     async def _agen(self):
         for i in (1, 2):
@@ -85848,6 +85886,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `contextlib_utils.py`.** Added `AsyncContextDecorator`, a wrapper for :class:`contextlib.AsyncContextDecorator` providing a base class for asynchronous context managers that can also be used as async function decorators. Subclass and implement ``__aenter__``/``__aexit__`` to create an async context manager usable both with ``async with`` and as a decorator. Listed in `__all__` with a doctest.
+- **Classes added:** `AsyncContextDecorator`.
+- **Tests:** `tests/test_contextlib_utils.py` — added `test_asynccontextdecorator_as_decorator` covering decorator usage; imported `AsyncContextDecorator`.
+- **Documentation:** Updated `contextlib_utils.py` and `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_contextlib_utils` — passed; `python -m doctest contextlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `operator_utils.py`.** Added `contains(container, member)`, `countOf(container, member)`, and `indexOf(container, member)`, validated wrappers for the standard :func:`operator.contains`, :func:`operator.countOf`, and :func:`operator.indexOf` membership and lookup helpers. `contains` returns whether a member is in a container; `countOf` returns the number of occurrences of a member; `indexOf` returns the index of the first occurrence of a member. All validate that the container supports the requested operation (`TypeError` for an unsupported container) and `indexOf` raises `ValueError` when the member is absent; all are listed in `__all__` with doctests.
 - **Functions added:** `contains`, `countOf`, `indexOf`.
 - **Tests:** `tests/test_operator_utils.py` — added `TestMembership` covering membership, counting, first-index lookup, and the unsupported-container / not-found error paths; imported the new helpers.
@@ -86774,7 +86821,7 @@ memoize_utils.py          # Memoization utilities (memoize decorator) with cache
 maybe_utils.py             # Maybe/Option type utilities for functional programming patterns (Maybe, some, nothing, from_optional, map, flat_map, etc.)
 either_utils.py            # Either/Result type utilities for functional programming patterns (Either, right, left, ok, err, from_optional, map, map_left, flat_map, and_then, filter, or_else, fold, swap, unwrap, unwrap_left, unwrap_or, unwrap_or_else, is_right, is_left, is_ok, is_err)
 context_utils.py          # Context manager utilities for temporarily altering the runtime environment (working directory, environment variables, standard streams)
-contextlib_utils.py        # Contextlib utility functions wrapping stdlib contextlib (suppress, nullcontext, closing, redirect_stdout/stderr, chdir, ExitStack, AsyncExitStack, ContextDecorator, AbstractContextManager, AbstractAsyncContextManager, contextmanager, asynccontextmanager, aclosing)
+contextlib_utils.py        # Contextlib utility functions wrapping stdlib contextlib (suppress, nullcontext, closing, redirect_stdout/stderr, chdir, ExitStack, AsyncExitStack, ContextDecorator, AsyncContextDecorator, AbstractContextManager, AbstractAsyncContextManager, contextmanager, asynccontextmanager, aclosing)
 itertools_utils.py         # Iteration helpers wrapping itertools (chain, flatten, chunk, product, combinations, permutations, partition, zip_longest, unique_everseen, unique_justseen, sliding_window/window, grouper, roundrobin, padnone, ncycles, count_from, count_if, has_any, is_empty_iterable, batched_iterable, etc.)
 
 timing_utils.py           # Performance measurement helpers
@@ -87970,7 +88017,7 @@ The project includes simple lexical analysis utilities in `shlex_utils.py` wrapp
 
 ## Contextlib Utilities Module
 
-The project includes contextlib utility functions in `contextlib_utils.py` for wrapping the standard library `contextlib` module: `suppress` returns a context manager that silences listed exceptions, `nullcontext` returns a context manager that yields a given value, `closing` ensures an object's `close()` method is called on exit, `redirect_stdout` and `redirect_stderr` temporarily redirect the standard streams, `chdir` temporarily changes the current working directory, `ExitStack` is a re-export of the standard library exit stack, `AsyncExitStack` provides an asynchronous exit stack for managing multiple async context managers, `ContextDecorator` is a base class for context managers usable as decorators, `AbstractContextManager` / `AbstractAsyncContextManager` are the abstract base classes for the context manager and async context manager protocols, `contextmanager` and `asynccontextmanager` are decorators for creating context managers from generators, and `aclosing` manages asynchronous cleanup. All functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_contextlib_utils.py`.
+The project includes contextlib utility functions in `contextlib_utils.py` for wrapping the standard library `contextlib` module: `suppress` returns a context manager that silences listed exceptions, `nullcontext` returns a context manager that yields a given value, `closing` ensures an object's `close()` method is called on exit, `redirect_stdout` and `redirect_stderr` temporarily redirect the standard streams, `chdir` temporarily changes the current working directory, `ExitStack` is a re-export of the standard library exit stack, `AsyncExitStack` provides an asynchronous exit stack for managing multiple async context managers, `ContextDecorator` is a base class for context managers usable as decorators, `AsyncContextDecorator` is the asynchronous counterpart usable as an async function decorator, `AbstractContextManager` / `AbstractAsyncContextManager` are the abstract base classes for the context manager and async context manager protocols, `contextmanager` and `asynccontextmanager` are decorators for creating context managers from generators, and `aclosing` manages asynchronous cleanup. All functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_contextlib_utils.py`.
 
 ## Typing Utilities Module
 

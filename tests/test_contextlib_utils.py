@@ -10,6 +10,7 @@ import unittest
 from contextlib_utils import (
     AbstractAsyncContextManager,
     AbstractContextManager,
+    AsyncContextDecorator,
     AsyncExitStack,
     ContextDecorator,
     ExitStack,
@@ -119,6 +120,20 @@ class TestContextlibUtils(unittest.TestCase):
             self.assertEqual(values, [1, 2])
 
         asyncio.run(main())
+
+    def test_asynccontextdecorator_as_decorator(self):
+        class MyDecorator(AsyncContextDecorator):
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+
+        @MyDecorator()
+        async def func():
+            return 42
+
+        self.assertEqual(asyncio.run(func()), 42)
 
     async def _agen(self):
         for i in (1, 2):
