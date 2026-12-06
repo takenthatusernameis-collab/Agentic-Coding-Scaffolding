@@ -61419,6 +61419,7 @@ __all__: list[str] = [
     "subtract",
     "multiply",
     "divide",
+    "floordiv",
     "power",
     "modulo",
     "clamp",
@@ -61547,6 +61548,34 @@ def divide(a: Any, b: Any) -> Any:
     _validate_number(a, "a")
     _validate_number(b, "b")
     return a / b
+
+
+def floordiv(a: Any, b: Any) -> Any:
+    """Return ``a // b`` (floor division).
+
+    Args:
+        a: The dividend.
+        b: The divisor.
+
+    Returns:
+        The floor of ``a / b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+        ZeroDivisionError: If *b* is zero.  # audit-ignore: ZeroDivisionError
+
+    Examples:
+        >>> floordiv(10, 3)
+        3
+        >>> floordiv(-10, 3)
+        -4
+        >>> floordiv(10.5, 3)
+        3.0
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    return a // b
 
 
 def power(base: Any, exponent: Any) -> Any:
@@ -62094,6 +62123,7 @@ from operator_utils import (
     clamp,
     divide,
     eq,
+    floordiv,
     ge,
     gt,
     identity,
@@ -62189,6 +62219,33 @@ class TestOperatorUtils(unittest.TestCase):
                 modulo(bad, 3)
             with self.assertRaises(ValueError):
                 modulo(10, bad)
+
+    def test_floordiv(self):
+        self.assertEqual(floordiv(10, 3), 3)
+        self.assertEqual(floordiv(-10, 3), -4)
+        self.assertEqual(floordiv(10.5, 3), 3.0)
+        self.assertEqual(floordiv(7, 2), 3)
+
+    def test_floordiv_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                floordiv(bad, 3)
+            with self.assertRaises(ValueError):
+                floordiv(10, bad)
+
+    def test_floordiv_rejects_non_number(self):
+        with self.assertRaises(TypeError):
+            floordiv("10", 3)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            floordiv(10, "3")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            floordiv(True, 3)
+        with self.assertRaises(TypeError):
+            floordiv(10, False)
+
+    def test_floordiv_zero_division(self):
+        with self.assertRaises(ZeroDivisionError):
+            floordiv(1, 0)
 
     def test_clamp(self):
         self.assertEqual(clamp(5, 0, 10), 5)
@@ -85233,6 +85290,24 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `operator_utils.py`.** Added `floordiv(a, b)`, a validated wrapper around floor division (``a // b``) returning the floor of the quotient. It validates *a* and *b* (`TypeError` for a non-number including `bool`; `ValueError` for NaN/inf; `ZeroDivisionError` for a zero divisor) and is listed in `__all__` with a doctest.
+- **Functions added:** `floordiv`.
+- **Tests:** `tests/test_operator_utils.py` — added `TestOperatorUtils` methods covering basic floor division, negative operands, float operands, the non-number `TypeError`, NaN/inf `ValueError`, and the zero-divisor `ZeroDivisionError` paths; imported `floordiv`.
+- **Documentation:** Updated `operator_utils.py` docstring, `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_operator_utils` — passed; `python -m doctest operator_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
+- **Extension — `threading_utils.py`.** Added `get_ident()` and `get_native_id()`, validated wrappers around :func:`threading.get_ident` and :func:`threading.get_native_id` that return the current thread's identifier and the kernel-assigned native thread ID respectively. Both are listed in `__all__` with doctests.
+- **Functions added:** `get_ident`, `get_native_id`.
+- **Tests:** `tests/test_threading_utils.py` — added `TestIntrospection.test_get_ident` and `TestIntrospection.test_get_native_id` covering return types and value constraints; imported `get_ident`, `get_native_id`.
+- **Documentation:** Updated `threading_utils.py` docstrings, `README.md` module prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_threading_utils` — passed; `python -m doctest threading_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `signal_utils.py`.** Added `signal_strsignal(sig)`, a validated wrapper around :func:`signal.strsignal` that returns a signal's human-readable textual description (or ``None`` when the signal has no description on this platform). It validates *sig* (`TypeError` for a non-int including `bool`; `ValueError` for an invalid signal number) and is listed in `__all__` with a deterministic doctest.
 - **Functions added:** `signal_strsignal`.
 - **Tests:** `tests/test_signal_utils.py` — added `TestSignalUtils` methods covering stdlib delegation, the `str`/`None` result, the non-int and invalid-signal `TypeError`/`ValueError` paths, and `bool` rejection; imported `signal_strsignal`.
@@ -86290,7 +86365,7 @@ mailbox_utils.py             # Mailbox utilities wrapping stdlib mailbox (create
 unittest_utils.py            # Unittest utilities wrapping stdlib unittest (TestCase, TestSuite, TestLoader, TextTestRunner, make_suite, run_tests, main)
 typing_utils.py            # Typing utilities wrapping stdlib typing (get_type_hints, get_origin, get_args, is_typeddict, assert_never, final, runtime_checkable, clear_overloads, no_type_check)
 functools_utils.py         # Functional programming utilities (compose, pipe, curry, apply)
-operator_utils.py          # Operator utilities (identity, negate, add, subtract, multiply, divide, power, modulo, clamp, between)
+operator_utils.py          # Operator utilities (identity, negate, add, subtract, multiply, divide, floordiv, power, modulo, clamp, between)
 config_schema.py           # Typed configuration schema utilities (SchemaField, ConfigSchema, validators)
 cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting function calls
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module
@@ -87199,7 +87274,7 @@ The project includes heap queue utilities in `heapq_utils.py` wrapping the stand
 
 ## Operator Utilities Module
 
-The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, arithmetic operators `add`, `subtract`, `multiply`, `divide`, `power`, and `modulo`, plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
+The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, and `modulo`, plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
 
 ## System Utilities Module
 
@@ -87277,7 +87352,7 @@ The project includes warnings utilities in `warnings_utils.py` wrapping the stan
 
 ## Threading Utilities Module
 
-The project includes threading utilities in `threading_utils.py` wrapping the standard library `threading` module: `create_lock` and `create_rlock` return new lock and reentrant lock objects, `create_semaphore` and `create_bounded_semaphore` return semaphores with a validated initial counter, `create_barrier` returns a barrier that releases *parties* threads simultaneously, `create_event` returns an event, `create_condition` returns a condition variable, `create_timer` and `create_thread` build configured timer and thread objects, `current_thread` returns the caller's thread, `active_count` reports the number of alive threads, `enumerate_threads` lists alive threads, and `synchronized` is a decorator that serializes calls using a lock. All functions validate their inputs and raise `TypeError` for invalid arguments. The module is tested in `tests/test_threading_utils.py`.
+The project includes threading utilities in `threading_utils.py` wrapping the standard library `threading` module: `create_lock` and `create_rlock` return new lock and reentrant lock objects, `create_semaphore` and `create_bounded_semaphore` return semaphores with a validated initial counter, `create_barrier` returns a barrier that releases *parties* threads simultaneously, `create_event` returns an event, `create_condition` returns a condition variable, `create_timer` and `create_thread` build configured timer and thread objects, `current_thread` returns the caller's thread, `active_count` reports the number of alive threads, `enumerate_threads` lists alive threads, `get_ident` returns the thread identifier of the current thread, `get_native_id` returns the kernel-assigned native thread ID, and `synchronized` is a decorator that serializes calls using a lock. All functions validate their inputs and raise `TypeError` for invalid arguments. The module is tested in `tests/test_threading_utils.py`.
 
 ## Selectors Utilities Module
 
@@ -148975,6 +149050,8 @@ __all__ = [
     "create_timer",
     "current_thread",
     "enumerate_threads",
+    "get_ident",
+    "get_native_id",
     "synchronized",
 ]
 
@@ -149258,6 +149335,37 @@ def enumerate_threads() -> list[threading.Thread]:
     return list(threading.enumerate())
 
 
+def get_ident() -> int:
+    """Return the thread identifier of the current thread.
+
+    Returns:
+        A non-zero integer that uniquely identifies the current thread.
+
+    Examples:
+        >>> ident = get_ident()
+        >>> isinstance(ident, int) and ident != 0
+        True
+    """
+    return threading.get_ident()
+
+
+def get_native_id() -> int:
+    """Return the native integral Thread ID of the current thread assigned by the kernel.
+
+    Returns:
+        A non-negative integer representing the kernel-assigned thread ID.
+
+    Raises:
+        RuntimeError: If the platform does not support native thread IDs.
+
+    Examples:
+        >>> native_id = get_native_id()
+        >>> isinstance(native_id, int) and native_id >= 0
+        True
+    """
+    return threading.get_native_id()
+
+
 def synchronized(
     lock: Optional[threading.Lock] = None,
 ) -> Callable[[Callable[..., T]], Callable[..., T]]:
@@ -149307,6 +149415,8 @@ from threading_utils import (
     create_timer,
     current_thread,
     enumerate_threads,
+    get_ident,
+    get_native_id,
     synchronized,
 )
 
@@ -149494,6 +149604,16 @@ class TestIntrospection(unittest.TestCase):
         self.assertIsInstance(threads, list)
         self.assertGreaterEqual(len(threads), 1)
         self.assertIn(current_thread(), threads)
+
+    def test_get_ident(self):
+        ident = get_ident()
+        self.assertIsInstance(ident, int)
+        self.assertNotEqual(ident, 0)
+
+    def test_get_native_id(self):
+        native_id = get_native_id()
+        self.assertIsInstance(native_id, int)
+        self.assertGreaterEqual(native_id, 0)
 
 
 class TestSynchronized(unittest.TestCase):

@@ -10,6 +10,7 @@ from operator_utils import (
     clamp,
     divide,
     eq,
+    floordiv,
     ge,
     gt,
     identity,
@@ -105,6 +106,33 @@ class TestOperatorUtils(unittest.TestCase):
                 modulo(bad, 3)
             with self.assertRaises(ValueError):
                 modulo(10, bad)
+
+    def test_floordiv(self):
+        self.assertEqual(floordiv(10, 3), 3)
+        self.assertEqual(floordiv(-10, 3), -4)
+        self.assertEqual(floordiv(10.5, 3), 3.0)
+        self.assertEqual(floordiv(7, 2), 3)
+
+    def test_floordiv_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                floordiv(bad, 3)
+            with self.assertRaises(ValueError):
+                floordiv(10, bad)
+
+    def test_floordiv_rejects_non_number(self):
+        with self.assertRaises(TypeError):
+            floordiv("10", 3)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            floordiv(10, "3")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            floordiv(True, 3)
+        with self.assertRaises(TypeError):
+            floordiv(10, False)
+
+    def test_floordiv_zero_division(self):
+        with self.assertRaises(ZeroDivisionError):
+            floordiv(1, 0)
 
     def test_clamp(self):
         self.assertEqual(clamp(5, 0, 10), 5)

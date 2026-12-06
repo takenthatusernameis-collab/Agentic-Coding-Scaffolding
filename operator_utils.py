@@ -18,6 +18,7 @@ __all__: list[str] = [
     "subtract",
     "multiply",
     "divide",
+    "floordiv",
     "power",
     "modulo",
     "clamp",
@@ -146,6 +147,34 @@ def divide(a: Any, b: Any) -> Any:
     _validate_number(a, "a")
     _validate_number(b, "b")
     return a / b
+
+
+def floordiv(a: Any, b: Any) -> Any:
+    """Return ``a // b`` (floor division).
+
+    Args:
+        a: The dividend.
+        b: The divisor.
+
+    Returns:
+        The floor of ``a / b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+        ZeroDivisionError: If *b* is zero.  # audit-ignore: ZeroDivisionError
+
+    Examples:
+        >>> floordiv(10, 3)
+        3
+        >>> floordiv(-10, 3)
+        -4
+        >>> floordiv(10.5, 3)
+        3.0
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    return a // b
 
 
 def power(base: Any, exponent: Any) -> Any:
