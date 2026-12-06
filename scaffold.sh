@@ -152172,6 +152172,7 @@ __all__ = [
     "is_typeddict",
     "no_type_check",
     "overload",
+    "reveal_type",
     "runtime_checkable",
     "Final",
     "Literal",
@@ -152367,6 +152368,19 @@ def cast(typ, val):
         '42'
     """
     return _typing.cast(typ, val)
+
+
+def reveal_type(obj):
+    """Reveal the inferred type of *obj*.
+
+    Wraps :func:`typing.reveal_type`. At runtime this prints a message
+    containing the type of *obj* and returns *obj* unchanged.
+
+    Example:
+        >>> reveal_type(42)
+        42
+    """
+    return _typing.reveal_type(obj)
 TYPING_UTILS
 
 # --- tests/test_typing_utils.py ---
@@ -152392,6 +152406,7 @@ from typing_utils import (
     is_typeddict,
     no_type_check,
     overload,
+    reveal_type,
     runtime_checkable,
 )
 
@@ -152497,6 +152512,9 @@ class TestTypingUtils(unittest.TestCase):
 
     def test_cast(self):
         self.assertEqual(cast(int, "42"), "42")
+
+    def test_reveal_type(self):
+        self.assertEqual(reveal_type(42), 42)
 
 if __name__ == "__main__":
     unittest.main()

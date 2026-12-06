@@ -15,6 +15,7 @@ __all__ = [
     "is_typeddict",
     "no_type_check",
     "overload",
+    "reveal_type",
     "runtime_checkable",
     "Final",
     "Literal",
@@ -210,3 +211,16 @@ def cast(typ, val):
         '42'
     """
     return _typing.cast(typ, val)
+
+
+def reveal_type(obj):
+    """Reveal the inferred type of *obj*.
+
+    Wraps :func:`typing.reveal_type`. At runtime this prints a message
+    containing the type of *obj* and returns *obj* unchanged.
+
+    Example:
+        >>> reveal_type(42)
+        42
+    """
+    return _typing.reveal_type(obj)

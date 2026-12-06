@@ -19,6 +19,7 @@ from typing_utils import (
     is_typeddict,
     no_type_check,
     overload,
+    reveal_type,
     runtime_checkable,
 )
 
@@ -124,6 +125,9 @@ class TestTypingUtils(unittest.TestCase):
 
     def test_cast(self):
         self.assertEqual(cast(int, "42"), "42")
+
+    def test_reveal_type(self):
+        self.assertEqual(reveal_type(42), 42)
 
 if __name__ == "__main__":
     unittest.main()
