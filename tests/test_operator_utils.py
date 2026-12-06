@@ -26,6 +26,7 @@ from operator_utils import (
     negate,
     not_,
     or_,
+    pos,
     power,
     rshift,
     subtract,
@@ -54,6 +55,26 @@ class TestOperatorUtils(unittest.TestCase):
             negate("3")
         with self.assertRaises(TypeError):
             negate(True)
+
+    def test_pos(self):
+        self.assertEqual(pos(5), 5)
+        self.assertEqual(pos(-3), -3)
+        self.assertEqual(pos(0), 0)
+        self.assertEqual(pos(0.0), 0.0)
+        self.assertEqual(pos(2.5), 2.5)
+
+    def test_pos_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                pos(bad)
+
+    def test_pos_rejects_non_number(self):
+        with self.assertRaises(TypeError):
+            pos("5")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            pos(True)
+        with self.assertRaises(TypeError):
+            pos(None)  # type: ignore[arg-type]
 
     def test_add_subtract_multiply(self):
         self.assertEqual(add(2, 3), 5)

@@ -61471,6 +61471,7 @@ from typing import Any, Callable
 __all__: list[str] = [
     "identity",
     "negate",
+    "pos",
     "add",
     "subtract",
     "multiply",
@@ -61527,6 +61528,31 @@ def negate(value: Any) -> Any:
     """
     _validate_number(value, "value")
     return -value
+
+
+def pos(value: Any) -> Any:
+    """Return ``+value`` (unary plus).
+
+    Args:
+        value: The number to apply unary plus to.
+
+    Returns:
+        The value unchanged (the unary-plus result).
+
+    Raises:
+        TypeError: If *value* is not a number.
+        ValueError: If *value* is NaN or infinite.
+
+    Examples:
+        >>> pos(5)
+        5
+        >>> pos(-3)
+        -3
+        >>> pos(0.0)
+        0.0
+    """
+    _validate_number(value, "value")
+    return +value
 
 
 def add(a: Any, b: Any) -> Any:
@@ -62195,6 +62221,7 @@ from operator_utils import (
     negate,
     not_,
     or_,
+    pos,
     power,
     rshift,
     subtract,
@@ -62223,6 +62250,26 @@ class TestOperatorUtils(unittest.TestCase):
             negate("3")
         with self.assertRaises(TypeError):
             negate(True)
+
+    def test_pos(self):
+        self.assertEqual(pos(5), 5)
+        self.assertEqual(pos(-3), -3)
+        self.assertEqual(pos(0), 0)
+        self.assertEqual(pos(0.0), 0.0)
+        self.assertEqual(pos(2.5), 2.5)
+
+    def test_pos_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                pos(bad)
+
+    def test_pos_rejects_non_number(self):
+        with self.assertRaises(TypeError):
+            pos("5")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            pos(True)
+        with self.assertRaises(TypeError):
+            pos(None)  # type: ignore[arg-type]
 
     def test_add_subtract_multiply(self):
         self.assertEqual(add(2, 3), 5)
@@ -85329,6 +85376,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `operator_utils.py`.** Added `pos(value)`, a validated wrapper around unary plus (``+value``), the complement to the existing `negate`. It validates *value* (`TypeError` for a non-number including `bool`; `ValueError` for NaN/inf) and is listed in `__all__` with a doctest.
+- **Functions added:** `pos`.
+- **Tests:** `tests/test_operator_utils.py` — added `test_pos`, `test_pos_rejects_nan_inf`, and `test_pos_rejects_non_number` covering the unary-plus result, NaN/inf rejection, and non-number rejection; imported `pos`.
+- **Documentation:** Updated `operator_utils.py`, `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_operator_utils` — passed; `python -m doctest operator_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `operator_utils.py`.** Added `floordiv(a, b)`, a validated wrapper around floor division (``a // b``) returning the floor of the quotient. It validates *a* and *b* (`TypeError` for a non-number including `bool`; `ValueError` for NaN/inf; `ZeroDivisionError` for a zero divisor) and is listed in `__all__` with a doctest.
 - **Functions added:** `floordiv`.
 - **Tests:** `tests/test_operator_utils.py` — added `TestOperatorUtils` methods covering basic floor division, negative operands, float operands, the non-number `TypeError`, NaN/inf `ValueError`, and the zero-divisor `ZeroDivisionError` paths; imported `floordiv`.
@@ -86404,7 +86460,7 @@ mailbox_utils.py             # Mailbox utilities wrapping stdlib mailbox (create
 unittest_utils.py            # Unittest utilities wrapping stdlib unittest (TestCase, TestSuite, TestLoader, TextTestRunner, make_suite, run_tests, main)
 typing_utils.py            # Typing utilities wrapping stdlib typing (get_type_hints, get_origin, get_args, is_typeddict, assert_never, final, runtime_checkable, clear_overloads, no_type_check)
 functools_utils.py         # Functional programming utilities (compose, pipe, curry, apply)
-operator_utils.py          # Operator utilities (identity, negate, add, subtract, multiply, divide, floordiv, power, modulo, clamp, between)
+operator_utils.py          # Operator utilities (identity, negate, pos, add, subtract, multiply, divide, floordiv, power, modulo, clamp, between)
 config_schema.py           # Typed configuration schema utilities (SchemaField, ConfigSchema, validators)
 cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting function calls
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module
@@ -87313,7 +87369,7 @@ The project includes heap queue utilities in `heapq_utils.py` wrapping the stand
 
 ## Operator Utilities Module
 
-The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, and `modulo`, plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
+The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, `pos` (unary plus), arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, and `modulo`, plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
 
 ## System Utilities Module
 

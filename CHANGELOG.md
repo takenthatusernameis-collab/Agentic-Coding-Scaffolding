@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `operator_utils.py`.** Added `pos(value)`, a validated wrapper around unary plus (``+value``), the complement to the existing `negate`. It validates *value* (`TypeError` for a non-number including `bool`; `ValueError` for NaN/inf) and is listed in `__all__` with a doctest.
+- **Functions added:** `pos`.
+- **Tests:** `tests/test_operator_utils.py` — added `test_pos`, `test_pos_rejects_nan_inf`, and `test_pos_rejects_non_number` covering the unary-plus result, NaN/inf rejection, and non-number rejection; imported `pos`.
+- **Documentation:** Updated `operator_utils.py`, `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_operator_utils` — passed; `python -m doctest operator_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `operator_utils.py`.** Added `floordiv(a, b)`, a validated wrapper around floor division (``a // b``) returning the floor of the quotient. It validates *a* and *b* (`TypeError` for a non-number including `bool`; `ValueError` for NaN/inf; `ZeroDivisionError` for a zero divisor) and is listed in `__all__` with a doctest.
 - **Functions added:** `floordiv`.
 - **Tests:** `tests/test_operator_utils.py` — added `TestOperatorUtils` methods covering basic floor division, negative operands, float operands, the non-number `TypeError`, NaN/inf `ValueError`, and the zero-divisor `ZeroDivisionError` paths; imported `floordiv`.

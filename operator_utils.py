@@ -14,6 +14,7 @@ from typing import Any, Callable
 __all__: list[str] = [
     "identity",
     "negate",
+    "pos",
     "add",
     "subtract",
     "multiply",
@@ -70,6 +71,31 @@ def negate(value: Any) -> Any:
     """
     _validate_number(value, "value")
     return -value
+
+
+def pos(value: Any) -> Any:
+    """Return ``+value`` (unary plus).
+
+    Args:
+        value: The number to apply unary plus to.
+
+    Returns:
+        The value unchanged (the unary-plus result).
+
+    Raises:
+        TypeError: If *value* is not a number.
+        ValueError: If *value* is NaN or infinite.
+
+    Examples:
+        >>> pos(5)
+        5
+        >>> pos(-3)
+        -3
+        >>> pos(0.0)
+        0.0
+    """
+    _validate_number(value, "value")
+    return +value
 
 
 def add(a: Any, b: Any) -> Any:
