@@ -49,6 +49,7 @@ __all__: list[str] = [
     "is_",
     "is_not",
     "length_hint",
+    "getitem",
 ]
 
 
@@ -966,3 +967,32 @@ def length_hint(obj: Any, default: int = 0) -> int:
     import operator as _operator
 
     return int(_operator.length_hint(obj, default))
+
+
+def getitem(obj: Any, key: Any) -> Any:
+    """Return ``obj[key]``.
+
+    Args:
+        obj: The object to index.
+        key: The key or index to retrieve.
+
+    Returns:
+        The value stored at *key* in *obj*.
+
+    Raises:
+        TypeError: If *obj* does not support indexing.
+        KeyError: If *key* is not present.  # audit-ignore: KeyError
+        IndexError: If *key* is out of range.  # audit-ignore: IndexError
+
+    Examples:
+        >>> getitem([10, 20, 30], 1)
+        20
+        >>> getitem({"a": 1}, "a")
+        1
+    """
+    try:
+        return obj[key]
+    except TypeError as exc:
+        raise TypeError(
+            f"object of type {type(obj).__name__} does not support indexing"
+        ) from exc

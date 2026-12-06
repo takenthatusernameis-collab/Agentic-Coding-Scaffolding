@@ -16,6 +16,7 @@ from operator_utils import (
     eq,
     floordiv,
     ge,
+    getitem,
     gt,
     identity,
     indexOf,
@@ -502,6 +503,14 @@ class TestMembership(unittest.TestCase):
         self.assertEqual(length_hint([1, 2, 3]), 3)
         self.assertEqual(length_hint("abc"), 3)
         self.assertEqual(length_hint(object(), 5), 5)
+
+    def test_getitem(self):
+        self.assertEqual(getitem([10, 20, 30], 1), 20)
+        self.assertEqual(getitem({"a": 1}, "a"), 1)
+
+    def test_getitem_unsupported(self):
+        with self.assertRaises(TypeError):
+            getitem(5, 0)
 
 
 
