@@ -112,6 +112,70 @@ def test_day_abbr_value_error():
         raise AssertionError("expected ValueError")
 
 
+class TestWeekday(unittest.TestCase):
+    def test_monday(self):
+        self.assertEqual(m.weekday(2024, 1, 1), 0)
+
+    def test_tuesday(self):
+        self.assertEqual(m.weekday(2024, 1, 2), 1)
+
+    def test_wednesday(self):
+        self.assertEqual(m.weekday(2024, 12, 25), 2)
+
+    def test_sunday(self):
+        self.assertEqual(m.weekday(2023, 1, 1), 6)
+
+    def test_leap_day(self):
+        self.assertEqual(m.weekday(2024, 2, 29), 3)  # Thursday
+
+    def test_matches_stdlib(self):
+        for year in range(2020, 2025):
+            for month in range(1, 13):
+                for day in range(1, calendar.monthrange(year, month)[1] + 1):
+                    expected = calendar.weekday(year, month, day)
+                    self.assertEqual(m.weekday(year, month, day), expected)
+
+    def test_type_error_year(self):
+        with self.assertRaises(TypeError):
+            m.weekday("2024", 1, 1)
+
+    def test_type_error_month(self):
+        with self.assertRaises(TypeError):
+            m.weekday(2024, "1", 1)
+
+    def test_type_error_day(self):
+        with self.assertRaises(TypeError):
+            m.weekday(2024, 1, "1")
+
+    def test_rejects_bool_year(self):
+        with self.assertRaises(TypeError):
+            m.weekday(True, 1, 1)
+
+    def test_rejects_bool_month(self):
+        with self.assertRaises(TypeError):
+            m.weekday(2024, False, 1)
+
+    def test_rejects_bool_day(self):
+        with self.assertRaises(TypeError):
+            m.weekday(2024, 1, True)
+
+    def test_value_error_invalid_month(self):
+        with self.assertRaises(ValueError):
+            m.weekday(2024, 13, 1)
+
+    def test_value_error_invalid_day(self):
+        with self.assertRaises(ValueError):
+            m.weekday(2024, 2, 30)
+
+    def test_consistent_with_day_name(self):
+        for year in range(2020, 2025):
+            for month in range(1, 13):
+                for day in range(1, calendar.monthrange(year, month)[1] + 1):
+                    wd = m.weekday(year, month, day)
+                    self.assertEqual(m.day_name(wd), calendar.day_name[wd])
+                    self.assertEqual(m.day_abbr(wd), calendar.day_abbr[wd])
+
+
 def test_weekend():
     assert m.is_weekend(datetime.date(2024, 10, 12)) is True
 

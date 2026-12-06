@@ -89096,6 +89096,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `calendar_utils.py`.** Added `weekday(year, month, day)`, a validated wrapper around :func:`calendar.weekday` returning the day of the week (0 = Monday, ..., 6 = Sunday) for a given date. Validates all three arguments (`TypeError` for non-int, `ValueError` for invalid month/day) and is listed in `__all__` with doctests.
+- **Functions added:** `weekday`.
+- **Tests:** `tests/test_calendar_utils.py` — added `TestWeekday` covering all seven days, leap day, full stdlib comparison across 2020-2024, type errors for each argument, bool rejection, value errors for invalid month/day, and consistency with `day_name`/`day_abbr`; imported the new helper.
+- **Documentation:** Updated `README.md` module index and prose for `calendar_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_calendar_utils` — passed; `python -m doctest calendar_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `calendar_utils.py`.** Added `months_between(date1, date2)`, a validated wrapper that returns the number of complete months in the half-open range ``[date1, date2)``, advancing one calendar month at a time and using :func:`add_months` for day clamping at month ends. The sign matches :func:`days_between` (negative when *date2* precedes *date1*), time components are ignored, and both arguments are validated (`TypeError` for a non-date/non-datetime). Listed in `__all__` with doctests.
 - **Functions added:** `months_between`.
 - **Tests:** `tests/test_calendar_utils.py` — added `TestMonthsBetween` covering a single month, two months, a partial month (counted), no complete month, the reversed (negative) span, the same day, datetime inputs, month-end day clamping, and the `TypeError` paths; imported the new helper.
@@ -90302,7 +90311,7 @@ base64_utils.py            # Base64 and hexadecimal encoding/decoding utilities
 bisect_utils.py            # Bisect utility functions for binary search on sorted sequences
 case_utils.py             # Case conversion utilities (kebab, pascal, constant case) with input validation, plus a convert_case dispatcher
 trace_utils.py            # Execution tracing utilities wrapping stdlib trace (new_tracer, run_traced, run_script_traced, counted_lines, line_counts, called_functions, call_relationships, is_ignored_filename, merge_results, write_coverage_report, summarize_coverage, format_coverage_summary, clear_counts)
-calendar_utils.py            # Calendar utilities for date and month calculations (is_leap_year, days_in_month, first_day_of_month, month_name, day_name, month_calendar, weekdays_in_month, weekend_days_in_month, is_weekend, is_weekday, add_months, days_between, weekdays_between, weeks_between, months_between)
+calendar_utils.py            # Calendar utilities for date and month calculations (is_leap_year, days_in_month, first_day_of_month, month_name, day_name, day_abbr, month_calendar, weekdays_in_month, weekend_days_in_month, is_weekend, is_weekday, add_months, days_between, weekdays_between, weeks_between, months_between, weekday, quarter, leapdays)
 chunk_utils.py               # IFF chunk utilities wrapping stdlib chunk (build_chunk, chunk_name, is_available, iter_chunks, open_chunk, peek_chunk, read_chunk, read_chunks, skip_chunk, write_chunk) with input validation
 cgi_utils.py                 # CGI utilities wrapping the standard library cgi module (FieldStorage, MiniFieldStorage, escape, parse, parse_header, parse_multipart, parse_qs, parse_qsl, is_available) with input validation
 cgitb_utils.py              # Cgitb utilities wrapping the standard library cgitb module (enable, disable, reset, lookup, scanvars, handler, text, html, small, strong, grey, pink, blue, is_available) with input validation
@@ -91516,7 +91525,7 @@ The project includes exit handler utilities in `atexit_utils.py` wrapping the st
 
 ## Calendar Utilities Module
 
-The project includes calendar utilities in `calendar_utils.py` wrapping the standard library `calendar` module: `is_leap_year` reports whether a year is a leap year, `days_in_month` returns the number of days in a month, `first_day_of_month` returns the weekday a month starts on, `month_name` and `day_name` return localized names, `month_calendar` renders a month grid, `weekdays_in_month` and `weekend_days_in_month` collect the matching dates, `is_weekend` and `is_weekday` report whether a date falls on a weekend or weekday, `add_months` shifts a date by a number of months, `days_between` returns the number of days from one date to another, `weekdays_between` counts the weekdays in a half-open date range, `weeks_between` counts the complete weeks in a half-open date range, and `months_between` counts the complete months in a half-open date range. The module is tested in `tests/test_calendar_utils.py`.
+The project includes calendar utilities in `calendar_utils.py` wrapping the standard library `calendar` module: `is_leap_year` reports whether a year is a leap year, `days_in_month` returns the number of days in a month, `first_day_of_month` returns the weekday a month starts on, `month_name`, `day_name`, and `day_abbr` return localized names, `month_calendar` renders a month grid, `weekdays_in_month` and `weekend_days_in_month` collect the matching dates, `is_weekend` and `is_weekday` report whether a date falls on a weekend or weekday, `add_months` shifts a date by a number of months, `days_between` returns the number of days from one date to another, `weekdays_between` counts the weekdays in a half-open date range, `weeks_between` counts the complete weeks in a half-open date range, `months_between` counts the complete months in a half-open date range, `weekday` returns the day of the week for a given date, `quarter` returns the calendar quarter for a month, and `leapdays` counts leap years in a range. The module is tested in `tests/test_calendar_utils.py`.
 
 ## Complex Mathematics Utilities Module
 
@@ -92682,6 +92691,7 @@ __all__ = [
     "month_calendar",
     "month_name",
     "quarter",
+    "weekday",
     "weekdays_between",
     "weekdays_in_month",
     "weekend_days_in_month",
@@ -92817,6 +92827,44 @@ def day_abbr(weekday: int) -> str:
     if weekday < 0 or weekday > 6:
         raise ValueError("weekday must be between 0 and 6")
     return calendar.day_abbr[weekday]
+
+
+def weekday(year: int, month: int, day: int) -> int:
+    """Return the day of the week for a given date.
+
+    Args:
+        year: The year (e.g., 2024).
+        month: The month number (1 = January through 12 = December).
+        day: The day of the month (1-31).
+
+    Returns:
+        An integer where 0 = Monday, ..., 6 = Sunday.
+
+    Raises:
+        TypeError: If any argument is not an int.
+        ValueError: If the date is invalid (e.g., month out of range,
+            or day out of range for the given month/year).
+
+    Examples:
+        >>> weekday(2024, 1, 1)  # Monday
+        0
+        >>> weekday(2024, 12, 25)  # Wednesday
+        2
+        >>> weekday(2023, 1, 1)  # Sunday
+        6
+    """
+    if not isinstance(year, int) or isinstance(year, bool):
+        raise TypeError("year must be an int")
+    if not isinstance(month, int) or isinstance(month, bool):
+        raise TypeError("month must be an int")
+    if not isinstance(day, int) or isinstance(day, bool):
+        raise TypeError("day must be an int")
+    if month < 1 or month > 12:
+        raise ValueError("month must be between 1 and 12")
+    if day < 1 or day > days_in_month(year, month):
+        raise ValueError("day out of range for month")
+    return int(calendar.weekday(year, month, day))
+
 
 
 def month_calendar(year: int, month: int) -> List[List[int]]:
@@ -93210,6 +93258,70 @@ def test_day_abbr_value_error():
         pass
     else:
         raise AssertionError("expected ValueError")
+
+
+class TestWeekday(unittest.TestCase):
+    def test_monday(self):
+        self.assertEqual(m.weekday(2024, 1, 1), 0)
+
+    def test_tuesday(self):
+        self.assertEqual(m.weekday(2024, 1, 2), 1)
+
+    def test_wednesday(self):
+        self.assertEqual(m.weekday(2024, 12, 25), 2)
+
+    def test_sunday(self):
+        self.assertEqual(m.weekday(2023, 1, 1), 6)
+
+    def test_leap_day(self):
+        self.assertEqual(m.weekday(2024, 2, 29), 3)  # Thursday
+
+    def test_matches_stdlib(self):
+        for year in range(2020, 2025):
+            for month in range(1, 13):
+                for day in range(1, calendar.monthrange(year, month)[1] + 1):
+                    expected = calendar.weekday(year, month, day)
+                    self.assertEqual(m.weekday(year, month, day), expected)
+
+    def test_type_error_year(self):
+        with self.assertRaises(TypeError):
+            m.weekday("2024", 1, 1)
+
+    def test_type_error_month(self):
+        with self.assertRaises(TypeError):
+            m.weekday(2024, "1", 1)
+
+    def test_type_error_day(self):
+        with self.assertRaises(TypeError):
+            m.weekday(2024, 1, "1")
+
+    def test_rejects_bool_year(self):
+        with self.assertRaises(TypeError):
+            m.weekday(True, 1, 1)
+
+    def test_rejects_bool_month(self):
+        with self.assertRaises(TypeError):
+            m.weekday(2024, False, 1)
+
+    def test_rejects_bool_day(self):
+        with self.assertRaises(TypeError):
+            m.weekday(2024, 1, True)
+
+    def test_value_error_invalid_month(self):
+        with self.assertRaises(ValueError):
+            m.weekday(2024, 13, 1)
+
+    def test_value_error_invalid_day(self):
+        with self.assertRaises(ValueError):
+            m.weekday(2024, 2, 30)
+
+    def test_consistent_with_day_name(self):
+        for year in range(2020, 2025):
+            for month in range(1, 13):
+                for day in range(1, calendar.monthrange(year, month)[1] + 1):
+                    wd = m.weekday(year, month, day)
+                    self.assertEqual(m.day_name(wd), calendar.day_name[wd])
+                    self.assertEqual(m.day_abbr(wd), calendar.day_abbr[wd])
 
 
 def test_weekend():

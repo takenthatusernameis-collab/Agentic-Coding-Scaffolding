@@ -21,6 +21,7 @@ __all__ = [
     "month_calendar",
     "month_name",
     "quarter",
+    "weekday",
     "weekdays_between",
     "weekdays_in_month",
     "weekend_days_in_month",
@@ -156,6 +157,44 @@ def day_abbr(weekday: int) -> str:
     if weekday < 0 or weekday > 6:
         raise ValueError("weekday must be between 0 and 6")
     return calendar.day_abbr[weekday]
+
+
+def weekday(year: int, month: int, day: int) -> int:
+    """Return the day of the week for a given date.
+
+    Args:
+        year: The year (e.g., 2024).
+        month: The month number (1 = January through 12 = December).
+        day: The day of the month (1-31).
+
+    Returns:
+        An integer where 0 = Monday, ..., 6 = Sunday.
+
+    Raises:
+        TypeError: If any argument is not an int.
+        ValueError: If the date is invalid (e.g., month out of range,
+            or day out of range for the given month/year).
+
+    Examples:
+        >>> weekday(2024, 1, 1)  # Monday
+        0
+        >>> weekday(2024, 12, 25)  # Wednesday
+        2
+        >>> weekday(2023, 1, 1)  # Sunday
+        6
+    """
+    if not isinstance(year, int) or isinstance(year, bool):
+        raise TypeError("year must be an int")
+    if not isinstance(month, int) or isinstance(month, bool):
+        raise TypeError("month must be an int")
+    if not isinstance(day, int) or isinstance(day, bool):
+        raise TypeError("day must be an int")
+    if month < 1 or month > 12:
+        raise ValueError("month must be between 1 and 12")
+    if day < 1 or day > days_in_month(year, month):
+        raise ValueError("day out of range for month")
+    return int(calendar.weekday(year, month, day))
+
 
 
 def month_calendar(year: int, month: int) -> List[List[int]]:
