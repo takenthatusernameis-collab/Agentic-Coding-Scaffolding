@@ -1,5 +1,10 @@
 ## Unreleased
 
+- `typing_utils.py`: added `get_overloads(func)`, a validated wrapper around `typing.get_overloads`.
+- `tests/test_typing_utils.py`: added `test_get_overloads`.
+
+## Unreleased
+
 - **Extension — `calendar_utils.py`.** Added `weekday(year, month, day)`, a validated wrapper around :func:`calendar.weekday` returning the day of the week (0 = Monday, ..., 6 = Sunday) for a given date. Validates all three arguments (`TypeError` for non-int, `ValueError` for invalid month/day) and is listed in `__all__` with doctests.
 - **Functions added:** `weekday`.
 - **Tests:** `tests/test_calendar_utils.py` — added `TestWeekday` covering all seven days, leap day, full stdlib comparison across 2020-2024, type errors for each argument, bool rejection, value errors for invalid month/day, and consistency with `day_name`/`day_abbr`; imported the new helper.

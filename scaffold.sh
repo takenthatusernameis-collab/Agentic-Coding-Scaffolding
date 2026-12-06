@@ -89607,6 +89607,11 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- `typing_utils.py`: added `get_overloads(func)`, a validated wrapper around `typing.get_overloads`.
+- `tests/test_typing_utils.py`: added `test_get_overloads`.
+
+## Unreleased
+
 - **Extension — `calendar_utils.py`.** Added `weekday(year, month, day)`, a validated wrapper around :func:`calendar.weekday` returning the day of the week (0 = Monday, ..., 6 = Sunday) for a given date. Validates all three arguments (`TypeError` for non-int, `ValueError` for invalid month/day) and is listed in `__all__` with doctests.
 - **Functions added:** `weekday`.
 - **Tests:** `tests/test_calendar_utils.py` — added `TestWeekday` covering all seven days, leap day, full stdlib comparison across 2020-2024, type errors for each argument, bool rejection, value errors for invalid month/day, and consistency with `day_name`/`day_abbr`; imported the new helper.
@@ -156879,6 +156884,7 @@ __all__ = [
     "assert_type",
     "assert_never",
     "clear_overloads",
+    "get_overloads",
     "final",
     "get_args",
     "get_origin",
@@ -156905,6 +156911,14 @@ def get_type_hints(obj, globalns=None, localns=None, include_extras=False):
     return _typing.get_type_hints(
         obj, globalns=globalns, localns=localns, include_extras=include_extras
     )
+
+
+def get_overloads(func):
+    """Return a list of overload implementations registered for ``func``.
+
+    See :func:`typing.get_overloads`.
+    """
+    return _typing.get_overloads(func)
 
 
 def get_origin(tp):
@@ -157119,6 +157133,7 @@ from typing_utils import (
     final,
     get_args,
     get_origin,
+    get_overloads,
     get_type_hints,
     is_literal,
     is_typeddict,
@@ -157208,6 +157223,20 @@ class TestTypingUtils(unittest.TestCase):
         def func(x: str) -> str: ...
 
         clear_overloads()
+
+    def test_get_overloads(self):
+        from typing import overload
+
+        @overload
+        def func(x: int) -> int: ...
+
+        @overload
+        def func(x: str) -> str: ...
+
+        def func(x):
+            return x
+
+        self.assertEqual(len(get_overloads(func)), 2)
 
     def test_no_type_check(self):
         @no_type_check

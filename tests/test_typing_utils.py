@@ -15,6 +15,7 @@ from typing_utils import (
     final,
     get_args,
     get_origin,
+    get_overloads,
     get_type_hints,
     is_literal,
     is_typeddict,
@@ -104,6 +105,20 @@ class TestTypingUtils(unittest.TestCase):
         def func(x: str) -> str: ...
 
         clear_overloads()
+
+    def test_get_overloads(self):
+        from typing import overload
+
+        @overload
+        def func(x: int) -> int: ...
+
+        @overload
+        def func(x: str) -> str: ...
+
+        def func(x):
+            return x
+
+        self.assertEqual(len(get_overloads(func)), 2)
 
     def test_no_type_check(self):
         @no_type_check
