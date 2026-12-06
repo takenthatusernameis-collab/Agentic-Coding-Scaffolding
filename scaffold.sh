@@ -29090,6 +29090,7 @@ __all__: List[str] = [
     "product",
     "distance",
     "hypot",
+    "signum",
 ]
 
 
@@ -29882,6 +29883,37 @@ def hypot(*values: int | float) -> float:
             )
         _require_finite(value, f"values[{index}]")
     return math.hypot(*values)
+
+
+def signum(value: int | float) -> int:
+    """Return the sign of *value*: ``-1``, ``0``, or ``1``.
+
+    Args:
+        value: An int or float.
+
+    Returns:
+        ``-1`` if *value* is negative, ``1`` if positive, ``0`` if zero.
+
+    Raises:
+        TypeError: If *value* is not an int or float (including ``bool``).
+        ValueError: If *value* is ``NaN`` or infinite.
+
+    Examples:
+        >>> signum(-5)
+        -1
+        >>> signum(0)
+        0
+        >>> signum(3.5)
+        1
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"value must be an int or float, got {type(value).__name__}")
+    _require_finite(value, "value")
+    if value < 0:
+        return -1
+    if value > 0:
+        return 1
+    return 0
 MATH
 
 # --- data_utils.py ---
@@ -37683,6 +37715,7 @@ from math_utils import (
     lcm_many,
     permutation,
     product,
+    signum,
 )
 
 
@@ -38643,6 +38676,29 @@ class TestHypot(unittest.TestCase):
             hypot(float("inf"))
         with self.assertRaises(ValueError):
             hypot(1, float("nan"))
+
+
+class TestSignum(unittest.TestCase):
+    def test_negative(self) -> None:
+        self.assertEqual(signum(-5), -1)
+
+    def test_zero(self) -> None:
+        self.assertEqual(signum(0), 0)
+
+    def test_positive(self) -> None:
+        self.assertEqual(signum(3.5), 1)
+
+    def test_bool_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            signum(True)
+
+    def test_non_number_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            signum("x")  # type: ignore[arg-type]
+
+    def test_nan_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            signum(float("nan"))
 TESTMATH
 
 # --- tests/test_data_utils.py ---
@@ -86120,7 +86176,7 @@ shapes.py                    # Geometry utilities for areas and perimeters (poin
 strings.py                   # String utilities for text operations (reverse_string, reverse_words, is_palindrome, count_vowels, has_vowels, count_consonants, has_consonants, count_lowercase, count_uppercase, has_uppercase, count_digits, has_digits, count_letters, has_letters, count_punctuation, has_punctuation, count_whitespace, has_whitespace, truncate, levenshtein_distance, title_case, camel_to_snake, snake_to_camel, word_count, slugify, pad_left, pad_right, center, lstrip_chars, rstrip_chars, strip_chars, strip_non_ascii, truncate_bytes, repeat_string, remove_vowels, remove_consonants, is_alpha, count_alpha, has_alpha, is_alphanumeric, count_alphanumeric, count_ascii, has_alphanumeric, has_ascii, is_binary, count_binary, has_binary, is_ascii, is_digit, is_hex, count_hex, has_hex, is_integer, count_integer, has_integer, is_decimal, count_decimal, has_decimal, is_whitespace, is_space, is_printable, count_printable, has_printable, is_identifier, is_pangram, is_rotation, is_subsequence, count_subsequence, has_subsequence, is_anagram, is_isogram, is_title, count_title, has_title, is_upper, is_lower, swap_case, count_occurrences, has_occurrences, first_n, last_n, take, drop, between, contains_any, contains_all, count_words, remove_punctuation, remove_digits, remove_blank_lines, chunk_string, initials, common_prefix, common_suffix, char_frequency, char_count, remove_whitespace, normalize_whitespace, starts_with, ends_with, find, rfind, removeprefix, removesuffix, remove_prefix, remove_suffix, partition, rpartition, split_lines, join_lines, replace_many, strip_html, capitalize_words, and is_blank, ensure_prefix, ensure_suffix, ensure_leading_newline, ensure_trailing_newline, ensure_surrounded_by_newlines, count_leading_newlines, count_trailing_newlines, strip_leading_newlines, strip_trailing_newlines)
 utils.py                     # General utility helper functions
 stats.py                     # Statistical utility functions
-math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, gcd_many, lcm_many, is_prime, is_composite, is_square, is_cube, is_fibonacci, is_perfect_power, clamp, is_even, is_odd, combination, permutation, integer_root, product, distance, hypot)
+math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, gcd_many, lcm_many, is_prime, is_composite, is_square, is_cube, is_fibonacci, is_perfect_power, clamp, is_even, is_odd, combination, permutation, integer_root, product, distance, hypot, signum)
 mmap_utils.py               # Utilities wrapping the standard library mmap module
 mock_utils.py               # Utilities wrapping the standard library unittest.mock module (Mock, MagicMock, AsyncMock, patch, sentinel, make_mock, is_mock, assert_called_once_with, call_count, reset_mocks)
 data_utils.py                # Data utility functions

@@ -25,6 +25,7 @@ from math_utils import (
     lcm_many,
     permutation,
     product,
+    signum,
 )
 
 
@@ -985,3 +986,26 @@ class TestHypot(unittest.TestCase):
             hypot(float("inf"))
         with self.assertRaises(ValueError):
             hypot(1, float("nan"))
+
+
+class TestSignum(unittest.TestCase):
+    def test_negative(self) -> None:
+        self.assertEqual(signum(-5), -1)
+
+    def test_zero(self) -> None:
+        self.assertEqual(signum(0), 0)
+
+    def test_positive(self) -> None:
+        self.assertEqual(signum(3.5), 1)
+
+    def test_bool_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            signum(True)
+
+    def test_non_number_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            signum("x")  # type: ignore[arg-type]
+
+    def test_nan_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            signum(float("nan"))

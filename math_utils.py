@@ -28,6 +28,7 @@ __all__: List[str] = [
     "product",
     "distance",
     "hypot",
+    "signum",
 ]
 
 
@@ -820,3 +821,34 @@ def hypot(*values: int | float) -> float:
             )
         _require_finite(value, f"values[{index}]")
     return math.hypot(*values)
+
+
+def signum(value: int | float) -> int:
+    """Return the sign of *value*: ``-1``, ``0``, or ``1``.
+
+    Args:
+        value: An int or float.
+
+    Returns:
+        ``-1`` if *value* is negative, ``1`` if positive, ``0`` if zero.
+
+    Raises:
+        TypeError: If *value* is not an int or float (including ``bool``).
+        ValueError: If *value* is ``NaN`` or infinite.
+
+    Examples:
+        >>> signum(-5)
+        -1
+        >>> signum(0)
+        0
+        >>> signum(3.5)
+        1
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"value must be an int or float, got {type(value).__name__}")
+    _require_finite(value, "value")
+    if value < 0:
+        return -1
+    if value > 0:
+        return 1
+    return 0
