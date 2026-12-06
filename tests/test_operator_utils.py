@@ -21,19 +21,26 @@ from operator_utils import (
     getitem,
     gt,
     iadd,
+    iand,
+    iconcat,
     identity,
     ifloordiv,
+    ilshift,
+    imatmul,
     imod,
     imul,
     index,
     indexOf,
     invert,
+    ior,
     ipow,
+    irshift,
     is_,
     is_not,
     isub,
     itemgetter,
     itruediv,
+    ixor,
     le,
     length_hint,
     lshift,
@@ -675,6 +682,100 @@ class TestInPlaceOperators(unittest.TestCase):
     def test_imod_zero_division(self):
         with self.assertRaises(ZeroDivisionError):
             imod(1, 0)
+
+
+class TestInPlaceBitwiseOperators(unittest.TestCase):
+    def test_iand(self):
+        self.assertEqual(iand(6, 3), 2)
+        self.assertEqual(iand(0xFF, 0x0F), 15)
+
+    def test_iand_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            iand(1.5, 2)
+        with self.assertRaises(TypeError):
+            iand(1, "2")
+        with self.assertRaises(TypeError):
+            iand(True, 1)
+
+    def test_ior(self):
+        self.assertEqual(ior(6, 3), 7)
+        self.assertEqual(ior(0xF0, 0x0F), 255)
+
+    def test_ior_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            ior(1.5, 2)
+        with self.assertRaises(TypeError):
+            ior(1, "2")
+        with self.assertRaises(TypeError):
+            ior(True, 1)
+
+    def test_ixor(self):
+        self.assertEqual(ixor(6, 3), 5)
+        self.assertEqual(ixor(0xFF, 0x0F), 240)
+
+    def test_ixor_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            ixor(1.5, 2)
+        with self.assertRaises(TypeError):
+            ixor(1, "2")
+        with self.assertRaises(TypeError):
+            ixor(True, 1)
+
+    def test_ilshift(self):
+        self.assertEqual(ilshift(1, 1), 2)
+        self.assertEqual(ilshift(3, 2), 12)
+        self.assertEqual(ilshift(1, 0), 1)
+
+    def test_ilshift_rejects_negative(self):
+        with self.assertRaises(ValueError):
+            ilshift(1, -1)
+
+    def test_ilshift_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            ilshift(1.5, 1)
+        with self.assertRaises(TypeError):
+            ilshift(1, "1")
+        with self.assertRaises(TypeError):
+            ilshift(True, 1)
+
+    def test_irshift(self):
+        self.assertEqual(irshift(4, 1), 2)
+        self.assertEqual(irshift(12, 2), 3)
+        self.assertEqual(irshift(1, 0), 1)
+
+    def test_irshift_rejects_negative(self):
+        with self.assertRaises(ValueError):
+            irshift(4, -1)
+
+    def test_irshift_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            irshift(4.5, 1)
+        with self.assertRaises(TypeError):
+            irshift(4, "1")
+        with self.assertRaises(TypeError):
+            irshift(True, 1)
+
+    def test_imatmul(self):
+        class M:
+            def __init__(self, v):
+                self.v = v
+
+            def __imatmul__(self, other):
+                return M(self.v * other.v)
+
+        self.assertEqual(imatmul(M(3), M(4)).v, 12)
+
+    def test_imatmul_unsupported(self):
+        with self.assertRaises(TypeError):
+            imatmul([1, 2], 3)
+
+    def test_iconcat(self):
+        self.assertEqual(iconcat([1, 2], [3, 4]), [1, 2, 3, 4])
+        self.assertEqual(iconcat("ab", "cd"), "abcd")
+
+    def test_iconcat_unsupported(self):
+        with self.assertRaises(TypeError):
+            iconcat([1, 2], 3)
 
 
 if __name__ == "__main__":

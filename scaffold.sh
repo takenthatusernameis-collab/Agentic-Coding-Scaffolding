@@ -61487,6 +61487,13 @@ __all__: list[str] = [
     "ifloordiv",
     "ipow",
     "imod",
+    "iand",
+    "ior",
+    "ixor",
+    "ilshift",
+    "irshift",
+    "imatmul",
+    "iconcat",
     "clamp",
     "between",
     "eq",
@@ -61910,6 +61917,197 @@ def imod(a: Any, b: Any) -> Any:
     _validate_number(a, "a")
     _validate_number(b, "b")
     a %= b
+    return a
+
+
+def iand(a: Any, b: Any) -> Any:
+    """Return ``a & b`` after updating *a* in place (``a &= b``).
+
+    Args:
+        a: The left integer operand, updated in place.
+        b: The right integer operand.
+
+    Returns:
+        The result of ``a &= b``.
+
+    Raises:
+        TypeError: If either operand is not an integer.
+
+    Examples:
+        >>> iand(6, 3)
+        2
+        >>> iand(0xFF, 0x0F)
+        15
+    """
+    _validate_integral(a, "a")
+    _validate_integral(b, "b")
+    a &= b
+    return a
+
+
+def ior(a: Any, b: Any) -> Any:
+    """Return ``a | b`` after updating *a* in place (``a |= b``).
+
+    Args:
+        a: The left integer operand, updated in place.
+        b: The right integer operand.
+
+    Returns:
+        The result of ``a |= b``.
+
+    Raises:
+        TypeError: If either operand is not an integer.
+
+    Examples:
+        >>> ior(6, 3)
+        7
+        >>> ior(0xF0, 0x0F)
+        255
+    """
+    _validate_integral(a, "a")
+    _validate_integral(b, "b")
+    a |= b
+    return a
+
+
+def ixor(a: Any, b: Any) -> Any:
+    """Return ``a ^ b`` after updating *a* in place (``a ^= b``).
+
+    Args:
+        a: The left integer operand, updated in place.
+        b: The right integer operand.
+
+    Returns:
+        The result of ``a ^= b``.
+
+    Raises:
+        TypeError: If either operand is not an integer.
+
+    Examples:
+        >>> ixor(6, 3)
+        5
+        >>> ixor(0xFF, 0x0F)
+        240
+    """
+    _validate_integral(a, "a")
+    _validate_integral(b, "b")
+    a ^= b
+    return a
+
+
+def ilshift(a: Any, b: Any) -> Any:
+    """Return ``a << b`` after updating *a* in place (``a <<= b``).
+
+    Args:
+        a: The integer to shift, updated in place.
+        b: The number of bits to shift (must be non-negative).
+
+    Returns:
+        The result of left-shifting a by b bits.
+
+    Raises:
+        TypeError: If a or b is not an integer.
+        ValueError: If b is negative.
+
+    Examples:
+        >>> ilshift(1, 1)
+        2
+        >>> ilshift(3, 2)
+        12
+    """
+    _validate_integral(a, "a")
+    _validate_integral(b, "b")
+    if b < 0:
+        raise ValueError("shift count must be non-negative")
+    a <<= b
+    return a
+
+
+def irshift(a: Any, b: Any) -> Any:
+    """Return ``a >> b`` after updating *a* in place (``a >>= b``).
+
+    Args:
+        a: The integer to shift, updated in place.
+        b: The number of bits to shift (must be non-negative).
+
+    Returns:
+        The result of right-shifting a by b bits.
+
+    Raises:
+        TypeError: If a or b is not an integer.
+        ValueError: If b is negative.
+
+    Examples:
+        >>> irshift(4, 1)
+        2
+        >>> irshift(12, 2)
+        3
+    """
+    _validate_integral(a, "a")
+    _validate_integral(b, "b")
+    if b < 0:
+        raise ValueError("shift count must be non-negative")
+    a >>= b
+    return a
+
+
+def imatmul(a: Any, b: Any) -> Any:
+    """Return ``a @ b`` after updating *a* in place (``a @= b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The right operand.
+
+    Returns:
+        The result of ``a @= b``.
+
+    Raises:
+        TypeError: If *a* and *b* do not support matrix multiplication.
+
+    Examples:
+        >>> class M:
+        ...     def __init__(self, v):
+        ...         self.v = v
+        ...     def __imatmul__(self, other):
+        ...         return M(self.v * other.v)
+        >>> imatmul(M(3), M(4)).v
+        12
+    """
+    try:
+        a @= b
+    except TypeError as exc:
+        raise TypeError(
+            f"operands of type {type(a).__name__} and {type(b).__name__} "
+            "do not support matrix multiplication"
+        ) from exc
+    return a
+
+
+def iconcat(a: Any, b: Any) -> Any:
+    """Return ``a + b`` after updating *a* in place (``a += b``) for sequences.
+
+    Args:
+        a: The left operand, updated in place.
+        b: The right operand.
+
+    Returns:
+        The result of ``a += b``.
+
+    Raises:
+        TypeError: If *a* and *b* cannot be concatenated.
+
+    Examples:
+        >>> iconcat([1, 2], [3, 4])
+        [1, 2, 3, 4]
+        >>> iconcat("ab", "cd")
+        'abcd'
+    """
+    try:
+        a += b
+    except TypeError as exc:
+        raise TypeError(
+            f"operands of type {type(a).__name__} and {type(b).__name__} cannot be concatenated"
+        ) from exc
     return a
 
 
@@ -62814,19 +63012,26 @@ from operator_utils import (
     getitem,
     gt,
     iadd,
+    iand,
+    iconcat,
     identity,
     ifloordiv,
+    ilshift,
+    imatmul,
     imod,
     imul,
     index,
     indexOf,
     invert,
+    ior,
     ipow,
+    irshift,
     is_,
     is_not,
     isub,
     itemgetter,
     itruediv,
+    ixor,
     le,
     length_hint,
     lshift,
@@ -63468,6 +63673,100 @@ class TestInPlaceOperators(unittest.TestCase):
     def test_imod_zero_division(self):
         with self.assertRaises(ZeroDivisionError):
             imod(1, 0)
+
+
+class TestInPlaceBitwiseOperators(unittest.TestCase):
+    def test_iand(self):
+        self.assertEqual(iand(6, 3), 2)
+        self.assertEqual(iand(0xFF, 0x0F), 15)
+
+    def test_iand_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            iand(1.5, 2)
+        with self.assertRaises(TypeError):
+            iand(1, "2")
+        with self.assertRaises(TypeError):
+            iand(True, 1)
+
+    def test_ior(self):
+        self.assertEqual(ior(6, 3), 7)
+        self.assertEqual(ior(0xF0, 0x0F), 255)
+
+    def test_ior_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            ior(1.5, 2)
+        with self.assertRaises(TypeError):
+            ior(1, "2")
+        with self.assertRaises(TypeError):
+            ior(True, 1)
+
+    def test_ixor(self):
+        self.assertEqual(ixor(6, 3), 5)
+        self.assertEqual(ixor(0xFF, 0x0F), 240)
+
+    def test_ixor_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            ixor(1.5, 2)
+        with self.assertRaises(TypeError):
+            ixor(1, "2")
+        with self.assertRaises(TypeError):
+            ixor(True, 1)
+
+    def test_ilshift(self):
+        self.assertEqual(ilshift(1, 1), 2)
+        self.assertEqual(ilshift(3, 2), 12)
+        self.assertEqual(ilshift(1, 0), 1)
+
+    def test_ilshift_rejects_negative(self):
+        with self.assertRaises(ValueError):
+            ilshift(1, -1)
+
+    def test_ilshift_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            ilshift(1.5, 1)
+        with self.assertRaises(TypeError):
+            ilshift(1, "1")
+        with self.assertRaises(TypeError):
+            ilshift(True, 1)
+
+    def test_irshift(self):
+        self.assertEqual(irshift(4, 1), 2)
+        self.assertEqual(irshift(12, 2), 3)
+        self.assertEqual(irshift(1, 0), 1)
+
+    def test_irshift_rejects_negative(self):
+        with self.assertRaises(ValueError):
+            irshift(4, -1)
+
+    def test_irshift_rejects_non_integer(self):
+        with self.assertRaises(TypeError):
+            irshift(4.5, 1)
+        with self.assertRaises(TypeError):
+            irshift(4, "1")
+        with self.assertRaises(TypeError):
+            irshift(True, 1)
+
+    def test_imatmul(self):
+        class M:
+            def __init__(self, v):
+                self.v = v
+
+            def __imatmul__(self, other):
+                return M(self.v * other.v)
+
+        self.assertEqual(imatmul(M(3), M(4)).v, 12)
+
+    def test_imatmul_unsupported(self):
+        with self.assertRaises(TypeError):
+            imatmul([1, 2], 3)
+
+    def test_iconcat(self):
+        self.assertEqual(iconcat([1, 2], [3, 4]), [1, 2, 3, 4])
+        self.assertEqual(iconcat("ab", "cd"), "abcd")
+
+    def test_iconcat_unsupported(self):
+        with self.assertRaises(TypeError):
+            iconcat([1, 2], 3)
 
 
 if __name__ == "__main__":
@@ -86292,6 +86591,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `operator_utils.py`.** Added `iand(a, b)`, `ior(a, b)`, `ixor(a, b)`, `ilshift(a, b)`, `irshift(a, b)`, `imatmul(a, b)`, and `iconcat(a, b)`, validated in-place bitwise and sequence wrappers for the standard `&=`, `|=`, `^=`, `<<=`, `>>=`, `@=`, and `+=` operators. The bitwise helpers validate their operands as integers (`TypeError` for a non-integer including `bool`; `ValueError` for a negative shift count); `imatmul` and `iconcat` raise `TypeError` when the operands do not support the operation. All are listed in `__all__` with doctests.
+- **Functions added:** `iand`, `ior`, `ixor`, `ilshift`, `irshift`, `imatmul`, `iconcat`.
+- **Tests:** `tests/test_operator_utils.py` — added `TestInPlaceBitwiseOperators` covering basic in-place results, non-integer rejection, negative shift rejection, and the unsupported-operand `TypeError` paths; imported the new helpers.
+- **Documentation:** Updated `operator_utils.py` and `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_operator_utils` — passed; `python -m doctest operator_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `operator_utils.py`.** Added `iadd(a, b)`, `isub(a, b)`, `imul(a, b)`, `itruediv(a, b)`, `ifloordiv(a, b)`, `ipow(a, b)`, and `imod(a, b)`, validated in-place arithmetic wrappers for the standard `+=`, `-=`, `*=`, `/=`, `//=`, `**=`, and `%=` operators. Each validates its operands (`TypeError` for a non-number including `bool`; `ValueError` for NaN/inf; `ZeroDivisionError` for a zero divisor on `itruediv`/`ifloordiv`/`imod`) and is listed in `__all__` with a doctest.
 - **Functions added:** `iadd`, `isub`, `imul`, `itruediv`, `ifloordiv`, `ipow`, `imod`.
 - **Tests:** `tests/test_operator_utils.py` — added `TestInPlaceOperators` covering basic in-place results, NaN/inf rejection, non-number rejection, and the zero-divisor `ZeroDivisionError` paths; imported the new helpers.
@@ -87439,7 +87747,7 @@ mailbox_utils.py             # Mailbox utilities wrapping stdlib mailbox (create
 unittest_utils.py            # Unittest utilities wrapping stdlib unittest (TestCase, TestSuite, TestLoader, TextTestRunner, make_suite, run_tests, main)
 typing_utils.py            # Typing utilities wrapping stdlib typing (get_type_hints, get_origin, get_args, is_typeddict, assert_never, final, runtime_checkable, clear_overloads, no_type_check)
 functools_utils.py         # Functional programming utilities (compose, pipe, curry, apply)
-operator_utils.py          # Operator utilities (identity, negate, pos, absolute, truth, add, subtract, multiply, divide, floordiv, power, modulo, iadd, isub, imul, itruediv, ifloordiv, ipow, imod, matmul, clamp, between, contains, countOf, indexOf, concat, is_, is_not, length_hint, index, getitem, setitem, delitem, call)
+operator_utils.py          # Operator utilities (identity, negate, pos, absolute, truth, add, subtract, multiply, divide, floordiv, power, modulo, iadd, isub, imul, itruediv, ifloordiv, ipow, imod, iand, ior, ixor, ilshift, irshift, imatmul, iconcat, matmul, clamp, between, contains, countOf, indexOf, concat, is_, is_not, length_hint, index, getitem, setitem, delitem, call)
 config_schema.py           # Typed configuration schema utilities (SchemaField, ConfigSchema, validators)
 cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting function calls
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module
@@ -88348,7 +88656,7 @@ The project includes heap queue utilities in `heapq_utils.py` wrapping the stand
 
 ## Operator Utilities Module
 
-The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, `pos` (unary plus), `absolute` (absolute value), `truth` (truthiness), arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, `modulo`, and their in-place counterparts `iadd`, `isub`, `imul`, `itruediv`, `ifloordiv`, `ipow`, and `imod`, and `matmul` (matrix multiplication), plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). It also provides membership and lookup helpers `contains`, `countOf`, and `indexOf`, sequence helpers `concat`, `length_hint`, and `index` (integer conversion), identity checks `is_`/`is_not`, item accessors `getitem`, `setitem`, and `delitem`, and `call` to invoke a callable with arguments. All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
+The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, `pos` (unary plus), `absolute` (absolute value), `truth` (truthiness), arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, `modulo`, and their in-place counterparts `iadd`, `isub`, `imul`, `itruediv`, `ifloordiv`, `ipow`, and `imod`, bitwise in-place operators `iand`, `ior`, `ixor`, `ilshift`, `irshift`, `imatmul`, and `iconcat`, and `matmul` (matrix multiplication), plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). It also provides membership and lookup helpers `contains`, `countOf`, and `indexOf`, sequence helpers `concat`, `length_hint`, and `index` (integer conversion), identity checks `is_`/`is_not`, item accessors `getitem`, `setitem`, and `delitem`, and `call` to invoke a callable with arguments. All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
 
 ## System Utilities Module
 

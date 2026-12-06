@@ -30,6 +30,13 @@ __all__: list[str] = [
     "ifloordiv",
     "ipow",
     "imod",
+    "iand",
+    "ior",
+    "ixor",
+    "ilshift",
+    "irshift",
+    "imatmul",
+    "iconcat",
     "clamp",
     "between",
     "eq",
@@ -453,6 +460,197 @@ def imod(a: Any, b: Any) -> Any:
     _validate_number(a, "a")
     _validate_number(b, "b")
     a %= b
+    return a
+
+
+def iand(a: Any, b: Any) -> Any:
+    """Return ``a & b`` after updating *a* in place (``a &= b``).
+
+    Args:
+        a: The left integer operand, updated in place.
+        b: The right integer operand.
+
+    Returns:
+        The result of ``a &= b``.
+
+    Raises:
+        TypeError: If either operand is not an integer.
+
+    Examples:
+        >>> iand(6, 3)
+        2
+        >>> iand(0xFF, 0x0F)
+        15
+    """
+    _validate_integral(a, "a")
+    _validate_integral(b, "b")
+    a &= b
+    return a
+
+
+def ior(a: Any, b: Any) -> Any:
+    """Return ``a | b`` after updating *a* in place (``a |= b``).
+
+    Args:
+        a: The left integer operand, updated in place.
+        b: The right integer operand.
+
+    Returns:
+        The result of ``a |= b``.
+
+    Raises:
+        TypeError: If either operand is not an integer.
+
+    Examples:
+        >>> ior(6, 3)
+        7
+        >>> ior(0xF0, 0x0F)
+        255
+    """
+    _validate_integral(a, "a")
+    _validate_integral(b, "b")
+    a |= b
+    return a
+
+
+def ixor(a: Any, b: Any) -> Any:
+    """Return ``a ^ b`` after updating *a* in place (``a ^= b``).
+
+    Args:
+        a: The left integer operand, updated in place.
+        b: The right integer operand.
+
+    Returns:
+        The result of ``a ^= b``.
+
+    Raises:
+        TypeError: If either operand is not an integer.
+
+    Examples:
+        >>> ixor(6, 3)
+        5
+        >>> ixor(0xFF, 0x0F)
+        240
+    """
+    _validate_integral(a, "a")
+    _validate_integral(b, "b")
+    a ^= b
+    return a
+
+
+def ilshift(a: Any, b: Any) -> Any:
+    """Return ``a << b`` after updating *a* in place (``a <<= b``).
+
+    Args:
+        a: The integer to shift, updated in place.
+        b: The number of bits to shift (must be non-negative).
+
+    Returns:
+        The result of left-shifting a by b bits.
+
+    Raises:
+        TypeError: If a or b is not an integer.
+        ValueError: If b is negative.
+
+    Examples:
+        >>> ilshift(1, 1)
+        2
+        >>> ilshift(3, 2)
+        12
+    """
+    _validate_integral(a, "a")
+    _validate_integral(b, "b")
+    if b < 0:
+        raise ValueError("shift count must be non-negative")
+    a <<= b
+    return a
+
+
+def irshift(a: Any, b: Any) -> Any:
+    """Return ``a >> b`` after updating *a* in place (``a >>= b``).
+
+    Args:
+        a: The integer to shift, updated in place.
+        b: The number of bits to shift (must be non-negative).
+
+    Returns:
+        The result of right-shifting a by b bits.
+
+    Raises:
+        TypeError: If a or b is not an integer.
+        ValueError: If b is negative.
+
+    Examples:
+        >>> irshift(4, 1)
+        2
+        >>> irshift(12, 2)
+        3
+    """
+    _validate_integral(a, "a")
+    _validate_integral(b, "b")
+    if b < 0:
+        raise ValueError("shift count must be non-negative")
+    a >>= b
+    return a
+
+
+def imatmul(a: Any, b: Any) -> Any:
+    """Return ``a @ b`` after updating *a* in place (``a @= b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The right operand.
+
+    Returns:
+        The result of ``a @= b``.
+
+    Raises:
+        TypeError: If *a* and *b* do not support matrix multiplication.
+
+    Examples:
+        >>> class M:
+        ...     def __init__(self, v):
+        ...         self.v = v
+        ...     def __imatmul__(self, other):
+        ...         return M(self.v * other.v)
+        >>> imatmul(M(3), M(4)).v
+        12
+    """
+    try:
+        a @= b
+    except TypeError as exc:
+        raise TypeError(
+            f"operands of type {type(a).__name__} and {type(b).__name__} "
+            "do not support matrix multiplication"
+        ) from exc
+    return a
+
+
+def iconcat(a: Any, b: Any) -> Any:
+    """Return ``a + b`` after updating *a* in place (``a += b``) for sequences.
+
+    Args:
+        a: The left operand, updated in place.
+        b: The right operand.
+
+    Returns:
+        The result of ``a += b``.
+
+    Raises:
+        TypeError: If *a* and *b* cannot be concatenated.
+
+    Examples:
+        >>> iconcat([1, 2], [3, 4])
+        [1, 2, 3, 4]
+        >>> iconcat("ab", "cd")
+        'abcd'
+    """
+    try:
+        a += b
+    except TypeError as exc:
+        raise TypeError(
+            f"operands of type {type(a).__name__} and {type(b).__name__} cannot be concatenated"
+        ) from exc
     return a
 
 

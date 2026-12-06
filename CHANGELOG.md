@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `operator_utils.py`.** Added `iand(a, b)`, `ior(a, b)`, `ixor(a, b)`, `ilshift(a, b)`, `irshift(a, b)`, `imatmul(a, b)`, and `iconcat(a, b)`, validated in-place bitwise and sequence wrappers for the standard `&=`, `|=`, `^=`, `<<=`, `>>=`, `@=`, and `+=` operators. The bitwise helpers validate their operands as integers (`TypeError` for a non-integer including `bool`; `ValueError` for a negative shift count); `imatmul` and `iconcat` raise `TypeError` when the operands do not support the operation. All are listed in `__all__` with doctests.
+- **Functions added:** `iand`, `ior`, `ixor`, `ilshift`, `irshift`, `imatmul`, `iconcat`.
+- **Tests:** `tests/test_operator_utils.py` — added `TestInPlaceBitwiseOperators` covering basic in-place results, non-integer rejection, negative shift rejection, and the unsupported-operand `TypeError` paths; imported the new helpers.
+- **Documentation:** Updated `operator_utils.py` and `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_operator_utils` — passed; `python -m doctest operator_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `operator_utils.py`.** Added `iadd(a, b)`, `isub(a, b)`, `imul(a, b)`, `itruediv(a, b)`, `ifloordiv(a, b)`, `ipow(a, b)`, and `imod(a, b)`, validated in-place arithmetic wrappers for the standard `+=`, `-=`, `*=`, `/=`, `//=`, `**=`, and `%=` operators. Each validates its operands (`TypeError` for a non-number including `bool`; `ValueError` for NaN/inf; `ZeroDivisionError` for a zero divisor on `itruediv`/`ifloordiv`/`imod`) and is listed in `__all__` with a doctest.
 - **Functions added:** `iadd`, `isub`, `imul`, `itruediv`, `ifloordiv`, `ipow`, `imod`.
 - **Tests:** `tests/test_operator_utils.py` — added `TestInPlaceOperators` covering basic in-place results, NaN/inf rejection, non-number rejection, and the zero-divisor `ZeroDivisionError` paths; imported the new helpers.

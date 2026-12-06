@@ -1,5 +1,27 @@
 ## This session
 
+Bootstrap: board empty. `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
+- `operator_utils.py`: added `iand(a, b)`, `ior(a, b)`, `ixor(a, b)`, `ilshift(a, b)`, `irshift(a, b)`, `imatmul(a, b)`, and `iconcat(a, b)`, validated in-place bitwise and sequence wrappers for the standard `&=`, `|=`, `^=`, `<<=`, `>>=`, `@=`, and `+=` operators. The bitwise helpers validate their operands as integers (`TypeError` for a non-integer including `bool`; `ValueError` for a negative shift count); `imatmul`/`iconcat` raise `TypeError` for unsupported operands. All are listed in `__all__` with doctests.
+- `tests/test_operator_utils.py`: added `TestInPlaceBitwiseOperators` covering basic in-place results, non-integer rejection, negative shift rejection, and the unsupported-operand `TypeError` paths; imported the new helpers (118 tests total, all passing).
+- Updated `README.md` module index and prose for `operator_utils.py` to list the in-place bitwise family.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `operator_utils.py`, `tests/test_operator_utils.py`, `README.md`, and `CHANGELOG.md` (twice: once after the initial edit, once after a ruff `--fix` import-order correction in the test file).
+
+## Verification
+
+`python -m unittest tests.test_operator_utils` — 118 passed; `python -m doctest operator_utils.py` — OK; `make lint` — clean (after ruff `--fix` sorted the test imports); `make typecheck` — clean (608 source files); `make audit-contracts` — 0 issues (one pre-existing `threading_utils.py:get_native_id` note unrelated to this session); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_operator_utils` + `tests.test_scaffold_sync` + `tests.test_public_api` + `tests.test_doctests` — 144 tests OK. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — the `operator` module is now fully covered including all in-place operators; consider wrapping a remaining high-value stdlib submodule or extending an existing module with a missing helper, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG.md entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync and `scan_untested.py` clean. Genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):
