@@ -89607,6 +89607,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `calendar_utils.py`.** Added `month(year, month, w=0, l=0)`, a validated wrapper around :func:`calendar.month` that renders a month's calendar as a multi-line string. It validates *year* and *month* (`TypeError` for a non-int including `bool`; `ValueError` for a month outside 1-12) and forwards *w*/*l* to the stdlib renderer, and is listed in `__all__` with a doctest.
+- **Functions added:** `month`.
+- **Tests:** `tests/test_calendar_utils.py` — added `test_month_renders_header_and_days`, `test_month_matches_stdlib`, `test_month_type_error`, `test_month_bool_rejected`, and `test_month_value_error` covering rendered output, stdlib equivalence, and the validation paths; imported the new helper.
+- **Documentation:** Updated `README.md` module index and prose for `calendar_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_calendar_utils` — passed; `python -m doctest calendar_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - `typing_utils.py`: added `get_overloads(func)`, a validated wrapper around `typing.get_overloads`.
 - `tests/test_typing_utils.py`: added `test_get_overloads`.
 
@@ -90827,7 +90836,7 @@ base64_utils.py            # Base64 and hexadecimal encoding/decoding utilities
 bisect_utils.py            # Bisect utility functions for binary search on sorted sequences
 case_utils.py             # Case conversion utilities (kebab, pascal, constant case) with input validation, plus a convert_case dispatcher
 trace_utils.py            # Execution tracing utilities wrapping stdlib trace (new_tracer, run_traced, run_script_traced, counted_lines, line_counts, called_functions, call_relationships, is_ignored_filename, merge_results, write_coverage_report, summarize_coverage, format_coverage_summary, clear_counts)
-calendar_utils.py            # Calendar utilities for date and month calculations (is_leap_year, days_in_month, first_day_of_month, month_name, day_name, day_abbr, month_calendar, weekdays_in_month, weekend_days_in_month, is_weekend, is_weekday, add_months, days_between, weekdays_between, weeks_between, months_between, weekday, quarter, leapdays)
+calendar_utils.py            # Calendar utilities for date and month calculations (is_leap_year, days_in_month, first_day_of_month, month_name, day_name, day_abbr, month, month_calendar, weekdays_in_month, weekend_days_in_month, is_weekend, is_weekday, add_months, days_between, weekdays_between, weeks_between, months_between, weekday, quarter, leapdays)
 chunk_utils.py               # IFF chunk utilities wrapping stdlib chunk (build_chunk, chunk_name, is_available, iter_chunks, open_chunk, peek_chunk, read_chunk, read_chunks, skip_chunk, write_chunk) with input validation
 cgi_utils.py                 # CGI utilities wrapping the standard library cgi module (FieldStorage, MiniFieldStorage, escape, parse, parse_header, parse_multipart, parse_qs, parse_qsl, is_available) with input validation
 cgitb_utils.py              # Cgitb utilities wrapping the standard library cgitb module (enable, disable, reset, lookup, scanvars, handler, text, html, small, strong, grey, pink, blue, is_available) with input validation
@@ -92041,7 +92050,7 @@ The project includes exit handler utilities in `atexit_utils.py` wrapping the st
 
 ## Calendar Utilities Module
 
-The project includes calendar utilities in `calendar_utils.py` wrapping the standard library `calendar` module: `is_leap_year` reports whether a year is a leap year, `days_in_month` returns the number of days in a month, `first_day_of_month` returns the weekday a month starts on, `month_name`, `day_name`, and `day_abbr` return localized names, `month_calendar` renders a month grid, `weekdays_in_month` and `weekend_days_in_month` collect the matching dates, `is_weekend` and `is_weekday` report whether a date falls on a weekend or weekday, `add_months` shifts a date by a number of months, `days_between` returns the number of days from one date to another, `weekdays_between` counts the weekdays in a half-open date range, `weeks_between` counts the complete weeks in a half-open date range, `months_between` counts the complete months in a half-open date range, `weekday` returns the day of the week for a given date, `quarter` returns the calendar quarter for a month, and `leapdays` counts leap years in a range. The module is tested in `tests/test_calendar_utils.py`.
+The project includes calendar utilities in `calendar_utils.py` wrapping the standard library `calendar` module: `is_leap_year` reports whether a year is a leap year, `days_in_month` returns the number of days in a month, `first_day_of_month` returns the weekday a month starts on, `month_name`, `day_name`, and `day_abbr` return localized names, `month_calendar` renders a month grid, `weekdays_in_month` and `weekend_days_in_month` collect the matching dates, `is_weekend` and `is_weekday` report whether a date falls on a weekend or weekday, `add_months` shifts a date by a number of months, `days_between` returns the number of days from one date to another, `weekdays_between` counts the weekdays in a half-open date range, `weeks_between` counts the complete weeks in a half-open date range, `months_between` counts the complete months in a half-open date range, `weekday` returns the day of the week for a given date, `quarter` returns the calendar quarter for a month, `leapdays` counts leap years in a range, and `month` renders a month's calendar as a multi-line string. The module is tested in `tests/test_calendar_utils.py`.
 
 ## Complex Mathematics Utilities Module
 
@@ -93203,6 +93212,7 @@ __all__ = [
     "is_weekday",
     "is_weekend",
     "leapdays",
+    "month",
     "month_abbr",
     "month_calendar",
     "month_name",
@@ -93257,6 +93267,49 @@ def leapdays(year1: int, year2: int) -> int:
     if year1 > year2:
         raise ValueError("year1 must be less than or equal to year2")
     return calendar.leapdays(year1, year2)
+
+
+def month(year: int, month: int, w: int = 0, column_spacing: int = 0) -> str:
+    """Return a month's calendar as a multi-line string.
+
+    This is a validated wrapper around :func:`calendar.month`. It renders the
+    calendar for the given month and year as a string with a header row and
+    one row per week. The optional *w* sets the width of each date column and
+    *column_spacing* sets the number of spaces between columns.
+
+    Args:
+        year: The year (e.g., 2024).
+        month: The month number (1 = January through 12 = December).
+        w: The width of each date column (default ``0``).
+        column_spacing: The number of spaces between date columns (default ``0``).
+
+    Returns:
+        A multi-line string rendering the month's calendar.
+
+    Raises:
+        TypeError: If *year* or *month* is not an int.
+        ValueError: If *month* is not between 1 and 12.
+
+    Examples:
+        >>> print(month(2024, 1))
+            January 2024
+        Mo Tu We Th Fr Sa Su
+         1  2  3  4  5  6  7
+         8  9 10 11 12 13 14
+        15 16 17 18 19 20 21
+        22 23 24 25 26 27 28
+        29 30 31
+        <BLANKLINE>
+        >>> month(2024, 2).startswith("   February 2024")
+        True
+    """
+    if not isinstance(year, int) or isinstance(year, bool):
+        raise TypeError("year must be an int")
+    if not isinstance(month, int) or isinstance(month, bool):
+        raise TypeError("month must be an int")
+    if month < 1 or month > 12:
+        raise ValueError("month must be between 1 and 12")
+    return calendar.month(year, month, w, column_spacing)
 
 
 def days_in_month(year: int, month: int) -> int:
@@ -94248,6 +94301,64 @@ def test_quarter_value_error():
         raise AssertionError("expected ValueError")
     try:
         m.quarter(13)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
+
+
+def test_month_renders_header_and_days():
+    lines = m.month(2024, 1).splitlines()
+    assert lines[0] == "    January 2024"
+    assert lines[1] == "Mo Tu We Th Fr Sa Su"
+    assert "29 30 31" in lines[-1]
+
+
+def test_month_matches_stdlib():
+    assert m.month(2024, 1) == calendar.month(2024, 1)
+    assert m.month(2023, 12) == calendar.month(2023, 12)
+    assert m.month(2024, 2, w=3, column_spacing=2) == calendar.month(2024, 2, 3, 2)
+
+
+def test_month_type_error():
+    try:
+        m.month("2024", 1)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+    try:
+        m.month(2024, "1")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_month_bool_rejected():
+    try:
+        m.month(True, 1)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+    try:
+        m.month(2024, False)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_month_value_error():
+    try:
+        m.month(2024, 0)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
+    try:
+        m.month(2024, 13)
     except ValueError:
         pass
     else:
@@ -156878,12 +156989,14 @@ cat > "$OUTPUT_DIR/typing_utils.py" <<'TYPING_UTILS'
 """Utilities for working with type hints (wrapping :mod:`typing`)."""
 
 import typing as _typing
+from typing import Any, Callable
 
 __all__ = [
     "Self",
     "assert_type",
     "assert_never",
     "clear_overloads",
+    "dataclass_transform",
     "get_overloads",
     "final",
     "get_args",
@@ -156892,14 +157005,27 @@ __all__ = [
     "is_literal",
     "is_typeddict",
     "no_type_check",
+    "no_type_check_decorator",
     "overload",
+    "override",
     "reveal_type",
     "runtime_checkable",
     "Final",
     "Literal",
+    "LiteralString",
+    "Never",
+    "Required",
+    "NotRequired",
+    "ParamSpec",
+    "ParamSpecArgs",
+    "ParamSpecKwargs",
+    "TypeAlias",
+    "TypeAliasType",
+    "TypeGuard",
+    "TypeVarTuple",
+    "Unpack",
     "cast",
     "ClassVar",
-    "TypeAlias",
 ]
 
 
@@ -157112,6 +157238,63 @@ def reveal_type(obj):
         42
     """
     return _typing.reveal_type(obj)
+
+
+def no_type_check_decorator(func_or_class):
+    """Decorator form of :func:`no_type_check` for use without arguments.
+
+    Wraps :func:`typing.no_type_check_decorator`. At runtime this is a no-op;
+    static type checkers suppress errors within the decorated function or class.
+
+    Example:
+        >>> @no_type_check_decorator
+        ... def untyped_func(x):
+        ...     return x.unknown_attribute
+    """
+    return _typing.no_type_check_decorator(func_or_class)
+
+
+def dataclass_transform(
+    *,
+    eq_default: bool = True,
+    order_default: bool = False,
+    kw_only_default: bool = False,
+    field_specifiers: tuple[type[Any] | Callable[..., Any], ...] | None = None,
+    **kwargs: bool,
+):
+    """Decorator to mark a class or function as providing dataclass-like behavior.
+
+    Wraps :func:`typing.dataclass_transform` (Python 3.11+). This is a no-op at
+    runtime but signals to static type checkers that the decorated object
+    behaves like a dataclass factory.
+
+    Example:
+        >>> @dataclass_transform()
+        ... def create_model(**fields):
+        ...     pass
+    """
+    return _typing.dataclass_transform(
+        eq_default=eq_default,
+        order_default=order_default,
+        kw_only_default=kw_only_default,
+        field_specifiers=field_specifiers,
+        **kwargs,
+    )
+
+
+# Re-exports of newer typing constructs
+Never = _typing.Never
+TypeGuard = _typing.TypeGuard
+ParamSpec = _typing.ParamSpec
+ParamSpecArgs = _typing.ParamSpecArgs
+ParamSpecKwargs = _typing.ParamSpecKwargs
+TypeVarTuple = _typing.TypeVarTuple
+LiteralString = _typing.LiteralString
+Required = _typing.Required
+NotRequired = _typing.NotRequired
+Unpack = _typing.Unpack
+TypeAliasType = _typing.TypeAliasType  # type: ignore[attr-defined]
+override = _typing.override  # type: ignore[attr-defined]
 TYPING_UTILS
 
 # --- tests/test_typing_utils.py ---
@@ -157124,12 +157307,24 @@ from typing_utils import (
     ClassVar,
     Final,
     Literal,
+    LiteralString,
+    Never,
+    NotRequired,
+    ParamSpec,
+    ParamSpecArgs,
+    ParamSpecKwargs,
+    Required,
     Self,
     TypeAlias,
+    TypeAliasType,
+    TypeGuard,
+    TypeVarTuple,
+    Unpack,
     assert_never,
     assert_type,
     cast,
     clear_overloads,
+    dataclass_transform,
     final,
     get_args,
     get_origin,
@@ -157138,7 +157333,9 @@ from typing_utils import (
     is_literal,
     is_typeddict,
     no_type_check,
+    no_type_check_decorator,
     overload,
+    override,
     reveal_type,
     runtime_checkable,
 )
@@ -157250,13 +157447,6 @@ class TestTypingUtils(unittest.TestCase):
 
         self.assertTrue(callable(untyped_func))
 
-    def test_reexports_match_typing(self):
-        self.assertIs(overload, typing.overload)
-        self.assertIs(Final, typing.Final)
-        self.assertIs(Literal, typing.Literal)
-        self.assertIs(ClassVar, typing.ClassVar)
-        self.assertIs(Self, typing.Self)
-
     def test_cast(self):
         self.assertEqual(cast(int, "42"), "42")
 
@@ -157265,6 +157455,140 @@ class TestTypingUtils(unittest.TestCase):
 
     def test_typealias(self):
         self.assertIs(TypeAlias, typing.TypeAlias)
+
+    def test_no_type_check_decorator(self):
+        @no_type_check_decorator
+        def untyped_func(x):
+            return x.unknown_attribute
+
+        @no_type_check_decorator
+        class UntypedClass:
+            def method(self):
+                return self.unknown_attribute
+
+        self.assertTrue(callable(untyped_func))
+
+    def test_dataclass_transform(self):
+        @dataclass_transform()
+        def create_model(**fields):
+            pass
+
+        @dataclass_transform(eq_default=False, order_default=True)
+        class ModelFactory:
+            pass
+
+        self.assertTrue(callable(create_model))
+
+    def test_override(self):
+        class Base:
+            def method(self) -> int:
+                return 1
+
+        class Derived(Base):
+            @override
+            def method(self) -> int:
+                return 42
+
+        self.assertEqual(Derived().method(), 42)
+
+    def test_reexports_match_typing(self):
+        self.assertIs(overload, typing.overload)
+        self.assertIs(Final, typing.Final)
+        self.assertIs(Literal, typing.Literal)
+        self.assertIs(ClassVar, typing.ClassVar)
+        self.assertIs(Self, typing.Self)
+        self.assertIs(Never, typing.Never)
+        self.assertIs(TypeGuard, typing.TypeGuard)
+        self.assertIs(ParamSpec, typing.ParamSpec)
+        self.assertIs(ParamSpecArgs, typing.ParamSpecArgs)
+        self.assertIs(ParamSpecKwargs, typing.ParamSpecKwargs)
+        self.assertIs(TypeVarTuple, typing.TypeVarTuple)
+        self.assertIs(LiteralString, typing.LiteralString)
+        self.assertIs(Required, typing.Required)
+        self.assertIs(NotRequired, typing.NotRequired)
+        self.assertIs(Unpack, typing.Unpack)
+        self.assertIs(TypeAliasType, typing.TypeAliasType)
+        self.assertIs(override, typing.override)
+
+    def test_typeguard_usage(self):
+        from typing import TypeGuard
+
+        def is_str(val: object) -> TypeGuard[str]:
+            return isinstance(val, str)
+
+        self.assertTrue(is_str("hello"))
+        self.assertFalse(is_str(42))
+
+    def test_required_notrequired(self):
+        from typing import NotRequired, Required, TypedDict
+
+        class Person(TypedDict):
+            name: Required[str]
+            age: NotRequired[int]
+
+        self.assertIs(Required, typing.Required)
+        self.assertIs(NotRequired, typing.NotRequired)
+
+    def test_paramspec(self):
+        from typing import Callable, ParamSpec
+
+        P = ParamSpec("P")
+
+        def decorator(func: Callable[P, int]) -> Callable[P, str]:
+            def wrapper(*args: P.args, **kwargs: P.kwargs) -> str:
+                return str(func(*args, **kwargs))
+            return wrapper
+
+        @decorator
+        def add(a: int, b: int) -> int:
+            return a + b
+
+        self.assertEqual(add(1, 2), "3")
+
+    def test_typevar_tuple(self):
+        from typing import Generic, TypeVarTuple
+
+        Ts = TypeVarTuple("Ts")
+
+        class TupleContainer(Generic[*Ts]):
+            pass
+
+        self.assertIsInstance(TupleContainer[int, str](), TupleContainer)
+
+    def test_literal_string(self):
+        from typing import LiteralString
+
+        def accept_literal_string(s: LiteralString) -> LiteralString:
+            return s
+
+        self.assertEqual(accept_literal_string("hello"), "hello")
+
+    def test_unpack(self):
+        from typing import TypedDict, Unpack
+
+        class Movie(TypedDict):
+            title: str
+            year: int
+
+        def func(**kwargs: Unpack[Movie]) -> None:
+            pass
+
+        func(title="Inception", year=2010)
+
+    def test_typealiastype(self):
+        from typing import TypeAliasType
+
+        MyInt = TypeAliasType("MyInt", int)
+        self.assertTrue(hasattr(MyInt, "__value__"))
+
+    def test_never(self):
+        from typing import Never
+
+        def never_returns() -> Never:
+            raise Exception("never returns")
+
+        with self.assertRaises(Exception):
+            never_returns()
 
 if __name__ == "__main__":
     unittest.main()

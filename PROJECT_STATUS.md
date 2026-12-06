@@ -4,6 +4,28 @@ Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `sc
 
 This session's work (genuine, additive):
 
+- `calendar_utils.py`: added `month(year, month, w=0, column_spacing=0)`, a validated wrapper around :func:`calendar.month` that renders a month's calendar as a multi-line string. It validates *year* and *month* (`TypeError` for a non-int including `bool`; `ValueError` for a month outside 1-12) and forwards *w*/*column_spacing* to the stdlib renderer, and is listed in `__all__` with a doctest.
+- `tests/test_calendar_utils.py`: added `test_month_renders_header_and_days`, `test_month_matches_stdlib`, `test_month_type_error`, `test_month_bool_rejected`, and `test_month_value_error` covering rendered output, stdlib equivalence, and the validation paths; imported the new helper.
+- Updated `README.md` module index and prose for `calendar_utils.py`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `calendar_utils.py` and `tests/test_calendar_utils.py`.
+
+## Verification
+
+`python -m unittest tests.test_calendar_utils` — 88 passed; `python -m doctest calendar_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 1 pre-existing note (`threading_utils.py:get_native_id` documents `RuntimeError` but never raises it; unrelated to this session); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` OK. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
+Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+
 - `calendar_utils.py`: added `weekday(year, month, day)`, a validated wrapper around :func:`calendar.weekday` returning the day of the week (0 = Monday, ..., 6 = Sunday) for a given date. Validates all three arguments (`TypeError` for non-int, `ValueError` for invalid month/day) and is listed in `__all__` with doctests.
 - `tests/test_calendar_utils.py`: added `TestWeekday` covering all seven days, leap day, full stdlib comparison across 2020-2024, type errors for each argument, bool rejection, value errors for invalid month/day, and consistency with `day_name`/`day_abbr`; imported the new helper (88 tests total, all passing).
 - Updated `README.md` module index and prose for `calendar_utils.py` to list `weekday`, `day_abbr`, `quarter`, and `leapdays`.

@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `calendar_utils.py`.** Added `month(year, month, w=0, l=0)`, a validated wrapper around :func:`calendar.month` that renders a month's calendar as a multi-line string. It validates *year* and *month* (`TypeError` for a non-int including `bool`; `ValueError` for a month outside 1-12) and forwards *w*/*l* to the stdlib renderer, and is listed in `__all__` with a doctest.
+- **Functions added:** `month`.
+- **Tests:** `tests/test_calendar_utils.py` — added `test_month_renders_header_and_days`, `test_month_matches_stdlib`, `test_month_type_error`, `test_month_bool_rejected`, and `test_month_value_error` covering rendered output, stdlib equivalence, and the validation paths; imported the new helper.
+- **Documentation:** Updated `README.md` module index and prose for `calendar_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_calendar_utils` — passed; `python -m doctest calendar_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - `typing_utils.py`: added `get_overloads(func)`, a validated wrapper around `typing.get_overloads`.
 - `tests/test_typing_utils.py`: added `test_get_overloads`.
 

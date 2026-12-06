@@ -17,6 +17,7 @@ __all__ = [
     "is_weekday",
     "is_weekend",
     "leapdays",
+    "month",
     "month_abbr",
     "month_calendar",
     "month_name",
@@ -71,6 +72,49 @@ def leapdays(year1: int, year2: int) -> int:
     if year1 > year2:
         raise ValueError("year1 must be less than or equal to year2")
     return calendar.leapdays(year1, year2)
+
+
+def month(year: int, month: int, w: int = 0, column_spacing: int = 0) -> str:
+    """Return a month's calendar as a multi-line string.
+
+    This is a validated wrapper around :func:`calendar.month`. It renders the
+    calendar for the given month and year as a string with a header row and
+    one row per week. The optional *w* sets the width of each date column and
+    *column_spacing* sets the number of spaces between columns.
+
+    Args:
+        year: The year (e.g., 2024).
+        month: The month number (1 = January through 12 = December).
+        w: The width of each date column (default ``0``).
+        column_spacing: The number of spaces between date columns (default ``0``).
+
+    Returns:
+        A multi-line string rendering the month's calendar.
+
+    Raises:
+        TypeError: If *year* or *month* is not an int.
+        ValueError: If *month* is not between 1 and 12.
+
+    Examples:
+        >>> print(month(2024, 1))
+            January 2024
+        Mo Tu We Th Fr Sa Su
+         1  2  3  4  5  6  7
+         8  9 10 11 12 13 14
+        15 16 17 18 19 20 21
+        22 23 24 25 26 27 28
+        29 30 31
+        <BLANKLINE>
+        >>> month(2024, 2).startswith("   February 2024")
+        True
+    """
+    if not isinstance(year, int) or isinstance(year, bool):
+        raise TypeError("year must be an int")
+    if not isinstance(month, int) or isinstance(month, bool):
+        raise TypeError("month must be an int")
+    if month < 1 or month > 12:
+        raise ValueError("month must be between 1 and 12")
+    return calendar.month(year, month, w, column_spacing)
 
 
 def days_in_month(year: int, month: int) -> int:

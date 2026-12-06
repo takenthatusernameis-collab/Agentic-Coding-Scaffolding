@@ -588,3 +588,61 @@ def test_quarter_value_error():
         pass
     else:
         raise AssertionError("expected ValueError")
+
+
+def test_month_renders_header_and_days():
+    lines = m.month(2024, 1).splitlines()
+    assert lines[0] == "    January 2024"
+    assert lines[1] == "Mo Tu We Th Fr Sa Su"
+    assert "29 30 31" in lines[-1]
+
+
+def test_month_matches_stdlib():
+    assert m.month(2024, 1) == calendar.month(2024, 1)
+    assert m.month(2023, 12) == calendar.month(2023, 12)
+    assert m.month(2024, 2, w=3, column_spacing=2) == calendar.month(2024, 2, 3, 2)
+
+
+def test_month_type_error():
+    try:
+        m.month("2024", 1)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+    try:
+        m.month(2024, "1")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_month_bool_rejected():
+    try:
+        m.month(True, 1)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+    try:
+        m.month(2024, False)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_month_value_error():
+    try:
+        m.month(2024, 0)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
+    try:
+        m.month(2024, 13)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
