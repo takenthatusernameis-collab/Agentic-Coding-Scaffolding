@@ -34,6 +34,7 @@ __all__: list[str] = [
     "and_",
     "or_",
     "not_",
+    "truth",
     "invert",
     "lshift",
     "rshift",
@@ -550,6 +551,28 @@ def not_(value: Any) -> bool:
         True
     """
     return not value
+
+
+def truth(value: Any) -> bool:
+    """Return the truth value of ``value`` (``bool(value)``).
+
+    Args:
+        value: The object whose truth value to test.
+
+    Returns:
+        True if *value* is truthy, False otherwise.
+
+    Examples:
+        >>> truth(1)
+        True
+        >>> truth(0)
+        False
+        >>> truth([])
+        False
+        >>> truth("hello")
+        True
+    """
+    return bool(value)
 
 
 def invert(value: Any) -> Any:

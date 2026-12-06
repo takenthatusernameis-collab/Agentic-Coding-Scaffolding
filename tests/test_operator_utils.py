@@ -31,6 +31,7 @@ from operator_utils import (
     power,
     rshift,
     subtract,
+    truth,
     xor,
 )
 
@@ -295,6 +296,23 @@ class TestOperatorUtils(unittest.TestCase):
         self.assertFalse(not_(True))
         self.assertTrue(not_(0))
         self.assertFalse(not_(1))
+
+    def test_truth(self):
+        self.assertTrue(truth(1))
+        self.assertTrue(truth(42))
+        self.assertTrue(truth(3.14))
+        self.assertTrue(truth("hello"))
+        self.assertTrue(truth([1, 2]))
+        self.assertTrue(truth({"a": 1}))
+        self.assertTrue(truth(True))
+
+        self.assertFalse(truth(0))
+        self.assertFalse(truth(0.0))
+        self.assertFalse(truth(""))
+        self.assertFalse(truth([]))
+        self.assertFalse(truth({}))
+        self.assertFalse(truth(None))
+        self.assertFalse(truth(False))
 
     # Bitwise operators
     def test_invert(self):

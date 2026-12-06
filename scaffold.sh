@@ -61491,6 +61491,7 @@ __all__: list[str] = [
     "and_",
     "or_",
     "not_",
+    "truth",
     "invert",
     "lshift",
     "rshift",
@@ -62009,6 +62010,28 @@ def not_(value: Any) -> bool:
     return not value
 
 
+def truth(value: Any) -> bool:
+    """Return the truth value of ``value`` (``bool(value)``).
+
+    Args:
+        value: The object whose truth value to test.
+
+    Returns:
+        True if *value* is truthy, False otherwise.
+
+    Examples:
+        >>> truth(1)
+        True
+        >>> truth(0)
+        False
+        >>> truth([])
+        False
+        >>> truth("hello")
+        True
+    """
+    return bool(value)
+
+
 def invert(value: Any) -> Any:
     """Return ``~value`` (bitwise NOT/invert).
 
@@ -62252,6 +62275,7 @@ from operator_utils import (
     power,
     rshift,
     subtract,
+    truth,
     xor,
 )
 
@@ -62516,6 +62540,23 @@ class TestOperatorUtils(unittest.TestCase):
         self.assertFalse(not_(True))
         self.assertTrue(not_(0))
         self.assertFalse(not_(1))
+
+    def test_truth(self):
+        self.assertTrue(truth(1))
+        self.assertTrue(truth(42))
+        self.assertTrue(truth(3.14))
+        self.assertTrue(truth("hello"))
+        self.assertTrue(truth([1, 2]))
+        self.assertTrue(truth({"a": 1}))
+        self.assertTrue(truth(True))
+
+        self.assertFalse(truth(0))
+        self.assertFalse(truth(0.0))
+        self.assertFalse(truth(""))
+        self.assertFalse(truth([]))
+        self.assertFalse(truth({}))
+        self.assertFalse(truth(None))
+        self.assertFalse(truth(False))
 
     # Bitwise operators
     def test_invert(self):
@@ -85423,6 +85464,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `operator_utils.py`.** Added `truth(value)`, a wrapper returning the truth value of ``value`` (``bool(value)``), mirroring :func:`operator.truth`. It accepts any value and is listed in `__all__` with a doctest.
+- **Functions added:** `truth`.
+- **Tests:** `tests/test_operator_utils.py` — added `test_truth` covering truthy and falsy values (numbers, strings, containers, ``None``, booleans); imported `truth`.
+- **Documentation:** Updated `operator_utils.py`, `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_operator_utils` — passed; `python -m doctest operator_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `operator_utils.py`.** Added `absolute(value)`, a validated wrapper around :func:`abs` (the absolute-value counterpart to `negate`/`pos`). It validates *value* (`TypeError` for a non-number including `bool`; `ValueError` for NaN/inf) and is listed in `__all__` with a doctest.
 - **Functions added:** `absolute`.
 - **Tests:** `tests/test_operator_utils.py` — added `test_absolute`, `test_absolute_rejects_nan_inf`, and `test_absolute_rejects_non_number` covering the magnitude result, NaN/inf rejection, and non-number rejection; imported `absolute`.
@@ -86516,7 +86566,7 @@ mailbox_utils.py             # Mailbox utilities wrapping stdlib mailbox (create
 unittest_utils.py            # Unittest utilities wrapping stdlib unittest (TestCase, TestSuite, TestLoader, TextTestRunner, make_suite, run_tests, main)
 typing_utils.py            # Typing utilities wrapping stdlib typing (get_type_hints, get_origin, get_args, is_typeddict, assert_never, final, runtime_checkable, clear_overloads, no_type_check)
 functools_utils.py         # Functional programming utilities (compose, pipe, curry, apply)
-operator_utils.py          # Operator utilities (identity, negate, pos, absolute, add, subtract, multiply, divide, floordiv, power, modulo, clamp, between)
+operator_utils.py          # Operator utilities (identity, negate, pos, absolute, truth, add, subtract, multiply, divide, floordiv, power, modulo, clamp, between)
 config_schema.py           # Typed configuration schema utilities (SchemaField, ConfigSchema, validators)
 cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting function calls
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module
@@ -87425,7 +87475,7 @@ The project includes heap queue utilities in `heapq_utils.py` wrapping the stand
 
 ## Operator Utilities Module
 
-The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, `pos` (unary plus), `absolute` (absolute value), arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, and `modulo`, plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
+The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, `pos` (unary plus), `absolute` (absolute value), `truth` (truthiness), arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, and `modulo`, plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
 
 ## System Utilities Module
 
