@@ -288,7 +288,7 @@ mailbox_utils.py             # Mailbox utilities wrapping stdlib mailbox (create
 unittest_utils.py            # Unittest utilities wrapping stdlib unittest (TestCase, TestSuite, TestLoader, TextTestRunner, make_suite, run_tests, main)
 typing_utils.py            # Typing utilities wrapping stdlib typing (get_type_hints, get_origin, get_args, is_typeddict, assert_never, final, runtime_checkable, clear_overloads, no_type_check)
 functools_utils.py         # Functional programming utilities (compose, pipe, curry, apply)
-operator_utils.py          # Operator utilities (identity, negate, pos, absolute, truth, add, subtract, multiply, divide, floordiv, power, modulo, matmul, clamp, between, contains, countOf, indexOf, concat, is_, is_not, length_hint, index, getitem, setitem, delitem, call)
+operator_utils.py          # Operator utilities (identity, negate, pos, absolute, truth, add, subtract, multiply, divide, floordiv, power, modulo, iadd, isub, imul, itruediv, ifloordiv, ipow, imod, matmul, clamp, between, contains, countOf, indexOf, concat, is_, is_not, length_hint, index, getitem, setitem, delitem, call)
 config_schema.py           # Typed configuration schema utilities (SchemaField, ConfigSchema, validators)
 cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting function calls
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module
@@ -1197,7 +1197,7 @@ The project includes heap queue utilities in `heapq_utils.py` wrapping the stand
 
 ## Operator Utilities Module
 
-The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, `pos` (unary plus), `absolute` (absolute value), `truth` (truthiness), arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, `modulo`, and `matmul` (matrix multiplication), plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). It also provides membership and lookup helpers `contains`, `countOf`, and `indexOf`, sequence helpers `concat`, `length_hint`, and `index` (integer conversion), identity checks `is_`/`is_not`, item accessors `getitem`, `setitem`, and `delitem`, and `call` to invoke a callable with arguments. All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
+The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, `pos` (unary plus), `absolute` (absolute value), `truth` (truthiness), arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, `modulo`, and their in-place counterparts `iadd`, `isub`, `imul`, `itruediv`, `ifloordiv`, `ipow`, and `imod`, and `matmul` (matrix multiplication), plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). It also provides membership and lookup helpers `contains`, `countOf`, and `indexOf`, sequence helpers `concat`, `length_hint`, and `index` (integer conversion), identity checks `is_`/`is_not`, item accessors `getitem`, `setitem`, and `delitem`, and `call` to invoke a callable with arguments. All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
 
 ## System Utilities Module
 

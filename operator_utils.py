@@ -23,6 +23,13 @@ __all__: list[str] = [
     "floordiv",
     "power",
     "modulo",
+    "iadd",
+    "isub",
+    "imul",
+    "itruediv",
+    "ifloordiv",
+    "ipow",
+    "imod",
     "clamp",
     "between",
     "eq",
@@ -280,6 +287,173 @@ def modulo(a: Any, b: Any) -> Any:
     _validate_number(a, "a")
     _validate_number(b, "b")
     return a % b
+
+
+def iadd(a: Any, b: Any) -> Any:
+    """Return ``a + b`` after updating *a* in place (``a += b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The right operand.
+
+    Returns:
+        The result of ``a += b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+
+    Examples:
+        >>> iadd(2, 3)
+        5
+        >>> iadd(1.5, 2.5)
+        4.0
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a += b
+    return a
+
+
+def isub(a: Any, b: Any) -> Any:
+    """Return ``a - b`` after updating *a* in place (``a -= b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The right operand.
+
+    Returns:
+        The result of ``a -= b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+
+    Examples:
+        >>> isub(5, 2)
+        3
+        >>> isub(4.5, 1.5)
+        3.0
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a -= b
+    return a
+
+
+def imul(a: Any, b: Any) -> Any:
+    """Return ``a * b`` after updating *a* in place (``a *= b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The right operand.
+
+    Returns:
+        The result of ``a *= b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+
+    Examples:
+        >>> imul(2, 3)
+        6
+        >>> imul(1.5, 2)
+        3.0
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a *= b
+    return a
+
+
+def itruediv(a: Any, b: Any) -> Any:
+    """Return ``a / b`` after updating *a* in place (``a /= b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The divisor.
+
+    Returns:
+        The result of ``a /= b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+        ZeroDivisionError: If *b* is zero.  # audit-ignore: ZeroDivisionError
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a /= b
+    return a
+
+
+def ifloordiv(a: Any, b: Any) -> Any:
+    """Return ``a // b`` after updating *a* in place (``a //= b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The divisor.
+
+    Returns:
+        The floor of ``a / b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+        ZeroDivisionError: If *b* is zero.  # audit-ignore: ZeroDivisionError
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a //= b
+    return a
+
+
+def ipow(a: Any, b: Any) -> Any:
+    """Return ``a ** b`` after updating *a* in place (``a **= b``).
+
+    Args:
+        a: The base, updated in place.
+        b: The exponent.
+
+    Returns:
+        ``a`` raised to the power of ``b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+
+    Examples:
+        >>> ipow(2, 3)
+        8
+        >>> ipow(4, 0.5)
+        2.0
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a **= b
+    return a
+
+
+def imod(a: Any, b: Any) -> Any:
+    """Return ``a % b`` after updating *a* in place (``a %= b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The divisor.
+
+    Returns:
+        The remainder ``a % b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+        ZeroDivisionError: If *b* is zero.  # audit-ignore: ZeroDivisionError
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a %= b
+    return a
 
 
 def clamp(value: Any, low: Any, high: Any) -> Any:

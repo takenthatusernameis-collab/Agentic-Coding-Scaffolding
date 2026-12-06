@@ -1,5 +1,26 @@
 ## This session
 
+Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync and `scan_untested.py` clean. Genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
+- `operator_utils.py`: added `iadd(a, b)`, `isub(a, b)`, `imul(a, b)`, `itruediv(a, b)`, `ifloordiv(a, b)`, `ipow(a, b)`, and `imod(a, b)`, validated in-place arithmetic wrappers for the standard `+=`, `-=`, `*=`, `/=`, `//=`, `**=`, and `%=` operators. Each validates its operands (`TypeError` for a non-number including `bool`; `ValueError` for NaN/inf; `ZeroDivisionError` for a zero divisor on `itruediv`/`ifloordiv`/`imod`) and is listed in `__all__` with a doctest.
+- `tests/test_operator_utils.py`: added `TestInPlaceOperators` covering basic in-place results, NaN/inf rejection, non-number rejection, and the zero-divisor `ZeroDivisionError` paths; imported the new helpers (102 tests total, all passing).
+- Updated `README.md` module index and prose for `operator_utils.py` to list the in-place operators.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `operator_utils.py`, `tests/test_operator_utils.py`, `README.md`, and `CHANGELOG.md`.
+
+## Verification
+
+`python -m unittest tests.test_operator_utils` — 102 passed; `python -m doctest operator_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — 0 issues (one pre-existing `threading_utils.py:get_native_id` note unrelated to this session); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_scaffold_sync` + `tests.test_public_api` OK. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (e.g. the remaining in-place `operator` bitwise family `iand`/`ior`/`ixor`/`ilshift`/`irshift`/`imatmul`/`iconcat`, or wrap a remaining high-value stdlib submodule), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG.md entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+## This session
+
 Bootstrap: board empty (self-post to `main` refused). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):

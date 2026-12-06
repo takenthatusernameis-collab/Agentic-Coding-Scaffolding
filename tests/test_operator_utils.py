@@ -20,13 +20,20 @@ from operator_utils import (
     ge,
     getitem,
     gt,
+    iadd,
     identity,
+    ifloordiv,
+    imod,
+    imul,
     index,
     indexOf,
     invert,
+    ipow,
     is_,
     is_not,
+    isub,
     itemgetter,
+    itruediv,
     le,
     length_hint,
     lshift,
@@ -571,6 +578,103 @@ class TestMembership(unittest.TestCase):
         with self.assertRaises(TypeError):
             call(5)
 
+
+class TestInPlaceOperators(unittest.TestCase):
+    def test_iadd(self):
+        self.assertEqual(iadd(2, 3), 5)
+        self.assertEqual(iadd(1.5, 2.5), 4.0)
+
+    def test_iadd_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                iadd(bad, 1)
+            with self.assertRaises(ValueError):
+                iadd(1, bad)
+
+    def test_iadd_rejects_non_number(self):
+        with self.assertRaises(TypeError):
+            iadd("2", 3)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            iadd(2, True)
+        with self.assertRaises(TypeError):
+            iadd(None, 3)  # type: ignore[arg-type]
+
+    def test_isub(self):
+        self.assertEqual(isub(5, 2), 3)
+        self.assertEqual(isub(4.5, 1.5), 3.0)
+
+    def test_isub_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                isub(bad, 1)
+            with self.assertRaises(ValueError):
+                isub(1, bad)
+
+    def test_imul(self):
+        self.assertEqual(imul(2, 3), 6)
+        self.assertEqual(imul(1.5, 2), 3.0)
+
+    def test_imul_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                imul(bad, 1)
+            with self.assertRaises(ValueError):
+                imul(1, bad)
+
+    def test_itruediv(self):
+        self.assertEqual(itruediv(10, 2), 5.0)
+
+    def test_itruediv_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                itruediv(bad, 1)
+            with self.assertRaises(ValueError):
+                itruediv(1, bad)
+
+    def test_itruediv_zero_division(self):
+        with self.assertRaises(ZeroDivisionError):
+            itruediv(1, 0)
+
+    def test_ifloordiv(self):
+        self.assertEqual(ifloordiv(10, 3), 3)
+        self.assertEqual(ifloordiv(-10, 3), -4)
+
+    def test_ifloordiv_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                ifloordiv(bad, 3)
+            with self.assertRaises(ValueError):
+                ifloordiv(10, bad)
+
+    def test_ifloordiv_zero_division(self):
+        with self.assertRaises(ZeroDivisionError):
+            ifloordiv(1, 0)
+
+    def test_ipow(self):
+        self.assertEqual(ipow(2, 3), 8)
+        self.assertEqual(ipow(4, 0.5), 2.0)
+
+    def test_ipow_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                ipow(bad, 2)
+            with self.assertRaises(ValueError):
+                ipow(2, bad)
+
+    def test_imod(self):
+        self.assertEqual(imod(10, 3), 1)
+        self.assertEqual(imod(-10, 3), 2)
+
+    def test_imod_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                imod(bad, 3)
+            with self.assertRaises(ValueError):
+                imod(10, bad)
+
+    def test_imod_zero_division(self):
+        with self.assertRaises(ZeroDivisionError):
+            imod(1, 0)
 
 
 if __name__ == "__main__":

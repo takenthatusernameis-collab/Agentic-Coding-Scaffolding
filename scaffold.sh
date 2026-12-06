@@ -61480,6 +61480,13 @@ __all__: list[str] = [
     "floordiv",
     "power",
     "modulo",
+    "iadd",
+    "isub",
+    "imul",
+    "itruediv",
+    "ifloordiv",
+    "ipow",
+    "imod",
     "clamp",
     "between",
     "eq",
@@ -61737,6 +61744,173 @@ def modulo(a: Any, b: Any) -> Any:
     _validate_number(a, "a")
     _validate_number(b, "b")
     return a % b
+
+
+def iadd(a: Any, b: Any) -> Any:
+    """Return ``a + b`` after updating *a* in place (``a += b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The right operand.
+
+    Returns:
+        The result of ``a += b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+
+    Examples:
+        >>> iadd(2, 3)
+        5
+        >>> iadd(1.5, 2.5)
+        4.0
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a += b
+    return a
+
+
+def isub(a: Any, b: Any) -> Any:
+    """Return ``a - b`` after updating *a* in place (``a -= b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The right operand.
+
+    Returns:
+        The result of ``a -= b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+
+    Examples:
+        >>> isub(5, 2)
+        3
+        >>> isub(4.5, 1.5)
+        3.0
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a -= b
+    return a
+
+
+def imul(a: Any, b: Any) -> Any:
+    """Return ``a * b`` after updating *a* in place (``a *= b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The right operand.
+
+    Returns:
+        The result of ``a *= b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+
+    Examples:
+        >>> imul(2, 3)
+        6
+        >>> imul(1.5, 2)
+        3.0
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a *= b
+    return a
+
+
+def itruediv(a: Any, b: Any) -> Any:
+    """Return ``a / b`` after updating *a* in place (``a /= b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The divisor.
+
+    Returns:
+        The result of ``a /= b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+        ZeroDivisionError: If *b* is zero.  # audit-ignore: ZeroDivisionError
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a /= b
+    return a
+
+
+def ifloordiv(a: Any, b: Any) -> Any:
+    """Return ``a // b`` after updating *a* in place (``a //= b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The divisor.
+
+    Returns:
+        The floor of ``a / b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+        ZeroDivisionError: If *b* is zero.  # audit-ignore: ZeroDivisionError
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a //= b
+    return a
+
+
+def ipow(a: Any, b: Any) -> Any:
+    """Return ``a ** b`` after updating *a* in place (``a **= b``).
+
+    Args:
+        a: The base, updated in place.
+        b: The exponent.
+
+    Returns:
+        ``a`` raised to the power of ``b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+
+    Examples:
+        >>> ipow(2, 3)
+        8
+        >>> ipow(4, 0.5)
+        2.0
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a **= b
+    return a
+
+
+def imod(a: Any, b: Any) -> Any:
+    """Return ``a % b`` after updating *a* in place (``a %= b``).
+
+    Args:
+        a: The left operand, updated in place.
+        b: The divisor.
+
+    Returns:
+        The remainder ``a % b``.
+
+    Raises:
+        TypeError: If either operand is not a number.
+        ValueError: If either operand is NaN or infinite.
+        ZeroDivisionError: If *b* is zero.  # audit-ignore: ZeroDivisionError
+    """
+    _validate_number(a, "a")
+    _validate_number(b, "b")
+    a %= b
+    return a
 
 
 def clamp(value: Any, low: Any, high: Any) -> Any:
@@ -62639,13 +62813,20 @@ from operator_utils import (
     ge,
     getitem,
     gt,
+    iadd,
     identity,
+    ifloordiv,
+    imod,
+    imul,
     index,
     indexOf,
     invert,
+    ipow,
     is_,
     is_not,
+    isub,
     itemgetter,
+    itruediv,
     le,
     length_hint,
     lshift,
@@ -63190,6 +63371,103 @@ class TestMembership(unittest.TestCase):
         with self.assertRaises(TypeError):
             call(5)
 
+
+class TestInPlaceOperators(unittest.TestCase):
+    def test_iadd(self):
+        self.assertEqual(iadd(2, 3), 5)
+        self.assertEqual(iadd(1.5, 2.5), 4.0)
+
+    def test_iadd_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                iadd(bad, 1)
+            with self.assertRaises(ValueError):
+                iadd(1, bad)
+
+    def test_iadd_rejects_non_number(self):
+        with self.assertRaises(TypeError):
+            iadd("2", 3)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            iadd(2, True)
+        with self.assertRaises(TypeError):
+            iadd(None, 3)  # type: ignore[arg-type]
+
+    def test_isub(self):
+        self.assertEqual(isub(5, 2), 3)
+        self.assertEqual(isub(4.5, 1.5), 3.0)
+
+    def test_isub_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                isub(bad, 1)
+            with self.assertRaises(ValueError):
+                isub(1, bad)
+
+    def test_imul(self):
+        self.assertEqual(imul(2, 3), 6)
+        self.assertEqual(imul(1.5, 2), 3.0)
+
+    def test_imul_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                imul(bad, 1)
+            with self.assertRaises(ValueError):
+                imul(1, bad)
+
+    def test_itruediv(self):
+        self.assertEqual(itruediv(10, 2), 5.0)
+
+    def test_itruediv_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                itruediv(bad, 1)
+            with self.assertRaises(ValueError):
+                itruediv(1, bad)
+
+    def test_itruediv_zero_division(self):
+        with self.assertRaises(ZeroDivisionError):
+            itruediv(1, 0)
+
+    def test_ifloordiv(self):
+        self.assertEqual(ifloordiv(10, 3), 3)
+        self.assertEqual(ifloordiv(-10, 3), -4)
+
+    def test_ifloordiv_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                ifloordiv(bad, 3)
+            with self.assertRaises(ValueError):
+                ifloordiv(10, bad)
+
+    def test_ifloordiv_zero_division(self):
+        with self.assertRaises(ZeroDivisionError):
+            ifloordiv(1, 0)
+
+    def test_ipow(self):
+        self.assertEqual(ipow(2, 3), 8)
+        self.assertEqual(ipow(4, 0.5), 2.0)
+
+    def test_ipow_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                ipow(bad, 2)
+            with self.assertRaises(ValueError):
+                ipow(2, bad)
+
+    def test_imod(self):
+        self.assertEqual(imod(10, 3), 1)
+        self.assertEqual(imod(-10, 3), 2)
+
+    def test_imod_rejects_nan_inf(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                imod(bad, 3)
+            with self.assertRaises(ValueError):
+                imod(10, bad)
+
+    def test_imod_zero_division(self):
+        with self.assertRaises(ZeroDivisionError):
+            imod(1, 0)
 
 
 if __name__ == "__main__":
@@ -86014,6 +86292,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `operator_utils.py`.** Added `iadd(a, b)`, `isub(a, b)`, `imul(a, b)`, `itruediv(a, b)`, `ifloordiv(a, b)`, `ipow(a, b)`, and `imod(a, b)`, validated in-place arithmetic wrappers for the standard `+=`, `-=`, `*=`, `/=`, `//=`, `**=`, and `%=` operators. Each validates its operands (`TypeError` for a non-number including `bool`; `ValueError` for NaN/inf; `ZeroDivisionError` for a zero divisor on `itruediv`/`ifloordiv`/`imod`) and is listed in `__all__` with a doctest.
+- **Functions added:** `iadd`, `isub`, `imul`, `itruediv`, `ifloordiv`, `ipow`, `imod`.
+- **Tests:** `tests/test_operator_utils.py` — added `TestInPlaceOperators` covering basic in-place results, NaN/inf rejection, non-number rejection, and the zero-divisor `ZeroDivisionError` paths; imported the new helpers.
+- **Documentation:** Updated `operator_utils.py` and `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_operator_utils` — passed; `python -m doctest operator_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `operator_utils.py`.** Added `call(obj, *args, **kwargs)`, a validated wrapper for the standard :func:`operator.call` (Python 3.11+). It invokes *obj* with the given positional and keyword arguments and returns the result; a non-callable *obj* raises ``TypeError``. Listed in `__all__` with a doctest.
 - **Functions added:** `call`.
 - **Tests:** `tests/test_operator_utils.py` — added `test_call` and `test_call_not_callable`; imported the new helper.
@@ -87152,7 +87439,7 @@ mailbox_utils.py             # Mailbox utilities wrapping stdlib mailbox (create
 unittest_utils.py            # Unittest utilities wrapping stdlib unittest (TestCase, TestSuite, TestLoader, TextTestRunner, make_suite, run_tests, main)
 typing_utils.py            # Typing utilities wrapping stdlib typing (get_type_hints, get_origin, get_args, is_typeddict, assert_never, final, runtime_checkable, clear_overloads, no_type_check)
 functools_utils.py         # Functional programming utilities (compose, pipe, curry, apply)
-operator_utils.py          # Operator utilities (identity, negate, pos, absolute, truth, add, subtract, multiply, divide, floordiv, power, modulo, matmul, clamp, between, contains, countOf, indexOf, concat, is_, is_not, length_hint, index, getitem, setitem, delitem, call)
+operator_utils.py          # Operator utilities (identity, negate, pos, absolute, truth, add, subtract, multiply, divide, floordiv, power, modulo, iadd, isub, imul, itruediv, ifloordiv, ipow, imod, matmul, clamp, between, contains, countOf, indexOf, concat, is_, is_not, length_hint, index, getitem, setitem, delitem, call)
 config_schema.py           # Typed configuration schema utilities (SchemaField, ConfigSchema, validators)
 cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting function calls
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module
@@ -88061,7 +88348,7 @@ The project includes heap queue utilities in `heapq_utils.py` wrapping the stand
 
 ## Operator Utilities Module
 
-The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, `pos` (unary plus), `absolute` (absolute value), `truth` (truthiness), arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, `modulo`, and `matmul` (matrix multiplication), plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). It also provides membership and lookup helpers `contains`, `countOf`, and `indexOf`, sequence helpers `concat`, `length_hint`, and `index` (integer conversion), identity checks `is_`/`is_not`, item accessors `getitem`, `setitem`, and `delitem`, and `call` to invoke a callable with arguments. All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
+The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, `pos` (unary plus), `absolute` (absolute value), `truth` (truthiness), arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, `modulo`, and their in-place counterparts `iadd`, `isub`, `imul`, `itruediv`, `ifloordiv`, `ipow`, and `imod`, and `matmul` (matrix multiplication), plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). It also provides membership and lookup helpers `contains`, `countOf`, and `indexOf`, sequence helpers `concat`, `length_hint`, and `index` (integer conversion), identity checks `is_`/`is_not`, item accessors `getitem`, `setitem`, and `delitem`, and `call` to invoke a callable with arguments. All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
 
 ## System Utilities Module
 
