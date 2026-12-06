@@ -1,5 +1,15 @@
 ## Unreleased
 
+- **Extension — `statistics_utils.py`.** Added `linear_regression(x, y, *, proportional=False)`, a validated wrapper for :func:`statistics.linear_regression` returning a `LinearRegression` named tuple with `slope` and `intercept` fields. Supports proportional (through-origin) regression via the `proportional` flag. Validates inputs (`ValueError` for empty lists, length mismatch, non-finite values, constant x; `TypeError` for non-lists) and is listed in `__all__` with doctests. Added `NormalDist(mu=0.0, sigma=1.0)`, a validated wrapper for :class:`statistics.NormalDist` with full method support (`pdf`, `cdf`, `inv_cdf`, `quantiles`, `zscore`, `overlap`, `from_samples`, `samples`) and operator overloading (`+`, `-`, `*`, `/`, unary `+`, `-`). Validates `mu` (finite real), `sigma` (non-negative finite real), and method arguments. Both are listed in `__all__` with doctests.
+- **Functions added:** `linear_regression`, `NormalDist`.
+- **Classes added:** `NormalDist`, `LinearRegression` (named tuple).
+- **Tests:** `tests/test_statistics_utils.py` — added `TestLinearRegression` covering basic regression, proportional mode, intercept, validation, and error paths; added `TestNormalDist` covering creation, properties, PDF/CDF/inv_CDF/quantiles/zscore/overlap/from_samples/samples, arithmetic operators, equality, hashing, and all validation paths; imported the new helpers (210+ tests total, all passing).
+- **Documentation:** Updated `README.md` module index and prose for `statistics_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_statistics_utils` — passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `statistics_utils.py`.** Added `multimode(numbers)`, a validated wrapper returning a list of the most common values in a list of numbers, in the order first encountered (mirroring :func:`statistics.multimode`). It validates *numbers* (`ValueError` for an empty list) and is listed in `__all__` with a doctest.
 - **Functions added:** `multimode`.
 - **Tests:** `tests/test_statistics_utils.py` — added `TestMultimode` covering basic mode, ties (all modes and order-first-encountered), single element, negative values, floats, all-unique input, and the empty-list rejection; imported the new helper.

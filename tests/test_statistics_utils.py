@@ -1,16 +1,20 @@
 """Tests for statistics_utils module."""
 
 import math
+import random
 import unittest
 from typing import TypeVar
 
 import statistics_utils
 from statistics_utils import (
+    LinearRegression,
+    NormalDist,
     correlation,
     covariance,
     fmean,
     geometric_mean,
     harmonic_mean,
+    linear_regression,
     mean,
     median,
     median_even,
@@ -740,6 +744,500 @@ class TestPstdev(unittest.TestCase):
     def test_pstdev_raises_on_empty(self):
         with self.assertRaises(ValueError):
             pstdev([])
+
+
+class TestLinearRegression(unittest.TestCase):
+    def test_linear_regression_basic(self):
+        x = [1, 2, 3, 4, 5]
+        y = [2, 4, 6, 8, 10]
+        lr = linear_regression(x, y)
+        self.assertEqual(lr.slope, 2.0)
+        self.assertEqual(lr.intercept, 0.0)
+
+    def test_linear_regression_with_intercept(self):
+        x = [1, 2, 3, 4, 5]
+        y = [3, 5, 7, 9, 11]  # y = 2x + 1
+        lr = linear_regression(x, y)
+        self.assertEqual(lr.slope, 2.0)
+        self.assertEqual(lr.intercept, 1.0)
+
+    def test_linear_regression_proportional(self):
+        x = [1, 2, 3, 4, 5]
+        y = [2, 4, 6, 8, 10]
+        lr = linear_regression(x, y, proportional=True)
+        self.assertEqual(lr.slope, 2.0)
+        self.assertEqual(lr.intercept, 0.0)
+
+    def test_linear_regression_proportional_with_noise(self):
+        x = [1, 2, 3, 4, 5]
+        # y = 3x + noise
+        y = [3 * xi + 0.1 * ((-1) ** i) for i, xi in enumerate(x)]
+        lr = linear_regression(x, y, proportional=True)
+        self.assertAlmostEqual(lr.slope, 3.0, places=1)
+        self.assertEqual(lr.intercept, 0.0)
+
+    def test_linear_regression_returns_named_tuple(self):
+        x = [1, 2, 3]
+        y = [2, 4, 6]
+        lr = linear_regression(x, y)
+        self.assertIsInstance(lr, LinearRegression)
+        self.assertEqual(lr._fields, ("slope", "intercept"))
+
+    def test_linear_regression_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            linear_regression([], [])
+        with self.assertRaises(ValueError):
+            linear_regression([1, 2], [])
+
+    def test_linear_regression_raises_on_length_mismatch(self):
+        with self.assertRaises(ValueError):
+            linear_regression([1, 2, 3], [1, 2])
+
+    def test_linear_regression_raises_on_single_element_non_proportional(self):
+        with self.assertRaises(ValueError):
+            linear_regression([1], [2])
+
+    def test_linear_regression_allows_single_element_proportional(self):
+        lr = linear_regression([5], [10], proportional=True)
+        self.assertEqual(lr.slope, 2.0)
+        self.assertEqual(lr.intercept, 0.0)
+
+    def test_linear_regression_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            linear_regression([1, float("nan"), 3], [1, 2, 3])
+        with self.assertRaises(ValueError):
+            linear_regression([1, 2, 3], [1, float("inf"), 3])
+        with self.assertRaises(ValueError):
+            linear_regression([1, float("-inf"), 3], [1, 2, 3])
+
+    def test_linear_regression_raises_on_constant_x(self):
+        with self.assertRaises(ValueError):
+            linear_regression([1, 1, 1], [1, 2, 3])
+
+    def test_linear_regression_proportional_raises_on_zero_x(self):
+        with self.assertRaises(ValueError):
+            linear_regression([0, 0, 0], [1, 2, 3], proportional=True)
+
+    def test_linear_regression_negative_values(self):
+        x = [-5, -3, -1, 1, 3]
+        y = [-10, -6, -2, 2, 6]  # y = 2x
+        lr = linear_regression(x, y)
+        self.assertEqual(lr.slope, 2.0)
+        self.assertEqual(lr.intercept, 0.0)
+
+    def test_linear_regression_huge_integers_raise_value_error(self):
+        huge = 10 ** 400
+        with self.assertRaises(ValueError) as cm:
+            linear_regression([huge] * 10, [huge] * 10)
+        self.assertIn("too large to represent as a finite float", str(cm.exception))
+
+
+class TestNormalDist(unittest.TestCase):
+    def test_normal_dist_creation_defaults(self):
+        dist = NormalDist()
+        self.assertEqual(dist.mean, 0.0)
+        self.assertEqual(dist.stdev, 1.0)
+        self.assertEqual(dist.variance, 1.0)
+        self.assertEqual(dist.median, 0.0)
+        self.assertEqual(dist.mode, 0.0)
+
+    def test_normal_dist_creation_custom(self):
+        dist = NormalDist(mu=5.0, sigma=2.0)
+        self.assertEqual(dist.mean, 5.0)
+        self.assertEqual(dist.stdev, 2.0)
+        self.assertEqual(dist.variance, 4.0)
+
+    def test_normal_dist_repr(self):
+        dist = NormalDist(1.5, 2.5)
+        self.assertEqual(repr(dist), "NormalDist(mu=1.5, sigma=2.5)")
+
+    def test_normal_dist_rejects_non_real_mu(self):
+        with self.assertRaises(TypeError):
+            NormalDist("5", 1.0)
+        with self.assertRaises(TypeError):
+            NormalDist(True, 1.0)
+        with self.assertRaises(TypeError):
+            NormalDist([1], 1.0)
+
+    def test_normal_dist_rejects_non_real_sigma(self):
+        with self.assertRaises(TypeError):
+            NormalDist(0.0, "1")
+        with self.assertRaises(TypeError):
+            NormalDist(0.0, True)
+        with self.assertRaises(TypeError):
+            NormalDist(0.0, [1])
+
+    def test_normal_dist_rejects_non_finite_mu(self):
+        with self.assertRaises(ValueError):
+            NormalDist(float("nan"), 1.0)
+        with self.assertRaises(ValueError):
+            NormalDist(float("inf"), 1.0)
+        with self.assertRaises(ValueError):
+            NormalDist(float("-inf"), 1.0)
+
+    def test_normal_dist_rejects_non_finite_sigma(self):
+        with self.assertRaises(ValueError):
+            NormalDist(0.0, float("nan"))
+        with self.assertRaises(ValueError):
+            NormalDist(0.0, float("inf"))
+        with self.assertRaises(ValueError):
+            NormalDist(0.0, float("-inf"))
+
+    def test_normal_dist_rejects_negative_sigma(self):
+        with self.assertRaises(ValueError):
+            NormalDist(0.0, -1.0)
+
+    def test_normal_dist_pdf(self):
+        dist = NormalDist(0.0, 1.0)
+        # PDF at mean should be 1/sqrt(2*pi)
+        expected = 1.0 / math.sqrt(2 * math.pi)
+        self.assertAlmostEqual(dist.pdf(0.0), expected)
+        # PDF at mean +/- 1 sigma
+        self.assertAlmostEqual(dist.pdf(1.0), expected * math.exp(-0.5))
+        self.assertAlmostEqual(dist.pdf(-1.0), expected * math.exp(-0.5))
+
+    def test_normal_dist_pdf_sigma_zero(self):
+        dist = NormalDist(5.0, 0.0)
+        self.assertEqual(dist.pdf(5.0), 0.0)
+        self.assertEqual(dist.pdf(4.0), 0.0)
+
+    def test_normal_dist_pdf_rejects_non_real(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.pdf("x")
+        with self.assertRaises(TypeError):
+            dist.pdf(True)
+
+    def test_normal_dist_pdf_rejects_non_finite(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.pdf(float("nan"))
+        with self.assertRaises(ValueError):
+            dist.pdf(float("inf"))
+
+    def test_normal_dist_cdf(self):
+        dist = NormalDist(0.0, 1.0)
+        self.assertEqual(dist.cdf(0.0), 0.5)
+        self.assertEqual(dist.cdf(float("-inf")), 0.0)
+        self.assertEqual(dist.cdf(float("inf")), 1.0)
+        # CDF at mean +/- 1 sigma
+        self.assertAlmostEqual(dist.cdf(1.0), 0.8413447460685429, places=10)
+        self.assertAlmostEqual(dist.cdf(-1.0), 0.15865525393145707, places=10)
+
+    def test_normal_dist_cdf_sigma_zero(self):
+        dist = NormalDist(5.0, 0.0)
+        self.assertEqual(dist.cdf(4.0), 0.0)
+        self.assertEqual(dist.cdf(5.0), 1.0)
+        self.assertEqual(dist.cdf(6.0), 1.0)
+
+    def test_normal_dist_cdf_rejects_non_real(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.cdf("x")
+        with self.assertRaises(TypeError):
+            dist.cdf(True)
+
+    def test_normal_dist_cdf_rejects_non_finite(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.cdf(float("nan"))
+
+    def test_normal_dist_inv_cdf(self):
+        dist = NormalDist(0.0, 1.0)
+        self.assertAlmostEqual(dist.inv_cdf(0.5), 0.0, places=6)
+        self.assertEqual(dist.inv_cdf(0.0), float("-inf"))
+        self.assertEqual(dist.inv_cdf(1.0), float("inf"))
+        # inv_cdf of cdf should return original value (approximately)
+        x = 1.0
+        p = dist.cdf(x)
+        self.assertAlmostEqual(dist.inv_cdf(p), x, places=4)
+
+    def test_normal_dist_inv_cdf_custom_params(self):
+        dist = NormalDist(10.0, 2.0)
+        self.assertAlmostEqual(dist.inv_cdf(0.5), 10.0, places=6)
+
+    def test_normal_dist_inv_cdf_sigma_zero(self):
+        dist = NormalDist(5.0, 0.0)
+        self.assertEqual(dist.inv_cdf(0.0), 5.0)
+        self.assertEqual(dist.inv_cdf(1.0), 5.0)
+        self.assertEqual(dist.inv_cdf(0.5), 5.0)
+
+    def test_normal_dist_inv_cdf_rejects_invalid_p(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.inv_cdf(-0.1)
+        with self.assertRaises(ValueError):
+            dist.inv_cdf(1.1)
+
+    def test_normal_dist_inv_cdf_rejects_non_real(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.inv_cdf("p")
+        with self.assertRaises(TypeError):
+            dist.inv_cdf(True)
+
+    def test_normal_dist_inv_cdf_rejects_non_finite(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.inv_cdf(float("nan"))
+
+    def test_normal_dist_quantiles(self):
+        dist = NormalDist(0.0, 1.0)
+        q4 = dist.quantiles(4)
+        self.assertEqual(len(q4), 3)
+        # Quartiles should be approximately -0.674, 0, 0.674
+        self.assertAlmostEqual(q4[0], -0.6744897501960817, places=3)
+        self.assertAlmostEqual(q4[1], 0.0, places=6)
+        self.assertAlmostEqual(q4[2], 0.6744897501960817, places=3)
+
+    def test_normal_dist_quantiles_deciles(self):
+        dist = NormalDist(0.0, 1.0)
+        q10 = dist.quantiles(10)
+        self.assertEqual(len(q10), 9)
+
+    def test_normal_dist_quantiles_n_one(self):
+        dist = NormalDist(0.0, 1.0)
+        self.assertEqual(dist.quantiles(1), [])
+
+    def test_normal_dist_quantiles_sigma_zero(self):
+        dist = NormalDist(5.0, 0.0)
+        self.assertEqual(dist.quantiles(4), [5.0, 5.0, 5.0])
+
+    def test_normal_dist_quantiles_rejects_non_int(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.quantiles(4.0)
+        with self.assertRaises(TypeError):
+            dist.quantiles("4")
+        with self.assertRaises(TypeError):
+            dist.quantiles(True)
+
+    def test_normal_dist_quantiles_rejects_non_positive(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.quantiles(0)
+        with self.assertRaises(ValueError):
+            dist.quantiles(-1)
+
+    def test_normal_dist_zscore(self):
+        dist = NormalDist(0.0, 1.0)
+        self.assertEqual(dist.zscore(0.0), 0.0)
+        self.assertEqual(dist.zscore(1.0), 1.0)
+        self.assertEqual(dist.zscore(-1.0), -1.0)
+
+    def test_normal_dist_zscore_custom_params(self):
+        dist = NormalDist(10.0, 2.0)
+        self.assertEqual(dist.zscore(10.0), 0.0)
+        self.assertEqual(dist.zscore(12.0), 1.0)
+        self.assertEqual(dist.zscore(8.0), -1.0)
+
+    def test_normal_dist_zscore_rejects_sigma_zero(self):
+        dist = NormalDist(5.0, 0.0)
+        with self.assertRaises(ValueError):
+            dist.zscore(5.0)
+
+    def test_normal_dist_zscore_rejects_non_real(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.zscore("x")
+        with self.assertRaises(TypeError):
+            dist.zscore(True)
+
+    def test_normal_dist_zscore_rejects_non_finite(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.zscore(float("nan"))
+        with self.assertRaises(ValueError):
+            dist.zscore(float("inf"))
+
+    def test_normal_dist_overlap(self):
+        N1 = NormalDist(2.4, 1.6)
+        N2 = NormalDist(3.2, 2.0)
+        ovl = N1.overlap(N2)
+        self.assertAlmostEqual(ovl, 0.8035050657330205, places=10)
+        # Overlap is symmetric
+        self.assertAlmostEqual(N1.overlap(N2), N2.overlap(N1), places=10)
+
+    def test_normal_dist_overlap_identical(self):
+        dist = NormalDist(0.0, 1.0)
+        self.assertEqual(dist.overlap(dist), 1.0)
+
+    def test_normal_dist_overlap_sigma_zero_raises(self):
+        # Overlap is not defined when either sigma is zero
+        with self.assertRaises(ValueError):
+            NormalDist(5.0, 0.0).overlap(NormalDist(5.0, 0.0))
+        with self.assertRaises(ValueError):
+            NormalDist(5.0, 0.0).overlap(NormalDist(3.0, 0.0))
+        with self.assertRaises(ValueError):
+            NormalDist(5.0, 0.0).overlap(NormalDist(5.0, 1.0))
+        with self.assertRaises(ValueError):
+            NormalDist(5.0, 1.0).overlap(NormalDist(5.0, 0.0))
+
+    def test_normal_dist_overlap_rejects_non_normaldist(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.overlap("not a NormalDist")
+        with self.assertRaises(TypeError):
+            dist.overlap(1.0)
+
+    def test_normal_dist_from_samples(self):
+        data = [1, 2, 3, 4, 5]
+        dist = NormalDist.from_samples(data)
+        self.assertAlmostEqual(dist.mean, 3.0)
+        self.assertAlmostEqual(dist.stdev, math.sqrt(2.5))
+
+    def test_normal_dist_from_samples_rejects_short(self):
+        with self.assertRaises(ValueError):
+            NormalDist.from_samples([1])
+        with self.assertRaises(ValueError):
+            NormalDist.from_samples([])
+
+    def test_normal_dist_from_samples_rejects_non_list(self):
+        with self.assertRaises(TypeError):
+            NormalDist.from_samples((1, 2, 3))
+
+    def test_normal_dist_from_samples_rejects_non_numeric(self):
+        with self.assertRaises(TypeError):
+            NormalDist.from_samples([1, "2", 3])
+        with self.assertRaises(TypeError):
+            NormalDist.from_samples([1, True, 3])
+
+    def test_normal_dist_from_samples_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            NormalDist.from_samples([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            NormalDist.from_samples([1, float("inf"), 3])
+
+    def test_normal_dist_samples(self):
+        dist = NormalDist(0.0, 1.0)
+        samples = dist.samples(5, seed=42)
+        self.assertEqual(len(samples), 5)
+        # All samples should be finite
+        for s in samples:
+            self.assertTrue(math.isfinite(s))
+
+    def test_normal_dist_samples_zero(self):
+        dist = NormalDist(0.0, 1.0)
+        self.assertEqual(dist.samples(0, seed=42), [])
+
+    def test_normal_dist_samples_reproducible(self):
+        dist = NormalDist(0.0, 1.0)
+        s1 = dist.samples(10, seed=42)
+        s2 = dist.samples(10, seed=42)
+        self.assertEqual(s1, s2)
+
+    def test_normal_dist_samples_rejects_negative_n(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            dist.samples(-1)
+
+    def test_normal_dist_samples_rejects_non_int_n(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.samples(5.0)
+        with self.assertRaises(TypeError):
+            dist.samples("5")
+        with self.assertRaises(TypeError):
+            dist.samples(True)
+
+    def test_normal_dist_samples_rejects_non_int_seed(self):
+        dist = NormalDist(0.0, 1.0)
+        with self.assertRaises(TypeError):
+            dist.samples(5, seed="42")
+        with self.assertRaises(TypeError):
+            dist.samples(5, seed=True)
+
+    def test_normal_dist_equality(self):
+        self.assertEqual(NormalDist(0.0, 1.0), NormalDist(0.0, 1.0))
+        self.assertNotEqual(NormalDist(0.0, 1.0), NormalDist(1.0, 1.0))
+        self.assertNotEqual(NormalDist(0.0, 1.0), NormalDist(0.0, 2.0))
+
+    def test_normal_dist_hash(self):
+        d1 = NormalDist(0.0, 1.0)
+        d2 = NormalDist(0.0, 1.0)
+        self.assertEqual(hash(d1), hash(d2))
+        s = {d1, d2}
+        self.assertEqual(len(s), 1)
+
+    def test_normal_dist_arithmetic_add_constant(self):
+        dist = NormalDist(1.0, 2.0)
+        result = dist + 3.0
+        self.assertIsInstance(result, NormalDist)
+        self.assertEqual(result.mean, 4.0)
+        self.assertEqual(result.stdev, 2.0)
+
+    def test_normal_dist_arithmetic_add_dist(self):
+        dist1 = NormalDist(1.0, 2.0)
+        dist2 = NormalDist(3.0, 4.0)
+        result = dist1 + dist2
+        self.assertEqual(result.mean, 4.0)
+        self.assertAlmostEqual(result.variance, 20.0)  # 4 + 16
+
+    def test_normal_dist_arithmetic_radd(self):
+        dist = NormalDist(1.0, 2.0)
+        result = 3.0 + dist
+        self.assertEqual(result.mean, 4.0)
+        self.assertEqual(result.stdev, 2.0)
+
+    def test_normal_dist_arithmetic_sub_constant(self):
+        dist = NormalDist(5.0, 2.0)
+        result = dist - 3.0
+        self.assertEqual(result.mean, 2.0)
+        self.assertEqual(result.stdev, 2.0)
+
+    def test_normal_dist_arithmetic_sub_dist(self):
+        dist1 = NormalDist(5.0, 3.0)
+        dist2 = NormalDist(1.0, 2.0)
+        result = dist1 - dist2
+        self.assertEqual(result.mean, 4.0)
+        self.assertAlmostEqual(result.variance, 13.0)  # 9 + 4
+
+    def test_normal_dist_arithmetic_rsub(self):
+        dist = NormalDist(1.0, 2.0)
+        result = 5.0 - dist
+        self.assertEqual(result.mean, 4.0)
+        self.assertEqual(result.stdev, 2.0)
+
+    def test_normal_dist_arithmetic_mul(self):
+        dist = NormalDist(2.0, 3.0)
+        result = dist * 2.0
+        self.assertEqual(result.mean, 4.0)
+        self.assertEqual(result.stdev, 6.0)
+
+    def test_normal_dist_arithmetic_mul_negative(self):
+        dist = NormalDist(2.0, 3.0)
+        result = dist * -2.0
+        self.assertEqual(result.mean, -4.0)
+        self.assertEqual(result.stdev, 6.0)  # sigma scaled by abs(-2)
+
+    def test_normal_dist_arithmetic_rmul(self):
+        dist = NormalDist(2.0, 3.0)
+        result = 2.0 * dist
+        self.assertEqual(result.mean, 4.0)
+        self.assertEqual(result.stdev, 6.0)
+
+    def test_normal_dist_arithmetic_div(self):
+        dist = NormalDist(4.0, 6.0)
+        result = dist / 2.0
+        self.assertEqual(result.mean, 2.0)
+        self.assertEqual(result.stdev, 3.0)
+
+    def test_normal_dist_arithmetic_div_by_zero(self):
+        dist = NormalDist(4.0, 6.0)
+        with self.assertRaises(ZeroDivisionError):
+            dist / 0.0
+
+    def test_normal_dist_arithmetic_neg(self):
+        dist = NormalDist(2.0, 3.0)
+        result = -dist
+        self.assertEqual(result.mean, -2.0)
+        self.assertEqual(result.stdev, 3.0)
+
+    def test_normal_dist_arithmetic_pos(self):
+        dist = NormalDist(2.0, 3.0)
+        result = +dist
+        self.assertEqual(result.mean, 2.0)
+        self.assertEqual(result.stdev, 3.0)
 
 
 class TestExportedTypeVars(unittest.TestCase):

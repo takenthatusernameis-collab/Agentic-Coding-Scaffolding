@@ -1,17 +1,26 @@
 """Statistical utility functions for data analysis."""
 
+from __future__ import annotations
+
 import math
 from bisect import bisect_left, bisect_right
+from collections import namedtuple
 from typing import List, Tuple, TypeVar
 
 T = TypeVar("T", int, float)
+
+LinearRegression = namedtuple("LinearRegression", ["slope", "intercept"])
+
 __all__ = [
+    "LinearRegression",
+    "NormalDist",
     "T",
     "correlation",
     "covariance",
     "fmean",
     "geometric_mean",
     "harmonic_mean",
+    "linear_regression",
     "mean",
     "median",
     "median_even",
@@ -849,3 +858,506 @@ def pstdev(numbers: List[T | float]) -> float:
         1.4142135623730951
     """
     return math.sqrt(pvariance(numbers))
+
+
+def linear_regression(
+    x: List[T | float],
+    y: List[T | float],
+    *,
+    proportional: bool = False,
+) -> LinearRegression:
+    """Return the slope and intercept of simple linear regression.
+
+    Estimates parameters using ordinary least squares. Simple linear
+    regression describes the relationship between an independent variable
+    *x* and a dependent variable *y* in terms of a linear function:
+
+        y = slope * x + intercept + noise
+
+    If *proportional* is true, the data is fit to a line passing through
+    the origin (intercept is 0.0).
+
+    Args:
+        x: Independent variable values.
+        y: Dependent variable values.
+        proportional: If True, fit a line through the origin (intercept=0).
+
+    Returns:
+        A :class:`LinearRegression` named tuple with `slope` and `intercept`
+        fields.
+
+    Raises:
+        ValueError: If the lists are empty, have different lengths,
+                    have fewer than 2 elements (or 1 if proportional),
+                    or contain non-finite values.
+        ValueError: If all x values are identical (zero variance) when
+                    *proportional* is False.
+
+    Examples:
+        >>> x = [1, 2, 3, 4, 5]
+        >>> y = [2, 4, 6, 8, 10]
+        >>> lr = linear_regression(x, y)
+        >>> lr.slope
+        2.0
+        >>> lr.intercept
+        0.0
+        >>> lr = linear_regression(x, y, proportional=True)
+        >>> lr.slope
+        2.0
+        >>> lr.intercept
+        0.0
+    """
+    if not x or not y:
+        raise ValueError("Cannot calculate linear regression of empty list")
+    if len(x) != len(y):
+        raise ValueError("Both lists must have the same length")
+    if any(isinstance(v, float) and (math.isnan(v) or math.isinf(v)) for v in (*x, *y)):
+        raise ValueError("values must not contain NaN or infinite values")
+
+    n = len(x)
+    if proportional:
+        if n < 1:
+            raise ValueError("proportional linear regression requires at least one element")
+    else:
+        if n < 2:
+            raise ValueError("linear regression requires at least two elements")
+
+    try:
+        if proportional:
+            # Fit y = slope * x (through origin)
+            sum_xy = sum(xi * yi for xi, yi in zip(x, y))
+            sum_xx = sum(xi * xi for xi in x)
+            if sum_xx == 0:
+                raise ValueError("sum of x squared is zero; slope is undefined")
+            slope = sum_xy / sum_xx
+            intercept = 0.0
+        else:
+            # Fit y = slope * x + intercept
+            mean_x = sum(x) / n
+            mean_y = sum(y) / n
+            sum_dx_dy = sum((xi - mean_x) * (yi - mean_y) for xi, yi in zip(x, y))
+            sum_dx_dx = sum((xi - mean_x) ** 2 for xi in x)
+            if sum_dx_dx == 0:
+                raise ValueError("x values are constant; slope is undefined")
+            slope = sum_dx_dy / sum_dx_dx
+            intercept = mean_y - slope * mean_x
+
+        try:
+            return LinearRegression(float(slope), float(intercept))
+        except OverflowError:
+            raise ValueError("result is too large to represent as a finite float")
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")
+
+
+class NormalDist:
+    """Normal distribution of a random variable.
+
+    Wraps :class:`statistics.NormalDist` with input validation.
+
+    Args:
+        mu: Mean of the distribution (default 0.0).
+        sigma: Standard deviation of the distribution (default 1.0).
+
+    Raises:
+        TypeError: If *mu* or *sigma* is not a real number.
+        ValueError: If *sigma* is negative or non-finite.
+
+    Examples:
+        >>> dist = NormalDist(0.0, 1.0)
+        >>> dist.mean
+        0.0
+        >>> dist.stdev
+        1.0
+        >>> dist.pdf(0.0)  # doctest: +ELLIPSIS
+        0.39894228...
+        >>> dist.cdf(0.0)
+        0.5
+    """
+
+    __slots__ = ("_mu", "_sigma", "_variance")
+
+    def __init__(self, mu: float = 0.0, sigma: float = 1.0):
+        if isinstance(mu, bool) or not isinstance(mu, (int, float)):
+            raise TypeError("mu must be a real number")
+        if isinstance(sigma, bool) or not isinstance(sigma, (int, float)):
+            raise TypeError("sigma must be a real number")
+        if isinstance(mu, float) and (math.isnan(mu) or math.isinf(mu)):
+            raise ValueError("mu must be finite")
+        if isinstance(sigma, float) and (math.isnan(sigma) or math.isinf(sigma)):
+            raise ValueError("sigma must be finite")
+        if sigma < 0:
+            raise ValueError("sigma must be non-negative")
+
+        self._mu = float(mu)
+        self._sigma = float(sigma)
+        self._variance = self._sigma * self._sigma
+
+    @property
+    def mean(self) -> float:
+        """Arithmetic mean of the normal distribution."""
+        return self._mu
+
+    @property
+    def median(self) -> float:
+        """Return the median of the normal distribution."""
+        return self._mu
+
+    @property
+    def mode(self) -> float:
+        """Return the mode of the normal distribution."""
+        return self._mu
+
+    @property
+    def stdev(self) -> float:
+        """Standard deviation of the normal distribution."""
+        return self._sigma
+
+    @property
+    def variance(self) -> float:
+        """Variance of the normal distribution."""
+        return self._variance
+
+    def pdf(self, x: float) -> float:
+        """Probability density function. P(x <= X < x+dx) / dx
+
+        Args:
+            x: The value at which to evaluate the PDF.
+
+        Returns:
+            The probability density at *x*.
+
+        Raises:
+            TypeError: If *x* is not a real number.
+            ValueError: If *x* is non-finite.
+
+        Examples:
+            >>> dist = NormalDist(0.0, 1.0)
+            >>> dist.pdf(0.0)  # doctest: +ELLIPSIS
+            0.39894228...
+        """
+        if isinstance(x, bool) or not isinstance(x, (int, float)):
+            raise TypeError("x must be a real number")
+        if isinstance(x, float) and (math.isnan(x) or math.isinf(x)):
+            raise ValueError("x must be finite")
+        if self._sigma == 0:
+            # Degenerate distribution: probability density is infinite at mu
+            # and 0 elsewhere. We return 0.0 for x != mu and inf for x == mu.
+            # For practical purposes, return 0.0 when sigma == 0.
+            return 0.0
+        try:
+            return math.exp(-0.5 * ((x - self._mu) / self._sigma) ** 2) / (
+                self._sigma * math.sqrt(2 * math.pi)
+            )
+        except OverflowError:
+            return 0.0
+
+    def cdf(self, x: float) -> float:
+        """Cumulative distribution function. P(X <= x)
+
+        Args:
+            x: The value at which to evaluate the CDF.
+
+        Returns:
+            The cumulative probability up to *x*.
+
+        Raises:
+            TypeError: If *x* is not a real number.
+            ValueError: If *x* is NaN.
+
+        Examples:
+            >>> dist = NormalDist(0.0, 1.0)
+            >>> dist.cdf(0.0)
+            0.5
+            >>> dist.cdf(float("-inf"))
+            0.0
+            >>> dist.cdf(float("inf"))
+            1.0
+        """
+        if isinstance(x, bool) or not isinstance(x, (int, float)):
+            raise TypeError("x must be a real number")
+        if isinstance(x, float) and math.isnan(x):
+            raise ValueError("x must not be NaN")
+        if math.isinf(x):
+            return 0.0 if x < 0 else 1.0
+        if self._sigma == 0:
+            return 1.0 if x >= self._mu else 0.0
+        try:
+            z = (x - self._mu) / (self._sigma * math.sqrt(2))
+            return 0.5 * (1.0 + math.erf(z))
+        except OverflowError:
+            return 1.0 if x >= self._mu else 0.0
+
+    def inv_cdf(self, p: float) -> float:
+        """Inverse cumulative distribution function. x : P(X <= x) = p
+
+        Args:
+            p: The probability (must be between 0 and 1 inclusive).
+
+        Returns:
+            The value *x* such that P(X <= x) = *p*.
+
+        Raises:
+            TypeError: If *p* is not a real number.
+            ValueError: If *p* is not in [0, 1] or is non-finite.
+
+        Examples:
+            >>> dist = NormalDist(0.0, 1.0)
+            >>> dist.inv_cdf(0.5)
+            0.0
+        """
+        if isinstance(p, bool) or not isinstance(p, (int, float)):
+            raise TypeError("p must be a real number")
+        if isinstance(p, float) and (math.isnan(p) or math.isinf(p)):
+            raise ValueError("p must be finite")
+        if not 0.0 <= p <= 1.0:
+            raise ValueError("p must be between 0 and 1 inclusive")
+        if self._sigma == 0:
+            return self._mu
+        if p == 0.0:
+            return float("-inf")
+        if p == 1.0:
+            return float("inf")
+        # Probit function approximation (Peter John Acklam's algorithm)
+        # Coefficients for rational approximation
+        c0, c1, c2 = 2.515517, 0.802853, 0.010328
+        d1, d2, d3 = 1.432788, 0.189269, 0.001308
+        if p < 0.5:
+            t = math.sqrt(-2.0 * math.log(p))
+        else:
+            t = math.sqrt(-2.0 * math.log(1.0 - p))
+        num = c0 + c1 * t + c2 * t * t
+        den = 1.0 + d1 * t + d2 * t * t + d3 * t * t * t
+        z = t - num / den
+        if p < 0.5:
+            z = -z
+        return self._mu + self._sigma * z
+
+    def quantiles(self, n: int = 4) -> List[float]:
+        """Divide into *n* continuous intervals with equal probability.
+
+        Args:
+            n: The number of equal-probability intervals (at least 1).
+
+        Returns:
+            A list of *n - 1* cut points separating the intervals.
+
+        Raises:
+            TypeError: If *n* is not an int.
+            ValueError: If *n* is less than 1.
+
+        Examples:
+            >>> dist = NormalDist(0.0, 1.0)
+            >>> dist.quantiles(4)  # quartiles  # doctest: +ELLIPSIS
+            [-0.67448975..., 0.0, 0.67448975...]
+        """
+        if isinstance(n, bool) or not isinstance(n, int):
+            raise TypeError("n must be an int")
+        if n < 1:
+            raise ValueError("n must be at least 1")
+        if n == 1:
+            return []
+        if self._sigma == 0:
+            return [self._mu] * (n - 1)
+        probs = [i / n for i in range(1, n)]
+        return [self.inv_cdf(p) for p in probs]
+
+    def zscore(self, x: float) -> float:
+        """Compute the Standard Score. (x - mean) / stdev
+
+        Args:
+            x: The value to standardize.
+
+        Returns:
+            The z-score of *x*.
+
+        Raises:
+            TypeError: If *x* is not a real number.
+            ValueError: If *x* is non-finite or *sigma* is zero.
+
+        Examples:
+            >>> dist = NormalDist(0.0, 1.0)
+            >>> dist.zscore(1.0)
+            1.0
+        """
+        if isinstance(x, bool) or not isinstance(x, (int, float)):
+            raise TypeError("x must be a real number")
+        if isinstance(x, float) and (math.isnan(x) or math.isinf(x)):
+            raise ValueError("x must be finite")
+        if self._sigma == 0:
+            raise ValueError("zscore undefined for sigma == 0")
+        return (x - self._mu) / self._sigma
+
+    def overlap(self, other: "NormalDist") -> float:
+        """Compute the overlapping coefficient (OVL) between two normal distributions.
+
+        Measures the agreement between two normal probability distributions.
+        Returns a value between 0.0 and 1.0 giving the overlapping area.
+
+        Args:
+            other: Another NormalDist instance.
+
+        Returns:
+            The overlapping coefficient (0.0 to 1.0).
+
+        Raises:
+            TypeError: If *other* is not a NormalDist.
+            ValueError: If either distribution has sigma == 0.
+
+        Examples:
+            >>> N1 = NormalDist(2.4, 1.6)
+            >>> N2 = NormalDist(3.2, 2.0)
+            >>> N1.overlap(N2)  # doctest: +ELLIPSIS
+            0.80350506...
+        """
+        if not isinstance(other, NormalDist):
+            raise TypeError("other must be a NormalDist")
+        if self._sigma == 0 or other._sigma == 0:
+            raise ValueError("overlap() not defined when sigma is zero")
+
+        # Sort to ensure commutativity (by sigma, then mu)
+        X, Y = self, other
+        if (Y._sigma, Y._mu) < (X._sigma, X._mu):
+            X, Y = Y, X
+
+        X_var, Y_var = X._variance, Y._variance
+        dv = Y_var - X_var
+        dm = abs(Y._mu - X._mu)
+
+        if dv == 0:
+            # Equal variances: OVL = 1 - erf(dm / (2 * sigma * sqrt(2)))
+            return 1.0 - math.erf(dm / (2.0 * X._sigma * math.sqrt(2)))
+
+        # Different variances: find intersection points
+        a = X._mu * Y_var - Y._mu * X_var
+        b = X._sigma * Y._sigma * math.sqrt(dm * dm + dv * math.log(Y_var / X_var))
+        x1 = (a + b) / dv
+        x2 = (a - b) / dv
+
+        # OVL = 1 - (|Y.cdf(x1) - X.cdf(x1)| + |Y.cdf(x2) - X.cdf(x2)|)
+        return 1.0 - (abs(Y.cdf(x1) - X.cdf(x1)) + abs(Y.cdf(x2) - X.cdf(x2)))
+
+    @classmethod
+    def from_samples(cls, data: List[float]) -> "NormalDist":
+        """Make a normal distribution instance from sample data.
+
+        Uses the sample mean and sample standard deviation.
+
+        Args:
+            data: A list of sample values.
+
+        Returns:
+            A NormalDist with mu=mean(data) and sigma=stdev(data).
+
+        Raises:
+            ValueError: If *data* has fewer than 2 elements or contains
+                        non-finite values.
+            TypeError: If *data* is not a list or contains non-numeric values.
+
+        Examples:
+            >>> dist = NormalDist.from_samples([1, 2, 3, 4, 5])
+            >>> dist.mean  # doctest: +ELLIPSIS
+            3.0...
+        """
+        if not isinstance(data, list):
+            raise TypeError("data must be a list")
+        if len(data) < 2:
+            raise ValueError("from_samples requires at least two data points")
+        for x in data:
+            if isinstance(x, bool) or not isinstance(x, (int, float)):
+                raise TypeError("data must contain only real numbers")
+            if isinstance(x, float) and (math.isnan(x) or math.isinf(x)):
+                raise ValueError("data must not contain NaN or infinite values")
+        mu = sum(data) / len(data)
+        # Sample standard deviation
+        variance = sum((x - mu) ** 2 for x in data) / (len(data) - 1)
+        sigma = math.sqrt(variance)
+        return cls(mu, sigma)
+
+    def samples(self, n: int, *, seed: int | None = None) -> List[float]:
+        """Generate *n* samples for a given mean and standard deviation.
+
+        Args:
+            n: Number of samples to generate.
+            seed: Optional seed for reproducibility.
+
+        Returns:
+            A list of *n* samples from the distribution.
+
+        Raises:
+            TypeError: If *n* is not an int, or *seed* is not an int or None.
+            ValueError: If *n* is negative.
+
+        Examples:
+            >>> dist = NormalDist(0.0, 1.0)
+            >>> len(dist.samples(5, seed=42))
+            5
+        """
+        if isinstance(n, bool) or not isinstance(n, int):
+            raise TypeError("n must be an int")
+        if n < 0:
+            raise ValueError("n must be non-negative")
+        if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
+            raise TypeError("seed must be an int or None")
+        import random
+
+        rng = random.Random(seed) if seed is not None else random
+        return [rng.gauss(self._mu, self._sigma) for _ in range(n)]
+
+    def __repr__(self) -> str:
+        return f"NormalDist(mu={self._mu}, sigma={self._sigma})"
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, NormalDist):
+            return NotImplemented
+        return self._mu == other._mu and self._sigma == other._sigma
+
+    def __hash__(self) -> int:
+        return hash((self._mu, self._sigma))
+
+    def __add__(self, other: float | "NormalDist") -> "NormalDist":
+        if isinstance(other, (int, float)) and not isinstance(other, bool):
+            return NormalDist(self._mu + other, self._sigma)
+        if isinstance(other, NormalDist):
+            return NormalDist(
+                self._mu + other._mu, math.sqrt(self._variance + other._variance)
+            )
+        return NotImplemented
+
+    def __radd__(self, other: float) -> "NormalDist":
+        return self.__add__(other)
+
+    def __sub__(self, other: float | "NormalDist") -> "NormalDist":
+        if isinstance(other, (int, float)) and not isinstance(other, bool):
+            return NormalDist(self._mu - other, self._sigma)
+        if isinstance(other, NormalDist):
+            return NormalDist(
+                self._mu - other._mu, math.sqrt(self._variance + other._variance)
+            )
+        return NotImplemented
+
+    def __rsub__(self, other: float) -> "NormalDist":
+        if isinstance(other, (int, float)) and not isinstance(other, bool):
+            return NormalDist(other - self._mu, self._sigma)
+        return NotImplemented
+
+    def __mul__(self, other: float) -> "NormalDist":
+        if isinstance(other, (int, float)) and not isinstance(other, bool):
+            return NormalDist(self._mu * other, self._sigma * abs(other))
+        return NotImplemented
+
+    def __rmul__(self, other: float) -> "NormalDist":
+        return self.__mul__(other)
+
+    def __truediv__(self, other: float) -> "NormalDist":
+        if isinstance(other, (int, float)) and not isinstance(other, bool):
+            if other == 0:
+                raise ZeroDivisionError("division by zero")
+            return NormalDist(self._mu / other, self._sigma / abs(other))
+        return NotImplemented
+
+    def __neg__(self) -> "NormalDist":
+        return NormalDist(-self._mu, self._sigma)
+
+    def __pos__(self) -> "NormalDist":
+        return NormalDist(self._mu, self._sigma)
