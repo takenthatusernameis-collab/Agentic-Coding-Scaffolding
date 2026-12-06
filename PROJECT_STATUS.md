@@ -1,5 +1,11 @@
 ## This session
 
+Bootstrap: board empty. Added `isqrt` to math_utils.py.
+
+---
+
+## This session
+
 The board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff (bootstrap). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):

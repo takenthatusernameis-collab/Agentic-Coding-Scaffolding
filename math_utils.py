@@ -34,6 +34,7 @@ __all__: List[str] = [
     "distance",
     "hypot",
     "signum",
+    "isqrt",
 ]
 
 
@@ -1009,3 +1010,32 @@ def is_deficient(n: int) -> bool:
     if n < 1:
         raise ValueError("Deficient number check is only defined for integers >= 1")
     return _proper_divisor_sum(n) < n
+
+
+def isqrt(n: int) -> int:
+    """Return the integer square root of the non-negative integer *n*.
+
+    Args:
+        n: A non-negative integer.
+
+    Returns:
+        The largest integer whose square is less than or equal to *n*.
+
+    Raises:
+        TypeError: If *n* is not an int (including ``bool``).
+        ValueError: If *n* is negative.
+
+    Examples:
+        >>> isqrt(9)
+        3
+        >>> isqrt(10)
+        3
+        >>> isqrt(0)
+        0
+    """
+    import math as _math
+
+    n = _require_int(n, "n")
+    if n < 0:
+        raise ValueError("isqrt is only defined for non-negative integers")
+    return _math.isqrt(n)

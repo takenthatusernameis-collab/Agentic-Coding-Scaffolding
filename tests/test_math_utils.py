@@ -16,16 +16,17 @@ from math_utils import (
     is_composite,
     is_coprime,
     is_cube,
-    is_triangular,
-    is_pentagonal,
     is_deficient,
     is_even,
     is_fibonacci,
     is_odd,
+    is_pentagonal,
     is_perfect_number,
     is_perfect_power,
     is_prime,
     is_square,
+    is_triangular,
+    isqrt,
     lcm,
     lcm_many,
     permutation,
@@ -1115,3 +1116,20 @@ class TestIsDeficient(unittest.TestCase):
             is_deficient(1.5)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_deficient(True)  # type: ignore[arg-type]
+
+
+class TestIsqrt(unittest.TestCase):
+    def test_basic(self) -> None:
+        self.assertEqual(isqrt(9), 3)
+        self.assertEqual(isqrt(10), 3)
+        self.assertEqual(isqrt(0), 0)
+
+    def test_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            isqrt(-1)
+
+    def test_non_int_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            isqrt(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isqrt(True)  # type: ignore[arg-type]
