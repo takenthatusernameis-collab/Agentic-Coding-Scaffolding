@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `calendar_utils.py`.** Added `months_between(date1, date2)`, a validated wrapper that returns the number of complete months in the half-open range ``[date1, date2)``, advancing one calendar month at a time and using :func:`add_months` for day clamping at month ends. The sign matches :func:`days_between` (negative when *date2* precedes *date1*), time components are ignored, and both arguments are validated (`TypeError` for a non-date/non-datetime). Listed in `__all__` with doctests.
+- **Functions added:** `months_between`.
+- **Tests:** `tests/test_calendar_utils.py` — added `TestMonthsBetween` covering a single month, two months, a partial month (counted), no complete month, the reversed (negative) span, the same day, datetime inputs, month-end day clamping, and the `TypeError` paths; imported the new helper.
+- **Documentation:** Updated `README.md` module index and prose for `calendar_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_calendar_utils` — passed; `python -m doctest calendar_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `calendar_utils.py`.** Added `weeks_between(date1, date2)`, a validated wrapper that returns the number of complete weeks in the half-open range `[date1, date2)`, with the sign matching :func:`days_between` (negative when *date2* precedes *date1*). It validates both arguments (`TypeError` for a non-date/non-datetime) and ignores time components; listed in `__all__` with doctests.
 - **Functions added:** `weeks_between`.
 - **Tests:** `tests/test_calendar_utils.py` — added `TestWeeksBetween` covering a full week, two weeks, a partial week (ignored), the reversed (negative) span, the same day, datetime inputs, and the `TypeError` paths; imported the new helper.

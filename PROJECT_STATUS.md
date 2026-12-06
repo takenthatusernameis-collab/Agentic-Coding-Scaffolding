@@ -4,6 +4,27 @@ Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `sc
 
 This session's work (genuine, additive):
 
+- `calendar_utils.py`: added `months_between(date1, date2)`, a validated wrapper returning the number of complete months in the half-open range `[date1, date2)` with the sign matching `days_between` (negative when `date2` precedes `date1`). Advances one calendar month at a time using `add_months` for day clamping at month ends. Validates both arguments (`TypeError` for a non-date/non-datetime), ignores time components, and is listed in `__all__` with doctests.
+- `tests/test_calendar_utils.py`: added `TestMonthsBetween` covering a single month, two months, a partial month (counted), no complete month, the reversed (negative) span, the same day, datetime inputs, month-end day clamping, and the `TypeError` paths; imported the new helper.
+- Updated `README.md` module index and prose for `calendar_utils.py` to list `months_between`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `calendar_utils.py`, `tests/test_calendar_utils.py`, `README.md`, and `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_calendar_utils` — 73 passed; `python -m doctest calendar_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues (one pre-existing `threading_utils.py:get_native_id` note unrelated); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` OK. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green. Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+
+## This session
+
+Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+
 - `calendar_utils.py`: added `weeks_between(date1, date2)`, a validated wrapper returning the number of complete weeks in the half-open range `[date1, date2)` with the sign matching `days_between` (negative when `date2` precedes `date1`). Validates both arguments (`TypeError` for a non-date/non-datetime), ignores time components, and is listed in `__all__` with doctests.
 - `tests/test_calendar_utils.py`: added `TestWeeksBetween` covering a full week, two weeks, a partial week (ignored), the reversed (negative) span, the same day, datetime inputs, and the `TypeError` paths; imported the new helper.
 - Updated `README.md` module index and prose for `calendar_utils.py` to list `weeks_between`.
@@ -17,9 +38,6 @@ This session's work (genuine, additive):
 ## Next task (for following agent)
 
 Repository green except the pre-existing `math_utils.cbrt` doctest note above. Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
-
-## This session
-
 Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync and `scan_untested.py` clean. Genuine additive work was performed.
 
 This session's work (genuine, additive):

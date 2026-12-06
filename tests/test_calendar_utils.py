@@ -230,6 +230,68 @@ class TestWeeksBetween(unittest.TestCase):
             m.weeks_between(datetime.date(2024, 1, 1), "x")
 
 
+class TestMonthsBetween(unittest.TestCase):
+    def test_single_month(self):
+        self.assertEqual(
+            m.months_between(datetime.date(2024, 1, 1), datetime.date(2024, 2, 1)),
+            1,
+        )
+
+    def test_two_months(self):
+        self.assertEqual(
+            m.months_between(datetime.date(2024, 1, 1), datetime.date(2024, 3, 1)),
+            2,
+        )
+
+    def test_partial_month_not_counted(self):
+        self.assertEqual(
+            m.months_between(datetime.date(2024, 1, 1), datetime.date(2024, 2, 15)),
+            1,
+        )
+
+    def test_no_complete_month(self):
+        self.assertEqual(
+            m.months_between(datetime.date(2024, 1, 1), datetime.date(2024, 1, 15)),
+            0,
+        )
+
+    def test_negative_when_reversed(self):
+        self.assertEqual(
+            m.months_between(datetime.date(2024, 3, 1), datetime.date(2024, 1, 1)),
+            -2,
+        )
+
+    def test_same_day(self):
+        self.assertEqual(
+            m.months_between(datetime.date(2024, 1, 1), datetime.date(2024, 1, 1)),
+            0,
+        )
+
+    def test_datetime_inputs(self):
+        self.assertEqual(
+            m.months_between(
+                datetime.datetime(2024, 1, 1, 12, 0),
+                datetime.datetime(2024, 3, 1, 9, 30),
+            ),
+            2,
+        )
+
+    def test_month_end_day_clamped(self):
+        # Jan 31 -> Feb 29 (leap year) -> Mar 29; only Jan->Feb is complete before Mar 1
+        self.assertEqual(
+            m.months_between(datetime.date(2024, 1, 31), datetime.date(2024, 3, 1)),
+            1,
+        )
+
+    def test_type_error_date1(self):
+        with self.assertRaises(TypeError):
+            m.months_between("x", datetime.date(2024, 2, 1))
+
+    def test_type_error_date2(self):
+        with self.assertRaises(TypeError):
+            m.months_between(datetime.date(2024, 1, 1), "x")
+
+
 def test_add_months():
     assert m.add_months(datetime.date(2024, 1, 31), 1) == datetime.date(2024, 2, 29)
 
