@@ -29,6 +29,7 @@ from statistics_utils import (
     pvariance,
     quantiles,
     stdev,
+    sumprod,
     variance,
     z_score,
 )
@@ -1238,6 +1239,28 @@ class TestNormalDist(unittest.TestCase):
         result = +dist
         self.assertEqual(result.mean, 2.0)
         self.assertEqual(result.stdev, 3.0)
+
+
+class TestSumprod(unittest.TestCase):
+    def test_sumprod_basic(self):
+        self.assertEqual(sumprod([1, 2, 3], [4, 5, 6]), 32.0)
+
+    def test_sumprod_floats(self):
+        self.assertEqual(sumprod([1.5, 2.5], [2.0, 4.0]), 13.0)
+
+    def test_sumprod_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            sumprod([], [1, 2])
+        with self.assertRaises(ValueError):
+            sumprod([1, 2], [])
+
+    def test_sumprod_raises_on_mismatched_lengths(self):
+        with self.assertRaises(ValueError):
+            sumprod([1, 2], [1, 2, 3])
+
+    def test_sumprod_raises_on_non_finite(self):
+        with self.assertRaises(ValueError):
+            sumprod([1.0, float("nan")], [1.0, 2.0])
 
 
 class TestExportedTypeVars(unittest.TestCase):

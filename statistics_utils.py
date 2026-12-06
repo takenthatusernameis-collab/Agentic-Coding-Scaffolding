@@ -35,6 +35,7 @@ __all__ = [
     "percentile",
     "quantiles",
     "stdev",
+    "sumprod",
     "variance",
     "z_score",
 ]
@@ -1361,3 +1362,38 @@ class NormalDist:
 
     def __pos__(self) -> "NormalDist":
         return NormalDist(self._mu, self._sigma)
+
+
+def sumprod(x: List[T | float], y: List[T | float]) -> float:
+    """Return the sum of products of two lists of numbers.
+
+    Mirrors :func:`statistics.sumprod`, computing ``sum(a * b for a, b in
+    zip(x, y))`` using :func:`math.fsum` for improved numerical accuracy.
+
+    Args:
+        x: First list of numeric values.
+        y: Second list of numeric values.
+
+    Returns:
+        The sum of products of the paired elements.
+
+    Raises:
+        ValueError: If the lists are empty or have different lengths.
+        ValueError: If the result is not finite.
+
+    Examples:
+        >>> sumprod([1, 2, 3], [4, 5, 6])
+        32.0
+        >>> sumprod([1.5, 2.5], [2.0, 4.0])
+        13.0
+    """
+    if not x or not y:
+        raise ValueError("Cannot calculate sumprod of empty list")
+    if len(x) != len(y):
+        raise ValueError("Both lists must have the same length")
+    if any(isinstance(v, float) and (math.isnan(v) or math.isinf(v)) for v in (*x, *y)):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    try:
+        return math.fsum(a * b for a, b in zip(x, y))
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")

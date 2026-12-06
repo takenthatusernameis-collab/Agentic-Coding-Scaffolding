@@ -32616,6 +32616,7 @@ from statistics_utils import (
     pvariance,
     quantiles,
     stdev,
+    sumprod,
     variance,
     z_score,
 )
@@ -33825,6 +33826,28 @@ class TestNormalDist(unittest.TestCase):
         result = +dist
         self.assertEqual(result.mean, 2.0)
         self.assertEqual(result.stdev, 3.0)
+
+
+class TestSumprod(unittest.TestCase):
+    def test_sumprod_basic(self):
+        self.assertEqual(sumprod([1, 2, 3], [4, 5, 6]), 32.0)
+
+    def test_sumprod_floats(self):
+        self.assertEqual(sumprod([1.5, 2.5], [2.0, 4.0]), 13.0)
+
+    def test_sumprod_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            sumprod([], [1, 2])
+        with self.assertRaises(ValueError):
+            sumprod([1, 2], [])
+
+    def test_sumprod_raises_on_mismatched_lengths(self):
+        with self.assertRaises(ValueError):
+            sumprod([1, 2], [1, 2, 3])
+
+    def test_sumprod_raises_on_non_finite(self):
+        with self.assertRaises(ValueError):
+            sumprod([1.0, float("nan")], [1.0, 2.0])
 
 
 class TestExportedTypeVars(unittest.TestCase):
@@ -52131,6 +52154,7 @@ __all__ = [
     "percentile",
     "quantiles",
     "stdev",
+    "sumprod",
     "variance",
     "z_score",
 ]
@@ -53457,6 +53481,41 @@ class NormalDist:
 
     def __pos__(self) -> "NormalDist":
         return NormalDist(self._mu, self._sigma)
+
+
+def sumprod(x: List[T | float], y: List[T | float]) -> float:
+    """Return the sum of products of two lists of numbers.
+
+    Mirrors :func:`statistics.sumprod`, computing ``sum(a * b for a, b in
+    zip(x, y))`` using :func:`math.fsum` for improved numerical accuracy.
+
+    Args:
+        x: First list of numeric values.
+        y: Second list of numeric values.
+
+    Returns:
+        The sum of products of the paired elements.
+
+    Raises:
+        ValueError: If the lists are empty or have different lengths.
+        ValueError: If the result is not finite.
+
+    Examples:
+        >>> sumprod([1, 2, 3], [4, 5, 6])
+        32.0
+        >>> sumprod([1.5, 2.5], [2.0, 4.0])
+        13.0
+    """
+    if not x or not y:
+        raise ValueError("Cannot calculate sumprod of empty list")
+    if len(x) != len(y):
+        raise ValueError("Both lists must have the same length")
+    if any(isinstance(v, float) and (math.isnan(v) or math.isinf(v)) for v in (*x, *y)):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    try:
+        return math.fsum(a * b for a, b in zip(x, y))
+    except OverflowError:
+        raise ValueError("result is too large to represent as a finite float")
 STATISTICS
 # --- string_utils.py ---
 cat > "$OUTPUT_DIR/string_utils.py" <<'STRINGUTILS'
