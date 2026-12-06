@@ -54,6 +54,7 @@ __all__: list[str] = [
     "delitem",
     "matmul",
     "index",
+    "call",
 ]
 
 
@@ -1126,3 +1127,32 @@ def index(obj: Any) -> int:
         raise TypeError(
             f"object of type {type(obj).__name__} does not support integer conversion"
         ) from exc
+
+
+def call(obj: Any, *args: Any, **kwargs: Any) -> Any:
+    """Call *obj* with the given arguments (``operator.call``).
+
+    Args:
+        obj: The callable to invoke.
+        *args: Positional arguments to pass to *obj*.
+        **kwargs: Keyword arguments to pass to *obj*.
+
+    Returns:
+        The result of ``obj(*args, **kwargs)``.
+
+    Raises:
+        TypeError: If *obj* is not callable.
+
+    Examples:
+        >>> call(pow, 2, 3)
+        8
+        >>> call(sorted, [3, 1, 2])
+        [1, 2, 3]
+        >>> call(dict, a=1, b=2)
+        {'a': 1, 'b': 2}
+    """
+    if not callable(obj):
+        raise TypeError(f"object of type {type(obj).__name__} is not callable")
+    import operator as _operator
+
+    return _operator.call(obj, *args, **kwargs)

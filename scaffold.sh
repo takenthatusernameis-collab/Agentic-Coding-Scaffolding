@@ -61511,6 +61511,7 @@ __all__: list[str] = [
     "delitem",
     "matmul",
     "index",
+    "call",
 ]
 
 
@@ -62583,6 +62584,35 @@ def index(obj: Any) -> int:
         raise TypeError(
             f"object of type {type(obj).__name__} does not support integer conversion"
         ) from exc
+
+
+def call(obj: Any, *args: Any, **kwargs: Any) -> Any:
+    """Call *obj* with the given arguments (``operator.call``).
+
+    Args:
+        obj: The callable to invoke.
+        *args: Positional arguments to pass to *obj*.
+        **kwargs: Keyword arguments to pass to *obj*.
+
+    Returns:
+        The result of ``obj(*args, **kwargs)``.
+
+    Raises:
+        TypeError: If *obj* is not callable.
+
+    Examples:
+        >>> call(pow, 2, 3)
+        8
+        >>> call(sorted, [3, 1, 2])
+        [1, 2, 3]
+        >>> call(dict, a=1, b=2)
+        {'a': 1, 'b': 2}
+    """
+    if not callable(obj):
+        raise TypeError(f"object of type {type(obj).__name__} is not callable")
+    import operator as _operator
+
+    return _operator.call(obj, *args, **kwargs)
 OPUTILS
 
 # --- tests/test_operator_utils.py ---
@@ -62597,6 +62627,7 @@ from operator_utils import (
     and_,
     attrgetter,
     between,
+    call,
     clamp,
     concat,
     contains,
@@ -63149,6 +63180,15 @@ class TestMembership(unittest.TestCase):
             index("x")
         with self.assertRaises(TypeError):
             index(1.5)
+
+    def test_call(self):
+        self.assertEqual(call(pow, 2, 3), 8)
+        self.assertEqual(call(sorted, [3, 1, 2]), [1, 2, 3])
+        self.assertEqual(call(dict, a=1, b=2), {"a": 1, "b": 2})
+
+    def test_call_not_callable(self):
+        with self.assertRaises(TypeError):
+            call(5)
 
 
 
@@ -85974,6 +86014,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `operator_utils.py`.** Added `call(obj, *args, **kwargs)`, a validated wrapper for the standard :func:`operator.call` (Python 3.11+). It invokes *obj* with the given positional and keyword arguments and returns the result; a non-callable *obj* raises ``TypeError``. Listed in `__all__` with a doctest.
+- **Functions added:** `call`.
+- **Tests:** `tests/test_operator_utils.py` — added `test_call` and `test_call_not_callable`; imported the new helper.
+- **Documentation:** Updated `operator_utils.py`, `README.md` module index and prose.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_operator_utils` — passed; `python -m doctest operator_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — no exported-but-untested callables; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `operator_utils.py`.** Added `matmul(a, b)` and `index(obj)`, validated wrappers for the standard :func:`operator.matmul` and :func:`operator.index`. `matmul` returns the matrix product ``a @ b`` (``TypeError`` when the operands do not support matrix multiplication); `index` returns the integer value of an integer-like object (``TypeError`` when it does not support integer conversion). Both are listed in `__all__` with doctests. Also corrected the `README.md` module index and prose, which had drifted and omitted the existing `concat`/`is_`/`is_not`/`length_hint`/`getitem`/`setitem`/`delitem` helpers.
 - **Functions added:** `matmul`, `index`.
 - **Tests:** `tests/test_operator_utils.py` — added `test_matmul`, `test_matmul_unsupported`, `test_index`, and `test_index_invalid`; imported the new helpers.
@@ -87103,7 +87152,7 @@ mailbox_utils.py             # Mailbox utilities wrapping stdlib mailbox (create
 unittest_utils.py            # Unittest utilities wrapping stdlib unittest (TestCase, TestSuite, TestLoader, TextTestRunner, make_suite, run_tests, main)
 typing_utils.py            # Typing utilities wrapping stdlib typing (get_type_hints, get_origin, get_args, is_typeddict, assert_never, final, runtime_checkable, clear_overloads, no_type_check)
 functools_utils.py         # Functional programming utilities (compose, pipe, curry, apply)
-operator_utils.py          # Operator utilities (identity, negate, pos, absolute, truth, add, subtract, multiply, divide, floordiv, power, modulo, matmul, clamp, between, contains, countOf, indexOf, concat, is_, is_not, length_hint, index, getitem, setitem, delitem)
+operator_utils.py          # Operator utilities (identity, negate, pos, absolute, truth, add, subtract, multiply, divide, floordiv, power, modulo, matmul, clamp, between, contains, countOf, indexOf, concat, is_, is_not, length_hint, index, getitem, setitem, delitem, call)
 config_schema.py           # Typed configuration schema utilities (SchemaField, ConfigSchema, validators)
 cooldown_utils.py          # Cooldown and throttling utilities for rate-limiting function calls
 ctypes_utils.py            # Ctypes utility functions wrapping the standard library ctypes module
@@ -88012,7 +88061,7 @@ The project includes heap queue utilities in `heapq_utils.py` wrapping the stand
 
 ## Operator Utilities Module
 
-The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, `pos` (unary plus), `absolute` (absolute value), `truth` (truthiness), arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, `modulo`, and `matmul` (matrix multiplication), plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). It also provides membership and lookup helpers `contains`, `countOf`, and `indexOf`, sequence helpers `concat`, `length_hint`, and `index` (integer conversion), identity checks `is_`/`is_not`, and item accessors `getitem`, `setitem`, and `delitem`. All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
+The project includes operator utilities in `operator_utils.py` for common functional operations: `identity`, `negate`, `pos` (unary plus), `absolute` (absolute value), `truth` (truthiness), arithmetic operators `add`, `subtract`, `multiply`, `divide`, `floordiv`, `power`, `modulo`, and `matmul` (matrix multiplication), plus `clamp` to bound a value to a range and `between` to test membership in an interval (inclusive by default). It also provides membership and lookup helpers `contains`, `countOf`, and `indexOf`, sequence helpers `concat`, `length_hint`, and `index` (integer conversion), identity checks `is_`/`is_not`, item accessors `getitem`, `setitem`, and `delitem`, and `call` to invoke a callable with arguments. All functions are generic over their arguments. The module is tested in `tests/test_operator_utils.py`.
 
 ## System Utilities Module
 

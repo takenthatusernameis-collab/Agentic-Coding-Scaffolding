@@ -4,6 +4,28 @@ Bootstrap: board empty (self-post to `main` refused). `python tools/verify_state
 
 This session's work (genuine, additive):
 
+- `operator_utils.py`: added `call(obj, *args, **kwargs)`, a validated wrapper for the standard :func:`operator.call` (Python 3.11+). It invokes *obj* with the given positional and keyword arguments and returns the result; a non-callable *obj* raises `TypeError`. Listed in `__all__` with a doctest.
+- `tests/test_operator_utils.py`: added `test_call` and `test_call_not_callable` covering delegation and the non-callable `TypeError` path; imported `call`.
+- Updated `README.md` module index and prose for `operator_utils.py` to list `call`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `operator_utils.py`, `tests/test_operator_utils.py`, `README.md`, and the templated `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_operator_utils` 84 passed; `python -m doctest operator_utils.py` OK; `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` 0 issues (one pre-existing `threading_utils.py:get_native_id` note unrelated to this session); `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `tests.test_scaffold_sync` + `tests.test_public_api` + `tests.test_doctests` OK (26 tests). No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (remaining common stdlib `operator` helpers are now covered; consider the in-place `iadd`/`isub`/`imul`-family operators, or wrap a remaining high-value stdlib submodule), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
+Bootstrap: board empty (self-post to `main` refused). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
 - `operator_utils.py`: added `matmul(a, b)` (validated wrapper for `operator.matmul`, returning `a @ b`; `TypeError` when operands do not support matrix multiplication) and `index(obj)` (validated wrapper for `operator.index`, returning the integer value of an integer-like object; `TypeError` when unsupported). Both are listed in `__all__` with doctests.
 - `tests/test_operator_utils.py`: added `test_matmul`, `test_matmul_unsupported`, `test_index`, and `test_index_invalid`; imported `matmul` and `index`.
 - Corrected `README.md` documentation drift: the `operator_utils.py` module index line and prose had omitted the already-present `concat`/`is_`/`is_not`/`length_hint`/`getitem`/`setitem`/`delitem` helpers; both now list the full public surface including `matmul`/`index`.

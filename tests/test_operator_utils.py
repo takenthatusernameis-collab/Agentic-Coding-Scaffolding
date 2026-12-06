@@ -8,6 +8,7 @@ from operator_utils import (
     and_,
     attrgetter,
     between,
+    call,
     clamp,
     concat,
     contains,
@@ -560,6 +561,15 @@ class TestMembership(unittest.TestCase):
             index("x")
         with self.assertRaises(TypeError):
             index(1.5)
+
+    def test_call(self):
+        self.assertEqual(call(pow, 2, 3), 8)
+        self.assertEqual(call(sorted, [3, 1, 2]), [1, 2, 3])
+        self.assertEqual(call(dict, a=1, b=2), {"a": 1, "b": 2})
+
+    def test_call_not_callable(self):
+        with self.assertRaises(TypeError):
+            call(5)
 
 
 
