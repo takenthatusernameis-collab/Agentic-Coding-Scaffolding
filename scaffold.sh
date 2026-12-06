@@ -38963,6 +38963,7 @@ import unittest
 
 from math_utils import (
     cbrt,
+    ceil,
     clamp,
     combination,
     copysign,
@@ -38970,6 +38971,7 @@ from math_utils import (
     distance,
     factorial,
     fibonacci,
+    floor,
     fsum,
     gcd,
     gcd_many,
@@ -40450,6 +40452,52 @@ class TestUlp(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCeil(unittest.TestCase):
+    def test_ceil_positive(self) -> None:
+        self.assertEqual(ceil(1.2), 2)
+
+    def test_ceil_negative(self) -> None:
+        self.assertEqual(ceil(-1.2), -1)
+
+    def test_ceil_integer(self) -> None:
+        self.assertEqual(ceil(5), 5)
+
+    def test_ceil_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            ceil(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            ceil("1.2")  # type: ignore[arg-type]
+
+    def test_ceil_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            ceil(float("nan"))
+        with self.assertRaises(ValueError):
+            ceil(float("inf"))
+
+
+class TestFloor(unittest.TestCase):
+    def test_floor_positive(self) -> None:
+        self.assertEqual(floor(1.2), 1)
+
+    def test_floor_negative(self) -> None:
+        self.assertEqual(floor(-1.2), -2)
+
+    def test_floor_integer(self) -> None:
+        self.assertEqual(floor(5), 5)
+
+    def test_floor_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            floor(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            floor("1.2")  # type: ignore[arg-type]
+
+    def test_floor_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            floor(float("nan"))
+        with self.assertRaises(ValueError):
+            floor(float("inf"))
 TESTMATH
 
 # --- tests/test_data_utils.py ---
