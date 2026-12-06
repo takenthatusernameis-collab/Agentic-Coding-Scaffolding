@@ -1,12 +1,14 @@
 """Utilities for working with type hints (wrapping :mod:`typing`)."""
 
 import typing as _typing
+from typing import Any, Callable
 
 __all__ = [
     "Self",
     "assert_type",
     "assert_never",
     "clear_overloads",
+    "dataclass_transform",
     "get_overloads",
     "final",
     "get_args",
@@ -15,14 +17,27 @@ __all__ = [
     "is_literal",
     "is_typeddict",
     "no_type_check",
+    "no_type_check_decorator",
     "overload",
+    "override",
     "reveal_type",
     "runtime_checkable",
     "Final",
     "Literal",
+    "LiteralString",
+    "Never",
+    "Required",
+    "NotRequired",
+    "ParamSpec",
+    "ParamSpecArgs",
+    "ParamSpecKwargs",
+    "TypeAlias",
+    "TypeAliasType",
+    "TypeGuard",
+    "TypeVarTuple",
+    "Unpack",
     "cast",
     "ClassVar",
-    "TypeAlias",
 ]
 
 
@@ -235,3 +250,60 @@ def reveal_type(obj):
         42
     """
     return _typing.reveal_type(obj)
+
+
+def no_type_check_decorator(func_or_class):
+    """Decorator form of :func:`no_type_check` for use without arguments.
+
+    Wraps :func:`typing.no_type_check_decorator`. At runtime this is a no-op;
+    static type checkers suppress errors within the decorated function or class.
+
+    Example:
+        >>> @no_type_check_decorator
+        ... def untyped_func(x):
+        ...     return x.unknown_attribute
+    """
+    return _typing.no_type_check_decorator(func_or_class)
+
+
+def dataclass_transform(
+    *,
+    eq_default: bool = True,
+    order_default: bool = False,
+    kw_only_default: bool = False,
+    field_specifiers: tuple[type[Any] | Callable[..., Any], ...] | None = None,
+    **kwargs: bool,
+):
+    """Decorator to mark a class or function as providing dataclass-like behavior.
+
+    Wraps :func:`typing.dataclass_transform` (Python 3.11+). This is a no-op at
+    runtime but signals to static type checkers that the decorated object
+    behaves like a dataclass factory.
+
+    Example:
+        >>> @dataclass_transform()
+        ... def create_model(**fields):
+        ...     pass
+    """
+    return _typing.dataclass_transform(
+        eq_default=eq_default,
+        order_default=order_default,
+        kw_only_default=kw_only_default,
+        field_specifiers=field_specifiers,
+        **kwargs,
+    )
+
+
+# Re-exports of newer typing constructs
+Never = _typing.Never
+TypeGuard = _typing.TypeGuard
+ParamSpec = _typing.ParamSpec
+ParamSpecArgs = _typing.ParamSpecArgs
+ParamSpecKwargs = _typing.ParamSpecKwargs
+TypeVarTuple = _typing.TypeVarTuple
+LiteralString = _typing.LiteralString
+Required = _typing.Required
+NotRequired = _typing.NotRequired
+Unpack = _typing.Unpack
+TypeAliasType = _typing.TypeAliasType  # type: ignore[attr-defined]
+override = _typing.override  # type: ignore[attr-defined]

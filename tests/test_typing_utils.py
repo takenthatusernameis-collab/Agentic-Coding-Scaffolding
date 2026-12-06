@@ -6,12 +6,24 @@ from typing_utils import (
     ClassVar,
     Final,
     Literal,
+    LiteralString,
+    Never,
+    NotRequired,
+    ParamSpec,
+    ParamSpecArgs,
+    ParamSpecKwargs,
+    Required,
     Self,
     TypeAlias,
+    TypeAliasType,
+    TypeGuard,
+    TypeVarTuple,
+    Unpack,
     assert_never,
     assert_type,
     cast,
     clear_overloads,
+    dataclass_transform,
     final,
     get_args,
     get_origin,
@@ -20,7 +32,9 @@ from typing_utils import (
     is_literal,
     is_typeddict,
     no_type_check,
+    no_type_check_decorator,
     overload,
+    override,
     reveal_type,
     runtime_checkable,
 )
@@ -132,13 +146,6 @@ class TestTypingUtils(unittest.TestCase):
 
         self.assertTrue(callable(untyped_func))
 
-    def test_reexports_match_typing(self):
-        self.assertIs(overload, typing.overload)
-        self.assertIs(Final, typing.Final)
-        self.assertIs(Literal, typing.Literal)
-        self.assertIs(ClassVar, typing.ClassVar)
-        self.assertIs(Self, typing.Self)
-
     def test_cast(self):
         self.assertEqual(cast(int, "42"), "42")
 
@@ -147,6 +154,140 @@ class TestTypingUtils(unittest.TestCase):
 
     def test_typealias(self):
         self.assertIs(TypeAlias, typing.TypeAlias)
+
+    def test_no_type_check_decorator(self):
+        @no_type_check_decorator
+        def untyped_func(x):
+            return x.unknown_attribute
+
+        @no_type_check_decorator
+        class UntypedClass:
+            def method(self):
+                return self.unknown_attribute
+
+        self.assertTrue(callable(untyped_func))
+
+    def test_dataclass_transform(self):
+        @dataclass_transform()
+        def create_model(**fields):
+            pass
+
+        @dataclass_transform(eq_default=False, order_default=True)
+        class ModelFactory:
+            pass
+
+        self.assertTrue(callable(create_model))
+
+    def test_override(self):
+        class Base:
+            def method(self) -> int:
+                return 1
+
+        class Derived(Base):
+            @override
+            def method(self) -> int:
+                return 42
+
+        self.assertEqual(Derived().method(), 42)
+
+    def test_reexports_match_typing(self):
+        self.assertIs(overload, typing.overload)
+        self.assertIs(Final, typing.Final)
+        self.assertIs(Literal, typing.Literal)
+        self.assertIs(ClassVar, typing.ClassVar)
+        self.assertIs(Self, typing.Self)
+        self.assertIs(Never, typing.Never)
+        self.assertIs(TypeGuard, typing.TypeGuard)
+        self.assertIs(ParamSpec, typing.ParamSpec)
+        self.assertIs(ParamSpecArgs, typing.ParamSpecArgs)
+        self.assertIs(ParamSpecKwargs, typing.ParamSpecKwargs)
+        self.assertIs(TypeVarTuple, typing.TypeVarTuple)
+        self.assertIs(LiteralString, typing.LiteralString)
+        self.assertIs(Required, typing.Required)
+        self.assertIs(NotRequired, typing.NotRequired)
+        self.assertIs(Unpack, typing.Unpack)
+        self.assertIs(TypeAliasType, typing.TypeAliasType)
+        self.assertIs(override, typing.override)
+
+    def test_typeguard_usage(self):
+        from typing import TypeGuard
+
+        def is_str(val: object) -> TypeGuard[str]:
+            return isinstance(val, str)
+
+        self.assertTrue(is_str("hello"))
+        self.assertFalse(is_str(42))
+
+    def test_required_notrequired(self):
+        from typing import NotRequired, Required, TypedDict
+
+        class Person(TypedDict):
+            name: Required[str]
+            age: NotRequired[int]
+
+        self.assertIs(Required, typing.Required)
+        self.assertIs(NotRequired, typing.NotRequired)
+
+    def test_paramspec(self):
+        from typing import Callable, ParamSpec
+
+        P = ParamSpec("P")
+
+        def decorator(func: Callable[P, int]) -> Callable[P, str]:
+            def wrapper(*args: P.args, **kwargs: P.kwargs) -> str:
+                return str(func(*args, **kwargs))
+            return wrapper
+
+        @decorator
+        def add(a: int, b: int) -> int:
+            return a + b
+
+        self.assertEqual(add(1, 2), "3")
+
+    def test_typevar_tuple(self):
+        from typing import Generic, TypeVarTuple
+
+        Ts = TypeVarTuple("Ts")
+
+        class TupleContainer(Generic[*Ts]):
+            pass
+
+        self.assertIsInstance(TupleContainer[int, str](), TupleContainer)
+
+    def test_literal_string(self):
+        from typing import LiteralString
+
+        def accept_literal_string(s: LiteralString) -> LiteralString:
+            return s
+
+        self.assertEqual(accept_literal_string("hello"), "hello")
+
+    def test_unpack(self):
+        from typing import TypedDict, Unpack
+
+        class Movie(TypedDict):
+            title: str
+            year: int
+
+        def func(**kwargs: Unpack[Movie]) -> None:
+            pass
+
+        func(title="Inception", year=2010)
+
+    def test_typealiastype(self):
+        from typing import TypeAliasType
+
+        MyInt = TypeAliasType("MyInt", int)
+        self.assertTrue(hasattr(MyInt, "__value__"))
+
+    def test_never(self):
+        from typing import Never
+
+        def never_returns() -> Never:
+            raise Exception("never returns")
+
+        with self.assertRaises(Exception):
+            never_returns()
 
 if __name__ == "__main__":
     unittest.main()
