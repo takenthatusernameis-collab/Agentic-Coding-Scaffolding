@@ -21,6 +21,7 @@ __all__ = [
     "Literal",
     "cast",
     "ClassVar",
+    "TypeAlias",
 ]
 
 
@@ -198,6 +199,7 @@ overload = _typing.overload
 Final = _typing.Final
 Literal = _typing.Literal
 ClassVar = _typing.ClassVar
+TypeAlias = _typing.TypeAlias
 
 
 def cast(typ, val):

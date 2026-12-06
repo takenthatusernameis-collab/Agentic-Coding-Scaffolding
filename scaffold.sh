@@ -156147,6 +156147,7 @@ __all__ = [
     "Literal",
     "cast",
     "ClassVar",
+    "TypeAlias",
 ]
 
 
@@ -156324,6 +156325,7 @@ overload = _typing.overload
 Final = _typing.Final
 Literal = _typing.Literal
 ClassVar = _typing.ClassVar
+TypeAlias = _typing.TypeAlias
 
 
 def cast(typ, val):
@@ -156363,6 +156365,7 @@ from typing_utils import (
     Final,
     Literal,
     Self,
+    TypeAlias,
     assert_never,
     assert_type,
     cast,
@@ -156484,6 +156487,9 @@ class TestTypingUtils(unittest.TestCase):
 
     def test_reveal_type(self):
         self.assertEqual(reveal_type(42), 42)
+
+    def test_typealias(self):
+        self.assertIs(TypeAlias, typing.TypeAlias)
 
 if __name__ == "__main__":
     unittest.main()
