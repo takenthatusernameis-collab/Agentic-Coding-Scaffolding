@@ -70330,6 +70330,35 @@ def combinations_with_replacement_of(iterable: Iterable[Any], r: int) -> List[Tu
     return list(combinations_with_replacement(iterable, r))
 
 
+def powerset(iterable: Iterable[Any]) -> List[Tuple[Any, ...]]:
+    """Return all subsets of *iterable* (its power set).
+
+    Each subset is returned as a tuple, ordered by increasing size. The empty
+    subset is always included. This matches the classic ``itertools`` recipe
+    ``chain.from_iterable(combinations(iterable, r) for r in range(n+1))``.
+
+    Args:
+        iterable: The iterable whose power set is computed.
+
+    Returns:
+        A list of tuples, one per subset of *iterable*.
+
+    Raises:
+        TypeError: If *iterable* is not iterable.
+
+    Examples:
+        >>> powerset([1, 2])
+        [(), (1,), (2,), (1, 2)]
+        >>> powerset([])
+        [()]
+        >>> powerset("ab")
+        [(), ('a',), ('b',), ('a', 'b')]
+    """
+    _ensure_iterable(iterable)
+    items = list(iterable)
+    return list(chain.from_iterable(combinations(items, r) for r in range(len(items) + 1)))
+
+
 def permutations_of(iterable: Iterable[Any], r: Optional[int] = None) -> List[Tuple[Any, ...]]:
     """Return all r-permutations of the input iterable."""
     _ensure_iterable(iterable)
@@ -71250,6 +71279,7 @@ __all__ = [
     "product_of",
     "combinations_of",
     "combinations_with_replacement_of",
+    "powerset",
     "permutations_of",
     "group_by_key",
     "accumulate_values",
@@ -71333,6 +71363,7 @@ from itertools_utils import (
     pairwise_iterable,
     partition,
     permutations_of,
+    powerset,
     product_of,
     repeat_value,
     roundrobin,
@@ -71365,6 +71396,25 @@ class TestIterToolsUtils(unittest.TestCase):
             combinations_with_replacement_of([1, 2, 3], 2),
             [(1, 1), (1, 2), (1, 3), (2, 2), (2, 3), (3, 3)],
         )
+
+    def test_powerset(self):
+        self.assertEqual(
+            powerset([1, 2]),
+            [(), (1,), (2,), (1, 2)],
+        )
+
+    def test_powerset_empty(self):
+        self.assertEqual(powerset([]), [()])
+
+    def test_powerset_single(self):
+        self.assertEqual(powerset([1]), [(), (1,)])
+
+    def test_powerset_string(self):
+        self.assertEqual(powerset("ab"), [(), ("a",), ("b",), ("a", "b")])
+
+    def test_powerset_non_iterable_raises(self):
+        with self.assertRaises(TypeError):
+            powerset(123)
 
 
 class TestPairwiseIterable(unittest.TestCase):
@@ -86755,6 +86805,14 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased
+
+- **Extension — `itertools_utils.py`.** Added `powerset(iterable)`, a validated wrapper around the classic `itertools` recipe `chain.from_iterable(combinations(iterable, r) for r in range(len(iterable)+1))` that returns every subset (the power set) of an iterable as a list of tuples, ordered by increasing size, with the empty subset always included. It validates *iterable* (`TypeError` for a non-iterable) and is listed in `__all__` with a doctest.
+- **Functions added:** `powerset`.
+- **Tests:** `tests/test_itertools_utils.py` — added `test_powerset`, `test_powerset_empty`, `test_powerset_single`, `test_powerset_string`, and `test_powerset_non_iterable_raises`; imported the new helper.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_itertools_utils` — 320 passed; `python -m doctest itertools_utils.py` — OK; `make audit-contracts` — 0 issues (the single `threading_utils.py:get_native_id` note is pre-existing and unrelated); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync (re-embedded `itertools_utils.py` and `tests/test_itertools_utils.py`). No `.github/workflows/**` changes.
+
 ## Unreleased
 
 - **Fix — `tests/test_threading_utils.py`.** Corrected `TestBarrier.test_create_barrier_with_action_and_timeout`, which asserted a non-existent public `barrier.timeout` attribute (the stdlib `threading.Barrier` stores its default timeout privately as `_timeout`) and errored with `AttributeError` in the full suite. The test now verifies the timeout contract behaviourally: a two-party barrier with a short default timeout is created and a lone `wait()` is asserted to time out and break the barrier (`threading.BrokenBarrierError`, `barrier.broken is True`). The `create_barrier` wrapper was already correct and is unchanged.

@@ -109,6 +109,35 @@ def combinations_with_replacement_of(iterable: Iterable[Any], r: int) -> List[Tu
     return list(combinations_with_replacement(iterable, r))
 
 
+def powerset(iterable: Iterable[Any]) -> List[Tuple[Any, ...]]:
+    """Return all subsets of *iterable* (its power set).
+
+    Each subset is returned as a tuple, ordered by increasing size. The empty
+    subset is always included. This matches the classic ``itertools`` recipe
+    ``chain.from_iterable(combinations(iterable, r) for r in range(n+1))``.
+
+    Args:
+        iterable: The iterable whose power set is computed.
+
+    Returns:
+        A list of tuples, one per subset of *iterable*.
+
+    Raises:
+        TypeError: If *iterable* is not iterable.
+
+    Examples:
+        >>> powerset([1, 2])
+        [(), (1,), (2,), (1, 2)]
+        >>> powerset([])
+        [()]
+        >>> powerset("ab")
+        [(), ('a',), ('b',), ('a', 'b')]
+    """
+    _ensure_iterable(iterable)
+    items = list(iterable)
+    return list(chain.from_iterable(combinations(items, r) for r in range(len(items) + 1)))
+
+
 def permutations_of(iterable: Iterable[Any], r: Optional[int] = None) -> List[Tuple[Any, ...]]:
     """Return all r-permutations of the input iterable."""
     _ensure_iterable(iterable)
@@ -1029,6 +1058,7 @@ __all__ = [
     "product_of",
     "combinations_of",
     "combinations_with_replacement_of",
+    "powerset",
     "permutations_of",
     "group_by_key",
     "accumulate_values",

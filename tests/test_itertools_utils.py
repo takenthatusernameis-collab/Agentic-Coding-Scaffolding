@@ -35,6 +35,7 @@ from itertools_utils import (
     pairwise_iterable,
     partition,
     permutations_of,
+    powerset,
     product_of,
     repeat_value,
     roundrobin,
@@ -67,6 +68,25 @@ class TestIterToolsUtils(unittest.TestCase):
             combinations_with_replacement_of([1, 2, 3], 2),
             [(1, 1), (1, 2), (1, 3), (2, 2), (2, 3), (3, 3)],
         )
+
+    def test_powerset(self):
+        self.assertEqual(
+            powerset([1, 2]),
+            [(), (1,), (2,), (1, 2)],
+        )
+
+    def test_powerset_empty(self):
+        self.assertEqual(powerset([]), [()])
+
+    def test_powerset_single(self):
+        self.assertEqual(powerset([1]), [(), (1,)])
+
+    def test_powerset_string(self):
+        self.assertEqual(powerset("ab"), [(), ("a",), ("b",), ("a", "b")])
+
+    def test_powerset_non_iterable_raises(self):
+        with self.assertRaises(TypeError):
+            powerset(123)
 
 
 class TestPairwiseIterable(unittest.TestCase):
