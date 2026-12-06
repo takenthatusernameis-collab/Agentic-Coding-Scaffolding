@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `calendar_utils.py`.** Added `weeks_between(date1, date2)`, a validated wrapper that returns the number of complete weeks in the half-open range `[date1, date2)`, with the sign matching :func:`days_between` (negative when *date2* precedes *date1*). It validates both arguments (`TypeError` for a non-date/non-datetime) and ignores time components; listed in `__all__` with doctests.
+- **Functions added:** `weeks_between`.
+- **Tests:** `tests/test_calendar_utils.py` — added `TestWeeksBetween` covering a full week, two weeks, a partial week (ignored), the reversed (negative) span, the same day, datetime inputs, and the `TypeError` paths; imported the new helper.
+- **Documentation:** Updated `README.md` module index and prose for `calendar_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_calendar_utils` — passed; `python -m doctest calendar_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `statistics_utils.py`.** Added `linear_regression(x, y, *, proportional=False)`, a validated wrapper for :func:`statistics.linear_regression` returning a `LinearRegression` named tuple with `slope` and `intercept` fields. Supports proportional (through-origin) regression via the `proportional` flag. Validates inputs (`ValueError` for empty lists, length mismatch, non-finite values, constant x; `TypeError` for non-lists) and is listed in `__all__` with doctests. Added `NormalDist(mu=0.0, sigma=1.0)`, a validated wrapper for :class:`statistics.NormalDist` with full method support (`pdf`, `cdf`, `inv_cdf`, `quantiles`, `zscore`, `overlap`, `from_samples`, `samples`) and operator overloading (`+`, `-`, `*`, `/`, unary `+`, `-`). Validates `mu` (finite real), `sigma` (non-negative finite real), and method arguments. Both are listed in `__all__` with doctests.
 - **Functions added:** `linear_regression`, `NormalDist`.
 - **Classes added:** `NormalDist`, `LinearRegression` (named tuple).

@@ -88986,6 +88986,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `calendar_utils.py`.** Added `weeks_between(date1, date2)`, a validated wrapper that returns the number of complete weeks in the half-open range `[date1, date2)`, with the sign matching :func:`days_between` (negative when *date2* precedes *date1*). It validates both arguments (`TypeError` for a non-date/non-datetime) and ignores time components; listed in `__all__` with doctests.
+- **Functions added:** `weeks_between`.
+- **Tests:** `tests/test_calendar_utils.py` — added `TestWeeksBetween` covering a full week, two weeks, a partial week (ignored), the reversed (negative) span, the same day, datetime inputs, and the `TypeError` paths; imported the new helper.
+- **Documentation:** Updated `README.md` module index and prose for `calendar_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_calendar_utils` — passed; `python -m doctest calendar_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `statistics_utils.py`.** Added `linear_regression(x, y, *, proportional=False)`, a validated wrapper for :func:`statistics.linear_regression` returning a `LinearRegression` named tuple with `slope` and `intercept` fields. Supports proportional (through-origin) regression via the `proportional` flag. Validates inputs (`ValueError` for empty lists, length mismatch, non-finite values, constant x; `TypeError` for non-lists) and is listed in `__all__` with doctests. Added `NormalDist(mu=0.0, sigma=1.0)`, a validated wrapper for :class:`statistics.NormalDist` with full method support (`pdf`, `cdf`, `inv_cdf`, `quantiles`, `zscore`, `overlap`, `from_samples`, `samples`) and operator overloading (`+`, `-`, `*`, `/`, unary `+`, `-`). Validates `mu` (finite real), `sigma` (non-negative finite real), and method arguments. Both are listed in `__all__` with doctests.
 - **Functions added:** `linear_regression`, `NormalDist`.
 - **Classes added:** `NormalDist`, `LinearRegression` (named tuple).
@@ -90174,7 +90183,7 @@ base64_utils.py            # Base64 and hexadecimal encoding/decoding utilities
 bisect_utils.py            # Bisect utility functions for binary search on sorted sequences
 case_utils.py             # Case conversion utilities (kebab, pascal, constant case) with input validation, plus a convert_case dispatcher
 trace_utils.py            # Execution tracing utilities wrapping stdlib trace (new_tracer, run_traced, run_script_traced, counted_lines, line_counts, called_functions, call_relationships, is_ignored_filename, merge_results, write_coverage_report, summarize_coverage, format_coverage_summary, clear_counts)
-calendar_utils.py            # Calendar utilities for date and month calculations (is_leap_year, days_in_month, first_day_of_month, month_name, day_name, month_calendar, weekdays_in_month, weekend_days_in_month, is_weekend, is_weekday, add_months, days_between, weekdays_between)
+calendar_utils.py            # Calendar utilities for date and month calculations (is_leap_year, days_in_month, first_day_of_month, month_name, day_name, month_calendar, weekdays_in_month, weekend_days_in_month, is_weekend, is_weekday, add_months, days_between, weekdays_between, weeks_between)
 chunk_utils.py               # IFF chunk utilities wrapping stdlib chunk (build_chunk, chunk_name, is_available, iter_chunks, open_chunk, peek_chunk, read_chunk, read_chunks, skip_chunk, write_chunk) with input validation
 cgi_utils.py                 # CGI utilities wrapping the standard library cgi module (FieldStorage, MiniFieldStorage, escape, parse, parse_header, parse_multipart, parse_qs, parse_qsl, is_available) with input validation
 cgitb_utils.py              # Cgitb utilities wrapping the standard library cgitb module (enable, disable, reset, lookup, scanvars, handler, text, html, small, strong, grey, pink, blue, is_available) with input validation
@@ -91388,7 +91397,7 @@ The project includes exit handler utilities in `atexit_utils.py` wrapping the st
 
 ## Calendar Utilities Module
 
-The project includes calendar utilities in `calendar_utils.py` wrapping the standard library `calendar` module: `is_leap_year` reports whether a year is a leap year, `days_in_month` returns the number of days in a month, `first_day_of_month` returns the weekday a month starts on, `month_name` and `day_name` return localized names, `month_calendar` renders a month grid, `weekdays_in_month` and `weekend_days_in_month` collect the matching dates, `is_weekend` and `is_weekday` report whether a date falls on a weekend or weekday, `add_months` shifts a date by a number of months, `days_between` returns the number of days from one date to another, and `weekdays_between` counts the weekdays in a half-open date range. The module is tested in `tests/test_calendar_utils.py`.
+The project includes calendar utilities in `calendar_utils.py` wrapping the standard library `calendar` module: `is_leap_year` reports whether a year is a leap year, `days_in_month` returns the number of days in a month, `first_day_of_month` returns the weekday a month starts on, `month_name` and `day_name` return localized names, `month_calendar` renders a month grid, `weekdays_in_month` and `weekend_days_in_month` collect the matching dates, `is_weekend` and `is_weekday` report whether a date falls on a weekend or weekday, `add_months` shifts a date by a number of months, `days_between` returns the number of days from one date to another, `weekdays_between` counts the weekdays in a half-open date range, and `weeks_between` counts the complete weeks in a half-open date range. The module is tested in `tests/test_calendar_utils.py`.
 
 ## Complex Mathematics Utilities Module
 
@@ -92557,6 +92566,7 @@ __all__ = [
     "weekdays_between",
     "weekdays_in_month",
     "weekend_days_in_month",
+    "weeks_between",
 ]
 
 
@@ -92846,6 +92856,45 @@ def weekdays_between(date1, date2) -> int:
     return count
 
 
+def weeks_between(date1, date2) -> int:
+    """Return the number of complete weeks in ``[date1, date2)``.
+
+    Counts every full seven-day span from *date1* (inclusive) up to *date2*
+    (exclusive), ignoring any partial week at the end. When *date2* is before
+    *date1* the result is the negation of the count for the reversed range, so
+    the sign matches :func:`days_between`. Time components are ignored.
+
+    Args:
+        date1: The start date (a :class:`~datetime.date` or :class:`~datetime.datetime`).
+        date2: The end date (a :class:`~datetime.date` or :class:`~datetime.datetime`).
+
+    Returns:
+        The number of complete weeks in ``[date1, date2)``, positive when
+        *date2* is after *date1* and negative when it is before.
+
+    Raises:
+        TypeError: If either argument is not a date or datetime.
+
+    Examples:
+        >>> weeks_between(date(2024, 1, 1), date(2024, 1, 8))
+        1
+        >>> weeks_between(date(2024, 1, 8), date(2024, 1, 1))
+        -1
+        >>> weeks_between(date(2024, 1, 1), date(2024, 1, 1))
+        0
+        >>> weeks_between(date(2024, 1, 1), date(2024, 1, 15))
+        2
+    """
+    for value, name in ((date1, "date1"), (date2, "date2")):
+        if not (hasattr(value, "year") and hasattr(value, "month") and hasattr(value, "day")):
+            raise TypeError(f"{name} must be a date or datetime")
+    start = date(date1.year, date1.month, date1.day)
+    end = date(date2.year, date2.month, date2.day)
+    if end < start:
+        return -weeks_between(end, start)
+    return (end - start).days // 7
+
+
 def quarter(month: int) -> int:
     """Return the calendar quarter (1-4) for a given month.
 
@@ -93059,6 +93108,55 @@ class TestWeekdaysBetween(unittest.TestCase):
     def test_type_error_date2(self):
         with self.assertRaises(TypeError):
             m.weekdays_between(datetime.date(2024, 1, 1), "x")
+
+
+class TestWeeksBetween(unittest.TestCase):
+    def test_full_week(self):
+        self.assertEqual(
+            m.weeks_between(datetime.date(2024, 1, 1), datetime.date(2024, 1, 8)),
+            1,
+        )
+
+    def test_two_weeks(self):
+        self.assertEqual(
+            m.weeks_between(datetime.date(2024, 1, 1), datetime.date(2024, 1, 15)),
+            2,
+        )
+
+    def test_partial_week_not_counted(self):
+        self.assertEqual(
+            m.weeks_between(datetime.date(2024, 1, 1), datetime.date(2024, 1, 9)),
+            1,
+        )
+
+    def test_negative_when_reversed(self):
+        self.assertEqual(
+            m.weeks_between(datetime.date(2024, 1, 8), datetime.date(2024, 1, 1)),
+            -1,
+        )
+
+    def test_same_day(self):
+        self.assertEqual(
+            m.weeks_between(datetime.date(2024, 1, 1), datetime.date(2024, 1, 1)),
+            0,
+        )
+
+    def test_datetime_inputs(self):
+        self.assertEqual(
+            m.weeks_between(
+                datetime.datetime(2024, 1, 1, 12, 0),
+                datetime.datetime(2024, 1, 8, 9, 30),
+            ),
+            1,
+        )
+
+    def test_type_error_date1(self):
+        with self.assertRaises(TypeError):
+            m.weeks_between("x", datetime.date(2024, 1, 8))
+
+    def test_type_error_date2(self):
+        with self.assertRaises(TypeError):
+            m.weeks_between(datetime.date(2024, 1, 1), "x")
 
 
 def test_add_months():

@@ -24,6 +24,7 @@ __all__ = [
     "weekdays_between",
     "weekdays_in_month",
     "weekend_days_in_month",
+    "weeks_between",
 ]
 
 
@@ -311,6 +312,45 @@ def weekdays_between(date1, date2) -> int:
             count += 1
         current += timedelta(days=1)
     return count
+
+
+def weeks_between(date1, date2) -> int:
+    """Return the number of complete weeks in ``[date1, date2)``.
+
+    Counts every full seven-day span from *date1* (inclusive) up to *date2*
+    (exclusive), ignoring any partial week at the end. When *date2* is before
+    *date1* the result is the negation of the count for the reversed range, so
+    the sign matches :func:`days_between`. Time components are ignored.
+
+    Args:
+        date1: The start date (a :class:`~datetime.date` or :class:`~datetime.datetime`).
+        date2: The end date (a :class:`~datetime.date` or :class:`~datetime.datetime`).
+
+    Returns:
+        The number of complete weeks in ``[date1, date2)``, positive when
+        *date2* is after *date1* and negative when it is before.
+
+    Raises:
+        TypeError: If either argument is not a date or datetime.
+
+    Examples:
+        >>> weeks_between(date(2024, 1, 1), date(2024, 1, 8))
+        1
+        >>> weeks_between(date(2024, 1, 8), date(2024, 1, 1))
+        -1
+        >>> weeks_between(date(2024, 1, 1), date(2024, 1, 1))
+        0
+        >>> weeks_between(date(2024, 1, 1), date(2024, 1, 15))
+        2
+    """
+    for value, name in ((date1, "date1"), (date2, "date2")):
+        if not (hasattr(value, "year") and hasattr(value, "month") and hasattr(value, "day")):
+            raise TypeError(f"{name} must be a date or datetime")
+    start = date(date1.year, date1.month, date1.day)
+    end = date(date2.year, date2.month, date2.day)
+    if end < start:
+        return -weeks_between(end, start)
+    return (end - start).days // 7
 
 
 def quarter(month: int) -> int:

@@ -181,6 +181,55 @@ class TestWeekdaysBetween(unittest.TestCase):
             m.weekdays_between(datetime.date(2024, 1, 1), "x")
 
 
+class TestWeeksBetween(unittest.TestCase):
+    def test_full_week(self):
+        self.assertEqual(
+            m.weeks_between(datetime.date(2024, 1, 1), datetime.date(2024, 1, 8)),
+            1,
+        )
+
+    def test_two_weeks(self):
+        self.assertEqual(
+            m.weeks_between(datetime.date(2024, 1, 1), datetime.date(2024, 1, 15)),
+            2,
+        )
+
+    def test_partial_week_not_counted(self):
+        self.assertEqual(
+            m.weeks_between(datetime.date(2024, 1, 1), datetime.date(2024, 1, 9)),
+            1,
+        )
+
+    def test_negative_when_reversed(self):
+        self.assertEqual(
+            m.weeks_between(datetime.date(2024, 1, 8), datetime.date(2024, 1, 1)),
+            -1,
+        )
+
+    def test_same_day(self):
+        self.assertEqual(
+            m.weeks_between(datetime.date(2024, 1, 1), datetime.date(2024, 1, 1)),
+            0,
+        )
+
+    def test_datetime_inputs(self):
+        self.assertEqual(
+            m.weeks_between(
+                datetime.datetime(2024, 1, 1, 12, 0),
+                datetime.datetime(2024, 1, 8, 9, 30),
+            ),
+            1,
+        )
+
+    def test_type_error_date1(self):
+        with self.assertRaises(TypeError):
+            m.weeks_between("x", datetime.date(2024, 1, 8))
+
+    def test_type_error_date2(self):
+        with self.assertRaises(TypeError):
+            m.weeks_between(datetime.date(2024, 1, 1), "x")
+
+
 def test_add_months():
     assert m.add_months(datetime.date(2024, 1, 31), 1) == datetime.date(2024, 2, 29)
 
