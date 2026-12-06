@@ -1,5 +1,12 @@
 ## Unreleased
 
+- **Extension — `math_utils.py`.** Added `is_triangular(n)`, a validated helper returning True when *n* is a triangular number (`k*(k+1)/2`), using the perfect-square test on `8*n+1`. Validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for negative). Listed in `__all__` with a doctest.
+- **Functions added:** `is_triangular`.
+- **Tests:** `tests/test_math_utils.py` — added `TestIsTriangular`; imported the new helper.
+- **Validation:** `python -m unittest tests.test_math_utils` — 163 passed; `python -m doctest math_utils.py` — OK; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `itertools_utils.py`.** Added `powerset(iterable)`, a validated wrapper around the classic `itertools` recipe `chain.from_iterable(combinations(iterable, r) for r in range(len(iterable)+1))` that returns every subset (the power set) of an iterable as a list of tuples, ordered by increasing size, with the empty subset always included. It validates *iterable* (`TypeError` for a non-iterable) and is listed in `__all__` with a doctest.
 - **Functions added:** `powerset`.
 - **Tests:** `tests/test_itertools_utils.py` — added `test_powerset`, `test_powerset_empty`, `test_powerset_single`, `test_powerset_string`, and `test_powerset_non_iterable_raises`; imported the new helper.

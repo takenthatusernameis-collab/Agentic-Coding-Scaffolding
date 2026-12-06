@@ -17,6 +17,7 @@ __all__: List[str] = [
     "is_composite",
     "is_square",
     "is_cube",
+    "is_triangular",
     "is_fibonacci",
     "is_perfect_power",
     "clamp",
@@ -414,6 +415,16 @@ def is_cube(n: int) -> bool:
             break
         root = nxt
     return root**3 == magnitude
+
+
+def is_triangular(n: int) -> bool:
+    """Return True if *n* is a triangular number."""
+    n = _require_int(n, "n")
+    if n < 0:
+        raise ValueError("Triangular check is only defined for non-negative integers")
+    discriminant = 8 * n + 1
+    root = math.isqrt(discriminant)
+    return root * root == discriminant and root % 2 == 1
 
 
 def is_fibonacci(n: int) -> bool:

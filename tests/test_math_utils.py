@@ -16,6 +16,7 @@ from math_utils import (
     is_composite,
     is_coprime,
     is_cube,
+    is_triangular,
     is_deficient,
     is_even,
     is_fibonacci,
@@ -836,6 +837,26 @@ class TestIsCube(unittest.TestCase):
             is_cube(8.0)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_cube("8")  # type: ignore[arg-type]
+
+
+class TestIsTriangular(unittest.TestCase):
+    def test_triangular_values(self) -> None:
+        for n in (0, 1, 3, 6, 10, 15, 21, 55):
+            self.assertTrue(is_triangular(n))
+
+    def test_non_triangular(self) -> None:
+        for n in (2, 4, 5, 7, 11, 12):
+            self.assertFalse(is_triangular(n))
+
+    def test_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            is_triangular(-1)
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            is_triangular(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_triangular(3.0)  # type: ignore[arg-type]
 
 
 class TestIsFibonacci(unittest.TestCase):

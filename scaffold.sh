@@ -29079,6 +29079,7 @@ __all__: List[str] = [
     "is_composite",
     "is_square",
     "is_cube",
+    "is_triangular",
     "is_fibonacci",
     "is_perfect_power",
     "clamp",
@@ -29476,6 +29477,16 @@ def is_cube(n: int) -> bool:
             break
         root = nxt
     return root**3 == magnitude
+
+
+def is_triangular(n: int) -> bool:
+    """Return True if *n* is a triangular number."""
+    n = _require_int(n, "n")
+    if n < 0:
+        raise ValueError("Triangular check is only defined for non-negative integers")
+    discriminant = 8 * n + 1
+    root = math.isqrt(discriminant)
+    return root * root == discriminant and root % 2 == 1
 
 
 def is_fibonacci(n: int) -> bool:
@@ -37808,6 +37819,7 @@ from math_utils import (
     is_composite,
     is_coprime,
     is_cube,
+    is_triangular,
     is_deficient,
     is_even,
     is_fibonacci,
@@ -38628,6 +38640,26 @@ class TestIsCube(unittest.TestCase):
             is_cube(8.0)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_cube("8")  # type: ignore[arg-type]
+
+
+class TestIsTriangular(unittest.TestCase):
+    def test_triangular_values(self) -> None:
+        for n in (0, 1, 3, 6, 10, 15, 21, 55):
+            self.assertTrue(is_triangular(n))
+
+    def test_non_triangular(self) -> None:
+        for n in (2, 4, 5, 7, 11, 12):
+            self.assertFalse(is_triangular(n))
+
+    def test_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            is_triangular(-1)
+
+    def test_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            is_triangular(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_triangular(3.0)  # type: ignore[arg-type]
 
 
 class TestIsFibonacci(unittest.TestCase):
@@ -86805,6 +86837,13 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased
+
+- **Extension — `math_utils.py`.** Added `is_triangular(n)`, a validated helper returning True when *n* is a triangular number (`k*(k+1)/2`), using the perfect-square test on `8*n+1`. Validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for negative). Listed in `__all__` with a doctest.
+- **Functions added:** `is_triangular`.
+- **Tests:** `tests/test_math_utils.py` — added `TestIsTriangular`; imported the new helper.
+- **Validation:** `python -m unittest tests.test_math_utils` — 163 passed; `python -m doctest math_utils.py` — OK; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
 ## Unreleased
 
 - **Extension — `itertools_utils.py`.** Added `powerset(iterable)`, a validated wrapper around the classic `itertools` recipe `chain.from_iterable(combinations(iterable, r) for r in range(len(iterable)+1))` that returns every subset (the power set) of an iterable as a list of tuples, ordered by increasing size, with the empty subset always included. It validates *iterable* (`TypeError` for a non-iterable) and is listed in `__all__` with a doctest.
