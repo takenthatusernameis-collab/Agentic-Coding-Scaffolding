@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `statistics_utils.py`.** Added `median_low` and `median_high`, validated helpers returning the lower and upper median of a list (the smaller and larger of the two middle elements for even-length lists; the median for odd-length lists). Each validates its input (`ValueError` for an empty list or non-finite values) and is listed in `__all__` with a doctest.
+- **Functions added:** `median_low`, `median_high`.
+- **Tests:** `tests/test_statistics_utils.py` — added `TestMedianLow` and `TestMedianHigh` covering odd/even lengths, unsorted input, negative values, empty-list rejection, and non-finite rejection; imported the new helpers.
+- **Documentation:** Updated `README.md` module index and prose for `statistics_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_statistics_utils` — 150 passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues (the single `threading_utils.py:get_native_id` note is pre-existing and unrelated); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync (re-embedded `statistics_utils.py` and `tests/test_statistics_utils.py`). No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `either_utils.py`.** Added module-level convenience functions `map`, `map_left`, `flat_map`, `and_then`, `or_else`, `fold`, `swap`, `unwrap_or`, `unwrap_or_else`, and `filter` that delegate to the corresponding `Either` instance methods. Each validates that its first argument is an `Either` (`TypeError` otherwise) and is listed in `__all__` with a doctest.
 - **Functions added:** `map`, `map_left`, `flat_map`, `and_then`, `or_else`, `fold`, `swap`, `unwrap_or`, `unwrap_or_else`, `filter`.
 - **Tests:** `tests/test_either_utils.py` — added `TestMap`, `TestMapLeft`, `TestFlatMap`, `TestAndThen`, `TestOrElse`, `TestFold`, `TestSwap`, `TestUnwrapOr`, `TestUnwrapOrElse`, and `TestFilter` covering Right/Left behavior and the `TypeError` paths; imported the new helpers.

@@ -32189,6 +32189,8 @@ from statistics_utils import (
     median,
     median_even,
     median_grouped,
+    median_high,
+    median_low,
     mode,
     normalize,
     percentile,
@@ -32467,6 +32469,64 @@ class TestMedianGrouped(unittest.TestCase):
             median_grouped([1, 2, 3], interval="2")
         with self.assertRaises(TypeError):
             median_grouped([1, 2, 3], interval=True)
+
+
+class TestMedianLow(unittest.TestCase):
+    def test_median_low_odd_length(self):
+        self.assertEqual(median_low([1, 2, 3, 4, 5]), 3.0)
+
+    def test_median_low_even_length(self):
+        self.assertEqual(median_low([1, 2, 3, 4]), 2.0)
+
+    def test_median_low_single_element(self):
+        self.assertEqual(median_low([5]), 5.0)
+
+    def test_median_low_unsorted(self):
+        self.assertEqual(median_low([5, 1, 3, 2, 4]), 3.0)
+
+    def test_median_low_negative(self):
+        self.assertEqual(median_low([-5, -3, -1]), -3.0)
+
+    def test_median_low_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            median_low([])
+
+    def test_median_low_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            median_low([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            median_low([1, float("inf"), 3])
+        with self.assertRaises(ValueError):
+            median_low([1, float("-inf"), 3])
+
+
+class TestMedianHigh(unittest.TestCase):
+    def test_median_high_odd_length(self):
+        self.assertEqual(median_high([1, 2, 3, 4, 5]), 3.0)
+
+    def test_median_high_even_length(self):
+        self.assertEqual(median_high([1, 2, 3, 4]), 3.0)
+
+    def test_median_high_single_element(self):
+        self.assertEqual(median_high([5]), 5.0)
+
+    def test_median_high_unsorted(self):
+        self.assertEqual(median_high([5, 1, 3, 2, 4]), 3.0)
+
+    def test_median_high_negative(self):
+        self.assertEqual(median_high([-5, -3, -1]), -3.0)
+
+    def test_median_high_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            median_high([])
+
+    def test_median_high_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            median_high([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            median_high([1, float("inf"), 3])
+        with self.assertRaises(ValueError):
+            median_high([1, float("-inf"), 3])
 
 
 class TestPercentile(unittest.TestCase):
@@ -50755,6 +50815,8 @@ __all__ = [
     "median",
     "median_even",
     "median_grouped",
+    "median_high",
+    "median_low",
     "mode",
     "normalize",
     "pstdev",
@@ -51085,6 +51147,76 @@ def median_grouped(numbers: List[T | float], interval: float = 1.0) -> float:
     cf = i  # Cumulative frequency of the preceding interval
     f = j - i  # Number of elements in the median interval
     return L + interval * (n / 2 - cf) / f
+
+
+def median_low(numbers: List[T | float]) -> float:
+    """Return the low median of a list of numbers.
+
+    For an odd-length list, returns the middle element after sorting.
+    For an even-length list, returns the smaller of the two middle elements.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The low median value.
+
+    Raises:
+        ValueError: If the list is empty or contains non-finite values.
+
+    Examples:
+        >>> median_low([1, 2, 3, 4, 5])
+        3.0
+        >>> median_low([1, 2, 3, 4])
+        2.0
+        >>> median_low([5])
+        5.0
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate median_low of empty list")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    sorted_nums = sorted(numbers)
+    n = len(sorted_nums)
+    mid = n // 2
+    if n % 2 == 0:
+        return float(sorted_nums[mid - 1])
+    return float(sorted_nums[mid])
+
+
+def median_high(numbers: List[T | float]) -> float:
+    """Return the high median of a list of numbers.
+
+    For an odd-length list, returns the middle element after sorting.
+    For an even-length list, returns the larger of the two middle elements.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The high median value.
+
+    Raises:
+        ValueError: If the list is empty or contains non-finite values.
+
+    Examples:
+        >>> median_high([1, 2, 3, 4, 5])
+        3.0
+        >>> median_high([1, 2, 3, 4])
+        3.0
+        >>> median_high([5])
+        5.0
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate median_high of empty list")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    sorted_nums = sorted(numbers)
+    n = len(sorted_nums)
+    mid = n // 2
+    if n % 2 == 0:
+        return float(sorted_nums[mid])
+    return float(sorted_nums[mid])
 
 
 def percentile(numbers: List[T | float], p: float) -> float:
@@ -86952,6 +87084,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `statistics_utils.py`.** Added `median_low` and `median_high`, validated helpers returning the lower and upper median of a list (the smaller and larger of the two middle elements for even-length lists; the median for odd-length lists). Each validates its input (`ValueError` for an empty list or non-finite values) and is listed in `__all__` with a doctest.
+- **Functions added:** `median_low`, `median_high`.
+- **Tests:** `tests/test_statistics_utils.py` — added `TestMedianLow` and `TestMedianHigh` covering odd/even lengths, unsorted input, negative values, empty-list rejection, and non-finite rejection; imported the new helpers.
+- **Documentation:** Updated `README.md` module index and prose for `statistics_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_statistics_utils` — 150 passed; `python -m doctest statistics_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues (the single `threading_utils.py:get_native_id` note is pre-existing and unrelated); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync (re-embedded `statistics_utils.py` and `tests/test_statistics_utils.py`). No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `either_utils.py`.** Added module-level convenience functions `map`, `map_left`, `flat_map`, `and_then`, `or_else`, `fold`, `swap`, `unwrap_or`, `unwrap_or_else`, and `filter` that delegate to the corresponding `Either` instance methods. Each validates that its first argument is an `Either` (`TypeError` otherwise) and is listed in `__all__` with a doctest.
 - **Functions added:** `map`, `map_left`, `flat_map`, `and_then`, `or_else`, `fold`, `swap`, `unwrap_or`, `unwrap_or_else`, `filter`.
 - **Tests:** `tests/test_either_utils.py` — added `TestMap`, `TestMapLeft`, `TestFlatMap`, `TestAndThen`, `TestOrElse`, `TestFold`, `TestSwap`, `TestUnwrapOr`, `TestUnwrapOrElse`, and `TestFilter` covering Right/Left behavior and the `TypeError` paths; imported the new helpers.
@@ -87982,7 +88123,7 @@ csv_utils.py             # CSV utility functions (read/write/append as dicts or 
 set_utils.py             # Set operation utilities (subset, not_subset, superset, not_superset, proper_subset, not_proper_subset, proper_superset, not_proper_superset, disjoint, has_intersection, is_equal, is_not_equal, intersection, count_intersection, union, count_union, difference, count_difference, symmetric_difference, count_symmetric_difference, cartesian_product, power_set)
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
-statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, fmean, median_even, median_grouped, percentile, quantiles, covariance, correlation, z-score, normalize, mode, stdev, pstdev, variance, pvariance)
+statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, fmean, median, median_low, median_high, median_even, median_grouped, percentile, quantiles, covariance, correlation, z-score, normalize, mode, stdev, pstdev, variance, pvariance)
 string_utils.py            # Advanced string manipulation utilities (slugify, camel_to_snake, snake_to_camel, pluralize, truncate, wrap_text, wrap_words, indent_text, remove_extra_whitespace, remove_blank_lines, truncate_words, title_case, dedent_text, is_isogram, is_anagram, reverse_words, split_paragraphs, count_words, has_words, levenshtein_distance, hamming_distance, damerau_levenshtein_distance, is_pangram)
 tree_utils.py              # Tree and nested structure utilities (get/set/delete nested, flatten/unflatten, map/filter)
 type_utils.py              # Type introspection utilities (is_optional, is_union, is_generic, get_type_args, type_name, is_subclass_safe, is_literal, is_type_var, is_class_var, is_callable, is_tuple, is_list_type, is_dict_type, is_none_type, is_any, unwrap_optional, get_origin_name)
@@ -88724,7 +88865,7 @@ The project includes a stat utilities module in `stat_utils.py` with functions f
 
 ## Statistical Utilities Module
 
-The project includes a statistical utilities module in `statistics_utils.py` with functions for data analysis beyond `stats.py`: `harmonic_mean`, `geometric_mean`, `fmean`, `median_even`, `median_grouped`, `percentile`, `quantiles`, `covariance`, `correlation`, `z_score`, `normalize`, `mode`, `stdev`, `pstdev`, `variance`, and `pvariance`. The module is tested in `tests/test_statistics_utils.py`.
+The project includes a statistical utilities module in `statistics_utils.py` with functions for data analysis beyond `stats.py`: `harmonic_mean`, `geometric_mean`, `fmean`, `median`, `median_low`, `median_high`, `median_even`, `median_grouped`, `percentile`, `quantiles`, `covariance`, `correlation`, `z_score`, `normalize`, `mode`, `stdev`, `pstdev`, `variance`, and `pvariance`. The module is tested in `tests/test_statistics_utils.py`.
 
 ## String Utilities Module
 

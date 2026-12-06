@@ -16,6 +16,8 @@ __all__ = [
     "median",
     "median_even",
     "median_grouped",
+    "median_high",
+    "median_low",
     "mode",
     "normalize",
     "pstdev",
@@ -346,6 +348,76 @@ def median_grouped(numbers: List[T | float], interval: float = 1.0) -> float:
     cf = i  # Cumulative frequency of the preceding interval
     f = j - i  # Number of elements in the median interval
     return L + interval * (n / 2 - cf) / f
+
+
+def median_low(numbers: List[T | float]) -> float:
+    """Return the low median of a list of numbers.
+
+    For an odd-length list, returns the middle element after sorting.
+    For an even-length list, returns the smaller of the two middle elements.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The low median value.
+
+    Raises:
+        ValueError: If the list is empty or contains non-finite values.
+
+    Examples:
+        >>> median_low([1, 2, 3, 4, 5])
+        3.0
+        >>> median_low([1, 2, 3, 4])
+        2.0
+        >>> median_low([5])
+        5.0
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate median_low of empty list")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    sorted_nums = sorted(numbers)
+    n = len(sorted_nums)
+    mid = n // 2
+    if n % 2 == 0:
+        return float(sorted_nums[mid - 1])
+    return float(sorted_nums[mid])
+
+
+def median_high(numbers: List[T | float]) -> float:
+    """Return the high median of a list of numbers.
+
+    For an odd-length list, returns the middle element after sorting.
+    For an even-length list, returns the larger of the two middle elements.
+
+    Args:
+        numbers: A list of numeric values.
+
+    Returns:
+        The high median value.
+
+    Raises:
+        ValueError: If the list is empty or contains non-finite values.
+
+    Examples:
+        >>> median_high([1, 2, 3, 4, 5])
+        3.0
+        >>> median_high([1, 2, 3, 4])
+        3.0
+        >>> median_high([5])
+        5.0
+    """
+    if not numbers:
+        raise ValueError("Cannot calculate median_high of empty list")
+    if any(isinstance(x, float) and (math.isnan(x) or math.isinf(x)) for x in numbers):
+        raise ValueError("numbers must not contain NaN or infinite values")
+    sorted_nums = sorted(numbers)
+    n = len(sorted_nums)
+    mid = n // 2
+    if n % 2 == 0:
+        return float(sorted_nums[mid])
+    return float(sorted_nums[mid])
 
 
 def percentile(numbers: List[T | float], p: float) -> float:

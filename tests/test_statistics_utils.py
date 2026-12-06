@@ -15,6 +15,8 @@ from statistics_utils import (
     median,
     median_even,
     median_grouped,
+    median_high,
+    median_low,
     mode,
     normalize,
     percentile,
@@ -293,6 +295,64 @@ class TestMedianGrouped(unittest.TestCase):
             median_grouped([1, 2, 3], interval="2")
         with self.assertRaises(TypeError):
             median_grouped([1, 2, 3], interval=True)
+
+
+class TestMedianLow(unittest.TestCase):
+    def test_median_low_odd_length(self):
+        self.assertEqual(median_low([1, 2, 3, 4, 5]), 3.0)
+
+    def test_median_low_even_length(self):
+        self.assertEqual(median_low([1, 2, 3, 4]), 2.0)
+
+    def test_median_low_single_element(self):
+        self.assertEqual(median_low([5]), 5.0)
+
+    def test_median_low_unsorted(self):
+        self.assertEqual(median_low([5, 1, 3, 2, 4]), 3.0)
+
+    def test_median_low_negative(self):
+        self.assertEqual(median_low([-5, -3, -1]), -3.0)
+
+    def test_median_low_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            median_low([])
+
+    def test_median_low_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            median_low([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            median_low([1, float("inf"), 3])
+        with self.assertRaises(ValueError):
+            median_low([1, float("-inf"), 3])
+
+
+class TestMedianHigh(unittest.TestCase):
+    def test_median_high_odd_length(self):
+        self.assertEqual(median_high([1, 2, 3, 4, 5]), 3.0)
+
+    def test_median_high_even_length(self):
+        self.assertEqual(median_high([1, 2, 3, 4]), 3.0)
+
+    def test_median_high_single_element(self):
+        self.assertEqual(median_high([5]), 5.0)
+
+    def test_median_high_unsorted(self):
+        self.assertEqual(median_high([5, 1, 3, 2, 4]), 3.0)
+
+    def test_median_high_negative(self):
+        self.assertEqual(median_high([-5, -3, -1]), -3.0)
+
+    def test_median_high_raises_on_empty(self):
+        with self.assertRaises(ValueError):
+            median_high([])
+
+    def test_median_high_rejects_non_finite(self):
+        with self.assertRaises(ValueError):
+            median_high([1, float("nan"), 3])
+        with self.assertRaises(ValueError):
+            median_high([1, float("inf"), 3])
+        with self.assertRaises(ValueError):
+            median_high([1, float("-inf"), 3])
 
 
 class TestPercentile(unittest.TestCase):
