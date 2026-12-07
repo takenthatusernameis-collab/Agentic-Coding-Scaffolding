@@ -16,6 +16,7 @@ from json_utils import (
     merge_json_file,
     pretty_print_json,
     read_json,
+    read_json_safe,
     read_jsonl,
     unflatten_json,
     write_json,
@@ -377,3 +378,28 @@ class TestJsonlRoundtrip(unittest.TestCase):
     def test_iter_jsonl_file_not_found(self) -> None:
         with self.assertRaises(FileNotFoundError):
             next(iter(iter_jsonl("/nonexistent/kilo_jsonl_iter.jsonl")))
+
+
+class TestReadJsonSafe(unittest.TestCase):
+    def test_read_json_safe_missing(self) -> None:
+        self.assertEqual(read_json_safe("/nonexistent/path.json", default=[]), [])
+
+    def test_read_json_safe_valid(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".json") as f:
+            path = f.name
+        try:
+            write_json(path, {"a": 1})
+            self.assertEqual(read_json_safe(path), {"a": 1})
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_json_safe_invalid(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".json") as f:
+            f.write("{bad")
+            path = f.name
+        try:
+            self.assertIsNone(read_json_safe(path))
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)

@@ -32499,6 +32499,7 @@ from json_utils import (
     merge_json_file,
     pretty_print_json,
     read_json,
+    read_json_safe,
     read_jsonl,
     unflatten_json,
     write_json,
@@ -32860,6 +32861,31 @@ class TestJsonlRoundtrip(unittest.TestCase):
     def test_iter_jsonl_file_not_found(self) -> None:
         with self.assertRaises(FileNotFoundError):
             next(iter(iter_jsonl("/nonexistent/kilo_jsonl_iter.jsonl")))
+
+
+class TestReadJsonSafe(unittest.TestCase):
+    def test_read_json_safe_missing(self) -> None:
+        self.assertEqual(read_json_safe("/nonexistent/path.json", default=[]), [])
+
+    def test_read_json_safe_valid(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".json") as f:
+            path = f.name
+        try:
+            write_json(path, {"a": 1})
+            self.assertEqual(read_json_safe(path), {"a": 1})
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_json_safe_invalid(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".json") as f:
+            f.write("{bad")
+            path = f.name
+        try:
+            self.assertIsNone(read_json_safe(path))
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
 TESTJSONUTILS
 # --- tests/test_csv_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_csv_utils.py" <<'TESTCSVUTILS'
@@ -54302,6 +54328,7 @@ __all__ = [
     "merge_json_file",
     "pretty_print_json",
     "read_json",
+    "read_json_safe",
     "read_jsonl",
     "unflatten_json",
     "write_json",
@@ -54313,6 +54340,29 @@ def read_json(path: str) -> Any:
     """Read JSON data from a file."""
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def read_json_safe(path: str, default: Any = None) -> Any:
+    """Read JSON from a file, returning *default* on missing/invalid input.
+
+    Returns *default* when the file does not exist or cannot be decoded as
+    JSON. Other errors (e.g. permission errors) propagate normally.
+
+    Examples:
+        >>> import tempfile, os
+        >>> d = tempfile.mkdtemp()
+        >>> p = os.path.join(d, "x.json")
+        >>> read_json_safe(p, default=[])
+        []
+        >>> write_json(p, {"a": 1})
+        >>> read_json_safe(p)
+        {'a': 1}
+    """
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        return default
 
 
 def write_json(path: str, data: Any, indent: int = 4, ensure_ascii: bool = False) -> None:

@@ -14,6 +14,7 @@ __all__ = [
     "merge_json_file",
     "pretty_print_json",
     "read_json",
+    "read_json_safe",
     "read_jsonl",
     "unflatten_json",
     "write_json",
@@ -25,6 +26,29 @@ def read_json(path: str) -> Any:
     """Read JSON data from a file."""
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def read_json_safe(path: str, default: Any = None) -> Any:
+    """Read JSON from a file, returning *default* on missing/invalid input.
+
+    Returns *default* when the file does not exist or cannot be decoded as
+    JSON. Other errors (e.g. permission errors) propagate normally.
+
+    Examples:
+        >>> import tempfile, os
+        >>> d = tempfile.mkdtemp()
+        >>> p = os.path.join(d, "x.json")
+        >>> read_json_safe(p, default=[])
+        []
+        >>> write_json(p, {"a": 1})
+        >>> read_json_safe(p)
+        {'a': 1}
+    """
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        return default
 
 
 def write_json(path: str, data: Any, indent: int = 4, ensure_ascii: bool = False) -> None:
