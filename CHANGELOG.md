@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `networking_utils.py`.** Added `reverse_dns(ip)`, a validated wrapper around :func:`socket.gethostbyaddr` that returns the primary hostname for an IP address via a reverse DNS lookup. It validates *ip* (`TypeError` for a non-string; `ValueError` for an empty or unresolvable address) and is listed in `__all__` with a doctest.
+- **Functions added:** `reverse_dns`.
+- **Tests:** `tests/test_networking_utils.py` — added `TestReverseDns` covering the primary-hostname return, the empty/non-string validation paths, and an unresolvable-address `ValueError` (with `socket.gethostbyaddr` mocked); imported the new helper.
+- **Documentation:** Updated `README.md` module index line and "Networking Utilities Module" prose for `networking_utils.py` to list `reverse_dns`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_networking_utils` — passed; `python -m doctest networking_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `random_utils.py`.** Added `random_randbelow(n, seed=None)`, a validated wrapper around :func:`random.randbelow` that returns a random integer in the range ``[0, n)``. It validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for a non-positive *n*) and accepts an optional *seed* for reproducible results via a per-call :class:`random.Random` instance. Listed in `__all__` with doctests.
 - **Functions added:** `random_randbelow`.
 - **Tests:** `tests/test_random_utils.py` — added `TestRandomRandbelow` covering the in-range check, the single-value case (`n == 1` yields `0`), seeded reproducibility, distinct seeds yielding distinct values, and the non-positive (`ValueError`) and non-int/`bool` (`TypeError`) paths; imported the new helper.

@@ -1,5 +1,6 @@
 import socket
 import unittest
+from unittest.mock import patch
 
 from networking_utils import (
     find_free_port,
@@ -7,6 +8,7 @@ from networking_utils import (
     is_port_open,
     is_valid_port,
     resolve_hostname,
+    reverse_dns,
     tcp_ping,
 )
 
@@ -173,6 +175,41 @@ class TestTcpPing(unittest.TestCase):
         for bad in (float("nan"), float("inf"), float("-inf")):
             with self.assertRaises(ValueError):
                 tcp_ping("127.0.0.1", 80, timeout=bad)
+
+
+class TestReverseDns(unittest.TestCase):
+    def test_returns_primary_hostname(self):
+        with patch(
+            "socket.gethostbyaddr",
+            return_value=("example.local", [], ["127.0.0.1"]),
+        ):
+            self.assertEqual(reverse_dns("127.0.0.1"), "example.local")
+
+    def test_resolves_localhost(self):
+        with patch(
+            "socket.gethostbyaddr",
+            return_value=("localhost", [], ["127.0.0.1"]),
+        ):
+            self.assertEqual(reverse_dns("127.0.0.1"), "localhost")
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            reverse_dns(127)
+        with self.assertRaises(TypeError):
+            reverse_dns(None)
+        with self.assertRaises(TypeError):
+            reverse_dns(True)
+
+    def test_value_errors(self):
+        with self.assertRaises(ValueError):
+            reverse_dns("")
+        with self.assertRaises(ValueError):
+            reverse_dns("   ")
+
+    def test_unresolvable_raises_value_error(self):
+        with patch("socket.gethostbyaddr", side_effect=OSError("no reverse DNS")):
+            with self.assertRaises(ValueError):
+                reverse_dns("192.0.2.1")
 
 
 if __name__ == "__main__":

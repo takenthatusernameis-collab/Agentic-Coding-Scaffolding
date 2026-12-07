@@ -21,6 +21,7 @@ __all__: list[str] = [
     "resolve_hostname",
     "get_local_ip",
     "tcp_ping",
+    "reverse_dns",
 ]
 
 
@@ -219,3 +220,34 @@ def tcp_ping(host: str, port: int, timeout: float = 1.0) -> Optional[float]:
             return time.perf_counter() - start
     except OSError:
         return None
+
+
+def reverse_dns(ip: str) -> str:
+    """Return the primary hostname for *ip* via a reverse DNS lookup.
+
+    Wraps :func:`socket.gethostbyaddr`, which returns a tuple of
+    ``(primary_hostname, alias_list, ip_address_list)``; this helper returns
+    the primary hostname.
+
+    Args:
+        ip: The IPv4 or IPv6 address to reverse-resolve.
+
+    Returns:
+        The primary hostname associated with *ip*.
+
+    Raises:
+        TypeError: If *ip* is not a string.
+        ValueError: If *ip* is empty or cannot be reverse-resolved.
+
+    Examples:
+        >>> reverse_dns("127.0.0.1")  # doctest: +SKIP
+        'localhost'
+    """
+    if not isinstance(ip, str):
+        raise TypeError(f"ip must be a string, got {type(ip).__name__}")
+    if not ip.strip():
+        raise ValueError("ip must not be empty")
+    try:
+        return socket.gethostbyaddr(ip)[0]
+    except OSError as exc:
+        raise ValueError(f"could not reverse-resolve {ip!r}: {exc}") from exc

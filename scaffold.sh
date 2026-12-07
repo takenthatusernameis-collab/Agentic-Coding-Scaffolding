@@ -93375,6 +93375,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `networking_utils.py`.** Added `reverse_dns(ip)`, a validated wrapper around :func:`socket.gethostbyaddr` that returns the primary hostname for an IP address via a reverse DNS lookup. It validates *ip* (`TypeError` for a non-string; `ValueError` for an empty or unresolvable address) and is listed in `__all__` with a doctest.
+- **Functions added:** `reverse_dns`.
+- **Tests:** `tests/test_networking_utils.py` — added `TestReverseDns` covering the primary-hostname return, the empty/non-string validation paths, and an unresolvable-address `ValueError` (with `socket.gethostbyaddr` mocked); imported the new helper.
+- **Documentation:** Updated `README.md` module index line and "Networking Utilities Module" prose for `networking_utils.py` to list `reverse_dns`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_networking_utils` — passed; `python -m doctest networking_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `random_utils.py`.** Added `random_randbelow(n, seed=None)`, a validated wrapper around :func:`random.randbelow` that returns a random integer in the range ``[0, n)``. It validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for a non-positive *n*) and accepts an optional *seed* for reproducible results via a per-call :class:`random.Random` instance. Listed in `__all__` with doctests.
 - **Functions added:** `random_randbelow`.
 - **Tests:** `tests/test_random_utils.py` — added `TestRandomRandbelow` covering the in-range check, the single-value case (`n == 1` yields `0`), seeded reproducibility, distinct seeds yielding distinct values, and the non-positive (`ValueError`) and non-int/`bool` (`TypeError`) paths; imported the new helper.
@@ -94695,7 +94704,7 @@ optparse_utils.py          # Optparse utilities wrapping stdlib optparse (make_p
 smtplib_utils.py           # Smtplib utilities wrapping stdlib smtplib (quoteaddr, quote_string, quote_data, parse_address, address_only, format_address, getfqdn, parse_response, parse_ehlo_features, build_message, create_smtp, create_smtp_ssl, create_lmtp, send_message, send_text)
 sunau_utils.py             # Sun AU format utilities wrapping stdlib sunau (open, open_au, open_read, open_write, open_sunau, read_sunau, write_sunau, Au_read, Au_write, Error, is_available) with input validation
 threading_utils.py         # Threading utilities wrapping the standard library threading module
-networking_utils.py         # Networking utilities for TCP ports, hostname resolution, and local IP detection
+networking_utils.py         # Networking utilities for TCP ports, hostname resolution, reverse DNS, and local IP detection
 graphlib_utils.py          # Graph and dependency resolution utilities (topological sort, cycle detection)
 greeting_utils.py          # Greeting utilities (format_greeting, format_names, format_farewell, format_encouragement)
 glob_utils.py              # Utilities for pathname pattern expansion wrapping the standard library glob module
@@ -95738,7 +95747,7 @@ The project includes context manager utilities in `context_utils.py` for tempora
 
 ## Networking Utilities Module
 
-The project includes networking utilities in `networking_utils.py` for TCP port and host operations: `is_valid_port` validates port numbers (1-65535), `is_port_open` checks whether a TCP port is reachable on a host, `find_free_port` returns an unused local TCP port, `resolve_hostname` resolves a hostname to its IPv4 address, `get_local_ip` returns the local machine's IPv4 address, and `tcp_ping` measures TCP connection latency. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_networking_utils.py`.
+The project includes networking utilities in `networking_utils.py` for TCP port and host operations: `is_valid_port` validates port numbers (1-65535), `is_port_open` checks whether a TCP port is reachable on a host, `find_free_port` returns an unused local TCP port, `resolve_hostname` resolves a hostname to its IPv4 address, `get_local_ip` returns the local machine's IPv4 address, `tcp_ping` measures TCP connection latency, and `reverse_dns` returns the primary hostname for an IP address via a reverse DNS lookup. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_networking_utils.py`.
 
 ## Markdown Utilities Module
 
@@ -120499,6 +120508,7 @@ __all__: list[str] = [
     "resolve_hostname",
     "get_local_ip",
     "tcp_ping",
+    "reverse_dns",
 ]
 
 
@@ -120697,12 +120707,44 @@ def tcp_ping(host: str, port: int, timeout: float = 1.0) -> Optional[float]:
             return time.perf_counter() - start
     except OSError:
         return None
+
+
+def reverse_dns(ip: str) -> str:
+    """Return the primary hostname for *ip* via a reverse DNS lookup.
+
+    Wraps :func:`socket.gethostbyaddr`, which returns a tuple of
+    ``(primary_hostname, alias_list, ip_address_list)``; this helper returns
+    the primary hostname.
+
+    Args:
+        ip: The IPv4 or IPv6 address to reverse-resolve.
+
+    Returns:
+        The primary hostname associated with *ip*.
+
+    Raises:
+        TypeError: If *ip* is not a string.
+        ValueError: If *ip* is empty or cannot be reverse-resolved.
+
+    Examples:
+        >>> reverse_dns("127.0.0.1")  # doctest: +SKIP
+        'localhost'
+    """
+    if not isinstance(ip, str):
+        raise TypeError(f"ip must be a string, got {type(ip).__name__}")
+    if not ip.strip():
+        raise ValueError("ip must not be empty")
+    try:
+        return socket.gethostbyaddr(ip)[0]
+    except OSError as exc:
+        raise ValueError(f"could not reverse-resolve {ip!r}: {exc}") from exc
 NETWORKING_UTILS
 
 # --- tests/test_networking_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_networking_utils.py" <<'TEST_NETWORKING_UTILS'
 import socket
 import unittest
+from unittest.mock import patch
 
 from networking_utils import (
     find_free_port,
@@ -120710,6 +120752,7 @@ from networking_utils import (
     is_port_open,
     is_valid_port,
     resolve_hostname,
+    reverse_dns,
     tcp_ping,
 )
 
@@ -120876,6 +120919,41 @@ class TestTcpPing(unittest.TestCase):
         for bad in (float("nan"), float("inf"), float("-inf")):
             with self.assertRaises(ValueError):
                 tcp_ping("127.0.0.1", 80, timeout=bad)
+
+
+class TestReverseDns(unittest.TestCase):
+    def test_returns_primary_hostname(self):
+        with patch(
+            "socket.gethostbyaddr",
+            return_value=("example.local", [], ["127.0.0.1"]),
+        ):
+            self.assertEqual(reverse_dns("127.0.0.1"), "example.local")
+
+    def test_resolves_localhost(self):
+        with patch(
+            "socket.gethostbyaddr",
+            return_value=("localhost", [], ["127.0.0.1"]),
+        ):
+            self.assertEqual(reverse_dns("127.0.0.1"), "localhost")
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            reverse_dns(127)
+        with self.assertRaises(TypeError):
+            reverse_dns(None)
+        with self.assertRaises(TypeError):
+            reverse_dns(True)
+
+    def test_value_errors(self):
+        with self.assertRaises(ValueError):
+            reverse_dns("")
+        with self.assertRaises(ValueError):
+            reverse_dns("   ")
+
+    def test_unresolvable_raises_value_error(self):
+        with patch("socket.gethostbyaddr", side_effect=OSError("no reverse DNS")):
+            with self.assertRaises(ValueError):
+                reverse_dns("192.0.2.1")
 
 
 if __name__ == "__main__":

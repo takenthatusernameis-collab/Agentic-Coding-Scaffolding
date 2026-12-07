@@ -4,17 +4,17 @@ Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --pro
 
 This session's work (genuine, additive):
 
-- `random_utils.py`: added `random_randbelow(n, seed=None)`, a validated wrapper around :func:`random.randbelow` returning a random integer in ``[0, n)``. Validates *n* (`TypeError` for a non-int/`bool`; `ValueError` for non-positive *n*) and accepts an optional *seed* for reproducible results via a per-call :class:`random.Random` instance. Listed in `__all__` with doctests.
-- `tests/test_random_utils.py`: added `TestRandomRandbelow` covering the in-range check, the single-value case, seeded reproducibility, distinct seeds yielding distinct values, and the non-positive/`TypeError`/`ValueError` paths; imported the new helper.
-- Updated `README.md` "Random Utilities Module" prose to list `random_randbelow`.
+- `networking_utils.py`: added `reverse_dns(ip)`, a validated wrapper around :func:`socket.gethostbyaddr` that returns the primary hostname for an IP address via a reverse DNS lookup. It validates *ip* (`TypeError` for a non-string; `ValueError` for an empty or unresolvable address) and is listed in `__all__` with a doctest.
+- `tests/test_networking_utils.py`: added `TestReverseDns` covering the primary-hostname return, the empty/non-string validation paths, and an unresolvable-address `ValueError` (with `socket.gethostbyaddr` mocked); imported the new helper.
+- Updated `README.md` module index line and "Networking Utilities Module" prose for `networking_utils.py` to list `reverse_dns`.
 - Prepended a `CHANGELOG.md` `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `random_utils.py`, `tests/test_random_utils.py`, `README.md`, `CHANGELOG.md`, and `scaffold.sh`.
+- Ran `make refresh-scaffold` to re-embed `networking_utils.py`, `tests/test_networking_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, and `scaffold.sh`.
 
 ## Verification
 
-`python -m unittest tests.test_random_utils` — 159 passed; `python -m doctest random_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for changed files (`random_utils.py`, `tests/test_random_utils.py`; the 7 `test_csv_utils.py`/`csv_utils.py` assignment errors are pre-existing on the clean tree); `make audit-contracts` — only pre-existing notes (`pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+`python -m unittest tests.test_networking_utils` — passed; `python -m doctest networking_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for changed files; `make audit-contracts` — only pre-existing notes (`threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
 
-Modified files: `random_utils.py`, `tests/test_random_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
+Modified files: `networking_utils.py`, `tests/test_networking_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
 
 ## Next task (for following agent)
 
