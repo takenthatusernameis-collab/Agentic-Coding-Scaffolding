@@ -3,7 +3,14 @@
 import math
 import unittest
 
-from backoff_utils import backoff_delay, constant_backoff, exponential_backoff, jittered_backoff
+from backoff_utils import (
+    backoff_delay,
+    constant_backoff,
+    exponential_backoff,
+    full_jitter_backoff,
+    jittered_backoff,
+    linear_backoff,
+)
 
 
 class TestBackoffUtils(unittest.TestCase):
@@ -151,6 +158,123 @@ class TestBackoffUtils(unittest.TestCase):
                 jittered_backoff(value)
             with self.assertRaises(ValueError):
                 jittered_backoff(1.0, value)
+
+
+class TestLinearBackoff(unittest.TestCase):
+    def test_linear_backoff_grows(self):
+        self.assertEqual(linear_backoff(1.0, 2.0, 100.0, attempt=1), 3.0)
+        self.assertEqual(linear_backoff(1.0, 2.0, 100.0, attempt=2), 5.0)
+        self.assertEqual(linear_backoff(1.0, 2.0, 100.0, attempt=3), 7.0)
+        self.assertEqual(linear_backoff(0.0, 5.0, 100.0, attempt=4), 20.0)
+
+    def test_linear_backoff_capped(self):
+        self.assertEqual(linear_backoff(1.0, 2.0, 4.0, attempt=2), 4.0)
+        self.assertEqual(linear_backoff(10.0, 100.0, 15.0, attempt=1), 15.0)
+
+    def test_linear_backoff_validation(self):
+        with self.assertRaises(ValueError):
+            linear_backoff(-1.0, 2.0, 100.0)
+        with self.assertRaises(ValueError):
+            linear_backoff(1.0, -2.0, 100.0)
+        with self.assertRaises(ValueError):
+            linear_backoff(1.0, 2.0, -1.0)
+        with self.assertRaises(TypeError):
+            linear_backoff("x", 2.0, 100.0)
+        with self.assertRaises(TypeError):
+            linear_backoff(1.0, "x", 100.0)
+        with self.assertRaises(TypeError):
+            linear_backoff(1.0, 2.0, "x")
+        with self.assertRaises(TypeError):
+            linear_backoff(1.0, 2.0, 100.0, attempt="x")
+        with self.assertRaises(ValueError):
+            linear_backoff(1.0, 2.0, 100.0, attempt=0)
+
+    def test_linear_backoff_rejects_non_finite(self):
+        for value in (float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                linear_backoff(value, 2.0, 100.0)
+            with self.assertRaises(ValueError):
+                linear_backoff(1.0, value, 100.0)
+            with self.assertRaises(ValueError):
+                linear_backoff(1.0, 2.0, value)
+
+
+class TestFullJitterBackoff(unittest.TestCase):
+    def test_full_jitter_backoff_bounds(self):
+        for _ in range(100):
+            value = full_jitter_backoff(10.0)
+            self.assertGreaterEqual(value, 0.0)
+            self.assertLessEqual(value, 10.0)
+
+    def test_full_jitter_backoff_zero_delay(self):
+        self.assertEqual(full_jitter_backoff(0.0), 0.0)
+
+    def test_full_jitter_backoff_with_max_delay(self):
+        for _ in range(100):
+            value = full_jitter_backoff(100.0, max_delay=10.0)
+            self.assertGreaterEqual(value, 0.0)
+            self.assertLessEqual(value, 10.0)
+
+    def test_full_jitter_backoff_negative_delay_raises(self):
+        with self.assertRaises(ValueError):
+            full_jitter_backoff(-1.0)
+
+    def test_full_jitter_backoff_bad_max_delay_raises(self):
+        with self.assertRaises(ValueError):
+            full_jitter_backoff(1.0, max_delay=-1.0)
+        with self.assertRaises(TypeError):
+            full_jitter_backoff(1.0, max_delay="x")
+
+    def test_full_jitter_backoff_type_errors(self):
+        with self.assertRaises(TypeError):
+            full_jitter_backoff("x")
+
+    def test_full_jitter_backoff_rejects_non_finite(self):
+        for value in (float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                full_jitter_backoff(value)
+            with self.assertRaises(ValueError):
+                full_jitter_backoff(1.0, max_delay=value)
+
+
+class TestBackoffDelayLinear(unittest.TestCase):
+    def test_backoff_delay_linear(self):
+        call = dict(base=1.0, increment=2.0, max_delay=100.0, attempt=1)
+        self.assertEqual(backoff_delay(strategy="linear", **call), 3.0)
+        call = dict(base=1.0, increment=2.0, max_delay=100.0, attempt=2)
+        self.assertEqual(backoff_delay(strategy="linear", **call), 5.0)
+
+    def test_backoff_delay_linear_capped(self):
+        call = dict(base=1.0, increment=2.0, max_delay=4.0, attempt=2)
+        self.assertEqual(backoff_delay(strategy="linear", **call), 4.0)
+
+    def test_backoff_delay_linear_missing_params(self):
+        with self.assertRaises(ValueError):
+            backoff_delay(strategy="linear")
+        with self.assertRaises(ValueError):
+            backoff_delay(strategy="linear", base=1.0)
+        with self.assertRaises(ValueError):
+            backoff_delay(strategy="linear", base=1.0, increment=2.0)
+
+
+class TestBackoffDelayFullJitter(unittest.TestCase):
+    def test_backoff_delay_full_jitter(self):
+        for _ in range(50):
+            value = backoff_delay(strategy="full_jitter", delay=10.0)
+            self.assertGreaterEqual(value, 0.0)
+            self.assertLessEqual(value, 10.0)
+
+    def test_backoff_delay_full_jitter_with_max_delay(self):
+        for _ in range(50):
+            value = backoff_delay(
+                strategy="full_jitter", delay=100.0, max_delay=10.0
+            )
+            self.assertGreaterEqual(value, 0.0)
+            self.assertLessEqual(value, 10.0)
+
+    def test_backoff_delay_full_jitter_missing_param(self):
+        with self.assertRaises(ValueError):
+            backoff_delay(strategy="full_jitter")
 
 
 if __name__ == "__main__":
