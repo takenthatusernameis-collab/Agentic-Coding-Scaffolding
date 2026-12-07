@@ -21,8 +21,10 @@ __all__ = [
     "format_datetime",
     "get_weekday_name",
     "is_leap_year",
-    "is_same_day",
-    "is_same_month",
+     "is_same_day",
+     "is_same_hour",
+     "is_same_month",
+
     "is_same_quarter",
     "is_same_week",
     "is_same_year",
@@ -651,6 +653,47 @@ def is_same_day(a: DateTimeLike, b: DateTimeLike) -> bool:
     a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     return a_val.date() == b_val.date()
+
+
+def is_same_hour(a: DateTimeLike, b: DateTimeLike) -> bool:
+    """Return True if *a* and *b* fall in the same calendar hour.
+
+    Only the year, month, day, and hour are compared; the minute, second, and
+    microsecond components are ignored, so ``"2024-02-15 09:30:00"`` and
+    ``"2024-02-15 09:59:59"`` are the same hour while ``"2024-02-15 09:59:59"``
+    and ``"2024-02-15 10:00:00"`` are not. Both arguments are coerced with
+    :func:`_coerce_datetime`, so a string is parsed with ``%Y-%m-%d`` or
+    ``%Y-%m-%d %H:%M:%S``.
+
+    Args:
+        a: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+        b: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        True if both arguments represent the same calendar hour, False otherwise.
+
+    Raises:
+        TypeError: If either argument is neither a string nor a datetime.
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> is_same_hour("2024-02-15 09:30:00", "2024-02-15 09:59:59")
+        True
+        >>> is_same_hour("2024-02-15 09:00:00", "2024-02-15 10:00:00")
+        False
+        >>> is_same_hour("2024-02-15", "2024-02-15 00:30:00")
+        True
+    """
+    a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    return (
+        a_val.year == b_val.year
+        and a_val.month == b_val.month
+        and a_val.day == b_val.day
+        and a_val.hour == b_val.hour
+    )
 
 
 def is_same_month(a: DateTimeLike, b: DateTimeLike) -> bool:

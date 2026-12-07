@@ -20,6 +20,7 @@ from datetime_utils import (
     get_weekday_name,
     is_leap_year,
     is_same_day,
+    is_same_hour,
     is_same_month,
     is_same_quarter,
     is_same_week,
@@ -580,6 +581,14 @@ class TestIsSameDay(unittest.TestCase):
             is_same_day(12345, "2024-02-15")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_same_day("2024-02-15", None)  # type: ignore[arg-type]
+
+
+class TestIsSameHour(unittest.TestCase):
+    def test_same_hour(self) -> None:
+        self.assertTrue(is_same_hour("2024-02-15 09:30:00", "2024-02-15 09:59:59"))
+
+    def test_different_hour(self) -> None:
+        self.assertFalse(is_same_hour("2024-02-15 09:59:59", "2024-02-15 10:00:00"))
 
 
 class TestIsSameMonth(unittest.TestCase):
