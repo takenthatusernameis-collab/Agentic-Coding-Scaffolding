@@ -46686,6 +46686,82 @@ def betavariate(alpha: float, beta: float, seed: Optional[int] = None) -> float:
     return _seed_rng(seed).betavariate(alpha, beta)
 
 
+def random_getrandbits(k: int, seed: Optional[int] = None) -> int:
+    """Return a non-negative integer with *k* random bits.
+
+    This mirrors :func:`random.getrandbits`.
+
+    Args:
+        k: The number of random bits (must be a positive integer).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        An integer with *k* random bits set.
+
+    Raises:
+        TypeError: If *k* is not an int (including bool).
+        ValueError: If *k* is negative.
+
+    Examples:
+        >>> random_getrandbits(8, seed=1) < 256
+        True
+        >>> random_getrandbits(0, seed=2)
+        0
+    """
+    if isinstance(k, bool) or not isinstance(k, int):
+        raise TypeError("k must be an int")
+    if k < 0:
+        raise ValueError("k must be non-negative")
+    return _seed_rng(seed).getrandbits(k)
+
+
+def random_randbytes(n: int, seed: Optional[int] = None) -> bytes:
+    """Return *n* random bytes.
+
+    This mirrors :func:`random.randbytes` (Python 3.9+).
+
+    Args:
+        n: The number of random bytes to generate (must be a non-negative int).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A :class:`bytes` object of length *n* containing random bytes.
+
+    Raises:
+        TypeError: If *n* is not an int (including bool).
+        ValueError: If *n* is negative.
+
+    Examples:
+        >>> len(random_randbytes(16, seed=3))
+        16
+        >>> random_randbytes(0, seed=4)
+        b''
+    """
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise TypeError("n must be an int")
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    return _seed_rng(seed).randbytes(n)
+
+
+def random_random(seed: Optional[int] = None) -> float:
+    """Return a random floating-point number in the range [0.0, 1.0).
+
+    This mirrors :func:`random.random`.
+
+    Args:
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float in [0.0, 1.0).
+
+    Examples:
+        >>> 0.0 <= random_random(seed=5) < 1.0
+        True
+    """
+    return _seed_rng(seed).random()
+
+
 # aliases
 random_choice_with_replacement = random_choices
 
@@ -46704,8 +46780,11 @@ __all__ = [
     "random_choice_with_replacement",
     "random_choices",
     "random_gaussian",
+    "random_getrandbits",
     "random_int",
+    "random_randbytes",
     "random_randrange",
+    "random_random",
     "random_sample",
     "random_shuffle",
     "random_uniform",
@@ -47080,7 +47159,10 @@ from random_utils import (
     random_choice_with_replacement,
     random_choices,
     random_gaussian,
+    random_getrandbits,
     random_int,
+    random_randbytes,
+    random_random,
     random_randrange,
     random_sample,
     random_shuffle,
@@ -47752,6 +47834,67 @@ class TestBetavariate(unittest.TestCase):
 
     def test_seeded_is_reproducible(self) -> None:
         self.assertAlmostEqual(betavariate(2.0, 2.0, seed=17), betavariate(2.0, 2.0, seed=17))
+
+
+class TestRandomGetrandbits(unittest.TestCase):
+    def test_basic(self) -> None:
+        for k in [1, 8, 16, 32, 64, 128]:
+            value = random_getrandbits(k, seed=1)
+            self.assertTrue(0 <= value < (1 << k))
+
+    def test_zero_bits(self) -> None:
+        self.assertEqual(random_getrandbits(0, seed=1), 0)
+
+    def test_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_getrandbits(-1)
+
+    def test_non_int_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            random_getrandbits("8")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_getrandbits(True)  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertEqual(random_getrandbits(64, seed=42), random_getrandbits(64, seed=42))
+
+
+class TestRandomRandbytes(unittest.TestCase):
+    def test_basic(self) -> None:
+        for n in [0, 1, 16, 32, 100]:
+            result = random_randbytes(n, seed=1)
+            self.assertIsInstance(result, bytes)
+            self.assertEqual(len(result), n)
+
+    def test_zero_bytes(self) -> None:
+        self.assertEqual(random_randbytes(0, seed=1), b"")
+
+    def test_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_randbytes(-1)
+
+    def test_non_int_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            random_randbytes("16")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_randbytes(True)  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertEqual(random_randbytes(32, seed=99), random_randbytes(32, seed=99))
+
+
+class TestRandomRandom(unittest.TestCase):
+    def test_in_range(self) -> None:
+        for _ in range(100):
+            value = random_random(seed=1)
+            self.assertTrue(0.0 <= value < 1.0)
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertEqual(random_random(seed=5), random_random(seed=5))
+
+    def test_different_seeds_differ(self) -> None:
+        values = [random_random(seed=i) for i in range(10)]
+        self.assertEqual(len(set(values)), len(values))
 
 
 if __name__ == "__main__":
@@ -92152,6 +92295,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `random_utils.py`.** Added three random module wrappers — `random_getrandbits(k, seed)` returns an integer with *k* random bits, `random_randbytes(n, seed)` returns *n* random bytes, and `random_random(seed)` returns a random float in [0.0, 1.0). All are validated wrappers around the matching :mod:`random` functions. Each validates its parameters (`TypeError` for non-int including `bool`; `ValueError` for negative values), is listed in `__all__`, and has doctests.
+- **Functions added:** `random_getrandbits`, `random_randbytes`, `random_random`.
+- **Tests:** `tests/test_random_utils.py` — added `TestRandomGetrandbits`, `TestRandomRandbytes`, and `TestRandomRandom` covering bit-width bounds, byte-length bounds, range checks, parameter validation, type/value error paths, and seeded reproducibility (134 tests total, all passing); imported the new helpers.
+- **Documentation:** Updated `README.md` "Random Utilities Module" prose for `random_utils.py` to list the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_random_utils` — 134 passed; `python -m doctest random_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `csv_utils.py`.** Added two validated stdlib wrappers: `field_size_limit(limit=None)` gets or sets the maximum field size the CSV parser reads (raises `TypeError` for a non-int/non-`None` limit including `bool`; `ValueError` for a non-positive limit) and `list_dialects()` returns the names of all registered CSV dialects. Both are listed in `__all__` with deterministic doctests.
 - **Functions added:** `field_size_limit`, `list_dialects`.
 - **Tests:** `tests/test_csv_utils.py` — added `TestFieldSizeLimit` (getter returns a positive int, setter returns the previous limit, bool/non-int/non-positive rejection) and `TestListDialects` (returns a list of str dialect names); imported the new helpers (25 tests total, all passing).
@@ -94040,7 +94192,7 @@ The project includes a configuration utilities module in `config_utils.py` with 
 
 ## Random Utilities Module
 
-The project includes a random utilities module in `random_utils.py` with functions for random number generation and sampling: `random_int`, `random_choice`, `random_sample`, `random_shuffle`, `weighted_choice`, `random_choices` (with replacement, alias `random_choice_with_replacement`), `random_uniform`, `random_gaussian`, `random_bool`, and `coin_flip`. Every function accepts an optional `seed` argument for reproducible results and validates its inputs. The module is tested in `tests/test_random_utils.py`.
+The project includes a random utilities module in `random_utils.py` with functions for random number generation and sampling: `random_int`, `random_choice`, `random_sample`, `random_shuffle`, `weighted_choice`, `random_choices` (with replacement, alias `random_choice_with_replacement`), `random_uniform`, `random_gaussian`, `random_bool`, `coin_flip`, `random_getrandbits`, `random_randbytes`, and `random_random`. The module also provides continuous distribution functions: `triangular`, `expovariate`, `gammavariate`, `lognormvariate`, `normalvariate`, `vonmisesvariate`, `weibullvariate`, `paretovariate`, and `betavariate`. Every function accepts an optional `seed` argument for reproducible results and validates its inputs. The module is tested in `tests/test_random_utils.py`.
 
 ## Validation Utilities Module
 

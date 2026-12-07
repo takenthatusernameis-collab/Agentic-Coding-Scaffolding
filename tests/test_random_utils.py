@@ -18,7 +18,10 @@ from random_utils import (
     random_choice_with_replacement,
     random_choices,
     random_gaussian,
+    random_getrandbits,
     random_int,
+    random_randbytes,
+    random_random,
     random_randrange,
     random_sample,
     random_shuffle,
@@ -690,6 +693,67 @@ class TestBetavariate(unittest.TestCase):
 
     def test_seeded_is_reproducible(self) -> None:
         self.assertAlmostEqual(betavariate(2.0, 2.0, seed=17), betavariate(2.0, 2.0, seed=17))
+
+
+class TestRandomGetrandbits(unittest.TestCase):
+    def test_basic(self) -> None:
+        for k in [1, 8, 16, 32, 64, 128]:
+            value = random_getrandbits(k, seed=1)
+            self.assertTrue(0 <= value < (1 << k))
+
+    def test_zero_bits(self) -> None:
+        self.assertEqual(random_getrandbits(0, seed=1), 0)
+
+    def test_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_getrandbits(-1)
+
+    def test_non_int_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            random_getrandbits("8")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_getrandbits(True)  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertEqual(random_getrandbits(64, seed=42), random_getrandbits(64, seed=42))
+
+
+class TestRandomRandbytes(unittest.TestCase):
+    def test_basic(self) -> None:
+        for n in [0, 1, 16, 32, 100]:
+            result = random_randbytes(n, seed=1)
+            self.assertIsInstance(result, bytes)
+            self.assertEqual(len(result), n)
+
+    def test_zero_bytes(self) -> None:
+        self.assertEqual(random_randbytes(0, seed=1), b"")
+
+    def test_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_randbytes(-1)
+
+    def test_non_int_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            random_randbytes("16")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_randbytes(True)  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertEqual(random_randbytes(32, seed=99), random_randbytes(32, seed=99))
+
+
+class TestRandomRandom(unittest.TestCase):
+    def test_in_range(self) -> None:
+        for _ in range(100):
+            value = random_random(seed=1)
+            self.assertTrue(0.0 <= value < 1.0)
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertEqual(random_random(seed=5), random_random(seed=5))
+
+    def test_different_seeds_differ(self) -> None:
+        values = [random_random(seed=i) for i in range(10)]
+        self.assertEqual(len(set(values)), len(values))
 
 
 if __name__ == "__main__":

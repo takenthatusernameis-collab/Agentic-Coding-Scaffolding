@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `random_utils.py`.** Added three random module wrappers — `random_getrandbits(k, seed)` returns an integer with *k* random bits, `random_randbytes(n, seed)` returns *n* random bytes, and `random_random(seed)` returns a random float in [0.0, 1.0). All are validated wrappers around the matching :mod:`random` functions. Each validates its parameters (`TypeError` for non-int including `bool`; `ValueError` for negative values), is listed in `__all__`, and has doctests.
+- **Functions added:** `random_getrandbits`, `random_randbytes`, `random_random`.
+- **Tests:** `tests/test_random_utils.py` — added `TestRandomGetrandbits`, `TestRandomRandbytes`, and `TestRandomRandom` covering bit-width bounds, byte-length bounds, range checks, parameter validation, type/value error paths, and seeded reproducibility (134 tests total, all passing); imported the new helpers.
+- **Documentation:** Updated `README.md` "Random Utilities Module" prose for `random_utils.py` to list the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_random_utils` — 134 passed; `python -m doctest random_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `csv_utils.py`.** Added two validated stdlib wrappers: `field_size_limit(limit=None)` gets or sets the maximum field size the CSV parser reads (raises `TypeError` for a non-int/non-`None` limit including `bool`; `ValueError` for a non-positive limit) and `list_dialects()` returns the names of all registered CSV dialects. Both are listed in `__all__` with deterministic doctests.
 - **Functions added:** `field_size_limit`, `list_dialects`.
 - **Tests:** `tests/test_csv_utils.py` — added `TestFieldSizeLimit` (getter returns a positive int, setter returns the previous limit, bool/non-int/non-positive rejection) and `TestListDialects` (returns a list of str dialect names); imported the new helpers (25 tests total, all passing).

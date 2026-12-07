@@ -680,6 +680,82 @@ def betavariate(alpha: float, beta: float, seed: Optional[int] = None) -> float:
     return _seed_rng(seed).betavariate(alpha, beta)
 
 
+def random_getrandbits(k: int, seed: Optional[int] = None) -> int:
+    """Return a non-negative integer with *k* random bits.
+
+    This mirrors :func:`random.getrandbits`.
+
+    Args:
+        k: The number of random bits (must be a positive integer).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        An integer with *k* random bits set.
+
+    Raises:
+        TypeError: If *k* is not an int (including bool).
+        ValueError: If *k* is negative.
+
+    Examples:
+        >>> random_getrandbits(8, seed=1) < 256
+        True
+        >>> random_getrandbits(0, seed=2)
+        0
+    """
+    if isinstance(k, bool) or not isinstance(k, int):
+        raise TypeError("k must be an int")
+    if k < 0:
+        raise ValueError("k must be non-negative")
+    return _seed_rng(seed).getrandbits(k)
+
+
+def random_randbytes(n: int, seed: Optional[int] = None) -> bytes:
+    """Return *n* random bytes.
+
+    This mirrors :func:`random.randbytes` (Python 3.9+).
+
+    Args:
+        n: The number of random bytes to generate (must be a non-negative int).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A :class:`bytes` object of length *n* containing random bytes.
+
+    Raises:
+        TypeError: If *n* is not an int (including bool).
+        ValueError: If *n* is negative.
+
+    Examples:
+        >>> len(random_randbytes(16, seed=3))
+        16
+        >>> random_randbytes(0, seed=4)
+        b''
+    """
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise TypeError("n must be an int")
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    return _seed_rng(seed).randbytes(n)
+
+
+def random_random(seed: Optional[int] = None) -> float:
+    """Return a random floating-point number in the range [0.0, 1.0).
+
+    This mirrors :func:`random.random`.
+
+    Args:
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float in [0.0, 1.0).
+
+    Examples:
+        >>> 0.0 <= random_random(seed=5) < 1.0
+        True
+    """
+    return _seed_rng(seed).random()
+
+
 # aliases
 random_choice_with_replacement = random_choices
 
@@ -698,8 +774,11 @@ __all__ = [
     "random_choice_with_replacement",
     "random_choices",
     "random_gaussian",
+    "random_getrandbits",
     "random_int",
+    "random_randbytes",
     "random_randrange",
+    "random_random",
     "random_sample",
     "random_shuffle",
     "random_uniform",
