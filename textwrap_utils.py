@@ -13,15 +13,54 @@ __all__ = [
 ]
 
 
-def wrap_text(text: str, width: int = 70) -> List[str]:
-    """Wrap *text* into a list of lines no longer than *width*."""
+def wrap_text(
+    text: str,
+    width: int = 70,
+    break_long_words: bool = True,
+    break_on_hyphens: bool = True,
+) -> List[str]:
+    """Wrap *text* into a list of lines no longer than *width*.
+
+    *break_long_words* controls whether words longer than *width* may be
+    broken, and *break_on_hyphens* whether hyphenated words may be broken
+    at hyphens, mirroring :func:`textwrap.wrap`.
+
+    Args:
+        text: The string to wrap.
+        width: Maximum line width (default: 70).
+        break_long_words: Allow breaking long words (default: True).
+        break_on_hyphens: Allow breaking at hyphens (default: True).
+
+    Returns:
+        The wrapped lines.
+
+    Raises:
+        TypeError: If *text* is not a string, *width* is not an int, or a
+            boolean flag is not a bool.
+        ValueError: If *width* is less than 1.
+
+    Examples:
+        >>> wrap_text("hello world", width=5)
+        ['hello', 'world']
+        >>> wrap_text("superlongword", width=5, break_long_words=False)
+        ['superlongword']
+    """
     if not isinstance(text, str):
         raise TypeError("text must be a string")
     if isinstance(width, bool) or not isinstance(width, int):
         raise TypeError("width must be an integer")
     if width < 1:
         raise ValueError("width must be at least 1")
-    return textwrap.wrap(text, width=width)
+    if not isinstance(break_long_words, bool):
+        raise TypeError("break_long_words must be a bool")
+    if not isinstance(break_on_hyphens, bool):
+        raise TypeError("break_on_hyphens must be a bool")
+    return textwrap.wrap(
+        text,
+        width=width,
+        break_long_words=break_long_words,
+        break_on_hyphens=break_on_hyphens,
+    )
 
 
 def shorten_text(text: str, width: int, placeholder: str = "...") -> str:

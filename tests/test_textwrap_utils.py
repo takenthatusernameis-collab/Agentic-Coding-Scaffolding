@@ -8,7 +8,27 @@ def test_wrap_text():
     assert lines == textwrap.wrap("hello world", width=5)
 
 
-def test_shorten_text():
+def test_wrap_text_break_long_words():
+    result = textwrap_utils.wrap_text("superlongword", width=5, break_long_words=False)
+    assert result == ["superlongword"]
+
+
+def test_wrap_text_break_long_words_type_error():
+    try:
+        textwrap_utils.wrap_text("hello", width=5, break_long_words="x")
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("TypeError expected")
+
+
+def test_wrap_text_break_on_hyphens_type_error():
+    try:
+        textwrap_utils.wrap_text("hello", width=5, break_on_hyphens="x")
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("TypeError expected")
     assert textwrap_utils.shorten_text("hello world", width=8) == "hello..."
 
 
