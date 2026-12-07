@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `math_utils.py`.** Added trigonometric and floating-point decomposition wrappers: `sin(x)`, `cos(x)`, `tan(x)`, `asin(x)`, `acos(x)`, `atan(x)`, `sinh(x)`, `cosh(x)`, `tanh(x)`, `asinh(x)`, `acosh(x)`, `atanh(x)` (validated wrappers around the matching :mod:`math` functions; `asin`/`acos` raise `ValueError` outside `[-1, 1]`, `acosh` for inputs below 1, `atanh` outside `(-1, 1)`), plus `fabs(x)` (absolute value as float), `trunc(x)` (integer part toward zero), `frexp(x)` (mantissa/exponent pair), `ldexp(x, i)` (inverse of `frexp`), and `modf(x)` (fractional/integer parts). All validate real inputs via the new `_require_real` helper (`TypeError` for non-int/float incl. `bool`; `ValueError` for `NaN`/`±inf`), are listed in `__all__`, and have doctests.
+- **Functions added:** `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`, `fabs`, `trunc`, `frexp`, `ldexp`, `modf`.
+- **Tests:** `tests/test_math_utils.py` — added `TestTrigonometric`, `TestInverseTrigonometric`, `TestHyperbolic`, `TestInverseHyperbolic`, `TestFabs`, `TestTrunc`, `TestFrexp`, `TestLdexp`, `TestModf` (known values, stdlib equivalence, domain/type/value error paths, `frexp`/`ldexp` round-trips); imported the new helpers.
+- **Documentation:** Updated `README.md` module index and prose for `math_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_math_utils` — 369 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `hash_utils.py`.** Added `sha224(data)` and `sha384(data)`, validated wrappers around :func:`hashlib.sha224` and :func:`hashlib.sha384` returning the hexadecimal digest of the SHA224/SHA384 hash of the input (str or bytes). Both raise `TypeError` for non-str/bytes input and are listed in `__all__`. `hash_file` now also accepts `"sha224"` and `"sha384"` as the *algorithm* argument.
 - **Functions added:** `sha224`, `sha384`.
 - **Tests:** `tests/test_hash_utils.py` — added `TestSHA224` and `TestSHA384` (string/bytes/empty/type-error cases) plus `test_hash_file_sha224` and `test_hash_file_sha384`; imported the new helpers.

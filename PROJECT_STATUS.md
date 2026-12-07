@@ -1,5 +1,49 @@
 ## This session
 
+Bootstrap: board empty (no peer task; `board_post` to `main` is a self-post and is refused). Tree green
+at HEAD (`6f1ab139`) but `verify_state_delta.py --probe` returned rc=2 (HEAD had advanced past the
+verified checkpoint `6edc8e37` via workflow auto-commits), so genuine additive work was performed
+rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
+- `math_utils.py`: added trigonometric and floating-point decomposition wrappers — `sin`, `cos`, `tan`,
+  `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` (validated wrappers around
+  the matching :mod:`math` functions; `asin`/`acos` raise `ValueError` outside `[-1, 1]`, `acosh` below
+  1, `atanh` outside `(-1, 1)`), plus `fabs`, `trunc`, `frexp`, `ldexp`, and `modf`. All validate real
+  inputs via a new `_require_real` helper (`TypeError` for non-int/float incl. `bool`; `ValueError` for
+  `NaN`/`±inf`), are listed in `__all__`, and have doctests.
+- `tests/test_math_utils.py`: added `TestTrigonometric`, `TestInverseTrigonometric`, `TestHyperbolic`,
+  `TestInverseHyperbolic`, `TestFabs`, `TestTrunc`, `TestFrexp`, `TestLdexp`, `TestModf` (known values,
+  stdlib equivalence, domain/type/value error paths, `frexp`/`ldexp` round-trips); imported the new
+  helpers.
+- Updated `README.md` module index and prose for `math_utils.py`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `math_utils.py`, `tests/test_math_utils.py`, `README.md`, and
+  `CHANGELOG.md`; will advance `.kilo/last_verified.checkpoint` after the final battery.
+
+## Verification
+
+`python -m unittest tests.test_math_utils` — 369 passed; `python -m doctest math_utils.py` — OK;
+`make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing
+`threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean;
+`python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public
+API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a
+missing helper or wrap a remaining high-value stdlib submodule, following the established
+wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`,
+`make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a
+CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch
+`tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in
+`tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Bootstrap: board empty. Tree green at HEAD (1e27da8d) with all embedded copies in sync and
 `scan_untested.py` clean. Genuine additive work was performed.
 

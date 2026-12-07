@@ -4,12 +4,20 @@ import math
 import unittest
 
 from math_utils import (
+    acos,
+    acosh,
+    asin,
+    asinh,
+    atan,
     atan2,
+    atanh,
     cbrt,
     ceil,
     clamp,
     combination,
     copysign,
+    cos,
+    cosh,
     degrees,
     distance,
     erf,
@@ -17,10 +25,12 @@ from math_utils import (
     exp,
     exp2,
     expm1,
+    fabs,
     factorial,
     fibonacci,
     floor,
     fmod,
+    frexp,
     fsum,
     gamma,
     gcd,
@@ -48,11 +58,13 @@ from math_utils import (
     isqrt,
     lcm,
     lcm_many,
+    ldexp,
     lgamma,
     log,
     log1p,
     log2,
     log10,
+    modf,
     nextafter,
     permutation,
     pow,
@@ -60,8 +72,13 @@ from math_utils import (
     radians,
     remainder,
     signum,
+    sin,
+    sinh,
     sqrt,
     sumprod,
+    tan,
+    tanh,
+    trunc,
     ulp,
 )
 
@@ -1992,3 +2009,285 @@ class TestFmod(unittest.TestCase):
             fmod(float("nan"), 2)
         with self.assertRaises(ValueError):
             fmod(5, float("inf"))
+
+
+class TestTrigonometric(unittest.TestCase):
+    def test_sin_known_values(self) -> None:
+        self.assertEqual(sin(0), 0.0)
+        self.assertAlmostEqual(sin(math.pi / 2), 1.0)
+        self.assertAlmostEqual(sin(math.pi), 0.0)
+
+    def test_cos_known_values(self) -> None:
+        self.assertEqual(cos(0), 1.0)
+        self.assertAlmostEqual(cos(math.pi), -1.0)
+
+    def test_tan_known_values(self) -> None:
+        self.assertEqual(tan(0), 0.0)
+        self.assertAlmostEqual(tan(math.pi / 4), 1.0)
+
+    def test_trig_matches_math(self) -> None:
+        for x in (0.0, 0.5, 1.0, -1.0, 2.5):
+            self.assertAlmostEqual(sin(x), math.sin(x))
+            self.assertAlmostEqual(cos(x), math.cos(x))
+            self.assertAlmostEqual(tan(x), math.tan(x))
+
+    def test_trig_type_error(self) -> None:
+        for func in (sin, cos, tan):
+            with self.assertRaises(TypeError):
+                func(True)  # type: ignore[arg-type]
+            with self.assertRaises(TypeError):
+                func("0")  # type: ignore[arg-type]
+
+    def test_trig_value_error(self) -> None:
+        for func in (sin, cos, tan):
+            with self.assertRaises(ValueError):
+                func(float("nan"))
+            with self.assertRaises(ValueError):
+                func(float("inf"))
+
+
+class TestInverseTrigonometric(unittest.TestCase):
+    def test_asin_known_values(self) -> None:
+        self.assertEqual(asin(0), 0.0)
+        self.assertAlmostEqual(asin(0.5), math.pi / 6)
+        self.assertAlmostEqual(asin(1), math.pi / 2)
+
+    def test_acos_known_values(self) -> None:
+        self.assertEqual(acos(1), 0.0)
+        self.assertAlmostEqual(acos(0.5), math.pi / 3)
+
+    def test_atan_known_values(self) -> None:
+        self.assertEqual(atan(0), 0.0)
+        self.assertAlmostEqual(atan(1), math.pi / 4)
+
+    def test_inverse_trig_matches_math(self) -> None:
+        for x in (0.0, 0.5, -0.5, 1.0, -1.0):
+            self.assertAlmostEqual(asin(x), math.asin(x))
+            self.assertAlmostEqual(acos(x), math.acos(x))
+        for x in (0.0, 0.5, -0.5, 2.0):
+            self.assertAlmostEqual(atan(x), math.atan(x))
+
+    def test_asin_acos_domain_error(self) -> None:
+        for func in (asin, acos):
+            with self.assertRaises(ValueError):
+                func(2.0)
+            with self.assertRaises(ValueError):
+                func(-2.0)
+
+    def test_inverse_trig_type_error(self) -> None:
+        for func in (asin, acos, atan):
+            with self.assertRaises(TypeError):
+                func(True)  # type: ignore[arg-type]
+            with self.assertRaises(TypeError):
+                func("0")  # type: ignore[arg-type]
+
+    def test_inverse_trig_value_error(self) -> None:
+        for func in (asin, acos, atan):
+            with self.assertRaises(ValueError):
+                func(float("nan"))
+            with self.assertRaises(ValueError):
+                func(float("inf"))
+
+
+class TestHyperbolic(unittest.TestCase):
+    def test_sinh_known_values(self) -> None:
+        self.assertEqual(sinh(0), 0.0)
+        self.assertAlmostEqual(sinh(1), (math.e - 1 / math.e) / 2)
+
+    def test_cosh_known_values(self) -> None:
+        self.assertEqual(cosh(0), 1.0)
+        self.assertAlmostEqual(cosh(1), (math.e + 1 / math.e) / 2)
+
+    def test_tanh_known_values(self) -> None:
+        self.assertEqual(tanh(0), 0.0)
+        self.assertAlmostEqual(tanh(1), math.sinh(1) / math.cosh(1))
+
+    def test_hyperbolic_matches_math(self) -> None:
+        for x in (0.0, 0.5, 1.0, -1.0):
+            self.assertAlmostEqual(sinh(x), math.sinh(x))
+            self.assertAlmostEqual(cosh(x), math.cosh(x))
+            self.assertAlmostEqual(tanh(x), math.tanh(x))
+
+    def test_hyperbolic_type_error(self) -> None:
+        for func in (sinh, cosh, tanh):
+            with self.assertRaises(TypeError):
+                func(True)  # type: ignore[arg-type]
+            with self.assertRaises(TypeError):
+                func("0")  # type: ignore[arg-type]
+
+    def test_hyperbolic_value_error(self) -> None:
+        for func in (sinh, cosh, tanh):
+            with self.assertRaises(ValueError):
+                func(float("nan"))
+            with self.assertRaises(ValueError):
+                func(float("inf"))
+
+
+class TestInverseHyperbolic(unittest.TestCase):
+    def test_asinh_known_values(self) -> None:
+        self.assertEqual(asinh(0), 0.0)
+        self.assertAlmostEqual(asinh(1), math.log(1 + math.sqrt(2)))
+
+    def test_acosh_known_values(self) -> None:
+        self.assertEqual(acosh(1), 0.0)
+        self.assertAlmostEqual(acosh(2), math.log(2 + math.sqrt(3)))
+
+    def test_atanh_known_values(self) -> None:
+        self.assertEqual(atanh(0), 0.0)
+        self.assertAlmostEqual(atanh(0.5), 0.5 * math.log(3))
+
+    def test_inverse_hyperbolic_matches_math(self) -> None:
+        for x in (0.0, 0.5, -0.5, 1.0):
+            self.assertAlmostEqual(asinh(x), math.asinh(x))
+        for x in (1.0, 2.0, 3.0):
+            self.assertAlmostEqual(acosh(x), math.acosh(x))
+        for x in (0.0, 0.5, -0.5):
+            self.assertAlmostEqual(atanh(x), math.atanh(x))
+
+    def test_acosh_domain_error(self) -> None:
+        with self.assertRaises(ValueError):
+            acosh(0.5)
+
+    def test_atanh_domain_error(self) -> None:
+        with self.assertRaises(ValueError):
+            atanh(1.0)
+        with self.assertRaises(ValueError):
+            atanh(-1.0)
+
+    def test_inverse_hyperbolic_type_error(self) -> None:
+        for func in (asinh, acosh, atanh):
+            with self.assertRaises(TypeError):
+                func(True)  # type: ignore[arg-type]
+            with self.assertRaises(TypeError):
+                func("0")  # type: ignore[arg-type]
+
+    def test_inverse_hyperbolic_value_error(self) -> None:
+        for func in (asinh, acosh, atanh):
+            with self.assertRaises(ValueError):
+                func(float("nan"))
+            with self.assertRaises(ValueError):
+                func(float("inf"))
+
+
+class TestFabs(unittest.TestCase):
+    def test_fabs_known_values(self) -> None:
+        self.assertEqual(fabs(-3.5), 3.5)
+        self.assertEqual(fabs(2), 2.0)
+        self.assertEqual(fabs(0.0), 0.0)
+
+    def test_fabs_matches_math(self) -> None:
+        for x in (-3.5, -1, 0, 2, 4.25):
+            self.assertEqual(fabs(x), math.fabs(x))
+
+    def test_fabs_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            fabs(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fabs("1")  # type: ignore[arg-type]
+
+    def test_fabs_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            fabs(float("nan"))
+        with self.assertRaises(ValueError):
+            fabs(float("-inf"))
+
+
+class TestTrunc(unittest.TestCase):
+    def test_trunc_known_values(self) -> None:
+        self.assertEqual(trunc(3.7), 3)
+        self.assertEqual(trunc(-3.7), -3)
+        self.assertEqual(trunc(2), 2)
+
+    def test_trunc_matches_math(self) -> None:
+        for x in (3.7, -3.7, 0.5, -0.5, 2.0):
+            self.assertEqual(trunc(x), math.trunc(x))
+
+    def test_trunc_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            trunc(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            trunc("1")  # type: ignore[arg-type]
+
+    def test_trunc_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            trunc(float("nan"))
+        with self.assertRaises(ValueError):
+            trunc(float("inf"))
+
+
+class TestFrexp(unittest.TestCase):
+    def test_frexp_known_values(self) -> None:
+        self.assertEqual(frexp(3.0), (0.75, 2))
+        self.assertEqual(frexp(0.0), (0.0, 0))
+
+    def test_frexp_roundtrip(self) -> None:
+        for x in (3.0, 0.25, -12.5, 1.0):
+            mantissa, exponent = frexp(x)
+            self.assertAlmostEqual(mantissa * 2 ** exponent, x)
+
+    def test_frexp_matches_math(self) -> None:
+        for x in (3.0, 0.25, -12.5, 1.0):
+            self.assertEqual(frexp(x), math.frexp(x))
+
+    def test_frexp_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            frexp(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            frexp("1")  # type: ignore[arg-type]
+
+    def test_frexp_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            frexp(float("nan"))
+        with self.assertRaises(ValueError):
+            frexp(float("inf"))
+
+
+class TestLdexp(unittest.TestCase):
+    def test_ldexp_known_values(self) -> None:
+        self.assertEqual(ldexp(3.0, 2), 12.0)
+        self.assertEqual(ldexp(1.0, -1), 0.5)
+
+    def test_ldexp_inverse_of_frexp(self) -> None:
+        for x in (3.0, 0.25, -12.5):
+            mantissa, exponent = frexp(x)
+            self.assertAlmostEqual(ldexp(mantissa, exponent), x)
+
+    def test_ldexp_matches_math(self) -> None:
+        for x, i in ((3.0, 2), (1.0, -1), (2.5, 3)):
+            self.assertEqual(ldexp(x, i), math.ldexp(x, i))
+
+    def test_ldexp_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            ldexp(True, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            ldexp(1.0, True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            ldexp(1.0, 2.0)  # type: ignore[arg-type]
+
+    def test_ldexp_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            ldexp(float("nan"), 2)
+        with self.assertRaises(ValueError):
+            ldexp(float("inf"), 2)
+
+
+class TestModf(unittest.TestCase):
+    def test_modf_known_values(self) -> None:
+        self.assertEqual(modf(3.5), (0.5, 3.0))
+        self.assertEqual(modf(-3.5), (-0.5, -3.0))
+
+    def test_modf_matches_math(self) -> None:
+        for x in (3.5, -3.5, 0.0, 2.0):
+            self.assertEqual(modf(x), math.modf(x))
+
+    def test_modf_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            modf(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            modf("1")  # type: ignore[arg-type]
+
+    def test_modf_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            modf(float("nan"))
+        with self.assertRaises(ValueError):
+            modf(float("inf"))

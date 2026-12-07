@@ -29121,6 +29121,23 @@ __all__: List[str] = [
     "lgamma",
     "atan2",
     "fmod",
+    "sin",
+    "cos",
+    "tan",
+    "asin",
+    "acos",
+    "atan",
+    "sinh",
+    "cosh",
+    "tanh",
+    "asinh",
+    "acosh",
+    "atanh",
+    "fabs",
+    "trunc",
+    "frexp",
+    "ldexp",
+    "modf",
     "log",
     "log1p",
     "log10",
@@ -29141,6 +29158,14 @@ def _require_finite(value: float, name: str) -> None:
     """Validate that *value* is a finite number (rejects ``NaN`` and ``±inf``)."""
     if isinstance(value, float) and (math.isnan(value) or math.isinf(value)):
         raise ValueError(f"{name} must be a finite number")
+
+
+def _require_real(value: object, name: str) -> float:
+    """Validate that *value* is a finite int or float (rejecting bool)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be an int or float, got {type(value).__name__}")
+    _require_finite(value, name)
+    return value
 
 
 def factorial(n: int) -> int:
@@ -31081,6 +31106,420 @@ def fmod(x: int | float, y: int | float) -> float:
     if y == 0:
         raise ValueError("fmod divisor cannot be zero")
     return math.fmod(x, y)
+
+
+def sin(x: int | float) -> float:
+    """Return the sine of *x* radians.
+
+    This mirrors :func:`math.sin`.
+
+    Args:
+        x: An angle in radians.
+
+    Returns:
+        The sine of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> sin(0)
+        0.0
+        >>> round(sin(math.pi / 2), 6)
+        1.0
+    """
+    return math.sin(_require_real(x, "x"))
+
+
+def cos(x: int | float) -> float:
+    """Return the cosine of *x* radians.
+
+    This mirrors :func:`math.cos`.
+
+    Args:
+        x: An angle in radians.
+
+    Returns:
+        The cosine of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> cos(0)
+        1.0
+        >>> round(cos(math.pi), 6)
+        -1.0
+    """
+    return math.cos(_require_real(x, "x"))
+
+
+def tan(x: int | float) -> float:
+    """Return the tangent of *x* radians.
+
+    This mirrors :func:`math.tan`.
+
+    Args:
+        x: An angle in radians.
+
+    Returns:
+        The tangent of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> tan(0)
+        0.0
+        >>> round(tan(math.pi / 4), 6)
+        1.0
+    """
+    return math.tan(_require_real(x, "x"))
+
+
+def asin(x: int | float) -> float:
+    """Return the arc sine of *x* in radians.
+
+    This mirrors :func:`math.asin`.
+
+    Args:
+        x: A number in the closed interval ``[-1, 1]``.
+
+    Returns:
+        The arc sine of *x* in radians, in ``[-pi / 2, pi / 2]``.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, or outside ``[-1, 1]``.
+
+    Examples:
+        >>> asin(0)
+        0.0
+        >>> round(asin(0.5), 6)
+        0.523599
+    """
+    return math.asin(_require_real(x, "x"))
+
+
+def acos(x: int | float) -> float:
+    """Return the arc cosine of *x* in radians.
+
+    This mirrors :func:`math.acos`.
+
+    Args:
+        x: A number in the closed interval ``[-1, 1]``.
+
+    Returns:
+        The arc cosine of *x* in radians, in ``[0, pi]``.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, or outside ``[-1, 1]``.
+
+    Examples:
+        >>> acos(1)
+        0.0
+        >>> round(acos(0.5), 6)
+        1.047198
+    """
+    return math.acos(_require_real(x, "x"))
+
+
+def atan(x: int | float) -> float:
+    """Return the arc tangent of *x* in radians.
+
+    This mirrors :func:`math.atan`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The arc tangent of *x* in radians, in ``[-pi / 2, pi / 2]``.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> atan(0)
+        0.0
+        >>> round(atan(1), 6)
+        0.785398
+    """
+    return math.atan(_require_real(x, "x"))
+
+
+def sinh(x: int | float) -> float:
+    """Return the hyperbolic sine of *x*.
+
+    This mirrors :func:`math.sinh`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The hyperbolic sine of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> sinh(0)
+        0.0
+        >>> round(sinh(1), 6)
+        1.175201
+    """
+    return math.sinh(_require_real(x, "x"))
+
+
+def cosh(x: int | float) -> float:
+    """Return the hyperbolic cosine of *x*.
+
+    This mirrors :func:`math.cosh`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The hyperbolic cosine of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> cosh(0)
+        1.0
+        >>> round(cosh(1), 6)
+        1.543081
+    """
+    return math.cosh(_require_real(x, "x"))
+
+
+def tanh(x: int | float) -> float:
+    """Return the hyperbolic tangent of *x*.
+
+    This mirrors :func:`math.tanh`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The hyperbolic tangent of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> tanh(0)
+        0.0
+        >>> round(tanh(1), 6)
+        0.761594
+    """
+    return math.tanh(_require_real(x, "x"))
+
+
+def asinh(x: int | float) -> float:
+    """Return the inverse hyperbolic sine of *x*.
+
+    This mirrors :func:`math.asinh`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The inverse hyperbolic sine of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> asinh(0)
+        0.0
+        >>> round(asinh(1), 6)
+        0.881374
+    """
+    return math.asinh(_require_real(x, "x"))
+
+
+def acosh(x: int | float) -> float:
+    """Return the inverse hyperbolic cosine of *x*.
+
+    This mirrors :func:`math.acosh`.
+
+    Args:
+        x: A real number greater than or equal to 1.
+
+    Returns:
+        The inverse hyperbolic cosine of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, or less than 1.
+
+    Examples:
+        >>> acosh(1)
+        0.0
+        >>> round(acosh(2), 6)
+        1.316958
+    """
+    return math.acosh(_require_real(x, "x"))
+
+
+def atanh(x: int | float) -> float:
+    """Return the inverse hyperbolic tangent of *x*.
+
+    This mirrors :func:`math.atanh`.
+
+    Args:
+        x: A real number in the open interval ``(-1, 1)``.
+
+    Returns:
+        The inverse hyperbolic tangent of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, or outside ``(-1, 1)``.
+
+    Examples:
+        >>> atanh(0)
+        0.0
+        >>> round(atanh(0.5), 6)
+        0.549306
+    """
+    return math.atanh(_require_real(x, "x"))
+
+
+def fabs(x: int | float) -> float:
+    """Return the absolute value of *x* as a float.
+
+    This mirrors :func:`math.fabs`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The absolute value of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> fabs(-3.5)
+        3.5
+        >>> fabs(2)
+        2.0
+    """
+    return math.fabs(_require_real(x, "x"))
+
+
+def trunc(x: int | float) -> int:
+    """Return the integer part of *x*, truncating toward zero.
+
+    This mirrors :func:`math.trunc`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The truncated integer value of *x*.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> trunc(3.7)
+        3
+        >>> trunc(-3.7)
+        -3
+    """
+    return math.trunc(_require_real(x, "x"))
+
+
+def frexp(x: int | float) -> tuple[float, int]:
+    """Return the mantissa and exponent of *x* as ``(m, e)``.
+
+    This mirrors :func:`math.frexp`. The pair satisfies ``x == m * 2 ** e``
+    with ``0.5 <= abs(m) < 1`` (or ``m == 0.0`` when *x* is zero).
+
+    Args:
+        x: A real number.
+
+    Returns:
+        A ``(mantissa, exponent)`` tuple.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> frexp(3.0)
+        (0.75, 2)
+        >>> frexp(0.0)
+        (0.0, 0)
+    """
+    return math.frexp(_require_real(x, "x"))
+
+
+def ldexp(x: int | float, i: int) -> float:
+    """Return ``x * (2 ** i)``.
+
+    This mirrors :func:`math.ldexp` and is the inverse of :func:`frexp`.
+
+    Args:
+        x: A real number.
+        i: An integer exponent.
+
+    Returns:
+        ``x`` scaled by ``2 ** i`` as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``), or if
+            *i* is not an int.
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> ldexp(3.0, 2)
+        12.0
+        >>> ldexp(1.0, -1)
+        0.5
+    """
+    x = _require_real(x, "x")
+    i = _require_int(i, "i")
+    return math.ldexp(x, i)
+
+
+def modf(x: int | float) -> tuple[float, float]:
+    """Return the fractional and integer parts of *x*.
+
+    This mirrors :func:`math.modf`. Both parts carry the sign of *x* and are
+    returned as floats.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        A ``(fractional, integer)`` tuple.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> modf(3.5)
+        (0.5, 3.0)
+        >>> modf(-3.5)
+        (-0.5, -3.0)
+    """
+    return math.modf(_require_real(x, "x"))
 MATH
 
 # --- data_utils.py ---
@@ -39531,12 +39970,20 @@ import math
 import unittest
 
 from math_utils import (
+    acos,
+    acosh,
+    asin,
+    asinh,
+    atan,
     atan2,
+    atanh,
     cbrt,
     ceil,
     clamp,
     combination,
     copysign,
+    cos,
+    cosh,
     degrees,
     distance,
     erf,
@@ -39544,10 +39991,12 @@ from math_utils import (
     exp,
     exp2,
     expm1,
+    fabs,
     factorial,
     fibonacci,
     floor,
     fmod,
+    frexp,
     fsum,
     gamma,
     gcd,
@@ -39575,11 +40024,13 @@ from math_utils import (
     isqrt,
     lcm,
     lcm_many,
+    ldexp,
     lgamma,
     log,
     log1p,
     log2,
     log10,
+    modf,
     nextafter,
     permutation,
     pow,
@@ -39587,8 +40038,13 @@ from math_utils import (
     radians,
     remainder,
     signum,
+    sin,
+    sinh,
     sqrt,
     sumprod,
+    tan,
+    tanh,
+    trunc,
     ulp,
 )
 
@@ -41519,6 +41975,288 @@ class TestFmod(unittest.TestCase):
             fmod(float("nan"), 2)
         with self.assertRaises(ValueError):
             fmod(5, float("inf"))
+
+
+class TestTrigonometric(unittest.TestCase):
+    def test_sin_known_values(self) -> None:
+        self.assertEqual(sin(0), 0.0)
+        self.assertAlmostEqual(sin(math.pi / 2), 1.0)
+        self.assertAlmostEqual(sin(math.pi), 0.0)
+
+    def test_cos_known_values(self) -> None:
+        self.assertEqual(cos(0), 1.0)
+        self.assertAlmostEqual(cos(math.pi), -1.0)
+
+    def test_tan_known_values(self) -> None:
+        self.assertEqual(tan(0), 0.0)
+        self.assertAlmostEqual(tan(math.pi / 4), 1.0)
+
+    def test_trig_matches_math(self) -> None:
+        for x in (0.0, 0.5, 1.0, -1.0, 2.5):
+            self.assertAlmostEqual(sin(x), math.sin(x))
+            self.assertAlmostEqual(cos(x), math.cos(x))
+            self.assertAlmostEqual(tan(x), math.tan(x))
+
+    def test_trig_type_error(self) -> None:
+        for func in (sin, cos, tan):
+            with self.assertRaises(TypeError):
+                func(True)  # type: ignore[arg-type]
+            with self.assertRaises(TypeError):
+                func("0")  # type: ignore[arg-type]
+
+    def test_trig_value_error(self) -> None:
+        for func in (sin, cos, tan):
+            with self.assertRaises(ValueError):
+                func(float("nan"))
+            with self.assertRaises(ValueError):
+                func(float("inf"))
+
+
+class TestInverseTrigonometric(unittest.TestCase):
+    def test_asin_known_values(self) -> None:
+        self.assertEqual(asin(0), 0.0)
+        self.assertAlmostEqual(asin(0.5), math.pi / 6)
+        self.assertAlmostEqual(asin(1), math.pi / 2)
+
+    def test_acos_known_values(self) -> None:
+        self.assertEqual(acos(1), 0.0)
+        self.assertAlmostEqual(acos(0.5), math.pi / 3)
+
+    def test_atan_known_values(self) -> None:
+        self.assertEqual(atan(0), 0.0)
+        self.assertAlmostEqual(atan(1), math.pi / 4)
+
+    def test_inverse_trig_matches_math(self) -> None:
+        for x in (0.0, 0.5, -0.5, 1.0, -1.0):
+            self.assertAlmostEqual(asin(x), math.asin(x))
+            self.assertAlmostEqual(acos(x), math.acos(x))
+        for x in (0.0, 0.5, -0.5, 2.0):
+            self.assertAlmostEqual(atan(x), math.atan(x))
+
+    def test_asin_acos_domain_error(self) -> None:
+        for func in (asin, acos):
+            with self.assertRaises(ValueError):
+                func(2.0)
+            with self.assertRaises(ValueError):
+                func(-2.0)
+
+    def test_inverse_trig_type_error(self) -> None:
+        for func in (asin, acos, atan):
+            with self.assertRaises(TypeError):
+                func(True)  # type: ignore[arg-type]
+            with self.assertRaises(TypeError):
+                func("0")  # type: ignore[arg-type]
+
+    def test_inverse_trig_value_error(self) -> None:
+        for func in (asin, acos, atan):
+            with self.assertRaises(ValueError):
+                func(float("nan"))
+            with self.assertRaises(ValueError):
+                func(float("inf"))
+
+
+class TestHyperbolic(unittest.TestCase):
+    def test_sinh_known_values(self) -> None:
+        self.assertEqual(sinh(0), 0.0)
+        self.assertAlmostEqual(sinh(1), (math.e - 1 / math.e) / 2)
+
+    def test_cosh_known_values(self) -> None:
+        self.assertEqual(cosh(0), 1.0)
+        self.assertAlmostEqual(cosh(1), (math.e + 1 / math.e) / 2)
+
+    def test_tanh_known_values(self) -> None:
+        self.assertEqual(tanh(0), 0.0)
+        self.assertAlmostEqual(tanh(1), math.sinh(1) / math.cosh(1))
+
+    def test_hyperbolic_matches_math(self) -> None:
+        for x in (0.0, 0.5, 1.0, -1.0):
+            self.assertAlmostEqual(sinh(x), math.sinh(x))
+            self.assertAlmostEqual(cosh(x), math.cosh(x))
+            self.assertAlmostEqual(tanh(x), math.tanh(x))
+
+    def test_hyperbolic_type_error(self) -> None:
+        for func in (sinh, cosh, tanh):
+            with self.assertRaises(TypeError):
+                func(True)  # type: ignore[arg-type]
+            with self.assertRaises(TypeError):
+                func("0")  # type: ignore[arg-type]
+
+    def test_hyperbolic_value_error(self) -> None:
+        for func in (sinh, cosh, tanh):
+            with self.assertRaises(ValueError):
+                func(float("nan"))
+            with self.assertRaises(ValueError):
+                func(float("inf"))
+
+
+class TestInverseHyperbolic(unittest.TestCase):
+    def test_asinh_known_values(self) -> None:
+        self.assertEqual(asinh(0), 0.0)
+        self.assertAlmostEqual(asinh(1), math.log(1 + math.sqrt(2)))
+
+    def test_acosh_known_values(self) -> None:
+        self.assertEqual(acosh(1), 0.0)
+        self.assertAlmostEqual(acosh(2), math.log(2 + math.sqrt(3)))
+
+    def test_atanh_known_values(self) -> None:
+        self.assertEqual(atanh(0), 0.0)
+        self.assertAlmostEqual(atanh(0.5), 0.5 * math.log(3))
+
+    def test_inverse_hyperbolic_matches_math(self) -> None:
+        for x in (0.0, 0.5, -0.5, 1.0):
+            self.assertAlmostEqual(asinh(x), math.asinh(x))
+        for x in (1.0, 2.0, 3.0):
+            self.assertAlmostEqual(acosh(x), math.acosh(x))
+        for x in (0.0, 0.5, -0.5):
+            self.assertAlmostEqual(atanh(x), math.atanh(x))
+
+    def test_acosh_domain_error(self) -> None:
+        with self.assertRaises(ValueError):
+            acosh(0.5)
+
+    def test_atanh_domain_error(self) -> None:
+        with self.assertRaises(ValueError):
+            atanh(1.0)
+        with self.assertRaises(ValueError):
+            atanh(-1.0)
+
+    def test_inverse_hyperbolic_type_error(self) -> None:
+        for func in (asinh, acosh, atanh):
+            with self.assertRaises(TypeError):
+                func(True)  # type: ignore[arg-type]
+            with self.assertRaises(TypeError):
+                func("0")  # type: ignore[arg-type]
+
+    def test_inverse_hyperbolic_value_error(self) -> None:
+        for func in (asinh, acosh, atanh):
+            with self.assertRaises(ValueError):
+                func(float("nan"))
+            with self.assertRaises(ValueError):
+                func(float("inf"))
+
+
+class TestFabs(unittest.TestCase):
+    def test_fabs_known_values(self) -> None:
+        self.assertEqual(fabs(-3.5), 3.5)
+        self.assertEqual(fabs(2), 2.0)
+        self.assertEqual(fabs(0.0), 0.0)
+
+    def test_fabs_matches_math(self) -> None:
+        for x in (-3.5, -1, 0, 2, 4.25):
+            self.assertEqual(fabs(x), math.fabs(x))
+
+    def test_fabs_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            fabs(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fabs("1")  # type: ignore[arg-type]
+
+    def test_fabs_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            fabs(float("nan"))
+        with self.assertRaises(ValueError):
+            fabs(float("-inf"))
+
+
+class TestTrunc(unittest.TestCase):
+    def test_trunc_known_values(self) -> None:
+        self.assertEqual(trunc(3.7), 3)
+        self.assertEqual(trunc(-3.7), -3)
+        self.assertEqual(trunc(2), 2)
+
+    def test_trunc_matches_math(self) -> None:
+        for x in (3.7, -3.7, 0.5, -0.5, 2.0):
+            self.assertEqual(trunc(x), math.trunc(x))
+
+    def test_trunc_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            trunc(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            trunc("1")  # type: ignore[arg-type]
+
+    def test_trunc_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            trunc(float("nan"))
+        with self.assertRaises(ValueError):
+            trunc(float("inf"))
+
+
+class TestFrexp(unittest.TestCase):
+    def test_frexp_known_values(self) -> None:
+        self.assertEqual(frexp(3.0), (0.75, 2))
+        self.assertEqual(frexp(0.0), (0.0, 0))
+
+    def test_frexp_roundtrip(self) -> None:
+        for x in (3.0, 0.25, -12.5, 1.0):
+            mantissa, exponent = frexp(x)
+            self.assertAlmostEqual(mantissa * 2 ** exponent, x)
+
+    def test_frexp_matches_math(self) -> None:
+        for x in (3.0, 0.25, -12.5, 1.0):
+            self.assertEqual(frexp(x), math.frexp(x))
+
+    def test_frexp_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            frexp(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            frexp("1")  # type: ignore[arg-type]
+
+    def test_frexp_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            frexp(float("nan"))
+        with self.assertRaises(ValueError):
+            frexp(float("inf"))
+
+
+class TestLdexp(unittest.TestCase):
+    def test_ldexp_known_values(self) -> None:
+        self.assertEqual(ldexp(3.0, 2), 12.0)
+        self.assertEqual(ldexp(1.0, -1), 0.5)
+
+    def test_ldexp_inverse_of_frexp(self) -> None:
+        for x in (3.0, 0.25, -12.5):
+            mantissa, exponent = frexp(x)
+            self.assertAlmostEqual(ldexp(mantissa, exponent), x)
+
+    def test_ldexp_matches_math(self) -> None:
+        for x, i in ((3.0, 2), (1.0, -1), (2.5, 3)):
+            self.assertEqual(ldexp(x, i), math.ldexp(x, i))
+
+    def test_ldexp_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            ldexp(True, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            ldexp(1.0, True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            ldexp(1.0, 2.0)  # type: ignore[arg-type]
+
+    def test_ldexp_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            ldexp(float("nan"), 2)
+        with self.assertRaises(ValueError):
+            ldexp(float("inf"), 2)
+
+
+class TestModf(unittest.TestCase):
+    def test_modf_known_values(self) -> None:
+        self.assertEqual(modf(3.5), (0.5, 3.0))
+        self.assertEqual(modf(-3.5), (-0.5, -3.0))
+
+    def test_modf_matches_math(self) -> None:
+        for x in (3.5, -3.5, 0.0, 2.0):
+            self.assertEqual(modf(x), math.modf(x))
+
+    def test_modf_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            modf(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            modf("1")  # type: ignore[arg-type]
+
+    def test_modf_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            modf(float("nan"))
+        with self.assertRaises(ValueError):
+            modf(float("inf"))
 TESTMATH
 
 # --- tests/test_data_utils.py ---
@@ -90312,6 +91050,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `math_utils.py`.** Added trigonometric and floating-point decomposition wrappers: `sin(x)`, `cos(x)`, `tan(x)`, `asin(x)`, `acos(x)`, `atan(x)`, `sinh(x)`, `cosh(x)`, `tanh(x)`, `asinh(x)`, `acosh(x)`, `atanh(x)` (validated wrappers around the matching :mod:`math` functions; `asin`/`acos` raise `ValueError` outside `[-1, 1]`, `acosh` for inputs below 1, `atanh` outside `(-1, 1)`), plus `fabs(x)` (absolute value as float), `trunc(x)` (integer part toward zero), `frexp(x)` (mantissa/exponent pair), `ldexp(x, i)` (inverse of `frexp`), and `modf(x)` (fractional/integer parts). All validate real inputs via the new `_require_real` helper (`TypeError` for non-int/float incl. `bool`; `ValueError` for `NaN`/`±inf`), are listed in `__all__`, and have doctests.
+- **Functions added:** `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`, `fabs`, `trunc`, `frexp`, `ldexp`, `modf`.
+- **Tests:** `tests/test_math_utils.py` — added `TestTrigonometric`, `TestInverseTrigonometric`, `TestHyperbolic`, `TestInverseHyperbolic`, `TestFabs`, `TestTrunc`, `TestFrexp`, `TestLdexp`, `TestModf` (known values, stdlib equivalence, domain/type/value error paths, `frexp`/`ldexp` round-trips); imported the new helpers.
+- **Documentation:** Updated `README.md` module index and prose for `math_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_math_utils` — 369 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `hash_utils.py`.** Added `sha224(data)` and `sha384(data)`, validated wrappers around :func:`hashlib.sha224` and :func:`hashlib.sha384` returning the hexadecimal digest of the SHA224/SHA384 hash of the input (str or bytes). Both raise `TypeError` for non-str/bytes input and are listed in `__all__`. `hash_file` now also accepts `"sha224"` and `"sha384"` as the *algorithm* argument.
 - **Functions added:** `sha224`, `sha384`.
 - **Tests:** `tests/test_hash_utils.py` — added `TestSHA224` and `TestSHA384` (string/bytes/empty/type-error cases) plus `test_hash_file_sha224` and `test_hash_file_sha384`; imported the new helpers.
@@ -91392,7 +92139,7 @@ shapes.py                    # Geometry utilities for areas and perimeters (poin
 strings.py                   # String utilities for text operations (reverse_string, reverse_words, is_palindrome, count_vowels, has_vowels, count_consonants, has_consonants, count_lowercase, count_uppercase, has_uppercase, count_digits, has_digits, count_letters, has_letters, count_punctuation, has_punctuation, count_whitespace, has_whitespace, truncate, levenshtein_distance, title_case, camel_to_snake, snake_to_camel, word_count, slugify, pad_left, pad_right, center, lstrip_chars, rstrip_chars, strip_chars, strip_non_ascii, truncate_bytes, repeat_string, remove_vowels, remove_consonants, is_alpha, count_alpha, has_alpha, is_alphanumeric, count_alphanumeric, count_ascii, has_alphanumeric, has_ascii, is_binary, count_binary, has_binary, is_ascii, is_digit, is_hex, count_hex, has_hex, is_integer, count_integer, has_integer, is_decimal, count_decimal, has_decimal, is_whitespace, is_space, is_printable, count_printable, has_printable, is_identifier, is_pangram, is_rotation, is_subsequence, count_subsequence, has_subsequence, is_anagram, is_isogram, is_title, count_title, has_title, is_upper, is_lower, swap_case, count_occurrences, has_occurrences, first_n, last_n, take, drop, between, contains_any, contains_all, count_words, remove_punctuation, remove_digits, remove_blank_lines, chunk_string, initials, common_prefix, common_suffix, char_frequency, char_count, remove_whitespace, normalize_whitespace, starts_with, ends_with, find, rfind, removeprefix, removesuffix, remove_prefix, remove_suffix, partition, rpartition, split_lines, join_lines, replace_many, strip_html, capitalize_words, and is_blank, ensure_prefix, ensure_suffix, ensure_leading_newline, ensure_trailing_newline, ensure_surrounded_by_newlines, count_leading_newlines, count_trailing_newlines, strip_leading_newlines, strip_trailing_newlines)
 utils.py                     # General utility helper functions
 stats.py                     # Statistical utility functions
-math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, gcd_many, lcm_many, is_prime, is_composite, is_square, is_cube, is_fibonacci, is_perfect_power, clamp, is_even, is_odd, combination, permutation, integer_root, product, distance, hypot, signum, exp, expm1, exp2, erf, erfc, gamma, lgamma, atan2, fmod)
+math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, gcd_many, lcm_many, is_prime, is_composite, is_square, is_cube, is_fibonacci, is_perfect_power, clamp, is_even, is_odd, combination, permutation, integer_root, product, distance, hypot, signum, exp, expm1, exp2, erf, erfc, gamma, lgamma, atan2, fmod, sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, asinh, acosh, atanh, fabs, trunc, frexp, ldexp, modf)
 mmap_utils.py               # Utilities wrapping the standard library mmap module
 mock_utils.py               # Utilities wrapping the standard library unittest.mock module (Mock, MagicMock, AsyncMock, patch, sentinel, make_mock, is_mock, assert_called_once_with, call_count, reset_mocks)
 data_utils.py                # Data utility functions
@@ -92068,7 +92815,7 @@ MIT
 
 ## Math Utilities Module
 
-The project includes a mathematical utilities module in `math_utils.py` with functions for common mathematical operations: `factorial`, `fibonacci`, `gcd`, `is_coprime`, `lcm`, `is_prime`, `is_composite`, `is_square`, `clamp`, and `is_even`. It also provides `combination` and `permutation` for combinatorial calculations, `integer_root` for exact integer square roots, `product` for multiplying a list of numbers, `distance`/`hypot` for Euclidean geometry, `exp`/`expm1`/`exp2` for exponentials, `erf`/`erfc` for the error function and its complement, `gamma`/`lgamma` for the gamma function and its log, `atan2` for quadrant-aware arctangent, and `fmod` for floating-point remainders. The module is tested in `tests/test_math_utils.py`.
+The project includes a mathematical utilities module in `math_utils.py` with functions for common mathematical operations: `factorial`, `fibonacci`, `gcd`, `is_coprime`, `lcm`, `is_prime`, `is_composite`, `is_square`, `clamp`, and `is_even`. It also provides `combination` and `permutation` for combinatorial calculations, `integer_root` for exact integer square roots, `product` for multiplying a list of numbers, `distance`/`hypot` for Euclidean geometry, `exp`/`expm1`/`exp2` for exponentials, `erf`/`erfc` for the error function and its complement, `gamma`/`lgamma` for the gamma function and its log, `atan2` for quadrant-aware arctangent, `fmod` for floating-point remainders, `sin`/`cos`/`tan` and `asin`/`acos`/`atan` for trigonometry, `sinh`/`cosh`/`tanh` and `asinh`/`acosh`/`atanh` for hyperbolic functions, and `fabs`/`trunc`/`frexp`/`ldexp`/`modf` for floating-point decomposition. The module is tested in `tests/test_math_utils.py`.
 
 ## Data Utilities Module
 

@@ -59,6 +59,23 @@ __all__: List[str] = [
     "lgamma",
     "atan2",
     "fmod",
+    "sin",
+    "cos",
+    "tan",
+    "asin",
+    "acos",
+    "atan",
+    "sinh",
+    "cosh",
+    "tanh",
+    "asinh",
+    "acosh",
+    "atanh",
+    "fabs",
+    "trunc",
+    "frexp",
+    "ldexp",
+    "modf",
     "log",
     "log1p",
     "log10",
@@ -79,6 +96,14 @@ def _require_finite(value: float, name: str) -> None:
     """Validate that *value* is a finite number (rejects ``NaN`` and ``±inf``)."""
     if isinstance(value, float) and (math.isnan(value) or math.isinf(value)):
         raise ValueError(f"{name} must be a finite number")
+
+
+def _require_real(value: object, name: str) -> float:
+    """Validate that *value* is a finite int or float (rejecting bool)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be an int or float, got {type(value).__name__}")
+    _require_finite(value, name)
+    return value
 
 
 def factorial(n: int) -> int:
@@ -2019,3 +2044,417 @@ def fmod(x: int | float, y: int | float) -> float:
     if y == 0:
         raise ValueError("fmod divisor cannot be zero")
     return math.fmod(x, y)
+
+
+def sin(x: int | float) -> float:
+    """Return the sine of *x* radians.
+
+    This mirrors :func:`math.sin`.
+
+    Args:
+        x: An angle in radians.
+
+    Returns:
+        The sine of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> sin(0)
+        0.0
+        >>> round(sin(math.pi / 2), 6)
+        1.0
+    """
+    return math.sin(_require_real(x, "x"))
+
+
+def cos(x: int | float) -> float:
+    """Return the cosine of *x* radians.
+
+    This mirrors :func:`math.cos`.
+
+    Args:
+        x: An angle in radians.
+
+    Returns:
+        The cosine of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> cos(0)
+        1.0
+        >>> round(cos(math.pi), 6)
+        -1.0
+    """
+    return math.cos(_require_real(x, "x"))
+
+
+def tan(x: int | float) -> float:
+    """Return the tangent of *x* radians.
+
+    This mirrors :func:`math.tan`.
+
+    Args:
+        x: An angle in radians.
+
+    Returns:
+        The tangent of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> tan(0)
+        0.0
+        >>> round(tan(math.pi / 4), 6)
+        1.0
+    """
+    return math.tan(_require_real(x, "x"))
+
+
+def asin(x: int | float) -> float:
+    """Return the arc sine of *x* in radians.
+
+    This mirrors :func:`math.asin`.
+
+    Args:
+        x: A number in the closed interval ``[-1, 1]``.
+
+    Returns:
+        The arc sine of *x* in radians, in ``[-pi / 2, pi / 2]``.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, or outside ``[-1, 1]``.
+
+    Examples:
+        >>> asin(0)
+        0.0
+        >>> round(asin(0.5), 6)
+        0.523599
+    """
+    return math.asin(_require_real(x, "x"))
+
+
+def acos(x: int | float) -> float:
+    """Return the arc cosine of *x* in radians.
+
+    This mirrors :func:`math.acos`.
+
+    Args:
+        x: A number in the closed interval ``[-1, 1]``.
+
+    Returns:
+        The arc cosine of *x* in radians, in ``[0, pi]``.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, or outside ``[-1, 1]``.
+
+    Examples:
+        >>> acos(1)
+        0.0
+        >>> round(acos(0.5), 6)
+        1.047198
+    """
+    return math.acos(_require_real(x, "x"))
+
+
+def atan(x: int | float) -> float:
+    """Return the arc tangent of *x* in radians.
+
+    This mirrors :func:`math.atan`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The arc tangent of *x* in radians, in ``[-pi / 2, pi / 2]``.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> atan(0)
+        0.0
+        >>> round(atan(1), 6)
+        0.785398
+    """
+    return math.atan(_require_real(x, "x"))
+
+
+def sinh(x: int | float) -> float:
+    """Return the hyperbolic sine of *x*.
+
+    This mirrors :func:`math.sinh`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The hyperbolic sine of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> sinh(0)
+        0.0
+        >>> round(sinh(1), 6)
+        1.175201
+    """
+    return math.sinh(_require_real(x, "x"))
+
+
+def cosh(x: int | float) -> float:
+    """Return the hyperbolic cosine of *x*.
+
+    This mirrors :func:`math.cosh`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The hyperbolic cosine of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> cosh(0)
+        1.0
+        >>> round(cosh(1), 6)
+        1.543081
+    """
+    return math.cosh(_require_real(x, "x"))
+
+
+def tanh(x: int | float) -> float:
+    """Return the hyperbolic tangent of *x*.
+
+    This mirrors :func:`math.tanh`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The hyperbolic tangent of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> tanh(0)
+        0.0
+        >>> round(tanh(1), 6)
+        0.761594
+    """
+    return math.tanh(_require_real(x, "x"))
+
+
+def asinh(x: int | float) -> float:
+    """Return the inverse hyperbolic sine of *x*.
+
+    This mirrors :func:`math.asinh`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The inverse hyperbolic sine of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> asinh(0)
+        0.0
+        >>> round(asinh(1), 6)
+        0.881374
+    """
+    return math.asinh(_require_real(x, "x"))
+
+
+def acosh(x: int | float) -> float:
+    """Return the inverse hyperbolic cosine of *x*.
+
+    This mirrors :func:`math.acosh`.
+
+    Args:
+        x: A real number greater than or equal to 1.
+
+    Returns:
+        The inverse hyperbolic cosine of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, or less than 1.
+
+    Examples:
+        >>> acosh(1)
+        0.0
+        >>> round(acosh(2), 6)
+        1.316958
+    """
+    return math.acosh(_require_real(x, "x"))
+
+
+def atanh(x: int | float) -> float:
+    """Return the inverse hyperbolic tangent of *x*.
+
+    This mirrors :func:`math.atanh`.
+
+    Args:
+        x: A real number in the open interval ``(-1, 1)``.
+
+    Returns:
+        The inverse hyperbolic tangent of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite, or outside ``(-1, 1)``.
+
+    Examples:
+        >>> atanh(0)
+        0.0
+        >>> round(atanh(0.5), 6)
+        0.549306
+    """
+    return math.atanh(_require_real(x, "x"))
+
+
+def fabs(x: int | float) -> float:
+    """Return the absolute value of *x* as a float.
+
+    This mirrors :func:`math.fabs`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The absolute value of *x* as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> fabs(-3.5)
+        3.5
+        >>> fabs(2)
+        2.0
+    """
+    return math.fabs(_require_real(x, "x"))
+
+
+def trunc(x: int | float) -> int:
+    """Return the integer part of *x*, truncating toward zero.
+
+    This mirrors :func:`math.trunc`.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        The truncated integer value of *x*.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> trunc(3.7)
+        3
+        >>> trunc(-3.7)
+        -3
+    """
+    return math.trunc(_require_real(x, "x"))
+
+
+def frexp(x: int | float) -> tuple[float, int]:
+    """Return the mantissa and exponent of *x* as ``(m, e)``.
+
+    This mirrors :func:`math.frexp`. The pair satisfies ``x == m * 2 ** e``
+    with ``0.5 <= abs(m) < 1`` (or ``m == 0.0`` when *x* is zero).
+
+    Args:
+        x: A real number.
+
+    Returns:
+        A ``(mantissa, exponent)`` tuple.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> frexp(3.0)
+        (0.75, 2)
+        >>> frexp(0.0)
+        (0.0, 0)
+    """
+    return math.frexp(_require_real(x, "x"))
+
+
+def ldexp(x: int | float, i: int) -> float:
+    """Return ``x * (2 ** i)``.
+
+    This mirrors :func:`math.ldexp` and is the inverse of :func:`frexp`.
+
+    Args:
+        x: A real number.
+        i: An integer exponent.
+
+    Returns:
+        ``x`` scaled by ``2 ** i`` as a float.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``), or if
+            *i* is not an int.
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> ldexp(3.0, 2)
+        12.0
+        >>> ldexp(1.0, -1)
+        0.5
+    """
+    x = _require_real(x, "x")
+    i = _require_int(i, "i")
+    return math.ldexp(x, i)
+
+
+def modf(x: int | float) -> tuple[float, float]:
+    """Return the fractional and integer parts of *x*.
+
+    This mirrors :func:`math.modf`. Both parts carry the sign of *x* and are
+    returned as floats.
+
+    Args:
+        x: A real number.
+
+    Returns:
+        A ``(fractional, integer)`` tuple.
+
+    Raises:
+        TypeError: If *x* is not an int or float (including ``bool``).
+        ValueError: If *x* is ``NaN`` or infinite.
+
+    Examples:
+        >>> modf(3.5)
+        (0.5, 3.0)
+        >>> modf(-3.5)
+        (-0.5, -3.0)
+    """
+    return math.modf(_require_real(x, "x"))
