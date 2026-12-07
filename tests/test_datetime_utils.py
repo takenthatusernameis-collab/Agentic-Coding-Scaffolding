@@ -21,6 +21,7 @@ from datetime_utils import (
     is_leap_year,
     is_same_day,
     is_same_month,
+    is_same_quarter,
     is_same_week,
     is_same_year,
     parse_date,
@@ -611,6 +612,38 @@ class TestIsSameMonth(unittest.TestCase):
             is_same_month(12345, "2024-02-15")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_same_month("2024-02-15", None)  # type: ignore[arg-type]
+
+
+class TestIsSameQuarter(unittest.TestCase):
+    def test_same_quarter_different_months(self) -> None:
+        self.assertTrue(is_same_quarter("2024-01-15 09:00:00", "2024-03-31 23:59:59"))
+
+    def test_same_quarter_date_only_and_datetime(self) -> None:
+        self.assertTrue(is_same_quarter("2024-02-15", "2024-03-01 00:00:00"))
+
+    def test_same_quarter_with_datetime_objects(self) -> None:
+        self.assertTrue(
+            is_same_quarter(datetime(2024, 4, 1, 12, 30), datetime(2024, 6, 30, 8, 0))
+        )
+
+    def test_different_quarters(self) -> None:
+        self.assertFalse(is_same_quarter("2024-03-31", "2024-04-01"))
+
+    def test_different_quarters_across_year_boundary(self) -> None:
+        self.assertFalse(is_same_quarter("2024-12-31", "2025-01-01"))
+
+    def test_different_quarters_same_day_different_year(self) -> None:
+        self.assertFalse(is_same_quarter("2024-01-15", "2025-01-15"))
+
+    def test_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            is_same_quarter("not-a-date", "2024-01-15")
+
+    def test_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            is_same_quarter(12345, "2024-01-15")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_same_quarter("2024-01-15", None)  # type: ignore[arg-type]
 
 
 class TestIsSameYear(unittest.TestCase):

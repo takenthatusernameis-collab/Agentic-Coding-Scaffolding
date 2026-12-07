@@ -31776,6 +31776,7 @@ __all__ = [
     "is_leap_year",
     "is_same_day",
     "is_same_month",
+    "is_same_quarter",
     "is_same_week",
     "is_same_year",
     "parse_date",
@@ -32442,6 +32443,49 @@ def is_same_month(a: DateTimeLike, b: DateTimeLike) -> bool:
     a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     return a_val.year == b_val.year and a_val.month == b_val.month
+
+
+def is_same_quarter(a: DateTimeLike, b: DateTimeLike) -> bool:
+    """Return True if *a* and *b* fall in the same calendar quarter.
+
+    Only the year and quarter (three-month period) are compared; the month,
+    day, and time components are ignored, so ``"2024-01-15"`` and
+    ``"2024-03-31"`` are the same quarter while ``"2024-03-31"`` and
+    ``"2024-04-01"`` are not. Both arguments are coerced with
+    :func:`_coerce_datetime`, so a string is parsed with ``%Y-%m-%d`` or
+    ``%Y-%m-%d %H:%M:%S``.
+
+    Args:
+        a: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+        b: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        True if both arguments represent the same calendar quarter, False
+        otherwise.
+
+    Raises:
+        TypeError: If either argument is neither a string nor a datetime.
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> is_same_quarter("2024-01-15 09:00:00", "2024-03-31 23:59:59")
+        True
+        >>> is_same_quarter("2024-02-15", "2024-03-01")
+        True
+        >>> is_same_quarter("2024-03-31", "2024-04-01")
+        False
+        >>> is_same_quarter("2024-01-15", "2024-07-15")
+        False
+        >>> is_same_quarter("2024-04-15", "2025-04-15")
+        False
+    """
+    a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    a_quarter = (a_val.month - 1) // 3
+    b_quarter = (b_val.month - 1) // 3
+    return a_val.year == b_val.year and a_quarter == b_quarter
 
 
 def is_same_week(a: DateTimeLike, b: DateTimeLike) -> bool:
@@ -42959,6 +43003,7 @@ from datetime_utils import (
     is_leap_year,
     is_same_day,
     is_same_month,
+    is_same_quarter,
     is_same_week,
     is_same_year,
     parse_date,
@@ -43549,6 +43594,38 @@ class TestIsSameMonth(unittest.TestCase):
             is_same_month(12345, "2024-02-15")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_same_month("2024-02-15", None)  # type: ignore[arg-type]
+
+
+class TestIsSameQuarter(unittest.TestCase):
+    def test_same_quarter_different_months(self) -> None:
+        self.assertTrue(is_same_quarter("2024-01-15 09:00:00", "2024-03-31 23:59:59"))
+
+    def test_same_quarter_date_only_and_datetime(self) -> None:
+        self.assertTrue(is_same_quarter("2024-02-15", "2024-03-01 00:00:00"))
+
+    def test_same_quarter_with_datetime_objects(self) -> None:
+        self.assertTrue(
+            is_same_quarter(datetime(2024, 4, 1, 12, 30), datetime(2024, 6, 30, 8, 0))
+        )
+
+    def test_different_quarters(self) -> None:
+        self.assertFalse(is_same_quarter("2024-03-31", "2024-04-01"))
+
+    def test_different_quarters_across_year_boundary(self) -> None:
+        self.assertFalse(is_same_quarter("2024-12-31", "2025-01-01"))
+
+    def test_different_quarters_same_day_different_year(self) -> None:
+        self.assertFalse(is_same_quarter("2024-01-15", "2025-01-15"))
+
+    def test_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            is_same_quarter("not-a-date", "2024-01-15")
+
+    def test_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            is_same_quarter(12345, "2024-01-15")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_same_quarter("2024-01-15", None)  # type: ignore[arg-type]
 
 
 class TestIsSameYear(unittest.TestCase):
@@ -94735,7 +94812,7 @@ The project includes dataclass utilities in `dataclasses_utils.py` wrapping the 
 
 ## Datetime Utilities Module
 
-The project includes a date and time utilities module in `datetime_utils.py` with functions for date/time parsing, formatting, and arithmetic: `parse_datetime`, `format_datetime`, `days_between`, `is_leap_year`, `add_days`, `add_weeks`, `get_weekday_name`, `start_of_month`, `end_of_month`, `start_of_year`, `end_of_year`, `is_same_day`, `is_same_month`, `is_same_week`, and `is_same_year`. The module is tested in `tests/test_datetime_utils.py`.
+The project includes a date and time utilities module in `datetime_utils.py` with functions for date/time parsing, formatting, and arithmetic: `parse_datetime`, `format_datetime`, `days_between`, `is_leap_year`, `add_days`, `add_weeks`, `get_weekday_name`, `start_of_month`, `end_of_month`, `start_of_year`, `end_of_year`, `is_same_day`, `is_same_month`, `is_same_quarter`, `is_same_week`, and `is_same_year`. The module is tested in `tests/test_datetime_utils.py`.
 
 ## Database Utilities Module
 
