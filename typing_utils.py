@@ -271,7 +271,7 @@ def dataclass_transform(
     eq_default: bool = True,
     order_default: bool = False,
     kw_only_default: bool = False,
-    field_specifiers: tuple[type[Any] | Callable[..., Any], ...] | None = None,
+    field_specifiers: tuple[type[Any] | Callable[..., Any], ...] = (),
     **kwargs: bool,
 ):
     """Decorator to mark a class or function as providing dataclass-like behavior.
