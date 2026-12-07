@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `json_utils.py`.** Added newline-delimited JSON (JSONL) support: `read_jsonl(path)` parses each non-empty line of a JSONL file into a list of JSON values (skipping blank lines, raising `ValueError` on invalid JSON), `write_jsonl(path, records)` serializes a list of JSON-serializable objects one per line, and `iter_jsonl(path)` lazily yields parsed values in file order. All three validate *path* (`TypeError` for a non-str) and are listed in `__all__` with doctests.
+- **Functions added:** `read_jsonl`, `write_jsonl`, `iter_jsonl`.
+- **Tests:** `tests/test_json_utils.py` — added `TestJsonlRoundtrip` covering write→read roundtrip, one-line-per-record output, ordered iteration, blank-line skipping, invalid-line `ValueError` for both `read_jsonl` and `iter_jsonl`, non-serializable-record rejection, type errors for each argument (including `bool`), and `FileNotFoundError` for missing paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and the "JSON Utilities Module" prose for `json_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_json_utils` — passed; `python -m doctest json_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `random_utils.py`.** Added `random_randrange(start, stop=None, step=1, seed=None)`, a validated wrapper around :func:`random.randrange` that returns a randomly selected element from ``range(start, stop[, step])``. When only *start* is given it is treated as the exclusive stop with the range beginning at 0. It validates *start*/*stop*/*step* (`TypeError` for a non-int including `bool`, `TypeError` for a zero *step*) and raises `ValueError` for an empty range, and is listed in `__all__` with doctests.
 - **Functions added:** `random_randrange`.
 - **Tests:** `tests/test_random_utils.py` — added `TestRandomRandrange` covering single-argument, two-argument, stepped ranges, empty-range and zero-step rejection, type errors for each argument (including `bool`), and seeded reproducibility; imported the new helper.

@@ -126,7 +126,7 @@ ring_buffer_utils.py     # Fixed-size circular (ring) buffer utilities
 secrets_utils.py           # Cryptographically secure secrets and token utilities (token_bytes, token_hex, token_urlsafe, compare_digest, randbelow, randbits, choice)
 selectors_utils.py           # Selectors utilities wrapping the standard library selectors module (create_default_selector, register, unregister, select, get_key, get_map, close_selector)
 dict_utils.py            # Dictionary utilities (deep merge, shallow merge, flatten, unflatten, safe get, invert, is_invertible, filter, count_where, has_where, find_where, all_where, none_where, has_key/has_all_keys/has_any_key/contains_key, has_value/has_all_values/has_any_value/contains_value, count_all_keys, count_all_values, keys_equal/keys_not_equal, values_equal/values_not_equal)
-json_utils.py            # JSON utility functions (read/write/parse/dump/validate)
+json_utils.py            # JSON utility functions (read/write/parse/dump/validate, JSONL read/write/iterate)
 collections_abc_utils.py  # Abstract base class utilities wrapping collections.abc (get_abc, is_iterable, is_iterator, is_reversible, is_collection, is_sequence, is_mutable_sequence, is_set, is_mutable_set, is_mapping, is_mutable_mapping, is_container, is_sized, is_hashable, is_callable, is_awaitable, is_coroutine, is_async_iterable, is_async_iterator, is_generator, is_async_generator)
 collections_utils.py     # Collection utilities (chunk, flatten, frequency, merge_dicts, uniq, and more)
 csv_utils.py             # CSV utility functions (read/write/append as dicts or lists, detect_delimiter)
@@ -859,7 +859,7 @@ The project includes a dictionary utilities module in `dict_utils.py` with funct
 
 ## JSON Utilities Module
 
-The project includes a JSON utilities module in `json_utils.py` with functions for reading, writing, parsing, serializing, validating, and pretty-printing JSON data. The module is tested in `tests/test_json_utils.py`.
+The project includes a JSON utilities module in `json_utils.py` with functions for reading, writing, parsing, serializing, validating, and pretty-printing JSON data, plus newline-delimited JSON (JSONL) read/write/iteration (`read_jsonl`, `write_jsonl`, `iter_jsonl`). The module is tested in `tests/test_json_utils.py`.
 
 ## CSV Utilities Module
 

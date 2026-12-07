@@ -11,12 +11,15 @@ from json_utils import (
     dump_json_string,
     flatten_json,
     is_valid_json,
+    iter_jsonl,
     load_json_string,
     merge_json_file,
     pretty_print_json,
     read_json,
+    read_jsonl,
     unflatten_json,
     write_json,
+    write_jsonl,
 )
 
 
@@ -268,3 +271,109 @@ class TestUnflattenJson(unittest.TestCase):
     def test_unflatten_non_string_separator_raises(self) -> None:
         with self.assertRaises(TypeError):
             unflatten_json({"a": 1}, separator=5)  # type: ignore[arg-type]
+
+
+class TestJsonlRoundtrip(unittest.TestCase):
+    def test_write_then_read_jsonl(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            records = [{"a": 1}, {"b": 2, "c": [3, 4]}, {"d": "e"}]
+            write_jsonl(path, records)
+            self.assertEqual(read_jsonl(path), records)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_jsonl_creates_one_line_per_record(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            write_jsonl(path, [{"x": 1}, {"y": 2}])
+            with open(path, encoding="utf-8") as raw:
+                lines = [line for line in raw.read().splitlines() if line]
+            self.assertEqual(len(lines), 2)
+            self.assertEqual(json.loads(lines[0]), {"x": 1})
+            self.assertEqual(json.loads(lines[1]), {"y": 2})
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_iter_jsonl_yields_records_in_order(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            write_jsonl(path, [{"n": 1}, {"n": 2}, {"n": 3}])
+            self.assertEqual(list(iter_jsonl(path)), [{"n": 1}, {"n": 2}, {"n": 3}])
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_jsonl_skips_blank_lines(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            with open(path, "w", encoding="utf-8") as raw:
+                raw.write('{"a": 1}\n\n{"b": 2}\n   \n{"c": 3}\n')
+            self.assertEqual(read_jsonl(path), [{"a": 1}, {"b": 2}, {"c": 3}])
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_jsonl_invalid_line_raises_value_error(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            with open(path, "w", encoding="utf-8") as raw:
+                raw.write('{"a": 1}\n{not valid json}\n')
+            with self.assertRaises(ValueError):
+                read_jsonl(path)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_iter_jsonl_invalid_line_raises_value_error(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            with open(path, "w", encoding="utf-8") as raw:
+                raw.write('{"a": 1}\n{not valid json}\n')
+            iterator = iter_jsonl(path)
+            next(iterator)  # first valid line
+            with self.assertRaises(ValueError):
+                next(iterator)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_jsonl_non_serializable_record_raises(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            with self.assertRaises(ValueError):
+                write_jsonl(path, [{"a": 1}, {object()}])  # type: ignore[list-item]
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_jsonl_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            write_jsonl(123, [{"a": 1}])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_jsonl("/tmp/kilo_jsonl_type_err.jsonl", "not a list")  # type: ignore[arg-type]
+
+    def test_read_jsonl_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            read_jsonl(123)  # type: ignore[arg-type]
+
+    def test_iter_jsonl_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            next(iter(iter_jsonl(123)))  # type: ignore[arg-type]
+
+    def test_read_jsonl_file_not_found(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            read_jsonl("/nonexistent/kilo_jsonl_read.jsonl")
+
+    def test_iter_jsonl_file_not_found(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            next(iter(iter_jsonl("/nonexistent/kilo_jsonl_iter.jsonl")))

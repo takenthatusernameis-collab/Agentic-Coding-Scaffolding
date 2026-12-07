@@ -8,13 +8,16 @@ __all__ = [
     "deep_merge_json",
     "dump_json_string",
     "flatten_json",
-    "unflatten_json",
     "is_valid_json",
+    "iter_jsonl",
     "load_json_string",
     "merge_json_file",
     "pretty_print_json",
     "read_json",
+    "read_jsonl",
+    "unflatten_json",
     "write_json",
+    "write_jsonl",
 ]
 
 
@@ -213,3 +216,128 @@ def unflatten_json(flat: dict, separator: str = ".") -> dict:
             cursor = cursor[part]
         cursor[parts[-1]] = value
     return result
+
+
+def write_jsonl(path: str, records: list) -> None:
+    """Write *records* to *path* as newline-delimited JSON (JSONL).
+
+    Each element of *records* is serialized to a single JSON line and written
+    to *path*, one record per line. The file is created (or overwritten).
+    Neither *path* nor *records* is mutated.
+
+    Args:
+        path: The path to the JSONL file to write.
+        records: A list of JSON-serializable objects, one per line.
+
+    Returns:
+        None.
+
+    Raises:
+        TypeError: If *path* is not a string, or *records* is not a list.
+        ValueError: If any record is not JSON-serializable.
+
+    Examples:
+        >>> path = "/tmp/kilo_jsonl_write_doctest.jsonl"
+        >>> write_jsonl(path, [{"a": 1}, {"b": 2}])
+        >>> read_jsonl(path)
+        [{'a': 1}, {'b': 2}]
+    """
+    if not isinstance(path, str):
+        raise TypeError(f"path must be a string, got {type(path).__name__}")
+    if not isinstance(records, list):
+        raise TypeError(f"records must be a list, got {type(records).__name__}")
+    lines: list[str] = []
+    for record in records:
+        try:
+            lines.append(json.dumps(record))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"record {record!r} is not JSON-serializable: {exc}"
+            ) from exc
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(lines))
+        if lines:
+            handle.write("\n")
+
+
+def read_jsonl(path: str) -> list:
+    """Read newline-delimited JSON (JSONL) from *path* and return parsed objects.
+
+    Each non-empty line of *path* is parsed as an independent JSON value and
+    collected into a list, preserving file order. Blank lines are skipped. The
+    input file is not mutated.
+
+    Args:
+        path: The path to the JSONL file to read.
+
+    Returns:
+        A list of the JSON values parsed from each non-empty line.
+
+    Raises:
+        TypeError: If *path* is not a string.
+        FileNotFoundError: If *path* does not exist.
+            # audit-ignore: FileNotFoundError
+        ValueError: If any non-empty line is not valid JSON.
+
+    Examples:
+        >>> path = "/tmp/kilo_jsonl_read_doctest.jsonl"
+        >>> write_jsonl(path, [{"a": 1}, {"b": 2}])
+        >>> read_jsonl(path)
+        [{'a': 1}, {'b': 2}]
+        >>> read_jsonl(path) == read_jsonl(path)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError(f"path must be a string, got {type(path).__name__}")
+    results: list = []
+    with open(path, "r", encoding="utf-8") as handle:
+        for line in handle:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            try:
+                results.append(json.loads(stripped))
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    f"line in {path!r} is not valid JSON: {exc}"
+                ) from exc
+    return results
+
+
+def iter_jsonl(path: str):
+    """Iterate over the parsed JSON values in newline-delimited JSON file *path*.
+
+    Yields each non-empty line of *path* parsed as an independent JSON value,
+    in file order. Blank lines are skipped. The file is not mutated.
+
+    Args:
+        path: The path to the JSONL file to iterate.
+
+    Yields:
+        Each parsed JSON value from the file, in order.
+
+    Raises:
+        TypeError: If *path* is not a string.
+        FileNotFoundError: If *path* does not exist.
+            # audit-ignore: FileNotFoundError
+        ValueError: If any non-empty line is not valid JSON.
+
+    Examples:
+        >>> path = "/tmp/kilo_jsonl_iter_doctest.jsonl"
+        >>> write_jsonl(path, [{"x": 10}, {"x": 20}])
+        >>> list(iter_jsonl(path))
+        [{'x': 10}, {'x': 20}]
+    """
+    if not isinstance(path, str):
+        raise TypeError(f"path must be a string, got {type(path).__name__}")
+    with open(path, "r", encoding="utf-8") as handle:
+        for line in handle:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            try:
+                yield json.loads(stripped)
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    f"line in {path!r} is not valid JSON: {exc}"
+                ) from exc

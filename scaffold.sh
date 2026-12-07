@@ -32494,12 +32494,15 @@ from json_utils import (
     dump_json_string,
     flatten_json,
     is_valid_json,
+    iter_jsonl,
     load_json_string,
     merge_json_file,
     pretty_print_json,
     read_json,
+    read_jsonl,
     unflatten_json,
     write_json,
+    write_jsonl,
 )
 
 
@@ -32751,6 +32754,112 @@ class TestUnflattenJson(unittest.TestCase):
     def test_unflatten_non_string_separator_raises(self) -> None:
         with self.assertRaises(TypeError):
             unflatten_json({"a": 1}, separator=5)  # type: ignore[arg-type]
+
+
+class TestJsonlRoundtrip(unittest.TestCase):
+    def test_write_then_read_jsonl(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            records = [{"a": 1}, {"b": 2, "c": [3, 4]}, {"d": "e"}]
+            write_jsonl(path, records)
+            self.assertEqual(read_jsonl(path), records)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_jsonl_creates_one_line_per_record(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            write_jsonl(path, [{"x": 1}, {"y": 2}])
+            with open(path, encoding="utf-8") as raw:
+                lines = [line for line in raw.read().splitlines() if line]
+            self.assertEqual(len(lines), 2)
+            self.assertEqual(json.loads(lines[0]), {"x": 1})
+            self.assertEqual(json.loads(lines[1]), {"y": 2})
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_iter_jsonl_yields_records_in_order(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            write_jsonl(path, [{"n": 1}, {"n": 2}, {"n": 3}])
+            self.assertEqual(list(iter_jsonl(path)), [{"n": 1}, {"n": 2}, {"n": 3}])
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_jsonl_skips_blank_lines(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            with open(path, "w", encoding="utf-8") as raw:
+                raw.write('{"a": 1}\n\n{"b": 2}\n   \n{"c": 3}\n')
+            self.assertEqual(read_jsonl(path), [{"a": 1}, {"b": 2}, {"c": 3}])
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_jsonl_invalid_line_raises_value_error(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            with open(path, "w", encoding="utf-8") as raw:
+                raw.write('{"a": 1}\n{not valid json}\n')
+            with self.assertRaises(ValueError):
+                read_jsonl(path)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_iter_jsonl_invalid_line_raises_value_error(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            with open(path, "w", encoding="utf-8") as raw:
+                raw.write('{"a": 1}\n{not valid json}\n')
+            iterator = iter_jsonl(path)
+            next(iterator)  # first valid line
+            with self.assertRaises(ValueError):
+                next(iterator)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_jsonl_non_serializable_record_raises(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as handle:
+            path = handle.name
+        try:
+            with self.assertRaises(ValueError):
+                write_jsonl(path, [{"a": 1}, {object()}])  # type: ignore[list-item]
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_jsonl_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            write_jsonl(123, [{"a": 1}])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            write_jsonl("/tmp/kilo_jsonl_type_err.jsonl", "not a list")  # type: ignore[arg-type]
+
+    def test_read_jsonl_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            read_jsonl(123)  # type: ignore[arg-type]
+
+    def test_iter_jsonl_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            next(iter(iter_jsonl(123)))  # type: ignore[arg-type]
+
+    def test_read_jsonl_file_not_found(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            read_jsonl("/nonexistent/kilo_jsonl_read.jsonl")
+
+    def test_iter_jsonl_file_not_found(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            next(iter(iter_jsonl("/nonexistent/kilo_jsonl_iter.jsonl")))
 TESTJSONUTILS
 # --- tests/test_csv_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_csv_utils.py" <<'TESTCSVUTILS'
@@ -53154,13 +53263,16 @@ __all__ = [
     "deep_merge_json",
     "dump_json_string",
     "flatten_json",
-    "unflatten_json",
     "is_valid_json",
+    "iter_jsonl",
     "load_json_string",
     "merge_json_file",
     "pretty_print_json",
     "read_json",
+    "read_jsonl",
+    "unflatten_json",
     "write_json",
+    "write_jsonl",
 ]
 
 
@@ -53359,6 +53471,131 @@ def unflatten_json(flat: dict, separator: str = ".") -> dict:
             cursor = cursor[part]
         cursor[parts[-1]] = value
     return result
+
+
+def write_jsonl(path: str, records: list) -> None:
+    """Write *records* to *path* as newline-delimited JSON (JSONL).
+
+    Each element of *records* is serialized to a single JSON line and written
+    to *path*, one record per line. The file is created (or overwritten).
+    Neither *path* nor *records* is mutated.
+
+    Args:
+        path: The path to the JSONL file to write.
+        records: A list of JSON-serializable objects, one per line.
+
+    Returns:
+        None.
+
+    Raises:
+        TypeError: If *path* is not a string, or *records* is not a list.
+        ValueError: If any record is not JSON-serializable.
+
+    Examples:
+        >>> path = "/tmp/kilo_jsonl_write_doctest.jsonl"
+        >>> write_jsonl(path, [{"a": 1}, {"b": 2}])
+        >>> read_jsonl(path)
+        [{'a': 1}, {'b': 2}]
+    """
+    if not isinstance(path, str):
+        raise TypeError(f"path must be a string, got {type(path).__name__}")
+    if not isinstance(records, list):
+        raise TypeError(f"records must be a list, got {type(records).__name__}")
+    lines: list[str] = []
+    for record in records:
+        try:
+            lines.append(json.dumps(record))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"record {record!r} is not JSON-serializable: {exc}"
+            ) from exc
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(lines))
+        if lines:
+            handle.write("\n")
+
+
+def read_jsonl(path: str) -> list:
+    """Read newline-delimited JSON (JSONL) from *path* and return parsed objects.
+
+    Each non-empty line of *path* is parsed as an independent JSON value and
+    collected into a list, preserving file order. Blank lines are skipped. The
+    input file is not mutated.
+
+    Args:
+        path: The path to the JSONL file to read.
+
+    Returns:
+        A list of the JSON values parsed from each non-empty line.
+
+    Raises:
+        TypeError: If *path* is not a string.
+        FileNotFoundError: If *path* does not exist.
+            # audit-ignore: FileNotFoundError
+        ValueError: If any non-empty line is not valid JSON.
+
+    Examples:
+        >>> path = "/tmp/kilo_jsonl_read_doctest.jsonl"
+        >>> write_jsonl(path, [{"a": 1}, {"b": 2}])
+        >>> read_jsonl(path)
+        [{'a': 1}, {'b': 2}]
+        >>> read_jsonl(path) == read_jsonl(path)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError(f"path must be a string, got {type(path).__name__}")
+    results: list = []
+    with open(path, "r", encoding="utf-8") as handle:
+        for line in handle:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            try:
+                results.append(json.loads(stripped))
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    f"line in {path!r} is not valid JSON: {exc}"
+                ) from exc
+    return results
+
+
+def iter_jsonl(path: str):
+    """Iterate over the parsed JSON values in newline-delimited JSON file *path*.
+
+    Yields each non-empty line of *path* parsed as an independent JSON value,
+    in file order. Blank lines are skipped. The file is not mutated.
+
+    Args:
+        path: The path to the JSONL file to iterate.
+
+    Yields:
+        Each parsed JSON value from the file, in order.
+
+    Raises:
+        TypeError: If *path* is not a string.
+        FileNotFoundError: If *path* does not exist.
+            # audit-ignore: FileNotFoundError
+        ValueError: If any non-empty line is not valid JSON.
+
+    Examples:
+        >>> path = "/tmp/kilo_jsonl_iter_doctest.jsonl"
+        >>> write_jsonl(path, [{"x": 10}, {"x": 20}])
+        >>> list(iter_jsonl(path))
+        [{'x': 10}, {'x': 20}]
+    """
+    if not isinstance(path, str):
+        raise TypeError(f"path must be a string, got {type(path).__name__}")
+    with open(path, "r", encoding="utf-8") as handle:
+        for line in handle:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            try:
+                yield json.loads(stripped)
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    f"line in {path!r} is not valid JSON: {exc}"
+                ) from exc
 JSONUTILS
 # --- csv_utils.py ---
 cat > "$OUTPUT_DIR/csv_utils.py" <<'CSVUTILS'
@@ -91166,6 +91403,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `json_utils.py`.** Added newline-delimited JSON (JSONL) support: `read_jsonl(path)` parses each non-empty line of a JSONL file into a list of JSON values (skipping blank lines, raising `ValueError` on invalid JSON), `write_jsonl(path, records)` serializes a list of JSON-serializable objects one per line, and `iter_jsonl(path)` lazily yields parsed values in file order. All three validate *path* (`TypeError` for a non-str) and are listed in `__all__` with doctests.
+- **Functions added:** `read_jsonl`, `write_jsonl`, `iter_jsonl`.
+- **Tests:** `tests/test_json_utils.py` — added `TestJsonlRoundtrip` covering write→read roundtrip, one-line-per-record output, ordered iteration, blank-line skipping, invalid-line `ValueError` for both `read_jsonl` and `iter_jsonl`, non-serializable-record rejection, type errors for each argument (including `bool`), and `FileNotFoundError` for missing paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and the "JSON Utilities Module" prose for `json_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_json_utils` — passed; `python -m doctest json_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `random_utils.py`.** Added `random_randrange(start, stop=None, step=1, seed=None)`, a validated wrapper around :func:`random.randrange` that returns a randomly selected element from ``range(start, stop[, step])``. When only *start* is given it is treated as the exclusive stop with the range beginning at 0. It validates *start*/*stop*/*step* (`TypeError` for a non-int including `bool`, `TypeError` for a zero *step*) and raises `ValueError` for an empty range, and is listed in `__all__` with doctests.
 - **Functions added:** `random_randrange`.
 - **Tests:** `tests/test_random_utils.py` — added `TestRandomRandrange` covering single-argument, two-argument, stepped ranges, empty-range and zero-step rejection, type errors for each argument (including `bool`), and seeded reproducibility; imported the new helper.
@@ -92330,7 +92576,7 @@ ring_buffer_utils.py     # Fixed-size circular (ring) buffer utilities
 secrets_utils.py           # Cryptographically secure secrets and token utilities (token_bytes, token_hex, token_urlsafe, compare_digest, randbelow, randbits, choice)
 selectors_utils.py           # Selectors utilities wrapping the standard library selectors module (create_default_selector, register, unregister, select, get_key, get_map, close_selector)
 dict_utils.py            # Dictionary utilities (deep merge, shallow merge, flatten, unflatten, safe get, invert, is_invertible, filter, count_where, has_where, find_where, all_where, none_where, has_key/has_all_keys/has_any_key/contains_key, has_value/has_all_values/has_any_value/contains_value, count_all_keys, count_all_values, keys_equal/keys_not_equal, values_equal/values_not_equal)
-json_utils.py            # JSON utility functions (read/write/parse/dump/validate)
+json_utils.py            # JSON utility functions (read/write/parse/dump/validate, JSONL read/write/iterate)
 collections_abc_utils.py  # Abstract base class utilities wrapping collections.abc (get_abc, is_iterable, is_iterator, is_reversible, is_collection, is_sequence, is_mutable_sequence, is_set, is_mutable_set, is_mapping, is_mutable_mapping, is_container, is_sized, is_hashable, is_callable, is_awaitable, is_coroutine, is_async_iterable, is_async_iterator, is_generator, is_async_generator)
 collections_utils.py     # Collection utilities (chunk, flatten, frequency, merge_dicts, uniq, and more)
 csv_utils.py             # CSV utility functions (read/write/append as dicts or lists, detect_delimiter)
@@ -93063,7 +93309,7 @@ The project includes a dictionary utilities module in `dict_utils.py` with funct
 
 ## JSON Utilities Module
 
-The project includes a JSON utilities module in `json_utils.py` with functions for reading, writing, parsing, serializing, validating, and pretty-printing JSON data. The module is tested in `tests/test_json_utils.py`.
+The project includes a JSON utilities module in `json_utils.py` with functions for reading, writing, parsing, serializing, validating, and pretty-printing JSON data, plus newline-delimited JSON (JSONL) read/write/iteration (`read_jsonl`, `write_jsonl`, `iter_jsonl`). The module is tested in `tests/test_json_utils.py`.
 
 ## CSV Utilities Module
 

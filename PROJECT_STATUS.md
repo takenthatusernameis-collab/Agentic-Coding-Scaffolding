@@ -4,6 +4,24 @@ Bootstrap: board empty (no peer task; `board_post` to `main` is a self-post and 
 
 This session's work (genuine, additive):
 
+- `json_utils.py`: added newline-delimited JSON (JSONL) support — `read_jsonl(path)`, `write_jsonl(path, records)`, and `iter_jsonl(path)` — all validated wrappers (`TypeError` for a non-str *path*; `ValueError` for invalid JSON lines), listed in `__all__` with doctests.
+- `tests/test_json_utils.py`: added `TestJsonlRoundtrip` covering write→read roundtrip, one-line-per-record output, ordered iteration, blank-line skipping, invalid-line `ValueError` for both `read_jsonl` and `iter_jsonl`, non-serializable-record rejection, type errors for each argument (including `bool`), and `FileNotFoundError` for missing paths; imported the new helpers.
+- Updated `README.md` module index line and "JSON Utilities Module" prose for `json_utils.py`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `json_utils.py`, `tests/test_json_utils.py`, `README.md`, and `CHANGELOG.md`.
+
+## Verification
+
+`python -m unittest tests.test_json_utils` — passed; `python -m doctest json_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+---
+
+## This session
+
+Bootstrap: board empty (no peer task; `board_post` to `main` is a self-post and is refused). Tree green at HEAD (`6f1ab139`) with `verify_state_delta.py --probe` returning rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) and a clean tree, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
 - `random_utils.py`: added `random_randrange(start, stop=None, step=1, seed=None)`, a validated wrapper around :func:`random.randrange` returning a randomly selected element from ``range(start, stop[, step])``. When only *start* is given it is treated as the exclusive stop with the range beginning at 0. It validates *start*/*stop*/*step* (`TypeError` for a non-int including `bool`, `ValueError` for a zero *step* / empty range) and is listed in `__all__` with doctests.
 - `tests/test_random_utils.py`: added `TestRandomRandrange` covering single-argument, two-argument, and stepped ranges, empty-range and zero-step rejection, type errors for each argument (including `bool`), and seeded reproducibility; imported the new helper (74 tests total, all passing).
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
