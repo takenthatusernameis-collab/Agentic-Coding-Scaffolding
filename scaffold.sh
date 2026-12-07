@@ -97515,6 +97515,8 @@ __all__ = [
     "getencoder",
     "getincrementaldecoder",
     "getincrementalencoder",
+    "iterdecode",
+    "iterencode",
     "getreader",
     "getwriter",
     "lookup",
@@ -97558,6 +97560,16 @@ def getincrementalencoder(encoding, errors="strict"):
 def getincrementaldecoder(encoding, errors="strict"):
     """Return an incremental decoder for *encoding*."""
     return _codecs.getincrementaldecoder(encoding)(errors)
+
+
+def iterdecode(iterable, encoding, errors="strict"):
+    """Iteratively decode *iterable* using *encoding*."""
+    return _codecs.iterdecode(iterable, encoding, errors)
+
+
+def iterencode(iterable, encoding, errors="strict"):
+    """Iteratively encode *iterable* using *encoding*."""
+    return _codecs.iterencode(iterable, encoding, errors)
 
 
 def getreader(encoding):
@@ -97605,6 +97617,8 @@ from codecs_utils import (
     getincrementalencoder,
     getreader,
     getwriter,
+    iterdecode,
+    iterencode,
     lookup,
     lookup_error,
     register,
@@ -97636,6 +97650,12 @@ def test_incremental():
     dec = getincrementaldecoder("utf-8")
     assert enc.encode("hi") == b"hi"
     assert dec.decode(b"hi") == "hi"
+
+
+def test_iterdecode_encode():
+    data = [b"he", b"llo"]
+    assert "".join(iterdecode(data, "utf-8")) == "hello"
+    assert b"".join(iterencode(["he", "llo"], "utf-8")) == b"hello"
 
 
 def test_reader_writer():

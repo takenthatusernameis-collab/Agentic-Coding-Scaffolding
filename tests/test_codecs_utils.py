@@ -75,4 +75,3 @@ def test_register_callable():
         return None
 
     register(search)
-"""

@@ -96,4 +96,3 @@ def register_error(name, error_handler):
 def lookup_error(name):
     """Look up an error handler by *name*."""
     return _codecs.lookup_error(name)
-"""
