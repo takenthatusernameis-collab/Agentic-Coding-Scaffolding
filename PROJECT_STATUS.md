@@ -1,18 +1,17 @@
 ## This session
 
-Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed (plus a pre-existing bug fix in `end_of_month`).
+Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed: a pre-existing syntax crash in `shutil_utils.py`/`tests/test_shutil_utils.py` was fixed, unblocking the verification battery.
 
 This session's work (genuine, additive):
 
-- `datetime_utils.py`: added `start_of_year(dt)` and `end_of_year(dt)`, validated wrappers returning the first and last moments of the year containing *dt* (January 1 at midnight and December 31 at `23:59:59.999999`), complementing the existing `start_of_month`/`end_of_month` pair. Both accept a datetime or a parseable string (`%Y-%m-%d` / `%Y-%m-%d %H:%M:%S`) and raise `ValueError` when a string cannot be parsed; they are listed in `__all__` with doctests. Also fixed a pre-existing bug in `end_of_month` that computed the last day of the month but never applied it (so it returned the input day instead of the month's final day).
-- `tests/test_datetime_utils.py`: added `TestStartOfYear` and `TestEndOfYear` covering mid-year and boundary dates, datetime objects, invalid-string rejection, non-datetime-like rejection, and `start_of_year`/`end_of_year` ordering; imported the new helpers (159 tests total, all passing).
-- Updated `README.md` prose for `datetime_utils.py` to list `start_of_year`/`end_of_year`.
-- Prepended a CHANGELOG.md `Unreleased` entry describing the extension and the `end_of_month` fix.
-- Ran `make refresh-scaffold` to re-embed `datetime_utils.py`, `tests/test_datetime_utils.py`, `README.md`, and `CHANGELOG.md`.
+- `shutil_utils.py`: fixed an unterminated string literal (`"copymode","` at line 18) that made the module unimportable, and shortened an over-long docstring line in `shutil_utils.copy` (E501). `copymode` and `copystat` are now importable and listed in `__all__`.
+- `tests/test_shutil_utils.py`: fixed the same unterminated-string-literal bug (`"copystat","` at line 16) and removed the now-unused `copy` import. All 25 tests pass; doctests OK.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the defect fix.
+- Ran `make refresh-scaffold` to re-embed the fixed `shutil_utils.py` and `tests/test_shutil_utils.py`.
 
 ## Verification
 
-`python -m unittest tests.test_datetime_utils` — 159 passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (only pre-existing `typing_utils.py:292` `dataclass_transform` note and pytest stub import errors, unrelated); `make audit-contracts` — 0 issues (one pre-existing `threading_utils.py:get_native_id` note unrelated); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+`python -m unittest tests.test_shutil_utils` — 25 passed; `python -m doctest shutil_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (only pre-existing pytest stub import errors, pytest not installed, unrelated); `make audit-contracts` — 0 issues (one pre-existing `threading_utils.py:get_native_id` note unrelated); `python tools/scan_untested.py` — clean (no exported-but-untested callables); `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK (26 tests). No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 

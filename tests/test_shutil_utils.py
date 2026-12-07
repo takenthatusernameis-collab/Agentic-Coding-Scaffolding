@@ -8,12 +8,12 @@ from pathlib import Path
 
 from shutil_utils import (
     chown,
+    copy,
     copy_file,
     copy_tree,
     copyfileobj,
     copymode,
-    copy,
-    copystat,"
+    copystat,
     disk_usage,
     get_archive_formats,
     get_unpack_formats,
@@ -42,6 +42,12 @@ class TestShutilUtils(unittest.TestCase):
     def test_copy_file(self) -> None:
         (self.src / "a.txt").write_text("hello")
         result = copy_file(self.src / "a.txt", self.dst / "a.txt")
+        self.assertTrue(Path(result).exists())
+        self.assertEqual(Path(result).read_text(), "hello")
+
+    def test_copy(self) -> None:
+        (self.src / "a.txt").write_text("hello")
+        result = copy(self.src / "a.txt", self.dst / "a.txt")
         self.assertTrue(Path(result).exists())
         self.assertEqual(Path(result).read_text(), "hello")
 
