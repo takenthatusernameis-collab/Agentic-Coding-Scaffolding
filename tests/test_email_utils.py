@@ -192,3 +192,145 @@ def test_parsedate_to_datetime_returns_none_for_errors():
     assert email_utils.email_parsedate_to_datetime(None) is None
     assert email_utils.email_parsedate_to_datetime(42) is None
     assert email_utils.email_parsedate_to_datetime("not a date") is None
+
+
+def test_parsedate_tz():
+    result = email_utils.email_parsedate_tz("Wed, 21 Oct 2015 07:28:00 GMT")
+    assert result is not None
+    assert len(result) == 10
+    assert result[0] == 2015
+    assert result[9] == 0  # timezone offset in seconds (GMT = 0)
+
+
+def test_parsedate_tz_with_offset():
+    result = email_utils.email_parsedate_tz("Wed, 21 Oct 2015 07:28:00 -0500")
+    assert result is not None
+    assert len(result) == 10
+    assert result[0] == 2015
+    # timezone offset should be -18000 seconds (-5 hours)
+    assert result[9] == -18000
+
+
+def test_parsedate_tz_invalid():
+    assert email_utils.email_parsedate_tz("not a date") is None
+
+
+def test_localtime_none():
+    result = email_utils.email_localtime()
+    assert result is not None
+    assert result.tzinfo is not None
+
+
+def test_localtime_naive():
+    dt = datetime.datetime(2015, 10, 21, 7, 28, 0)
+    result = email_utils.email_localtime(dt)
+    assert result is not None
+    assert result.tzinfo is not None
+
+
+def test_localtime_aware():
+    dt = datetime.datetime(2015, 10, 21, 7, 28, 0, tzinfo=datetime.timezone.utc)
+    result = email_utils.email_localtime(dt)
+    assert result is not None
+    assert result.tzinfo is not None
+
+
+def test_localtime_rejects_non_datetime():
+    with pytest.raises(AttributeError):
+        email_utils.email_localtime("not a datetime")  # type: ignore[arg-type]
+    with pytest.raises(AttributeError):
+        email_utils.email_localtime(42)  # type: ignore[arg-type]
+
+
+def test_encode_rfc2231():
+    result = email_utils.email_encode_rfc2231("hello world")
+    assert isinstance(result, str)
+    assert result == "hello%20world"  # spaces are encoded
+
+
+def test_encode_rfc2231_with_charset():
+    result = email_utils.email_encode_rfc2231("café", charset="utf-8")
+    assert isinstance(result, str)
+    assert "utf-8" in result.lower()
+    assert "caf" in result
+
+
+def test_encode_rfc2231_rejects_non_string():
+    with pytest.raises(TypeError):
+        email_utils.email_encode_rfc2231(42)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        email_utils.email_encode_rfc2231("test", charset=42)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        email_utils.email_encode_rfc2231("test", language=42)  # type: ignore[arg-type]
+
+
+def test_decode_rfc2231():
+    result = email_utils.email_decode_rfc2231("hello world")
+    assert result == (None, None, "hello world")
+
+
+def test_decode_rfc2231_encoded():
+    encoded = email_utils.email_encode_rfc2231("café", charset="utf-8")
+    charset, language, value = email_utils.email_decode_rfc2231(encoded)
+    assert charset == "utf-8"
+    assert language == ""
+    assert "caf" in value
+
+
+def test_decode_rfc2231_rejects_non_string():
+    with pytest.raises(TypeError):
+        email_utils.email_decode_rfc2231(42)  # type: ignore[arg-type]
+
+
+def test_collapse_rfc2231_value():
+    result = email_utils.email_collapse_rfc2231_value("hello world")
+    assert result == "hello world"
+
+
+def test_collapse_rfc2231_value_encoded():
+    # collapse_rfc2231_value doesn't decode; it returns the value as-is
+    # decode_params is the function that does the actual decoding
+    encoded = email_utils.email_encode_rfc2231("café", charset="utf-8")
+    result = email_utils.email_collapse_rfc2231_value(encoded)
+    assert result == encoded
+
+
+def test_collapse_rfc2231_value_rejects_non_string():
+    with pytest.raises(TypeError):
+        email_utils.email_collapse_rfc2231_value(42)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        email_utils.email_collapse_rfc2231_value("test", errors=42)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        email_utils.email_collapse_rfc2231_value("test", fallback_charset=42)  # type: ignore[arg-type]
+
+
+def test_decode_params():
+    # decode_params returns a list of (name, value) tuples, not a dict
+    params = [("name", "value"), ("charset", "utf-8")]
+    result = email_utils.email_decode_params(params)
+    assert isinstance(result, list)
+    assert len(result) == 2
+
+
+def test_decode_params_encoded():
+    encoded = email_utils.email_encode_rfc2231("café", charset="utf-8")
+    params = [("filename", encoded)]
+    result = email_utils.email_decode_params(params)
+    assert isinstance(result, list)
+    # decode_params decodes the RFC 2231 encoded value
+    assert result[0][0] == "filename"
+    assert "caf" in result[0][1]
+
+
+def test_decode_params_rejects_non_list():
+    with pytest.raises(TypeError):
+        email_utils.email_decode_params("not a list")  # type: ignore[arg-type]
+
+
+def test_decode_params_rejects_invalid_tuples():
+    with pytest.raises(TypeError):
+        email_utils.email_decode_params([("name",)])  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        email_utils.email_decode_params([("name", 42)])  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        email_utils.email_decode_params([(42, "value")])  # type: ignore[arg-type]

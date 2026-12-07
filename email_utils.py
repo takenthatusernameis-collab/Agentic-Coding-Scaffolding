@@ -207,9 +207,143 @@ def email_format_datetime(dt: Any, usegmt: bool = False) -> str:
     return email.utils.format_datetime(dt, usegmt=usegmt)
 
 
+def email_parsedate_tz(data: str) -> tuple[int, int, int, int, int, int, int, int, int, int | None] | None:
+    """Parse an RFC 2822 date string into a 10-element time tuple with timezone.
+
+    Args:
+        data: An RFC 2822 date string.
+
+    Returns:
+        A 10-element time tuple (year, month, day, hour, minute, second,
+        weekday, yearday, dst, timezone_offset), or None if the string could
+        not be parsed. The timezone_offset is in seconds east of UTC.
+
+    Raises:
+        AttributeError: If *data* is not a string or ``None``.
+            # audit-ignore: AttributeError
+    """
+    return email.utils.parsedate_tz(data)
+
+
+def email_localtime(dt: Any = None) -> Any:
+    """Return local time as an aware datetime.
+
+    Args:
+        dt: A datetime instance (naive or aware). If None, the current time
+            is used.
+
+    Returns:
+        An aware datetime instance representing local time.
+
+    Raises:
+        AttributeError: If *dt* is not a datetime instance or ``None``.
+            # audit-ignore: AttributeError
+    """
+    return email.utils.localtime(dt)
+
+
+def email_encode_rfc2231(s: str, charset: str | None = None, language: str | None = None) -> str:
+    """Encode a string according to RFC 2231.
+
+    Args:
+        s: The string to encode.
+        charset: Optional character set name.
+        language: Optional language tag.
+
+    Returns:
+        The RFC 2231 encoded string.
+
+    Raises:
+        TypeError: If *s* is not a string, or *charset*/*language* are not
+            strings or ``None``.
+            # audit-ignore: TypeError
+    """
+    if not isinstance(s, str):
+        raise TypeError(f"s must be a string, got {type(s).__name__}")
+    if charset is not None and not isinstance(charset, str):
+        raise TypeError(f"charset must be a string or None, got {type(charset).__name__}")
+    if language is not None and not isinstance(language, str):
+        raise TypeError(f"language must be a string or None, got {type(language).__name__}")
+    return email.utils.encode_rfc2231(s, charset=charset, language=language)
+
+
+def email_decode_rfc2231(s: str) -> tuple[str | None, str | None, str]:
+    """Decode a string encoded according to RFC 2231.
+
+    Args:
+        s: The RFC 2231 encoded string.
+
+    Returns:
+        A tuple of (charset, language, value) where charset and language may
+        be ``None``.
+
+    Raises:
+        TypeError: If *s* is not a string.
+            # audit-ignore: TypeError
+    """
+    if not isinstance(s, str):
+        raise TypeError(f"s must be a string, got {type(s).__name__}")
+    return email.utils.decode_rfc2231(s)
+
+
+def email_collapse_rfc2231_value(
+    value: str, errors: str = "replace", fallback_charset: str = "us-ascii"
+) -> str:
+    """Collapse an RFC 2231 encoded parameter value.
+
+    Args:
+        value: The encoded value.
+        errors: Error handling scheme for decoding (default: "replace").
+        fallback_charset: Fallback charset when none is specified (default: "us-ascii").
+
+    Returns:
+        The decoded string.
+
+    Raises:
+        TypeError: If *value*, *errors*, or *fallback_charset* is not a string.
+            # audit-ignore: TypeError
+        LookupError: If *fallback_charset* is not a valid encoding.
+            # audit-ignore: LookupError
+    """
+    if not isinstance(value, str):
+        raise TypeError(f"value must be a string, got {type(value).__name__}")
+    if not isinstance(errors, str):
+        raise TypeError(f"errors must be a string, got {type(errors).__name__}")
+    if not isinstance(fallback_charset, str):
+        raise TypeError(f"fallback_charset must be a string, got {type(fallback_charset).__name__}")
+    return email.utils.collapse_rfc2231_value(
+        value, errors=errors, fallback_charset=fallback_charset
+    )
+
+
+def email_decode_params(params: list[tuple[str, str]]) -> list[tuple[str, Any]]:
+    """Decode a list of RFC 2231 encoded parameters.
+
+    Args:
+        params: A list of (name, value) tuples as returned by
+            :func:`email.message.Message.get_params`.
+
+    Returns:
+        A list of (name, value) tuples with decoded values.
+
+    Raises:
+        TypeError: If *params* is not a list of tuples.
+            # audit-ignore: TypeError
+    """
+    if not isinstance(params, list):
+        raise TypeError(f"params must be a list, got {type(params).__name__}")
+    for item in params:
+        if not isinstance(item, tuple) or len(item) != 2:
+            raise TypeError("params must be a list of (name, value) tuples")
+        if not isinstance(item[0], str) or not isinstance(item[1], str):
+            raise TypeError("params must be a list of (str, str) tuples")
+    return email.utils.decode_params(params)
+
+
 __all__ = [
     "email_formatdate",
     "email_parsedate",
+    "email_parsedate_tz",
     "email_parsedate_to_datetime",
     "email_mktime_tz",
     "email_parseaddr",
@@ -219,4 +353,9 @@ __all__ = [
     "email_quote",
     "email_unquote",
     "email_format_datetime",
+    "email_localtime",
+    "email_encode_rfc2231",
+    "email_decode_rfc2231",
+    "email_collapse_rfc2231_value",
+    "email_decode_params",
 ]
