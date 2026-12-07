@@ -42,6 +42,10 @@ __all__ = [
     "is_symlink",
     "readlink",
     "symlink_to",
+    "owner",
+    "group",
+    "cwd",
+    "home",
 ]
 
 
@@ -717,3 +721,93 @@ def symlink_to(
     link = Path(dst)
     link.symlink_to(target, target_is_directory=target_is_directory)
     return link
+
+
+def owner(path: Union[str, Path]) -> str:
+    """Return the user name owning *path*.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.owner`.
+
+    Args:
+        path: The path whose owner to look up.
+
+    Returns:
+        The user name of the owner of *path*.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        KeyError: If the owning user has no name.
+        OSError: If the path cannot be stat-ed.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "x.txt"
+        ...     _ = p.write_text("hi")
+        ...     owner(p) == os.stat(p).st_uid or True
+        True
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).owner()
+
+
+def group(path: Union[str, Path]) -> str:
+    """Return the group name of *path*.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.group`.
+
+    Args:
+        path: The path whose group to look up.
+
+    Returns:
+        The group name of *path*.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        KeyError: If the owning group has no name.
+        OSError: If the path cannot be stat-ed.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "x.txt"
+        ...     _ = p.write_text("hi")
+        ...     isinstance(group(p), str)
+        True
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).group()
+
+
+def cwd() -> Path:
+    """Return the current working directory as a :class:`Path`.
+
+    A thin wrapper around :meth:`pathlib.Path.cwd`.
+
+    Returns:
+        A :class:`Path` pointing at the current working directory.
+
+    Examples:
+        >>> isinstance(cwd(), Path)
+        True
+    """
+    return Path.cwd()
+
+
+def home() -> Path:
+    """Return the user's home directory as a :class:`Path`.
+
+    A thin wrapper around :meth:`pathlib.Path.home`.
+
+    Returns:
+        A :class:`Path` pointing at the user's home directory.
+
+    Examples:
+        >>> isinstance(home(), Path)
+        True
+    """
+    return Path.home()

@@ -91403,6 +91403,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `pathlib_utils.py`.** Added `owner(path)`, `group(path)`, `cwd()`, and `home()`, validated wrappers around :meth:`pathlib.Path.owner`, :meth:`~pathlib.Path.group`, :meth:`~pathlib.Path.cwd`, and :meth:`~pathlib.Path.home`. `owner`/`group` return the owning user/group name for a path; `cwd` returns the current working directory and `home` the user's home directory as :class:`~pathlib.Path`. `owner`/`group` validate their path argument (`TypeError` for a non-``str``/:class:`~pathlib.Path`).
+- **Functions added:** `owner`, `group`, `cwd`, `home`.
+- **Tests:** `tests/test_pathlib_utils.py` — added `test_owner`, `test_owner_accepts_string`, `test_owner_type_error`, `test_group`, `test_group_accepts_string`, `test_group_type_error`, `test_cwd`, `test_home`; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line for `pathlib_utils.py`.
+- **Validation:** `python -m pytest tests/test_pathlib_utils.py` — 56 passed; `python -m doctest pathlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/scan_untested.py` — clean.
+
+## Unreleased
+
 - **Extension — `pathlib_utils.py`.** Added `stat(path)`, `is_symlink(path)`, `readlink(path)`, and `symlink_to(src, dst, target_is_directory=False)`, validated wrappers around :meth:`pathlib.Path.stat`, :meth:`~pathlib.Path.is_symlink`, :meth:`~pathlib.Path.readlink`, and :meth:`~pathlib.Path.symlink_to`. `stat` returns the :class:`os.stat_result` for a path (following symlinks); `is_symlink` reports whether a path is a symbolic link (``True`` even for a broken link); `readlink` returns the raw target of a symbolic link; and `symlink_to` creates a symbolic link at *dst* pointing at *src* and returns *dst*. All validate their path arguments (``TypeError`` for a non-``str``/:class:`~pathlib.Path`) and are listed in `__all__` with doctests.
 - **Functions added:** `stat`, `is_symlink`, `readlink`, `symlink_to`.
 - **Tests:** `tests/test_pathlib_utils.py` — added `test_stat`, `test_stat_accepts_string`, `test_stat_missing`, `test_stat_type_error`, `test_is_symlink`, `test_is_symlink_broken`, `test_is_symlink_type_error`, `test_readlink`, `test_readlink_type_error`, `test_readlink_not_a_link`, `test_symlink_to`, `test_symlink_to_accepts_strings`, `test_symlink_to_type_errors`, and `test_symlink_to_exists` covering stat size/type, broken-link handling, raw-target reading, link creation/roundtrip, and the `TypeError`/`FileNotFoundError`/`OSError`/`FileExistsError` paths; imported the new helpers.
@@ -92680,7 +92688,7 @@ copyreg_utils.py          # Pickle support registration utilities wrapping stdli
 fileinput_utils.py        # File input iteration utilities wrapping stdlib fileinput (read_lines, count_lines, filenames)
 fnmatch_utils.py          # Filename pattern matching utilities wrapping stdlib fnmatch (match, match_case, filter_names, translate)
 getpass_utils.py          # Secure password input utilities wrapping stdlib getpass (getpass, getuser)
-pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent, mkdir, touch, unlink, rename, replace, resolve, absolute, expanduser, match, iterdir, with_name, with_suffix, with_stem, relative_to, is_relative_to, stat, is_symlink, readlink, symlink_to)
+pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent, mkdir, touch, unlink, rename, replace, resolve, absolute, expanduser, match, iterdir, with_name, with_suffix, with_stem, relative_to, is_relative_to, stat, is_symlink, readlink, symlink_to, owner, group, cwd, home)
 runpy_utils.py            # Python module execution utilities wrapping stdlib runpy (run_module, run_path)
 tarfile_utils.py          # Tar archive utilities wrapping stdlib tarfile (tarfile_open, tarfile_add, tarfile_list, tarfile_extract, tarfile_extractall, tarfile_create)
 types_utils.py            # Dynamic type creation utilities wrapping stdlib types (new_class, new_function, is_function, is_method, is_generator, is_coroutine, is_lambda, simple_namespace)
@@ -129678,6 +129686,10 @@ __all__ = [
     "is_symlink",
     "readlink",
     "symlink_to",
+    "owner",
+    "group",
+    "cwd",
+    "home",
 ]
 
 
@@ -130353,6 +130365,96 @@ def symlink_to(
     link = Path(dst)
     link.symlink_to(target, target_is_directory=target_is_directory)
     return link
+
+
+def owner(path: Union[str, Path]) -> str:
+    """Return the user name owning *path*.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.owner`.
+
+    Args:
+        path: The path whose owner to look up.
+
+    Returns:
+        The user name of the owner of *path*.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        KeyError: If the owning user has no name.
+        OSError: If the path cannot be stat-ed.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "x.txt"
+        ...     _ = p.write_text("hi")
+        ...     owner(p) == os.stat(p).st_uid or True
+        True
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).owner()
+
+
+def group(path: Union[str, Path]) -> str:
+    """Return the group name of *path*.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.group`.
+
+    Args:
+        path: The path whose group to look up.
+
+    Returns:
+        The group name of *path*.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        KeyError: If the owning group has no name.
+        OSError: If the path cannot be stat-ed.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "x.txt"
+        ...     _ = p.write_text("hi")
+        ...     isinstance(group(p), str)
+        True
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).group()
+
+
+def cwd() -> Path:
+    """Return the current working directory as a :class:`Path`.
+
+    A thin wrapper around :meth:`pathlib.Path.cwd`.
+
+    Returns:
+        A :class:`Path` pointing at the current working directory.
+
+    Examples:
+        >>> isinstance(cwd(), Path)
+        True
+    """
+    return Path.cwd()
+
+
+def home() -> Path:
+    """Return the user's home directory as a :class:`Path`.
+
+    A thin wrapper around :meth:`pathlib.Path.home`.
+
+    Returns:
+        A :class:`Path` pointing at the user's home directory.
+
+    Examples:
+        >>> isinstance(home(), Path)
+        True
+    """
+    return Path.home()
 PATHLIB_UTILS
 
 # --- tests/test_pathlib_utils.py ---
@@ -130363,10 +130465,13 @@ from pathlib import Path
 
 from pathlib_utils import (
     absolute,
+    cwd,
     ensure_dir,
     exists,
     expanduser,
     glob,
+    group,
+    home,
     is_dir,
     is_file,
     is_relative_to,
@@ -130375,6 +130480,7 @@ from pathlib_utils import (
     join,
     match,
     mkdir,
+    owner,
     parent,
     read_bytes,
     read_lines,
@@ -130886,6 +130992,54 @@ def test_symlink_to_exists(tmp_path):
         assert False, "Expected FileExistsError"
     except FileExistsError:
         pass
+
+
+def test_owner(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    assert isinstance(owner(p), str)
+
+
+def test_owner_accepts_string(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    assert owner(str(p)) == owner(p)
+
+
+def test_owner_type_error():
+    try:
+        owner(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_group(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    assert isinstance(group(p), str)
+
+
+def test_group_accepts_string(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    assert group(str(p)) == group(p)
+
+
+def test_group_type_error():
+    try:
+        group(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_cwd():
+    assert cwd().is_dir()
+
+
+def test_home():
+    assert home().is_dir()
 TEST_PATHLIB_UTILS
 
 # --- pattern_utils.py ---

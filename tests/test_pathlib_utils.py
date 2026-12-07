@@ -4,10 +4,13 @@ from pathlib import Path
 
 from pathlib_utils import (
     absolute,
+    cwd,
     ensure_dir,
     exists,
     expanduser,
     glob,
+    group,
+    home,
     is_dir,
     is_file,
     is_relative_to,
@@ -16,6 +19,7 @@ from pathlib_utils import (
     join,
     match,
     mkdir,
+    owner,
     parent,
     read_bytes,
     read_lines,
@@ -527,3 +531,51 @@ def test_symlink_to_exists(tmp_path):
         assert False, "Expected FileExistsError"
     except FileExistsError:
         pass
+
+
+def test_owner(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    assert isinstance(owner(p), str)
+
+
+def test_owner_accepts_string(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    assert owner(str(p)) == owner(p)
+
+
+def test_owner_type_error():
+    try:
+        owner(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_group(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    assert isinstance(group(p), str)
+
+
+def test_group_accepts_string(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    assert group(str(p)) == group(p)
+
+
+def test_group_type_error():
+    try:
+        group(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_cwd():
+    assert cwd().is_dir()
+
+
+def test_home():
+    assert home().is_dir()

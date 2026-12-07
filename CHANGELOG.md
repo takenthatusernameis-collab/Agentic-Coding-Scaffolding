@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `pathlib_utils.py`.** Added `owner(path)`, `group(path)`, `cwd()`, and `home()`, validated wrappers around :meth:`pathlib.Path.owner`, :meth:`~pathlib.Path.group`, :meth:`~pathlib.Path.cwd`, and :meth:`~pathlib.Path.home`. `owner`/`group` return the owning user/group name for a path; `cwd` returns the current working directory and `home` the user's home directory as :class:`~pathlib.Path`. `owner`/`group` validate their path argument (`TypeError` for a non-``str``/:class:`~pathlib.Path`).
+- **Functions added:** `owner`, `group`, `cwd`, `home`.
+- **Tests:** `tests/test_pathlib_utils.py` — added `test_owner`, `test_owner_accepts_string`, `test_owner_type_error`, `test_group`, `test_group_accepts_string`, `test_group_type_error`, `test_cwd`, `test_home`; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line for `pathlib_utils.py`.
+- **Validation:** `python -m pytest tests/test_pathlib_utils.py` — 56 passed; `python -m doctest pathlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `python tools/scan_untested.py` — clean.
+
+## Unreleased
+
 - **Extension — `pathlib_utils.py`.** Added `stat(path)`, `is_symlink(path)`, `readlink(path)`, and `symlink_to(src, dst, target_is_directory=False)`, validated wrappers around :meth:`pathlib.Path.stat`, :meth:`~pathlib.Path.is_symlink`, :meth:`~pathlib.Path.readlink`, and :meth:`~pathlib.Path.symlink_to`. `stat` returns the :class:`os.stat_result` for a path (following symlinks); `is_symlink` reports whether a path is a symbolic link (``True`` even for a broken link); `readlink` returns the raw target of a symbolic link; and `symlink_to` creates a symbolic link at *dst* pointing at *src* and returns *dst*. All validate their path arguments (``TypeError`` for a non-``str``/:class:`~pathlib.Path`) and are listed in `__all__` with doctests.
 - **Functions added:** `stat`, `is_symlink`, `readlink`, `symlink_to`.
 - **Tests:** `tests/test_pathlib_utils.py` — added `test_stat`, `test_stat_accepts_string`, `test_stat_missing`, `test_stat_type_error`, `test_is_symlink`, `test_is_symlink_broken`, `test_is_symlink_type_error`, `test_readlink`, `test_readlink_type_error`, `test_readlink_not_a_link`, `test_symlink_to`, `test_symlink_to_accepts_strings`, `test_symlink_to_type_errors`, and `test_symlink_to_exists` covering stat size/type, broken-link handling, raw-target reading, link creation/roundtrip, and the `TypeError`/`FileNotFoundError`/`OSError`/`FileExistsError` paths; imported the new helpers.
