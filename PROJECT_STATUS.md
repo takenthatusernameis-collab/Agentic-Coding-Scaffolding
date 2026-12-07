@@ -2195,3 +2195,23 @@ This session's work (genuine, additive):
 ## Next task (for following agent)
 
 Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
+Bootstrap: board empty. Tree green at HEAD; the previous session had added `chmod`, `rmdir`, `is_absolute`, `lstat`, `samefile`, and `hardlink_to` to `pathlib_utils.py` (and re-embedded `scaffold.sh`) but left them without tests or documentation. This session completed that work.
+
+This session's work (genuine, additive):
+- `tests/test_pathlib_utils.py`: added 18 tests covering `chmod`, `rmdir`, `is_absolute`, `lstat`, `samefile`, and `hardlink_to` (return values, string-path acceptance, same-file detection, hard-link roundtrip, and per-argument `TypeError` paths); imported the new helpers (74 tests total, all passing).
+- Updated `README.md` module index line and prose to list the new helpers.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `tests/test_pathlib_utils.py`, `README.md`, and `CHANGELOG.md`.
+
+## Verification
+
+`tests.test_pathlib_utils` 74 passed; `python -m doctest pathlib_utils.py` OK; `make lint` clean; `make typecheck` clean; `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green. Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.

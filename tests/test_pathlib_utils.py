@@ -4,19 +4,23 @@ from pathlib import Path
 
 from pathlib_utils import (
     absolute,
+    chmod,
     cwd,
     ensure_dir,
     exists,
     expanduser,
     glob,
     group,
+    hardlink_to,
     home,
+    is_absolute,
     is_dir,
     is_file,
     is_relative_to,
     is_symlink,
     iterdir,
     join,
+    lstat,
     match,
     mkdir,
     owner,
@@ -30,6 +34,8 @@ from pathlib_utils import (
     replace,
     resolve,
     rglob,
+    rmdir,
+    samefile,
     stat,
     stem,
     suffix,
@@ -579,3 +585,148 @@ def test_cwd():
 
 def test_home():
     assert home().is_dir()
+
+
+def test_chmod(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    result = chmod(p, 0o600)
+    assert result == p
+    assert (p.stat().st_mode & 0o777) == 0o600
+
+
+def test_chmod_accepts_string(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    assert chmod(str(p), 0o644) == p
+
+
+def test_chmod_type_error():
+    try:
+        chmod(123, 0o600)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_rmdir(tmp_path):
+    d = tmp_path / "empty"
+    d.mkdir()
+    rmdir(d)
+    assert not d.exists()
+
+
+def test_rmdir_accepts_string(tmp_path):
+    d = tmp_path / "empty"
+    d.mkdir()
+    rmdir(str(d))
+    assert not d.exists()
+
+
+def test_rmdir_type_error():
+    try:
+        rmdir(123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_is_absolute(tmp_path):
+    assert is_absolute(tmp_path)
+    assert not is_absolute("relative/path.txt")
+
+
+def test_is_absolute_accepts_string(tmp_path):
+    assert is_absolute(str(tmp_path))
+
+
+def test_is_absolute_type_error():
+    try:
+        is_absolute(123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_lstat(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    st = lstat(p)
+    assert st.st_size == 2
+
+
+def test_lstat_accepts_string(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    assert lstat(str(p)).st_size == 2
+
+
+def test_lstat_type_error():
+    try:
+        lstat(123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_samefile(tmp_path):
+    a = tmp_path / "a.txt"
+    a.write_text("hi")
+    b = tmp_path / "b.txt"
+    b.write_text("hi")
+    assert samefile(a, a)
+    assert not samefile(a, b)
+
+
+def test_samefile_accepts_string(tmp_path):
+    a = tmp_path / "a.txt"
+    a.write_text("hi")
+    assert samefile(str(a), a)
+
+
+def test_samefile_type_errors(tmp_path):
+    a = tmp_path / "a.txt"
+    a.write_text("hi")
+    try:
+        samefile(123, a)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        samefile(a, 123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_hardlink_to(tmp_path):
+    src = tmp_path / "src.txt"
+    src.write_text("data")
+    dst = tmp_path / "dst.txt"
+    result = hardlink_to(src, dst)
+    assert result == dst
+    assert dst.read_text() == "data"
+    assert samefile(src, dst)
+
+
+def test_hardlink_to_accepts_string(tmp_path):
+    src = tmp_path / "src.txt"
+    src.write_text("data")
+    dst = tmp_path / "dst.txt"
+    assert hardlink_to(str(src), str(dst)) == dst
+
+
+def test_hardlink_to_type_errors(tmp_path):
+    src = tmp_path / "src.txt"
+    src.write_text("data")
+    dst = tmp_path / "dst.txt"
+    try:
+        hardlink_to(123, dst)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        hardlink_to(src, 123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass

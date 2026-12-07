@@ -91403,6 +91403,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `pathlib_utils.py`.** Added `chmod(path, mode)`, `rmdir(path)`, `is_absolute(path)`, `lstat(path)`, `samefile(a, b)`, and `hardlink_to(src, dst)`, validated wrappers around :meth:`pathlib.Path.chmod`, :meth:`~pathlib.Path.rmdir`, :meth:`~pathlib.Path.is_absolute`, :meth:`~pathlib.Path.lstat`, :meth:`~pathlib.Path.samefile`, and :meth:`~pathlib.Path.hardlink_to`. `chmod` changes a path's permission bits and returns the :class:`~pathlib.Path`; `rmdir` removes an empty directory; `is_absolute` reports whether a path is absolute; `lstat` returns the :class:`os.stat_result` without following symlinks; `samefile` reports whether two paths resolve to the same file; and `hardlink_to` creates a hard link at *dst* pointing at *src* and returns *dst*. All validate their path arguments (``TypeError`` for a non-``str``/:class:`~pathlib.Path`) and are listed in `__all__` with doctests.
+- **Functions added:** `chmod`, `rmdir`, `is_absolute`, `lstat`, `samefile`, `hardlink_to`.
+- **Tests:** `tests/test_pathlib_utils.py` — added `test_chmod`, `test_chmod_accepts_string`, `test_chmod_type_error`, `test_rmdir`, `test_rmdir_accepts_string`, `test_rmdir_type_error`, `test_is_absolute`, `test_is_absolute_accepts_string`, `test_is_absolute_type_error`, `test_lstat`, `test_lstat_accepts_string`, `test_lstat_type_error`, `test_samefile`, `test_samefile_accepts_string`, `test_samefile_type_errors`, `test_hardlink_to`, `test_hardlink_to_accepts_string`, and `test_hardlink_to_type_errors` covering the returned paths, string-path acceptance, same-file detection, hard-link roundtrip, and per-argument `TypeError` paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and prose for `pathlib_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_pathlib_utils.py` — 74 passed; `python -m doctest pathlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `pathlib_utils.py`.** Added `owner(path)`, `group(path)`, `cwd()`, and `home()`, validated wrappers around :meth:`pathlib.Path.owner`, :meth:`~pathlib.Path.group`, :meth:`~pathlib.Path.cwd`, and :meth:`~pathlib.Path.home`. `owner`/`group` return the owning user/group name for a path; `cwd` returns the current working directory and `home` the user's home directory as :class:`~pathlib.Path`. `owner`/`group` validate their path argument (`TypeError` for a non-``str``/:class:`~pathlib.Path`).
 - **Functions added:** `owner`, `group`, `cwd`, `home`.
 - **Tests:** `tests/test_pathlib_utils.py` — added `test_owner`, `test_owner_accepts_string`, `test_owner_type_error`, `test_group`, `test_group_accepts_string`, `test_group_type_error`, `test_cwd`, `test_home`; imported the new helpers.
@@ -92688,7 +92697,7 @@ copyreg_utils.py          # Pickle support registration utilities wrapping stdli
 fileinput_utils.py        # File input iteration utilities wrapping stdlib fileinput (read_lines, count_lines, filenames)
 fnmatch_utils.py          # Filename pattern matching utilities wrapping stdlib fnmatch (match, match_case, filter_names, translate)
 getpass_utils.py          # Secure password input utilities wrapping stdlib getpass (getpass, getuser)
-pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent, mkdir, touch, unlink, rename, replace, resolve, absolute, expanduser, match, iterdir, with_name, with_suffix, with_stem, relative_to, is_relative_to, stat, is_symlink, readlink, symlink_to, owner, group, cwd, home)
+pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent, mkdir, touch, unlink, rename, replace, resolve, absolute, expanduser, match, iterdir, with_name, with_suffix, with_stem, relative_to, is_relative_to, stat, is_symlink, readlink, symlink_to, owner, group, cwd, home, chmod, rmdir, is_absolute, lstat, samefile, hardlink_to)
 runpy_utils.py            # Python module execution utilities wrapping stdlib runpy (run_module, run_path)
 tarfile_utils.py          # Tar archive utilities wrapping stdlib tarfile (tarfile_open, tarfile_add, tarfile_list, tarfile_extract, tarfile_extractall, tarfile_create)
 types_utils.py            # Dynamic type creation utilities wrapping stdlib types (new_class, new_function, is_function, is_method, is_generator, is_coroutine, is_lambda, simple_namespace)
@@ -93367,7 +93376,7 @@ The project includes a path manipulation utilities module in `path_utils.py` wit
 
 ## Pathlib Utilities Module
 
-The project includes path manipulation utilities in `pathlib_utils.py` wrapping the standard library `pathlib` module: `ensure_dir` creates a directory (and parents) if missing and returns it, `join` joins path parts into a `Path`, `exists`, `is_file`, and `is_dir` test filesystem entries, `read_text` and `write_text` read/write text files (creating parent directories as needed), `glob` and `rglob` return sorted `Path` lists matching a pattern, and `suffix`, `stem`, and `parent` expose common `Path` attributes. The module also exposes `stat` (the `os.stat_result` for a path), `is_symlink`, `readlink`, and `symlink_to` for inspecting and creating symbolic links. The module is tested in `tests/test_pathlib_utils.py`.
+The project includes path manipulation utilities in `pathlib_utils.py` wrapping the standard library `pathlib` module: `ensure_dir` creates a directory (and parents) if missing and returns it, `join` joins path parts into a `Path`, `exists`, `is_file`, and `is_dir` test filesystem entries, `read_text` and `write_text` read/write text files (creating parent directories as needed), `glob` and `rglob` return sorted `Path` lists matching a pattern, and `suffix`, `stem`, and `parent` expose common `Path` attributes. The module also exposes `stat` (the `os.stat_result` for a path), `is_symlink`, `readlink`, and `symlink_to` for inspecting and creating symbolic links, plus `chmod`, `rmdir`, `is_absolute`, `lstat`, `samefile`, and `hardlink_to` for permission changes, directory removal, absolute-path checks, non-dereferencing stat, same-file comparison, and hard-link creation. The module is tested in `tests/test_pathlib_utils.py`.
 
 ## Color Utilities Module
 
@@ -130516,19 +130525,23 @@ from pathlib import Path
 
 from pathlib_utils import (
     absolute,
+    chmod,
     cwd,
     ensure_dir,
     exists,
     expanduser,
     glob,
     group,
+    hardlink_to,
     home,
+    is_absolute,
     is_dir,
     is_file,
     is_relative_to,
     is_symlink,
     iterdir,
     join,
+    lstat,
     match,
     mkdir,
     owner,
@@ -130542,6 +130555,8 @@ from pathlib_utils import (
     replace,
     resolve,
     rglob,
+    rmdir,
+    samefile,
     stat,
     stem,
     suffix,
@@ -131091,6 +131106,151 @@ def test_cwd():
 
 def test_home():
     assert home().is_dir()
+
+
+def test_chmod(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    result = chmod(p, 0o600)
+    assert result == p
+    assert (p.stat().st_mode & 0o777) == 0o600
+
+
+def test_chmod_accepts_string(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    assert chmod(str(p), 0o644) == p
+
+
+def test_chmod_type_error():
+    try:
+        chmod(123, 0o600)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_rmdir(tmp_path):
+    d = tmp_path / "empty"
+    d.mkdir()
+    rmdir(d)
+    assert not d.exists()
+
+
+def test_rmdir_accepts_string(tmp_path):
+    d = tmp_path / "empty"
+    d.mkdir()
+    rmdir(str(d))
+    assert not d.exists()
+
+
+def test_rmdir_type_error():
+    try:
+        rmdir(123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_is_absolute(tmp_path):
+    assert is_absolute(tmp_path)
+    assert not is_absolute("relative/path.txt")
+
+
+def test_is_absolute_accepts_string(tmp_path):
+    assert is_absolute(str(tmp_path))
+
+
+def test_is_absolute_type_error():
+    try:
+        is_absolute(123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_lstat(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    st = lstat(p)
+    assert st.st_size == 2
+
+
+def test_lstat_accepts_string(tmp_path):
+    p = tmp_path / "x.txt"
+    p.write_text("hi")
+    assert lstat(str(p)).st_size == 2
+
+
+def test_lstat_type_error():
+    try:
+        lstat(123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_samefile(tmp_path):
+    a = tmp_path / "a.txt"
+    a.write_text("hi")
+    b = tmp_path / "b.txt"
+    b.write_text("hi")
+    assert samefile(a, a)
+    assert not samefile(a, b)
+
+
+def test_samefile_accepts_string(tmp_path):
+    a = tmp_path / "a.txt"
+    a.write_text("hi")
+    assert samefile(str(a), a)
+
+
+def test_samefile_type_errors(tmp_path):
+    a = tmp_path / "a.txt"
+    a.write_text("hi")
+    try:
+        samefile(123, a)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        samefile(a, 123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_hardlink_to(tmp_path):
+    src = tmp_path / "src.txt"
+    src.write_text("data")
+    dst = tmp_path / "dst.txt"
+    result = hardlink_to(src, dst)
+    assert result == dst
+    assert dst.read_text() == "data"
+    assert samefile(src, dst)
+
+
+def test_hardlink_to_accepts_string(tmp_path):
+    src = tmp_path / "src.txt"
+    src.write_text("data")
+    dst = tmp_path / "dst.txt"
+    assert hardlink_to(str(src), str(dst)) == dst
+
+
+def test_hardlink_to_type_errors(tmp_path):
+    src = tmp_path / "src.txt"
+    src.write_text("data")
+    dst = tmp_path / "dst.txt"
+    try:
+        hardlink_to(123, dst)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        hardlink_to(src, 123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
 TEST_PATHLIB_UTILS
 
 # --- pattern_utils.py ---
