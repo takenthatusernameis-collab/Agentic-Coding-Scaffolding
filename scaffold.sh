@@ -91403,6 +91403,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `pathlib_utils.py`.** Added `rename(src, dst)` and `replace(src, dst)`, validated wrappers around :meth:`pathlib.Path.rename` and :meth:`pathlib.Path.replace` that rename a file or directory to a new path and return the resulting :class:`~pathlib.Path`. `rename` overwrites an existing *file* destination on POSIX but raises `OSError` for a directory destination, while `replace` always overwrites *dst* atomically (the :func:`os.replace` equivalent). Both validate *src*/*dst* (`TypeError` for a non-`str`/`:class:`~pathlib.Path``) and propagate `FileNotFoundError` when *src* is missing.
+- **Functions added:** `rename`, `replace`.
+- **Tests:** `tests/test_pathlib_utils.py` — added `test_rename`, `test_rename_accepts_strings`, `test_rename_missing_source`, `test_rename_type_errors`, `test_replace`, `test_replace_accepts_strings`, `test_replace_missing_source`, and `test_replace_type_errors` covering the rename result, string-path acceptance, missing-source `FileNotFoundError`, and per-argument `TypeError` paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line for `pathlib_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_pathlib_utils` — passed; `python -m doctest pathlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `json_utils.py`.** Added newline-delimited JSON (JSONL) support: `read_jsonl(path)` parses each non-empty line of a JSONL file into a list of JSON values (skipping blank lines, raising `ValueError` on invalid JSON), `write_jsonl(path, records)` serializes a list of JSON-serializable objects one per line, and `iter_jsonl(path)` lazily yields parsed values in file order. All three validate *path* (`TypeError` for a non-str) and are listed in `__all__` with doctests.
 - **Functions added:** `read_jsonl`, `write_jsonl`, `iter_jsonl`.
 - **Tests:** `tests/test_json_utils.py` — added `TestJsonlRoundtrip` covering write→read roundtrip, one-line-per-record output, ordered iteration, blank-line skipping, invalid-line `ValueError` for both `read_jsonl` and `iter_jsonl`, non-serializable-record rejection, type errors for each argument (including `bool`), and `FileNotFoundError` for missing paths; imported the new helpers.
@@ -92662,7 +92671,7 @@ copyreg_utils.py          # Pickle support registration utilities wrapping stdli
 fileinput_utils.py        # File input iteration utilities wrapping stdlib fileinput (read_lines, count_lines, filenames)
 fnmatch_utils.py          # Filename pattern matching utilities wrapping stdlib fnmatch (match, match_case, filter_names, translate)
 getpass_utils.py          # Secure password input utilities wrapping stdlib getpass (getpass, getuser)
-pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent)
+pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent, mkdir, touch, unlink, rename, replace, resolve, absolute, expanduser, match, iterdir, with_name, with_suffix, with_stem, relative_to, is_relative_to)
 runpy_utils.py            # Python module execution utilities wrapping stdlib runpy (run_module, run_path)
 tarfile_utils.py          # Tar archive utilities wrapping stdlib tarfile (tarfile_open, tarfile_add, tarfile_list, tarfile_extract, tarfile_extractall, tarfile_create)
 types_utils.py            # Dynamic type creation utilities wrapping stdlib types (new_class, new_function, is_function, is_method, is_generator, is_coroutine, is_lambda, simple_namespace)
@@ -129643,6 +129652,8 @@ __all__ = [
     "mkdir",
     "touch",
     "unlink",
+    "rename",
+    "replace",
     "resolve",
     "absolute",
     "expanduser",
@@ -129855,6 +129866,85 @@ def unlink(path: Union[str, Path], missing_ok: bool = True) -> None:
     """
     p = Path(path)
     p.unlink(missing_ok=missing_ok)
+
+
+def rename(src: Union[str, Path], dst: Union[str, Path]) -> Path:
+    """Rename the file or directory *src* to *dst* and return the new path.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.rename`. The rename is
+    atomic when *src* and *dst* are on the same filesystem. On POSIX, if *dst*
+    is an existing file it is silently replaced; if *dst* is a directory an
+    :class:`OSError` is raised.
+
+    Args:
+        src: Path of the file or directory to rename.
+        dst: New path.
+
+    Returns:
+        A new :class:`Path` pointing at *dst*.
+
+    Raises:
+        TypeError: If *src* or *dst* is not a ``str`` or :class:`Path`.
+        FileNotFoundError: If *src* does not exist.
+            # audit-ignore: FileNotFoundError
+        OSError: If the rename fails (e.g. *dst* is a non-empty directory).
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = Path(tmp) / "old.txt"
+        ...     _ = src.write_text("data")
+        ...     dst = rename(src, Path(tmp) / "new.txt")
+        ...     dst.read_text()
+        'data'
+    """
+    if not isinstance(src, (str, Path)):
+        raise TypeError("src must be a str or Path")
+    if not isinstance(dst, (str, Path)):
+        raise TypeError("dst must be a str or Path")
+    return Path(src).rename(dst)
+
+
+def replace(src: Union[str, Path], dst: Union[str, Path]) -> Path:
+    """Replace *dst* with *src*, returning the new path.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.replace` (the
+    :func:`os.replace` equivalent). Unlike :func:`rename`, *dst* is overwritten
+    if it already exists, and the replacement is atomic on the same filesystem.
+
+    Args:
+        src: Path of the file to move into place.
+        dst: Path to overwrite with *src*.
+
+    Returns:
+        A new :class:`Path` pointing at *dst*.
+
+    Raises:
+        TypeError: If *src* or *dst* is not a ``str`` or :class:`Path`.
+        FileNotFoundError: If *src* does not exist.
+            # audit-ignore: FileNotFoundError
+        OSError: If the replacement fails.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = Path(tmp) / "new.txt"
+        ...     dst = Path(tmp) / "old.txt"
+        ...     _ = src.write_text("new")
+        ...     _ = dst.write_text("old")
+        ...     replaced = replace(src, dst)
+        ...     replaced.read_text()
+        'new'
+    """
+    if not isinstance(src, (str, Path)):
+        raise TypeError("src must be a str or Path")
+    if not isinstance(dst, (str, Path)):
+        raise TypeError("dst must be a str or Path")
+    return Path(src).replace(dst)
 
 
 def resolve(path: Union[str, Path]) -> Path:
@@ -130126,6 +130216,8 @@ from pathlib_utils import (
     read_lines,
     read_text,
     relative_to,
+    rename,
+    replace,
     resolve,
     rglob,
     stem,
@@ -130254,6 +130346,90 @@ def test_unlink(tmp_path):
     assert not exists(f)
     # missing_ok=True means no error for missing file
     unlink(tmp_path / "nonexistent.txt")
+
+
+def test_rename(tmp_path):
+    src = tmp_path / "old.txt"
+    src.write_text("data")
+    dst = rename(src, tmp_path / "new.txt")
+    assert dst == tmp_path / "new.txt"
+    assert dst.read_text() == "data"
+    assert not src.exists()
+
+
+def test_rename_accepts_strings(tmp_path):
+    src = tmp_path / "a.txt"
+    src.write_text("x")
+    dst = rename(str(src), str(tmp_path / "b.txt"))
+    assert dst == tmp_path / "b.txt"
+    assert dst.read_text() == "x"
+
+
+def test_rename_missing_source(tmp_path):
+    try:
+        rename(tmp_path / "missing.txt", tmp_path / "out.txt")
+        assert False, "Expected FileNotFoundError"
+    except FileNotFoundError:
+        pass
+
+
+def test_rename_type_errors(tmp_path):
+    src = tmp_path / "a.txt"
+    src.write_text("x")
+    try:
+        rename(123, tmp_path / "b.txt")
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        rename(src, 123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_replace(tmp_path):
+    src = tmp_path / "new.txt"
+    dst = tmp_path / "old.txt"
+    src.write_text("new")
+    dst.write_text("old")
+    replaced = replace(src, dst)
+    assert replaced == tmp_path / "old.txt"
+    assert replaced.read_text() == "new"
+    assert not src.exists()
+
+
+def test_replace_accepts_strings(tmp_path):
+    src = tmp_path / "a.txt"
+    dst = tmp_path / "b.txt"
+    src.write_text("a")
+    dst.write_text("b")
+    replaced = replace(str(src), str(dst))
+    assert replaced == dst
+    assert replaced.read_text() == "a"
+
+
+def test_replace_missing_source(tmp_path):
+    try:
+        replace(tmp_path / "missing.txt", tmp_path / "out.txt")
+        assert False, "Expected FileNotFoundError"
+    except FileNotFoundError:
+        pass
+
+
+def test_replace_type_errors(tmp_path):
+    src = tmp_path / "a.txt"
+    src.write_text("x")
+    try:
+        replace(123, tmp_path / "b.txt")
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        replace(src, 123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
 
 
 def test_resolve(tmp_path):

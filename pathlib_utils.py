@@ -25,6 +25,8 @@ __all__ = [
     "mkdir",
     "touch",
     "unlink",
+    "rename",
+    "replace",
     "resolve",
     "absolute",
     "expanduser",
@@ -237,6 +239,85 @@ def unlink(path: Union[str, Path], missing_ok: bool = True) -> None:
     """
     p = Path(path)
     p.unlink(missing_ok=missing_ok)
+
+
+def rename(src: Union[str, Path], dst: Union[str, Path]) -> Path:
+    """Rename the file or directory *src* to *dst* and return the new path.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.rename`. The rename is
+    atomic when *src* and *dst* are on the same filesystem. On POSIX, if *dst*
+    is an existing file it is silently replaced; if *dst* is a directory an
+    :class:`OSError` is raised.
+
+    Args:
+        src: Path of the file or directory to rename.
+        dst: New path.
+
+    Returns:
+        A new :class:`Path` pointing at *dst*.
+
+    Raises:
+        TypeError: If *src* or *dst* is not a ``str`` or :class:`Path`.
+        FileNotFoundError: If *src* does not exist.
+            # audit-ignore: FileNotFoundError
+        OSError: If the rename fails (e.g. *dst* is a non-empty directory).
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = Path(tmp) / "old.txt"
+        ...     _ = src.write_text("data")
+        ...     dst = rename(src, Path(tmp) / "new.txt")
+        ...     dst.read_text()
+        'data'
+    """
+    if not isinstance(src, (str, Path)):
+        raise TypeError("src must be a str or Path")
+    if not isinstance(dst, (str, Path)):
+        raise TypeError("dst must be a str or Path")
+    return Path(src).rename(dst)
+
+
+def replace(src: Union[str, Path], dst: Union[str, Path]) -> Path:
+    """Replace *dst* with *src*, returning the new path.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.replace` (the
+    :func:`os.replace` equivalent). Unlike :func:`rename`, *dst* is overwritten
+    if it already exists, and the replacement is atomic on the same filesystem.
+
+    Args:
+        src: Path of the file to move into place.
+        dst: Path to overwrite with *src*.
+
+    Returns:
+        A new :class:`Path` pointing at *dst*.
+
+    Raises:
+        TypeError: If *src* or *dst* is not a ``str`` or :class:`Path`.
+        FileNotFoundError: If *src* does not exist.
+            # audit-ignore: FileNotFoundError
+        OSError: If the replacement fails.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = Path(tmp) / "new.txt"
+        ...     dst = Path(tmp) / "old.txt"
+        ...     _ = src.write_text("new")
+        ...     _ = dst.write_text("old")
+        ...     replaced = replace(src, dst)
+        ...     replaced.read_text()
+        'new'
+    """
+    if not isinstance(src, (str, Path)):
+        raise TypeError("src must be a str or Path")
+    if not isinstance(dst, (str, Path)):
+        raise TypeError("dst must be a str or Path")
+    return Path(src).replace(dst)
 
 
 def resolve(path: Union[str, Path]) -> Path:

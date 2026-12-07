@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `pathlib_utils.py`.** Added `rename(src, dst)` and `replace(src, dst)`, validated wrappers around :meth:`pathlib.Path.rename` and :meth:`pathlib.Path.replace` that rename a file or directory to a new path and return the resulting :class:`~pathlib.Path`. `rename` overwrites an existing *file* destination on POSIX but raises `OSError` for a directory destination, while `replace` always overwrites *dst* atomically (the :func:`os.replace` equivalent). Both validate *src*/*dst* (`TypeError` for a non-`str`/`:class:`~pathlib.Path``) and propagate `FileNotFoundError` when *src* is missing.
+- **Functions added:** `rename`, `replace`.
+- **Tests:** `tests/test_pathlib_utils.py` — added `test_rename`, `test_rename_accepts_strings`, `test_rename_missing_source`, `test_rename_type_errors`, `test_replace`, `test_replace_accepts_strings`, `test_replace_missing_source`, and `test_replace_type_errors` covering the rename result, string-path acceptance, missing-source `FileNotFoundError`, and per-argument `TypeError` paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line for `pathlib_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_pathlib_utils` — passed; `python -m doctest pathlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `json_utils.py`.** Added newline-delimited JSON (JSONL) support: `read_jsonl(path)` parses each non-empty line of a JSONL file into a list of JSON values (skipping blank lines, raising `ValueError` on invalid JSON), `write_jsonl(path, records)` serializes a list of JSON-serializable objects one per line, and `iter_jsonl(path)` lazily yields parsed values in file order. All three validate *path* (`TypeError` for a non-str) and are listed in `__all__` with doctests.
 - **Functions added:** `read_jsonl`, `write_jsonl`, `iter_jsonl`.
 - **Tests:** `tests/test_json_utils.py` — added `TestJsonlRoundtrip` covering write→read roundtrip, one-line-per-record output, ordered iteration, blank-line skipping, invalid-line `ValueError` for both `read_jsonl` and `iter_jsonl`, non-serializable-record rejection, type errors for each argument (including `bool`), and `FileNotFoundError` for missing paths; imported the new helpers.

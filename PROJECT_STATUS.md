@@ -1,5 +1,27 @@
 ## This session
 
+Bootstrap: board empty (no peer task; `board_post` to `main` is a self-post and is refused). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD `7fcdbd33` had advanced past the verified checkpoint `6f1ab139` via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop. Checkpoint advanced to `7fcdbd33` after the battery below.
+
+This session's work (genuine, additive):
+
+- `pathlib_utils.py`: added `rename(src, dst)` and `replace(src, dst)`, validated wrappers around :meth:`pathlib.Path.rename` and :meth:`pathlib.Path.replace`. `rename` moves a file or directory to a new path (overwriting an existing *file* destination on POSIX, raising `OSError` for a directory destination); `replace` always overwrites *dst* atomically (the :func:`os.replace` equivalent). Both validate *src*/*dst* (`TypeError` for a non-`str`/`:class:`~pathlib.Path``), propagate `FileNotFoundError` for a missing source, return the resulting :class:`~pathlib.Path`, and are listed in `__all__` with doctests.
+- `tests/test_pathlib_utils.py`: added `test_rename`, `test_rename_accepts_strings`, `test_rename_missing_source`, `test_rename_type_errors`, `test_replace`, `test_replace_accepts_strings`, `test_replace_missing_source`, and `test_replace_type_errors` (rename result, string-path acceptance, missing-source `FileNotFoundError`, per-argument `TypeError`); imported the new helpers (34 tests total, all passing).
+- Updated `README.md` module index line for `pathlib_utils.py`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `pathlib_utils.py`, `tests/test_pathlib_utils.py`, `README.md`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`python -m pytest tests/test_pathlib_utils.py` — 34 passed; `python -m doctest pathlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — 26 passed. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (remaining `pathlib_utils` gaps: `stat`, `readlink`/`symlink_to`, `is_symlink`, `owner`/`group`, `cwd`/`home`; or wrap a remaining high-value stdlib submodule), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Note `tests/test_pathlib_utils.py` uses pytest `tmp_path` fixtures (run via `python -m pytest`, not `unittest`). Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Bootstrap: board empty (no peer task; `board_post` to `main` is a self-post and is refused). Tree green at HEAD (`6f1ab139`) with `verify_state_delta.py --probe` returning rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) and a clean tree, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):

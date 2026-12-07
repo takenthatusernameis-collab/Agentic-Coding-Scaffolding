@@ -20,6 +20,8 @@ from pathlib_utils import (
     read_lines,
     read_text,
     relative_to,
+    rename,
+    replace,
     resolve,
     rglob,
     stem,
@@ -148,6 +150,90 @@ def test_unlink(tmp_path):
     assert not exists(f)
     # missing_ok=True means no error for missing file
     unlink(tmp_path / "nonexistent.txt")
+
+
+def test_rename(tmp_path):
+    src = tmp_path / "old.txt"
+    src.write_text("data")
+    dst = rename(src, tmp_path / "new.txt")
+    assert dst == tmp_path / "new.txt"
+    assert dst.read_text() == "data"
+    assert not src.exists()
+
+
+def test_rename_accepts_strings(tmp_path):
+    src = tmp_path / "a.txt"
+    src.write_text("x")
+    dst = rename(str(src), str(tmp_path / "b.txt"))
+    assert dst == tmp_path / "b.txt"
+    assert dst.read_text() == "x"
+
+
+def test_rename_missing_source(tmp_path):
+    try:
+        rename(tmp_path / "missing.txt", tmp_path / "out.txt")
+        assert False, "Expected FileNotFoundError"
+    except FileNotFoundError:
+        pass
+
+
+def test_rename_type_errors(tmp_path):
+    src = tmp_path / "a.txt"
+    src.write_text("x")
+    try:
+        rename(123, tmp_path / "b.txt")
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        rename(src, 123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_replace(tmp_path):
+    src = tmp_path / "new.txt"
+    dst = tmp_path / "old.txt"
+    src.write_text("new")
+    dst.write_text("old")
+    replaced = replace(src, dst)
+    assert replaced == tmp_path / "old.txt"
+    assert replaced.read_text() == "new"
+    assert not src.exists()
+
+
+def test_replace_accepts_strings(tmp_path):
+    src = tmp_path / "a.txt"
+    dst = tmp_path / "b.txt"
+    src.write_text("a")
+    dst.write_text("b")
+    replaced = replace(str(src), str(dst))
+    assert replaced == dst
+    assert replaced.read_text() == "a"
+
+
+def test_replace_missing_source(tmp_path):
+    try:
+        replace(tmp_path / "missing.txt", tmp_path / "out.txt")
+        assert False, "Expected FileNotFoundError"
+    except FileNotFoundError:
+        pass
+
+
+def test_replace_type_errors(tmp_path):
+    src = tmp_path / "a.txt"
+    src.write_text("x")
+    try:
+        replace(123, tmp_path / "b.txt")
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        replace(src, 123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
 
 
 def test_resolve(tmp_path):
