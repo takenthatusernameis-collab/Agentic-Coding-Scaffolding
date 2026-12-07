@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import List, Union
 
@@ -37,6 +38,10 @@ __all__ = [
     "with_stem",
     "relative_to",
     "is_relative_to",
+    "stat",
+    "is_symlink",
+    "readlink",
+    "symlink_to",
 ]
 
 
@@ -563,3 +568,152 @@ def is_relative_to(path: Union[str, Path], *other: Union[str, Path]) -> bool:
     if not bases:
         raise TypeError("at least one base path must be provided")
     return any(p.is_relative_to(base) for base in bases)
+
+
+def stat(path: Union[str, Path]) -> os.stat_result:
+    """Return the :func:`os.stat_result` for *path*.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.stat` that performs a
+    ``stat`` system call on the target (following symlinks) and returns the
+    resulting :class:`os.stat_result` (size, mode, timestamps, ...).
+
+    Args:
+        path: Path to inspect.
+
+    Returns:
+        The :class:`os.stat_result` describing *path*.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        FileNotFoundError: If *path* does not exist.
+            # audit-ignore: FileNotFoundError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "f.txt"
+        ...     _ = p.write_text("hello")
+        ...     info = stat(p)
+        ...     info.st_size
+        5
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).stat()
+
+
+def is_symlink(path: Union[str, Path]) -> bool:
+    """Return ``True`` if *path* is a symbolic link.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.is_symlink`. Unlike
+    :func:`exists`, this returns ``True`` even for a symlink whose target does
+    not exist (a broken link).
+
+    Args:
+        path: Path to test.
+
+    Returns:
+        ``True`` if *path* is a symbolic link, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = Path(tmp) / "target.txt"
+        ...     _ = target.write_text("x")
+        ...     link = Path(tmp) / "link.txt"
+        ...     _ = symlink_to(target, link)
+        ...     is_symlink(link)
+        True
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     is_symlink(Path(tmp) / "plain.txt")
+        False
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).is_symlink()
+
+
+def readlink(path: Union[str, Path]) -> Path:
+    """Return the target of the symbolic link *path*.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.readlink` (Python
+    3.9+). The returned path is the raw target stored in the link; it is not
+    resolved relative to the link's parent.
+
+    Args:
+        path: Path of the symbolic link to read.
+
+    Returns:
+        A new :class:`Path` pointing at the link's target.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        OSError: If *path* is not a symbolic link or does not exist.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = Path(tmp) / "target.txt"
+        ...     _ = target.write_text("x")
+        ...     link = Path(tmp) / "link.txt"
+        ...     _ = symlink_to(target, link)
+        ...     readlink(link) == target
+        True
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).readlink()
+
+
+def symlink_to(
+    src: Union[str, Path],
+    dst: Union[str, Path],
+    target_is_directory: bool = False,
+) -> Path:
+    """Create a symbolic link at *dst* pointing to *src*, and return *dst*.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.symlink_to`. The link
+    is created at *dst* (which must not already exist) and stores *src* as its
+    target. On non-Windows platforms *target_is_directory* is ignored.
+
+    Args:
+        src: The path the new link should point to (the link target).
+        dst: The path of the symbolic link to create.
+        target_is_directory: On Windows, set to ``True`` when the target is a
+            directory (default ``False``).
+
+    Returns:
+        A new :class:`Path` pointing at the created link *dst*.
+
+    Raises:
+        TypeError: If *src* or *dst* is not a ``str`` or :class:`Path`.
+        FileExistsError: If *dst* already exists.
+            # audit-ignore: FileExistsError
+        OSError: If the link cannot be created (e.g. unsupported filesystem).
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = Path(tmp) / "target.txt"
+        ...     _ = target.write_text("data")
+        ...     link = symlink_to(target, Path(tmp) / "link.txt")
+        ...     link.read_text()
+        'data'
+    """
+    if not isinstance(src, (str, Path)):
+        raise TypeError("src must be a str or Path")
+    if not isinstance(dst, (str, Path)):
+        raise TypeError("dst must be a str or Path")
+    target = Path(src)
+    link = Path(dst)
+    link.symlink_to(target, target_is_directory=target_is_directory)
+    return link

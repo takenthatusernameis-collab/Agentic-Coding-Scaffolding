@@ -91403,6 +91403,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `pathlib_utils.py`.** Added `stat(path)`, `is_symlink(path)`, `readlink(path)`, and `symlink_to(src, dst, target_is_directory=False)`, validated wrappers around :meth:`pathlib.Path.stat`, :meth:`~pathlib.Path.is_symlink`, :meth:`~pathlib.Path.readlink`, and :meth:`~pathlib.Path.symlink_to`. `stat` returns the :class:`os.stat_result` for a path (following symlinks); `is_symlink` reports whether a path is a symbolic link (``True`` even for a broken link); `readlink` returns the raw target of a symbolic link; and `symlink_to` creates a symbolic link at *dst* pointing at *src* and returns *dst*. All validate their path arguments (``TypeError`` for a non-``str``/:class:`~pathlib.Path`) and are listed in `__all__` with doctests.
+- **Functions added:** `stat`, `is_symlink`, `readlink`, `symlink_to`.
+- **Tests:** `tests/test_pathlib_utils.py` — added `test_stat`, `test_stat_accepts_string`, `test_stat_missing`, `test_stat_type_error`, `test_is_symlink`, `test_is_symlink_broken`, `test_is_symlink_type_error`, `test_readlink`, `test_readlink_type_error`, `test_readlink_not_a_link`, `test_symlink_to`, `test_symlink_to_accepts_strings`, `test_symlink_to_type_errors`, and `test_symlink_to_exists` covering stat size/type, broken-link handling, raw-target reading, link creation/roundtrip, and the `TypeError`/`FileNotFoundError`/`OSError`/`FileExistsError` paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and prose for `pathlib_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_pathlib_utils.py` — 48 passed; `python -m doctest pathlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `pathlib_utils.py`.** Added `rename(src, dst)` and `replace(src, dst)`, validated wrappers around :meth:`pathlib.Path.rename` and :meth:`pathlib.Path.replace` that rename a file or directory to a new path and return the resulting :class:`~pathlib.Path`. `rename` overwrites an existing *file* destination on POSIX but raises `OSError` for a directory destination, while `replace` always overwrites *dst* atomically (the :func:`os.replace` equivalent). Both validate *src*/*dst* (`TypeError` for a non-`str`/`:class:`~pathlib.Path``) and propagate `FileNotFoundError` when *src* is missing.
 - **Functions added:** `rename`, `replace`.
 - **Tests:** `tests/test_pathlib_utils.py` — added `test_rename`, `test_rename_accepts_strings`, `test_rename_missing_source`, `test_rename_type_errors`, `test_replace`, `test_replace_accepts_strings`, `test_replace_missing_source`, and `test_replace_type_errors` covering the rename result, string-path acceptance, missing-source `FileNotFoundError`, and per-argument `TypeError` paths; imported the new helpers.
@@ -92671,7 +92680,7 @@ copyreg_utils.py          # Pickle support registration utilities wrapping stdli
 fileinput_utils.py        # File input iteration utilities wrapping stdlib fileinput (read_lines, count_lines, filenames)
 fnmatch_utils.py          # Filename pattern matching utilities wrapping stdlib fnmatch (match, match_case, filter_names, translate)
 getpass_utils.py          # Secure password input utilities wrapping stdlib getpass (getpass, getuser)
-pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent, mkdir, touch, unlink, rename, replace, resolve, absolute, expanduser, match, iterdir, with_name, with_suffix, with_stem, relative_to, is_relative_to)
+pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent, mkdir, touch, unlink, rename, replace, resolve, absolute, expanduser, match, iterdir, with_name, with_suffix, with_stem, relative_to, is_relative_to, stat, is_symlink, readlink, symlink_to)
 runpy_utils.py            # Python module execution utilities wrapping stdlib runpy (run_module, run_path)
 tarfile_utils.py          # Tar archive utilities wrapping stdlib tarfile (tarfile_open, tarfile_add, tarfile_list, tarfile_extract, tarfile_extractall, tarfile_create)
 types_utils.py            # Dynamic type creation utilities wrapping stdlib types (new_class, new_function, is_function, is_method, is_generator, is_coroutine, is_lambda, simple_namespace)
@@ -93350,7 +93359,7 @@ The project includes a path manipulation utilities module in `path_utils.py` wit
 
 ## Pathlib Utilities Module
 
-The project includes path manipulation utilities in `pathlib_utils.py` wrapping the standard library `pathlib` module: `ensure_dir` creates a directory (and parents) if missing and returns it, `join` joins path parts into a `Path`, `exists`, `is_file`, and `is_dir` test filesystem entries, `read_text` and `write_text` read/write text files (creating parent directories as needed), `glob` and `rglob` return sorted `Path` lists matching a pattern, and `suffix`, `stem`, and `parent` expose common `Path` attributes. The module is tested in `tests/test_pathlib_utils.py`.
+The project includes path manipulation utilities in `pathlib_utils.py` wrapping the standard library `pathlib` module: `ensure_dir` creates a directory (and parents) if missing and returns it, `join` joins path parts into a `Path`, `exists`, `is_file`, and `is_dir` test filesystem entries, `read_text` and `write_text` read/write text files (creating parent directories as needed), `glob` and `rglob` return sorted `Path` lists matching a pattern, and `suffix`, `stem`, and `parent` expose common `Path` attributes. The module also exposes `stat` (the `os.stat_result` for a path), `is_symlink`, `readlink`, and `symlink_to` for inspecting and creating symbolic links. The module is tested in `tests/test_pathlib_utils.py`.
 
 ## Color Utilities Module
 
@@ -129629,6 +129638,7 @@ cat > "$OUTPUT_DIR/pathlib_utils.py" <<'PATHLIB_UTILS'
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import List, Union
 
@@ -129664,6 +129674,10 @@ __all__ = [
     "with_stem",
     "relative_to",
     "is_relative_to",
+    "stat",
+    "is_symlink",
+    "readlink",
+    "symlink_to",
 ]
 
 
@@ -130190,6 +130204,155 @@ def is_relative_to(path: Union[str, Path], *other: Union[str, Path]) -> bool:
     if not bases:
         raise TypeError("at least one base path must be provided")
     return any(p.is_relative_to(base) for base in bases)
+
+
+def stat(path: Union[str, Path]) -> os.stat_result:
+    """Return the :func:`os.stat_result` for *path*.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.stat` that performs a
+    ``stat`` system call on the target (following symlinks) and returns the
+    resulting :class:`os.stat_result` (size, mode, timestamps, ...).
+
+    Args:
+        path: Path to inspect.
+
+    Returns:
+        The :class:`os.stat_result` describing *path*.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        FileNotFoundError: If *path* does not exist.
+            # audit-ignore: FileNotFoundError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "f.txt"
+        ...     _ = p.write_text("hello")
+        ...     info = stat(p)
+        ...     info.st_size
+        5
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).stat()
+
+
+def is_symlink(path: Union[str, Path]) -> bool:
+    """Return ``True`` if *path* is a symbolic link.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.is_symlink`. Unlike
+    :func:`exists`, this returns ``True`` even for a symlink whose target does
+    not exist (a broken link).
+
+    Args:
+        path: Path to test.
+
+    Returns:
+        ``True`` if *path* is a symbolic link, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = Path(tmp) / "target.txt"
+        ...     _ = target.write_text("x")
+        ...     link = Path(tmp) / "link.txt"
+        ...     _ = symlink_to(target, link)
+        ...     is_symlink(link)
+        True
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     is_symlink(Path(tmp) / "plain.txt")
+        False
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).is_symlink()
+
+
+def readlink(path: Union[str, Path]) -> Path:
+    """Return the target of the symbolic link *path*.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.readlink` (Python
+    3.9+). The returned path is the raw target stored in the link; it is not
+    resolved relative to the link's parent.
+
+    Args:
+        path: Path of the symbolic link to read.
+
+    Returns:
+        A new :class:`Path` pointing at the link's target.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        OSError: If *path* is not a symbolic link or does not exist.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = Path(tmp) / "target.txt"
+        ...     _ = target.write_text("x")
+        ...     link = Path(tmp) / "link.txt"
+        ...     _ = symlink_to(target, link)
+        ...     readlink(link) == target
+        True
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).readlink()
+
+
+def symlink_to(
+    src: Union[str, Path],
+    dst: Union[str, Path],
+    target_is_directory: bool = False,
+) -> Path:
+    """Create a symbolic link at *dst* pointing to *src*, and return *dst*.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.symlink_to`. The link
+    is created at *dst* (which must not already exist) and stores *src* as its
+    target. On non-Windows platforms *target_is_directory* is ignored.
+
+    Args:
+        src: The path the new link should point to (the link target).
+        dst: The path of the symbolic link to create.
+        target_is_directory: On Windows, set to ``True`` when the target is a
+            directory (default ``False``).
+
+    Returns:
+        A new :class:`Path` pointing at the created link *dst*.
+
+    Raises:
+        TypeError: If *src* or *dst* is not a ``str`` or :class:`Path`.
+        FileExistsError: If *dst* already exists.
+            # audit-ignore: FileExistsError
+        OSError: If the link cannot be created (e.g. unsupported filesystem).
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = Path(tmp) / "target.txt"
+        ...     _ = target.write_text("data")
+        ...     link = symlink_to(target, Path(tmp) / "link.txt")
+        ...     link.read_text()
+        'data'
+    """
+    if not isinstance(src, (str, Path)):
+        raise TypeError("src must be a str or Path")
+    if not isinstance(dst, (str, Path)):
+        raise TypeError("dst must be a str or Path")
+    target = Path(src)
+    link = Path(dst)
+    link.symlink_to(target, target_is_directory=target_is_directory)
+    return link
 PATHLIB_UTILS
 
 # --- tests/test_pathlib_utils.py ---
@@ -130207,6 +130370,7 @@ from pathlib_utils import (
     is_dir,
     is_file,
     is_relative_to,
+    is_symlink,
     iterdir,
     join,
     match,
@@ -130215,13 +130379,16 @@ from pathlib_utils import (
     read_bytes,
     read_lines,
     read_text,
+    readlink,
     relative_to,
     rename,
     replace,
     resolve,
     rglob,
+    stat,
     stem,
     suffix,
+    symlink_to,
     touch,
     unlink,
     with_name,
@@ -130588,6 +130755,136 @@ def test_is_relative_to(tmp_path):
         is_relative_to(p, 123)
         assert False, "Expected TypeError"
     except TypeError:
+        pass
+
+
+def test_stat(tmp_path):
+    p = tmp_path / "f.txt"
+    p.write_text("hello")
+    info = stat(p)
+    assert info.st_size == 5
+    # stat follows symlinks and returns an os.stat_result
+    import os
+
+    assert isinstance(info, os.stat_result)
+
+
+def test_stat_accepts_string(tmp_path):
+    p = tmp_path / "f.txt"
+    p.write_text("abc")
+    assert stat(str(p)).st_size == 3
+
+
+def test_stat_missing(tmp_path):
+    try:
+        stat(tmp_path / "missing.txt")
+        assert False, "Expected FileNotFoundError"
+    except FileNotFoundError:
+        pass
+
+
+def test_stat_type_error(tmp_path):
+    try:
+        stat(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_is_symlink(tmp_path):
+    target = tmp_path / "target.txt"
+    target.write_text("x")
+    link = tmp_path / "link.txt"
+    symlink_to(target, link)
+    assert is_symlink(link) is True
+    assert is_symlink(target) is False
+    assert is_symlink(str(link)) is True
+
+
+def test_is_symlink_broken(tmp_path):
+    # A symlink to a missing target is still a symlink
+    link = tmp_path / "broken.txt"
+    symlink_to(tmp_path / "does_not_exist.txt", link)
+    assert is_symlink(link) is True
+    assert exists(link) is False
+
+
+def test_is_symlink_type_error(tmp_path):
+    try:
+        is_symlink(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_readlink(tmp_path):
+    target = tmp_path / "target.txt"
+    target.write_text("x")
+    link = tmp_path / "link.txt"
+    symlink_to(target, link)
+    assert readlink(link) == target
+    assert readlink(str(link)) == target
+
+
+def test_readlink_type_error(tmp_path):
+    try:
+        readlink(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_readlink_not_a_link(tmp_path):
+    p = tmp_path / "plain.txt"
+    p.write_text("x")
+    try:
+        readlink(p)
+        assert False, "Expected OSError"
+    except OSError:
+        pass
+
+
+def test_symlink_to(tmp_path):
+    target = tmp_path / "target.txt"
+    target.write_text("data")
+    link = symlink_to(target, tmp_path / "link.txt")
+    assert link == tmp_path / "link.txt"
+    assert link.is_symlink()
+    assert link.read_text() == "data"
+
+
+def test_symlink_to_accepts_strings(tmp_path):
+    target = tmp_path / "t.txt"
+    target.write_text("z")
+    link = symlink_to(str(target), str(tmp_path / "l.txt"))
+    assert link == tmp_path / "l.txt"
+    assert link.read_text() == "z"
+
+
+def test_symlink_to_type_errors(tmp_path):
+    target = tmp_path / "t.txt"
+    target.write_text("x")
+    try:
+        symlink_to(123, tmp_path / "l.txt")
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        symlink_to(target, 123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_symlink_to_exists(tmp_path):
+    target = tmp_path / "t.txt"
+    target.write_text("x")
+    link = tmp_path / "l.txt"
+    link.write_text("already here")
+    try:
+        symlink_to(target, link)
+        assert False, "Expected FileExistsError"
+    except FileExistsError:
         pass
 TEST_PATHLIB_UTILS
 

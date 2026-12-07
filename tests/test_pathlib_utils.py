@@ -11,6 +11,7 @@ from pathlib_utils import (
     is_dir,
     is_file,
     is_relative_to,
+    is_symlink,
     iterdir,
     join,
     match,
@@ -19,13 +20,16 @@ from pathlib_utils import (
     read_bytes,
     read_lines,
     read_text,
+    readlink,
     relative_to,
     rename,
     replace,
     resolve,
     rglob,
+    stat,
     stem,
     suffix,
+    symlink_to,
     touch,
     unlink,
     with_name,
@@ -392,4 +396,134 @@ def test_is_relative_to(tmp_path):
         is_relative_to(p, 123)
         assert False, "Expected TypeError"
     except TypeError:
+        pass
+
+
+def test_stat(tmp_path):
+    p = tmp_path / "f.txt"
+    p.write_text("hello")
+    info = stat(p)
+    assert info.st_size == 5
+    # stat follows symlinks and returns an os.stat_result
+    import os
+
+    assert isinstance(info, os.stat_result)
+
+
+def test_stat_accepts_string(tmp_path):
+    p = tmp_path / "f.txt"
+    p.write_text("abc")
+    assert stat(str(p)).st_size == 3
+
+
+def test_stat_missing(tmp_path):
+    try:
+        stat(tmp_path / "missing.txt")
+        assert False, "Expected FileNotFoundError"
+    except FileNotFoundError:
+        pass
+
+
+def test_stat_type_error(tmp_path):
+    try:
+        stat(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_is_symlink(tmp_path):
+    target = tmp_path / "target.txt"
+    target.write_text("x")
+    link = tmp_path / "link.txt"
+    symlink_to(target, link)
+    assert is_symlink(link) is True
+    assert is_symlink(target) is False
+    assert is_symlink(str(link)) is True
+
+
+def test_is_symlink_broken(tmp_path):
+    # A symlink to a missing target is still a symlink
+    link = tmp_path / "broken.txt"
+    symlink_to(tmp_path / "does_not_exist.txt", link)
+    assert is_symlink(link) is True
+    assert exists(link) is False
+
+
+def test_is_symlink_type_error(tmp_path):
+    try:
+        is_symlink(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_readlink(tmp_path):
+    target = tmp_path / "target.txt"
+    target.write_text("x")
+    link = tmp_path / "link.txt"
+    symlink_to(target, link)
+    assert readlink(link) == target
+    assert readlink(str(link)) == target
+
+
+def test_readlink_type_error(tmp_path):
+    try:
+        readlink(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_readlink_not_a_link(tmp_path):
+    p = tmp_path / "plain.txt"
+    p.write_text("x")
+    try:
+        readlink(p)
+        assert False, "Expected OSError"
+    except OSError:
+        pass
+
+
+def test_symlink_to(tmp_path):
+    target = tmp_path / "target.txt"
+    target.write_text("data")
+    link = symlink_to(target, tmp_path / "link.txt")
+    assert link == tmp_path / "link.txt"
+    assert link.is_symlink()
+    assert link.read_text() == "data"
+
+
+def test_symlink_to_accepts_strings(tmp_path):
+    target = tmp_path / "t.txt"
+    target.write_text("z")
+    link = symlink_to(str(target), str(tmp_path / "l.txt"))
+    assert link == tmp_path / "l.txt"
+    assert link.read_text() == "z"
+
+
+def test_symlink_to_type_errors(tmp_path):
+    target = tmp_path / "t.txt"
+    target.write_text("x")
+    try:
+        symlink_to(123, tmp_path / "l.txt")
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        symlink_to(target, 123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_symlink_to_exists(tmp_path):
+    target = tmp_path / "t.txt"
+    target.write_text("x")
+    link = tmp_path / "l.txt"
+    link.write_text("already here")
+    try:
+        symlink_to(target, link)
+        assert False, "Expected FileExistsError"
+    except FileExistsError:
         pass
