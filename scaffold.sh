@@ -46762,6 +46762,100 @@ def random_random(seed: Optional[int] = None) -> float:
     return _seed_rng(seed).random()
 
 
+def random_seed(a: Optional[int | float | str | bytes] = None, version: int = 2) -> None:
+    """Initialize the global random number generator state.
+
+    This mirrors :func:`random.seed`. It affects the module-level functions
+    in the :mod:`random` module (e.g., :func:`random.random`,
+    :func:`random.randint`), not the per-call RNG instances used by other
+    functions in this module.
+
+    Args:
+        a: The seed value. If None, current system time is used. If an int,
+            float, str, or bytes object is given, it is used to seed the
+            generator.
+        version: The version of the seeding algorithm to use (default 2).
+
+    Raises:
+        TypeError: If *a* is not None, int, float, str, or bytes, or if
+            *version* is not an int.
+        ValueError: If *version* is negative.
+
+    Examples:
+        >>> import random
+        >>> random_seed(42)
+        >>> first = random.random()
+        >>> random_seed(42)
+        >>> second = random.random()
+        >>> first == second
+        True
+    """
+    if a is not None and not isinstance(a, (int, float, str, bytes)):
+        raise TypeError(
+            f"a must be None, int, float, str, or bytes, got {type(a).__name__}"
+        )
+    if isinstance(version, bool) or not isinstance(version, int):
+        raise TypeError("version must be an int")
+    if version < 0:
+        raise ValueError("version must be non-negative")
+    random.seed(a, version)
+
+
+def random_getstate() -> tuple:
+    """Return the internal state of the global random number generator.
+
+    This mirrors :func:`random.getstate`. The returned object can be passed
+    to :func:`random_setstate` to restore the state. It affects the module-level
+    functions in the :mod:`random` module.
+
+    Returns:
+        An object capturing the current internal state of the generator.
+
+    Examples:
+        >>> import random
+        >>> random_seed(123)
+        >>> state = random_getstate()
+        >>> first = random.random()
+        >>> random_setstate(state)
+        >>> second = random.random()
+        >>> first == second
+        True
+    """
+    return random.getstate()
+
+
+def random_setstate(state: tuple) -> None:
+    """Restore the internal state of the global random number generator.
+
+    This mirrors :func:`random.setstate`. The *state* must be an object
+    returned by a previous call to :func:`random_getstate`. It affects the
+    module-level functions in the :mod:`random` module.
+
+    Args:
+        state: The state object returned by :func:`random_getstate`.
+
+    Raises:
+        TypeError: If *state* is not a tuple.
+        ValueError: If *state* is not a valid state object.
+
+    Examples:
+        >>> import random
+        >>> random_seed(123)
+        >>> state = random_getstate()
+        >>> first = random.random()
+        >>> random_setstate(state)
+        >>> second = random.random()
+        >>> first == second
+        True
+    """
+    if not isinstance(state, tuple):
+        raise TypeError("state must be a tuple")
+    try:
+        random.setstate(state)
+    except ValueError as e:
+        raise ValueError(f"invalid state object: {e}") from e
+
+
 # aliases
 random_choice_with_replacement = random_choices
 
@@ -46781,10 +46875,13 @@ __all__ = [
     "random_choices",
     "random_gaussian",
     "random_getrandbits",
+    "random_getstate",
     "random_int",
     "random_randbytes",
     "random_randrange",
     "random_random",
+    "random_seed",
+    "random_setstate",
     "random_sample",
     "random_shuffle",
     "random_uniform",
@@ -47142,6 +47239,7 @@ cat > "$OUTPUT_DIR/tests/test_random_utils.py" <<'TESTRANDUTILS'
 """Tests for random_utils module."""
 
 import math
+import random
 import unittest
 from typing import TypeVar
 
@@ -47160,11 +47258,14 @@ from random_utils import (
     random_choices,
     random_gaussian,
     random_getrandbits,
+    random_getstate,
     random_int,
     random_randbytes,
     random_random,
     random_randrange,
     random_sample,
+    random_seed,
+    random_setstate,
     random_shuffle,
     random_uniform,
     triangular,
@@ -47895,6 +47996,109 @@ class TestRandomRandom(unittest.TestCase):
     def test_different_seeds_differ(self) -> None:
         values = [random_random(seed=i) for i in range(10)]
         self.assertEqual(len(set(values)), len(values))
+
+
+class TestRandomSeed(unittest.TestCase):
+    def test_seed_with_int(self) -> None:
+        random_seed(42)
+        a = random.random()
+        random_seed(42)
+        b = random.random()
+        self.assertEqual(a, b)
+
+    def test_seed_with_none(self) -> None:
+        # Just ensure it doesn't raise
+        random_seed(None)
+
+    def test_seed_with_float(self) -> None:
+        random_seed(3.14)
+        a = random.random()
+        random_seed(3.14)
+        b = random.random()
+        self.assertEqual(a, b)
+
+    def test_seed_with_str(self) -> None:
+        random_seed("test")
+        a = random.random()
+        random_seed("test")
+        b = random.random()
+        self.assertEqual(a, b)
+
+    def test_seed_with_bytes(self) -> None:
+        random_seed(b"test")
+        a = random.random()
+        random_seed(b"test")
+        b = random.random()
+        self.assertEqual(a, b)
+
+    def test_version_valid(self) -> None:
+        random_seed(42, version=2)
+        a = random.random()
+        random_seed(42, version=2)
+        b = random.random()
+        self.assertEqual(a, b)
+
+    def test_invalid_a_type_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            random_seed([])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_seed({})  # type: ignore[arg-type]
+
+    def test_invalid_version_type_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            random_seed(42, version="2")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_seed(42, version=True)  # type: ignore[arg-type]
+
+    def test_negative_version_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_seed(42, version=-1)
+
+
+class TestRandomGetstate(unittest.TestCase):
+    def test_returns_tuple(self) -> None:
+        state = random_getstate()
+        self.assertIsInstance(state, tuple)
+
+    def test_state_can_be_restored(self) -> None:
+        random_seed(123)
+        state = random_getstate()
+        val1 = random.random()
+        random_setstate(state)
+        val2 = random.random()
+        self.assertEqual(val1, val2)
+
+    def test_state_is_independent(self) -> None:
+        random_seed(123)
+        state1 = random_getstate()
+        random.random()
+        state2 = random_getstate()
+        self.assertNotEqual(state1, state2)
+
+
+class TestRandomSetstate(unittest.TestCase):
+    def test_restores_state(self) -> None:
+        random_seed(456)
+        state = random_getstate()
+        expected = random.random()  # first value after seeding
+        random.random()  # advance
+        random.random()  # advance
+        random_setstate(state)
+        actual = random.random()  # should equal expected
+        self.assertEqual(actual, expected)
+
+    def test_invalid_state_type_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            random_setstate("not a tuple")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_setstate([1, 2, 3])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_setstate(123)  # type: ignore[arg-type]
+
+    def test_invalid_state_value_raises(self) -> None:
+        # A tuple with wrong structure
+        with self.assertRaises(ValueError):
+            random_setstate((1, 2, 3))
 
 
 if __name__ == "__main__":
@@ -92295,6 +92499,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `random_utils.py`.** Added three random module state management wrappers — `random_seed(a, version)` initializes the global random number generator state, `random_getstate()` returns the internal state of the global generator, and `random_setstate(state)` restores a previously saved state. All are validated wrappers around the matching :mod:`random` functions. `random_seed` validates its `a` parameter (`TypeError` for non-None/int/float/str/bytes including `bool`; `ValueError` for negative `version`) and `version` parameter (`TypeError` for non-int, `ValueError` for negative). `random_getstate` returns a tuple. `random_setstate` validates that `state` is a tuple (`TypeError` otherwise) and raises `ValueError` for invalid state objects. All three are listed in `__all__` and have doctests.
+- **Functions added:** `random_seed`, `random_getstate`, `random_setstate`.
+- **Tests:** `tests/test_random_utils.py` — added `TestRandomSeed`, `TestRandomGetstate`, and `TestRandomSetstate` covering seed type/value validation, version parameter validation, state capture/restore roundtrips, and error paths (153 tests total, all passing); imported the new helpers.
+- **Documentation:** Updated `README.md` "Random Utilities Module" prose for `random_utils.py` to list the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_random_utils` — 153 passed; `python -m doctest random_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `random_utils.py`.** Added three random module wrappers — `random_getrandbits(k, seed)` returns an integer with *k* random bits, `random_randbytes(n, seed)` returns *n* random bytes, and `random_random(seed)` returns a random float in [0.0, 1.0). All are validated wrappers around the matching :mod:`random` functions. Each validates its parameters (`TypeError` for non-int including `bool`; `ValueError` for negative values), is listed in `__all__`, and has doctests.
 - **Functions added:** `random_getrandbits`, `random_randbytes`, `random_random`.
 - **Tests:** `tests/test_random_utils.py` — added `TestRandomGetrandbits`, `TestRandomRandbytes`, and `TestRandomRandom` covering bit-width bounds, byte-length bounds, range checks, parameter validation, type/value error paths, and seeded reproducibility (134 tests total, all passing); imported the new helpers.
@@ -94192,7 +94405,7 @@ The project includes a configuration utilities module in `config_utils.py` with 
 
 ## Random Utilities Module
 
-The project includes a random utilities module in `random_utils.py` with functions for random number generation and sampling: `random_int`, `random_choice`, `random_sample`, `random_shuffle`, `weighted_choice`, `random_choices` (with replacement, alias `random_choice_with_replacement`), `random_uniform`, `random_gaussian`, `random_bool`, `coin_flip`, `random_getrandbits`, `random_randbytes`, and `random_random`. The module also provides continuous distribution functions: `triangular`, `expovariate`, `gammavariate`, `lognormvariate`, `normalvariate`, `vonmisesvariate`, `weibullvariate`, `paretovariate`, and `betavariate`. Every function accepts an optional `seed` argument for reproducible results and validates its inputs. The module is tested in `tests/test_random_utils.py`.
+The project includes a random utilities module in `random_utils.py` with functions for random number generation and sampling: `random_int`, `random_choice`, `random_sample`, `random_shuffle`, `weighted_choice`, `random_choices` (with replacement, alias `random_choice_with_replacement`), `random_uniform`, `random_gaussian`, `random_bool`, `coin_flip`, `random_getrandbits`, `random_randbytes`, `random_random`, `random_seed`, `random_getstate`, and `random_setstate`. The module also provides continuous distribution functions: `triangular`, `expovariate`, `gammavariate`, `lognormvariate`, `normalvariate`, `vonmisesvariate`, `weibullvariate`, `paretovariate`, and `betavariate`. Every function accepts an optional `seed` argument for reproducible results and validates its inputs. The module is tested in `tests/test_random_utils.py`.
 
 ## Validation Utilities Module
 

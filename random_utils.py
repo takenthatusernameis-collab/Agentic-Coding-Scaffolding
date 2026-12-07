@@ -756,6 +756,100 @@ def random_random(seed: Optional[int] = None) -> float:
     return _seed_rng(seed).random()
 
 
+def random_seed(a: Optional[int | float | str | bytes] = None, version: int = 2) -> None:
+    """Initialize the global random number generator state.
+
+    This mirrors :func:`random.seed`. It affects the module-level functions
+    in the :mod:`random` module (e.g., :func:`random.random`,
+    :func:`random.randint`), not the per-call RNG instances used by other
+    functions in this module.
+
+    Args:
+        a: The seed value. If None, current system time is used. If an int,
+            float, str, or bytes object is given, it is used to seed the
+            generator.
+        version: The version of the seeding algorithm to use (default 2).
+
+    Raises:
+        TypeError: If *a* is not None, int, float, str, or bytes, or if
+            *version* is not an int.
+        ValueError: If *version* is negative.
+
+    Examples:
+        >>> import random
+        >>> random_seed(42)
+        >>> first = random.random()
+        >>> random_seed(42)
+        >>> second = random.random()
+        >>> first == second
+        True
+    """
+    if a is not None and not isinstance(a, (int, float, str, bytes)):
+        raise TypeError(
+            f"a must be None, int, float, str, or bytes, got {type(a).__name__}"
+        )
+    if isinstance(version, bool) or not isinstance(version, int):
+        raise TypeError("version must be an int")
+    if version < 0:
+        raise ValueError("version must be non-negative")
+    random.seed(a, version)
+
+
+def random_getstate() -> tuple:
+    """Return the internal state of the global random number generator.
+
+    This mirrors :func:`random.getstate`. The returned object can be passed
+    to :func:`random_setstate` to restore the state. It affects the module-level
+    functions in the :mod:`random` module.
+
+    Returns:
+        An object capturing the current internal state of the generator.
+
+    Examples:
+        >>> import random
+        >>> random_seed(123)
+        >>> state = random_getstate()
+        >>> first = random.random()
+        >>> random_setstate(state)
+        >>> second = random.random()
+        >>> first == second
+        True
+    """
+    return random.getstate()
+
+
+def random_setstate(state: tuple) -> None:
+    """Restore the internal state of the global random number generator.
+
+    This mirrors :func:`random.setstate`. The *state* must be an object
+    returned by a previous call to :func:`random_getstate`. It affects the
+    module-level functions in the :mod:`random` module.
+
+    Args:
+        state: The state object returned by :func:`random_getstate`.
+
+    Raises:
+        TypeError: If *state* is not a tuple.
+        ValueError: If *state* is not a valid state object.
+
+    Examples:
+        >>> import random
+        >>> random_seed(123)
+        >>> state = random_getstate()
+        >>> first = random.random()
+        >>> random_setstate(state)
+        >>> second = random.random()
+        >>> first == second
+        True
+    """
+    if not isinstance(state, tuple):
+        raise TypeError("state must be a tuple")
+    try:
+        random.setstate(state)
+    except ValueError as e:
+        raise ValueError(f"invalid state object: {e}") from e
+
+
 # aliases
 random_choice_with_replacement = random_choices
 
@@ -775,10 +869,13 @@ __all__ = [
     "random_choices",
     "random_gaussian",
     "random_getrandbits",
+    "random_getstate",
     "random_int",
     "random_randbytes",
     "random_randrange",
     "random_random",
+    "random_seed",
+    "random_setstate",
     "random_sample",
     "random_shuffle",
     "random_uniform",

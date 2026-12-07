@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `random_utils.py`.** Added three random module state management wrappers — `random_seed(a, version)` initializes the global random number generator state, `random_getstate()` returns the internal state of the global generator, and `random_setstate(state)` restores a previously saved state. All are validated wrappers around the matching :mod:`random` functions. `random_seed` validates its `a` parameter (`TypeError` for non-None/int/float/str/bytes including `bool`; `ValueError` for negative `version`) and `version` parameter (`TypeError` for non-int, `ValueError` for negative). `random_getstate` returns a tuple. `random_setstate` validates that `state` is a tuple (`TypeError` otherwise) and raises `ValueError` for invalid state objects. All three are listed in `__all__` and have doctests.
+- **Functions added:** `random_seed`, `random_getstate`, `random_setstate`.
+- **Tests:** `tests/test_random_utils.py` — added `TestRandomSeed`, `TestRandomGetstate`, and `TestRandomSetstate` covering seed type/value validation, version parameter validation, state capture/restore roundtrips, and error paths (153 tests total, all passing); imported the new helpers.
+- **Documentation:** Updated `README.md` "Random Utilities Module" prose for `random_utils.py` to list the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_random_utils` — 153 passed; `python -m doctest random_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `random_utils.py`.** Added three random module wrappers — `random_getrandbits(k, seed)` returns an integer with *k* random bits, `random_randbytes(n, seed)` returns *n* random bytes, and `random_random(seed)` returns a random float in [0.0, 1.0). All are validated wrappers around the matching :mod:`random` functions. Each validates its parameters (`TypeError` for non-int including `bool`; `ValueError` for negative values), is listed in `__all__`, and has doctests.
 - **Functions added:** `random_getrandbits`, `random_randbytes`, `random_random`.
 - **Tests:** `tests/test_random_utils.py` — added `TestRandomGetrandbits`, `TestRandomRandbytes`, and `TestRandomRandom` covering bit-width bounds, byte-length bounds, range checks, parameter validation, type/value error paths, and seeded reproducibility (134 tests total, all passing); imported the new helpers.

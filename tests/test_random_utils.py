@@ -1,6 +1,7 @@
 """Tests for random_utils module."""
 
 import math
+import random
 import unittest
 from typing import TypeVar
 
@@ -19,11 +20,14 @@ from random_utils import (
     random_choices,
     random_gaussian,
     random_getrandbits,
+    random_getstate,
     random_int,
     random_randbytes,
     random_random,
     random_randrange,
     random_sample,
+    random_seed,
+    random_setstate,
     random_shuffle,
     random_uniform,
     triangular,
@@ -754,6 +758,109 @@ class TestRandomRandom(unittest.TestCase):
     def test_different_seeds_differ(self) -> None:
         values = [random_random(seed=i) for i in range(10)]
         self.assertEqual(len(set(values)), len(values))
+
+
+class TestRandomSeed(unittest.TestCase):
+    def test_seed_with_int(self) -> None:
+        random_seed(42)
+        a = random.random()
+        random_seed(42)
+        b = random.random()
+        self.assertEqual(a, b)
+
+    def test_seed_with_none(self) -> None:
+        # Just ensure it doesn't raise
+        random_seed(None)
+
+    def test_seed_with_float(self) -> None:
+        random_seed(3.14)
+        a = random.random()
+        random_seed(3.14)
+        b = random.random()
+        self.assertEqual(a, b)
+
+    def test_seed_with_str(self) -> None:
+        random_seed("test")
+        a = random.random()
+        random_seed("test")
+        b = random.random()
+        self.assertEqual(a, b)
+
+    def test_seed_with_bytes(self) -> None:
+        random_seed(b"test")
+        a = random.random()
+        random_seed(b"test")
+        b = random.random()
+        self.assertEqual(a, b)
+
+    def test_version_valid(self) -> None:
+        random_seed(42, version=2)
+        a = random.random()
+        random_seed(42, version=2)
+        b = random.random()
+        self.assertEqual(a, b)
+
+    def test_invalid_a_type_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            random_seed([])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_seed({})  # type: ignore[arg-type]
+
+    def test_invalid_version_type_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            random_seed(42, version="2")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_seed(42, version=True)  # type: ignore[arg-type]
+
+    def test_negative_version_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_seed(42, version=-1)
+
+
+class TestRandomGetstate(unittest.TestCase):
+    def test_returns_tuple(self) -> None:
+        state = random_getstate()
+        self.assertIsInstance(state, tuple)
+
+    def test_state_can_be_restored(self) -> None:
+        random_seed(123)
+        state = random_getstate()
+        val1 = random.random()
+        random_setstate(state)
+        val2 = random.random()
+        self.assertEqual(val1, val2)
+
+    def test_state_is_independent(self) -> None:
+        random_seed(123)
+        state1 = random_getstate()
+        random.random()
+        state2 = random_getstate()
+        self.assertNotEqual(state1, state2)
+
+
+class TestRandomSetstate(unittest.TestCase):
+    def test_restores_state(self) -> None:
+        random_seed(456)
+        state = random_getstate()
+        expected = random.random()  # first value after seeding
+        random.random()  # advance
+        random.random()  # advance
+        random_setstate(state)
+        actual = random.random()  # should equal expected
+        self.assertEqual(actual, expected)
+
+    def test_invalid_state_type_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            random_setstate("not a tuple")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_setstate([1, 2, 3])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_setstate(123)  # type: ignore[arg-type]
+
+    def test_invalid_state_value_raises(self) -> None:
+        # A tuple with wrong structure
+        with self.assertRaises(ValueError):
+            random_setstate((1, 2, 3))
 
 
 if __name__ == "__main__":
