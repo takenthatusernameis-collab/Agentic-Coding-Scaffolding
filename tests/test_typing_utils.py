@@ -17,6 +17,7 @@ from typing_utils import (
     TypeAlias,
     TypeAliasType,
     TypeGuard,
+    TypeVar,
     TypeVarTuple,
     Unpack,
     assert_never,
@@ -243,6 +244,11 @@ class TestTypingUtils(unittest.TestCase):
             return a + b
 
         self.assertEqual(add(1, 2), "3")
+
+    def test_typevar(self):
+        T = TypeVar("T")
+        self.assertEqual(T.__name__, "T")
+        self.assertIs(TypeVar, typing.TypeVar)
 
     def test_typevar_tuple(self):
         from typing import Generic, TypeVarTuple

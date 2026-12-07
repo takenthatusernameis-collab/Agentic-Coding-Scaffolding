@@ -160995,6 +160995,7 @@ __all__ = [
     "TypeAlias",
     "TypeAliasType",
     "TypeGuard",
+    "TypeVar",
     "TypeVarTuple",
     "Unpack",
     "cast",
@@ -161261,6 +161262,7 @@ TypeGuard = _typing.TypeGuard
 ParamSpec = _typing.ParamSpec
 ParamSpecArgs = _typing.ParamSpecArgs
 ParamSpecKwargs = _typing.ParamSpecKwargs
+TypeVar = _typing.TypeVar
 TypeVarTuple = _typing.TypeVarTuple
 LiteralString = _typing.LiteralString
 Required = _typing.Required
@@ -161291,6 +161293,7 @@ from typing_utils import (
     TypeAlias,
     TypeAliasType,
     TypeGuard,
+    TypeVar,
     TypeVarTuple,
     Unpack,
     assert_never,
@@ -161517,6 +161520,11 @@ class TestTypingUtils(unittest.TestCase):
             return a + b
 
         self.assertEqual(add(1, 2), "3")
+
+    def test_typevar(self):
+        T = TypeVar("T")
+        self.assertEqual(T.__name__, "T")
+        self.assertIs(TypeVar, typing.TypeVar)
 
     def test_typevar_tuple(self):
         from typing import Generic, TypeVarTuple

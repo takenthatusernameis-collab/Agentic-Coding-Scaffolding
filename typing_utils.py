@@ -34,6 +34,7 @@ __all__ = [
     "TypeAlias",
     "TypeAliasType",
     "TypeGuard",
+    "TypeVar",
     "TypeVarTuple",
     "Unpack",
     "cast",
@@ -300,6 +301,7 @@ TypeGuard = _typing.TypeGuard
 ParamSpec = _typing.ParamSpec
 ParamSpecArgs = _typing.ParamSpecArgs
 ParamSpecKwargs = _typing.ParamSpecKwargs
+TypeVar = _typing.TypeVar
 TypeVarTuple = _typing.TypeVarTuple
 LiteralString = _typing.LiteralString
 Required = _typing.Required
