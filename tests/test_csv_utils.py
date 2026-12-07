@@ -239,8 +239,8 @@ class TestReadWriteCSV(unittest.TestCase):
             quoting = csv.QUOTE_MINIMAL
             skipinitialspace = False
 
-        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
-            path = f.name
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as tmp:
+            path = tmp.name
 
         try:
             with open(path, "w", encoding="utf-8") as f:
@@ -262,8 +262,8 @@ class TestReadWriteCSV(unittest.TestCase):
             quoting = csv.QUOTE_MINIMAL
             skipinitialspace = False
 
-        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
-            path = f.name
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as tmp:
+            path = tmp.name
 
         try:
             rows = [{"name": "Alice", "age": "30"}]

@@ -207,7 +207,9 @@ def email_format_datetime(dt: Any, usegmt: bool = False) -> str:
     return email.utils.format_datetime(dt, usegmt=usegmt)
 
 
-def email_parsedate_tz(data: str) -> tuple[int, int, int, int, int, int, int, int, int, int | None] | None:
+def email_parsedate_tz(data: str) -> (
+    tuple[int, int, int, int, int, int, int, int, int, int | None] | None
+):
     """Parse an RFC 2822 date string into a 10-element time tuple with timezone.
 
     Args:

@@ -33265,8 +33265,8 @@ class TestReadWriteCSV(unittest.TestCase):
             quoting = csv.QUOTE_MINIMAL
             skipinitialspace = False
 
-        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
-            path = f.name
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as tmp:
+            path = tmp.name
 
         try:
             with open(path, "w", encoding="utf-8") as f:
@@ -33288,8 +33288,8 @@ class TestReadWriteCSV(unittest.TestCase):
             quoting = csv.QUOTE_MINIMAL
             skipinitialspace = False
 
-        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
-            path = f.name
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as tmp:
+            path = tmp.name
 
         try:
             rows = [{"name": "Alice", "age": "30"}]
@@ -55351,6 +55351,7 @@ __all__ = [
 ]
 
 _DialectLike = Union[str, type[csv.Dialect], None]
+_DialectObj = Any
 
 
 def read_csv(
@@ -55383,8 +55384,8 @@ def read_csv(
         >>> import tempfile, os
         >>> path = tempfile.mktemp(suffix=".csv")
         >>> with open(path, "w") as fh:
-        ...     _ = fh.write("name;age\\nAlice;30\\n")
-        >>> read_csv(path, delimiter=";")
+        ...     _ = fh.write("name,age\\nAlice,30\\n")
+        >>> read_csv(path, delimiter=",")
         [{'name': 'Alice', 'age': '30'}]
         >>> read_csv(path, dialect="excel")
         [{'name': 'Alice', 'age': '30'}]
@@ -55393,7 +55394,7 @@ def read_csv(
     if dialect is not None:
         if isinstance(dialect, str):
             try:
-                dialect_obj = csv.get_dialect(dialect)
+                dialect_obj: _DialectObj = csv.get_dialect(dialect)
             except csv.Error as exc:
                 raise ValueError(f"unknown dialect: {dialect!r}") from exc
         elif isinstance(dialect, type) and issubclass(dialect, csv.Dialect):
@@ -55435,8 +55436,8 @@ def read_csv_as_lists(
         >>> import tempfile, os
         >>> path = tempfile.mktemp(suffix=".csv")
         >>> with open(path, "w") as fh:
-        ...     _ = fh.write("name;age\\nAlice;30\\n")
-        >>> read_csv_as_lists(path, delimiter=";")
+        ...     _ = fh.write("name,age\\nAlice,30\\n")
+        >>> read_csv_as_lists(path, delimiter=",")
         [['name', 'age'], ['Alice', '30']]
         >>> read_csv_as_lists(path, dialect="excel")
         [['name', 'age'], ['Alice', '30']]
@@ -55445,7 +55446,7 @@ def read_csv_as_lists(
     if dialect is not None:
         if isinstance(dialect, str):
             try:
-                dialect_obj = csv.get_dialect(dialect)
+                dialect_obj: _DialectObj = csv.get_dialect(dialect)
             except csv.Error as exc:
                 raise ValueError(f"unknown dialect: {dialect!r}") from exc
         elif isinstance(dialect, type) and issubclass(dialect, csv.Dialect):
@@ -55497,7 +55498,7 @@ def write_csv(
     if dialect is not None:
         if isinstance(dialect, str):
             try:
-                dialect_obj = csv.get_dialect(dialect)
+                dialect_obj: _DialectObj = csv.get_dialect(dialect)
             except csv.Error as exc:
                 raise ValueError(f"unknown dialect: {dialect!r}") from exc
         elif isinstance(dialect, type) and issubclass(dialect, csv.Dialect):
@@ -55539,7 +55540,7 @@ def write_csv_from_lists(
     if dialect is not None:
         if isinstance(dialect, str):
             try:
-                dialect_obj = csv.get_dialect(dialect)
+                dialect_obj: _DialectObj = csv.get_dialect(dialect)
             except csv.Error as exc:
                 raise ValueError(f"unknown dialect: {dialect!r}") from exc
         elif isinstance(dialect, type) and issubclass(dialect, csv.Dialect):
@@ -55589,7 +55590,7 @@ def append_csv_row(
     if dialect is not None:
         if isinstance(dialect, str):
             try:
-                dialect_obj = csv.get_dialect(dialect)
+                dialect_obj: _DialectObj = csv.get_dialect(dialect)
             except csv.Error as exc:
                 raise ValueError(f"unknown dialect: {dialect!r}") from exc
         elif isinstance(dialect, type) and issubclass(dialect, csv.Dialect):
@@ -104785,7 +104786,9 @@ def email_format_datetime(dt: Any, usegmt: bool = False) -> str:
     return email.utils.format_datetime(dt, usegmt=usegmt)
 
 
-def email_parsedate_tz(data: str) -> tuple[int, int, int, int, int, int, int, int, int, int | None] | None:
+def email_parsedate_tz(data: str) -> (
+    tuple[int, int, int, int, int, int, int, int, int, int | None] | None
+):
     """Parse an RFC 2822 date string into a 10-element time tuple with timezone.
 
     Args:
