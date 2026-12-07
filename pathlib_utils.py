@@ -40,6 +40,12 @@ __all__ = [
     "is_relative_to",
     "stat",
     "is_symlink",
+    "is_socket",
+    "is_fifo",
+    "is_block_device",
+    "is_char_device",
+    "is_mount",
+    "is_reserved",
     "readlink",
     "symlink_to",
     "owner",
@@ -646,6 +652,49 @@ def is_symlink(path: Union[str, Path]) -> bool:
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a str or Path")
     return Path(path).is_symlink()
+
+
+def is_socket(path: Union[str, Path]) -> bool:
+    """Return ``True`` if *path* is a socket."""
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).is_socket()
+
+
+def is_fifo(path: Union[str, Path]) -> bool:
+    """Return ``True`` if *path* is a FIFO (named pipe)."""
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).is_fifo()
+
+
+def is_block_device(path: Union[str, Path]) -> bool:
+    """Return ``True`` if *path* is a block device."""
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).is_block_device()
+
+
+def is_char_device(path: Union[str, Path]) -> bool:
+    """Return ``True`` if *path* is a character device."""
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).is_char_device()
+
+
+def is_mount(path: Union[str, Path]) -> bool:
+    """Return ``True`` if *path* is a mount point."""
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).is_mount()
+
+
+def is_reserved(path: Union[str, Path]) -> bool:
+    """Return ``True`` if *path* is a reserved path on the current system."""
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).is_reserved()
+
 
 
 def readlink(path: Union[str, Path]) -> Path:

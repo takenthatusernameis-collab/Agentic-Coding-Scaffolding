@@ -14,9 +14,15 @@ from pathlib_utils import (
     hardlink_to,
     home,
     is_absolute,
+    is_block_device,
+    is_char_device,
     is_dir,
+    is_fifo,
     is_file,
+    is_mount,
     is_relative_to,
+    is_reserved,
+    is_socket,
     is_symlink,
     iterdir,
     join,
@@ -730,3 +736,12 @@ def test_hardlink_to_type_errors(tmp_path):
         assert False, "Expected TypeError"
     except TypeError:
         pass
+
+
+def test_new_is_helpers(tmp_path):
+    assert is_socket(tmp_path) is False
+    assert is_fifo(tmp_path) is False
+    assert is_block_device(tmp_path) is False
+    assert is_char_device(tmp_path) is False
+    assert is_mount(tmp_path) is False
+    assert is_reserved(tmp_path) is False
