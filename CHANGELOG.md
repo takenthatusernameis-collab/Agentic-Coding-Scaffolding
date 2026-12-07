@@ -1,11 +1,18 @@
 ## Unreleased
 
-- **Extension — `string_utils.py`.** Added `lstrip`, `rstrip`, and `strip`, validated wrappers around :meth:`str.lstrip`, :meth:`str.rstrip`, and :meth:`str.strip` that remove leading/trailing whitespace (or an optional set of characters supplied via *chars*) from a string. Each validates *text* (`TypeError` for a non-string) and *chars* (`TypeError` for a non-string or non-``None`` value) and is listed in `__all__` with doctests.
-- **Functions added:** `lstrip`, `rstrip`, `strip`.
-- **Tests:** `tests/test_string_utils.py` — added `TestStrip`, `TestLstrip`, and `TestRstrip` covering basic stripping, empty/whitespace-only input, the optional *chars* argument, the *chars* `TypeError` path, and the non-string `TypeError` path; imported the new helpers.
-- **Documentation:** Updated `README.md` module index line and "String Utilities Module" prose for `string_utils.py` to list `lstrip`, `rstrip`, and `strip`.
+- **Extension — `string_utils.py`.** Added eighteen validated wrappers around :class:`str` methods for splitting, prefix/suffix checking, replacement, counting, finding, character classification, joining, and padding:
+  - `split(text, sep=None, maxsplit=-1)` — split on whitespace or a delimiter.
+  - `startswith(text, prefix, start=0, end=None)` / `endswith(text, suffix, start=0, end=None)` — prefix/suffix checks with optional bounds.
+  - `replace(text, old, new, count=-1)` — replace occurrences with optional limit.
+  - `count(text, sub, start=0, end=None)` / `find(text, sub, start=0, end=None)` — count non-overlapping occurrences or find the first index.
+  - `isalnum(text)`, `isalpha(text)`, `isdigit(text)`, `islower(text)`, `isupper(text)`, `isspace(text)`, `istitle(text)` — character classification predicates.
+  - `join(text, iterable)`, `zfill(text, width)`, `center(text, width, fillchar=" ")`, `ljust(text, width, fillchar=" ")`, `rjust(text, width, fillchar=" ")` — joining and padding utilities.
+  Each function validates its inputs (`TypeError` for non-strings, `ValueError` for invalid widths/fillchars) and is listed in `__all__` with doctests.
+- **Functions added:** `split`, `startswith`, `endswith`, `replace`, `count`, `find`, `isalnum`, `isalpha`, `isdigit`, `islower`, `isupper`, `isspace`, `istitle`, `join`, `zfill`, `center`, `ljust`, `rjust`.
+- **Tests:** `tests/test_string_utils.py` — added `TestSplit`, `TestStartswith`, `TestEndswith`, `TestReplace`, `TestCount`, `TestFind`, `TestIsalnum`, `TestIsalpha`, `TestIsdigit`, `TestIslower`, `TestIsupper`, `TestIsspace`, `TestIstitle`, `TestJoin`, `TestZfill`, `TestCenter`, `TestLjust`, `TestRjust` covering basic behavior, edge cases (empty strings, bounds, Unicode), and validation error paths; imported the new helpers (450 tests total, all passing).
+- **Documentation:** Updated `README.md` module index line and "String Utilities Module" prose for `string_utils.py` to list the new helpers and describe their purpose.
 - **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
-- **Validation:** `python -m unittest tests.test_string_utils` — passed (337 tests); `python -m doctest string_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (no new errors; pre-existing `test_csv_utils.py` assignment errors unrelated); `make audit-contracts` — only the pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after refresh; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+- **Validation:** `python -m unittest tests.test_string_utils` — passed (450 tests); `python -m doctest string_utils.py` — OK (138 tests); `make lint` — clean; `make typecheck` — clean (no new errors; pre-existing `test_csv_utils.py` assignment errors unrelated); `make audit-contracts` — only the pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after refresh; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
 
 ## Unreleased
 

@@ -4,11 +4,15 @@ import unittest
 
 from string_utils import (
     camel_to_snake,
+    center,
     cosine_distance,
     cosine_similarity,
+    count,
     count_words,
     damerau_levenshtein_distance,
     dedent_text,
+    endswith,
+    find,
     hamming_distance,
     has_words,
     indent_text,
@@ -16,31 +20,45 @@ from string_utils import (
     is_isogram,
     is_palindrome,
     is_pangram,
+    isalnum,
+    isalpha,
+    isdigit,
+    islower,
+    isspace,
+    istitle,
+    isupper,
     jaccard_distance,
     jaccard_similarity,
     jaro_distance,
     jaro_similarity,
     jaro_winkler_distance,
     jaro_winkler_similarity,
+    join,
     levenshtein_distance,
     levenshtein_similarity,
+    ljust,
     lstrip,
     pluralize,
     remove_blank_lines,
     remove_extra_whitespace,
     remove_punctuation,
     remove_vowels,
+    replace,
     reverse_words,
+    rjust,
     rstrip,
     slugify,
     snake_to_camel,
+    split,
     split_paragraphs,
+    startswith,
     strip,
     title_case,
     truncate,
     truncate_words,
     wrap_text,
     wrap_words,
+    zfill,
 )
 
 
@@ -1487,3 +1505,485 @@ class TestRstrip(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(TypeError):
                     rstrip(value)  # type: ignore[arg-type]
+
+
+class TestSplit(unittest.TestCase):
+    def test_default_whitespace(self):
+        self.assertEqual(split("a b c"), ["a", "b", "c"])
+        self.assertEqual(split("a   b\tc\n"), ["a", "b", "c"])
+
+    def test_custom_separator(self):
+        self.assertEqual(split("a,b,c", ","), ["a", "b", "c"])
+        self.assertEqual(split("a::b::c", "::"), ["a", "b", "c"])
+
+    def test_maxsplit(self):
+        self.assertEqual(split("a,b,c", ",", 1), ["a", "b,c"])
+        self.assertEqual(split("a b c d", " ", 2), ["a", "b", "c d"])
+
+    def test_empty_string(self):
+        self.assertEqual(split(""), [])
+        self.assertEqual(split("", ","), [""])
+
+    def test_trailing_separator(self):
+        self.assertEqual(split("a,b,", ","), ["a", "b", ""])
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            split(123)  # type: ignore[arg-type]
+
+    def test_type_error_sep(self):
+        with self.assertRaises(TypeError):
+            split("a,b", 123)  # type: ignore[arg-type]
+
+    def test_type_error_maxsplit(self):
+        with self.assertRaises(TypeError):
+            split("a,b", ",", "x")  # type: ignore[arg-type]
+
+    def test_value_error_maxsplit(self):
+        with self.assertRaises(ValueError):
+            split("a,b", ",", -2)
+
+
+class TestStartswith(unittest.TestCase):
+    def test_basic(self):
+        self.assertTrue(startswith("hello world", "hello"))
+        self.assertFalse(startswith("hello world", "world"))
+
+    def test_with_start(self):
+        self.assertTrue(startswith("hello world", "world", 6))
+        self.assertFalse(startswith("hello world", "hello", 6))
+
+    def test_with_end(self):
+        self.assertTrue(startswith("hello world", "hello", 0, 5))
+        self.assertFalse(startswith("hello world", "world", 0, 5))
+
+    def test_empty_prefix(self):
+        self.assertTrue(startswith("hello", ""))
+        self.assertTrue(startswith("", ""))
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            startswith(123, "hello")  # type: ignore[arg-type]
+
+    def test_type_error_prefix(self):
+        with self.assertRaises(TypeError):
+            startswith("hello", 123)  # type: ignore[arg-type]
+
+    def test_type_error_start(self):
+        with self.assertRaises(TypeError):
+            startswith("hello", "he", "x")  # type: ignore[arg-type]
+
+    def test_type_error_end(self):
+        with self.assertRaises(TypeError):
+            startswith("hello", "he", 0, "x")  # type: ignore[arg-type]
+
+
+class TestEndswith(unittest.TestCase):
+    def test_basic(self):
+        self.assertTrue(endswith("hello world", "world"))
+        self.assertFalse(endswith("hello world", "hello"))
+
+    def test_with_start(self):
+        self.assertTrue(endswith("hello world", "world", 6))
+        self.assertFalse(endswith("hello world", "hello", 6))
+
+    def test_with_end(self):
+        self.assertTrue(endswith("hello world", "hello", 0, 5))
+        self.assertFalse(endswith("hello world", "world", 0, 5))
+
+    def test_empty_suffix(self):
+        self.assertTrue(endswith("hello", ""))
+        self.assertTrue(endswith("", ""))
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            endswith(123, "world")  # type: ignore[arg-type]
+
+    def test_type_error_suffix(self):
+        with self.assertRaises(TypeError):
+            endswith("hello", 123)  # type: ignore[arg-type]
+
+    def test_type_error_start(self):
+        with self.assertRaises(TypeError):
+            endswith("hello", "lo", "x")  # type: ignore[arg-type]
+
+    def test_type_error_end(self):
+        with self.assertRaises(TypeError):
+            endswith("hello", "lo", 0, "x")  # type: ignore[arg-type]
+
+
+class TestReplace(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(replace("hello world", "world", "Python"), "hello Python")
+
+    def test_multiple_occurrences(self):
+        self.assertEqual(replace("aaa", "a", "b"), "bbb")
+
+    def test_count(self):
+        self.assertEqual(replace("aaa", "a", "b", 2), "bba")
+
+    def test_no_match(self):
+        self.assertEqual(replace("hello", "x", "y"), "hello")
+
+    def test_empty_old(self):
+        self.assertEqual(replace("abc", "", "-"), "-a-b-c-")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            replace(123, "a", "b")  # type: ignore[arg-type]
+
+    def test_type_error_old(self):
+        with self.assertRaises(TypeError):
+            replace("hello", 123, "b")  # type: ignore[arg-type]
+
+    def test_type_error_new(self):
+        with self.assertRaises(TypeError):
+            replace("hello", "a", 123)  # type: ignore[arg-type]
+
+    def test_type_error_count(self):
+        with self.assertRaises(TypeError):
+            replace("hello", "a", "b", "x")  # type: ignore[arg-type]
+
+
+class TestCount(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(count("hello world", "l"), 3)
+
+    def test_overlapping_not_counted(self):
+        self.assertEqual(count("aaa", "aa"), 1)
+
+    def test_with_start_end(self):
+        self.assertEqual(count("hello world", "l", 0, 5), 2)
+        self.assertEqual(count("hello world", "l", 6), 1)
+
+    def test_empty_sub(self):
+        self.assertEqual(count("abc", ""), 4)
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            count(123, "a")  # type: ignore[arg-type]
+
+    def test_type_error_sub(self):
+        with self.assertRaises(TypeError):
+            count("hello", 123)  # type: ignore[arg-type]
+
+    def test_type_error_start(self):
+        with self.assertRaises(TypeError):
+            count("hello", "l", "x")  # type: ignore[arg-type]
+
+    def test_type_error_end(self):
+        with self.assertRaises(TypeError):
+            count("hello", "l", 0, "x")  # type: ignore[arg-type]
+
+
+class TestFind(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(find("hello world", "world"), 6)
+
+    def test_not_found(self):
+        self.assertEqual(find("hello world", "xyz"), -1)
+
+    def test_with_start(self):
+        self.assertEqual(find("hello world", "o", 5), 7)
+
+    def test_with_end(self):
+        self.assertEqual(find("hello world", "o", 0, 5), 4)
+
+    def test_empty_sub(self):
+        self.assertEqual(find("hello", ""), 0)
+        self.assertEqual(find("hello", "", 3), 3)
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            find(123, "a")  # type: ignore[arg-type]
+
+    def test_type_error_sub(self):
+        with self.assertRaises(TypeError):
+            find("hello", 123)  # type: ignore[arg-type]
+
+    def test_type_error_start(self):
+        with self.assertRaises(TypeError):
+            find("hello", "l", "x")  # type: ignore[arg-type]
+
+    def test_type_error_end(self):
+        with self.assertRaises(TypeError):
+            find("hello", "l", 0, "x")  # type: ignore[arg-type]
+
+
+class TestIsalnum(unittest.TestCase):
+    def test_alnum(self):
+        self.assertTrue(isalnum("hello123"))
+        self.assertTrue(isalnum("abc"))
+        self.assertTrue(isalnum("123"))
+
+    def test_not_alnum(self):
+        self.assertFalse(isalnum("hello world"))
+        self.assertFalse(isalnum("hello!"))
+        self.assertFalse(isalnum(""))
+
+    def test_unicode(self):
+        self.assertTrue(isalnum("café123"))
+        self.assertFalse(isalnum("café!"))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    isalnum(value)  # type: ignore[arg-type]
+
+
+class TestIsalpha(unittest.TestCase):
+    def test_alpha(self):
+        self.assertTrue(isalpha("hello"))
+        self.assertTrue(isalpha("ABC"))
+
+    def test_not_alpha(self):
+        self.assertFalse(isalpha("hello123"))
+        self.assertFalse(isalpha("hello world"))
+        self.assertFalse(isalpha(""))
+
+    def test_unicode(self):
+        self.assertTrue(isalpha("café"))
+        self.assertFalse(isalpha("café123"))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    isalpha(value)  # type: ignore[arg-type]
+
+
+class TestIsdigit(unittest.TestCase):
+    def test_digit(self):
+        self.assertTrue(isdigit("12345"))
+        self.assertTrue(isdigit("0"))
+
+    def test_not_digit(self):
+        self.assertFalse(isdigit("123abc"))
+        self.assertFalse(isdigit("-123"))
+        self.assertFalse(isdigit(""))
+        self.assertFalse(isdigit("12.3"))
+
+    def test_unicode_digits(self):
+        self.assertTrue(isdigit("１２３"))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    isdigit(value)  # type: ignore[arg-type]
+
+
+class TestIslower(unittest.TestCase):
+    def test_lower(self):
+        self.assertTrue(islower("hello"))
+        self.assertTrue(islower("hello world"))
+
+    def test_not_lower(self):
+        self.assertFalse(islower("Hello"))
+        self.assertFalse(islower("HELLO"))
+        self.assertFalse(islower("123"))
+        self.assertFalse(islower(""))
+
+    def test_no_cased_chars(self):
+        self.assertFalse(islower("123"))
+        self.assertFalse(islower("!@#"))
+
+    def test_unicode(self):
+        self.assertTrue(islower("café"))
+        self.assertFalse(islower("CAFÉ"))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    islower(value)  # type: ignore[arg-type]
+
+
+class TestIsupper(unittest.TestCase):
+    def test_upper(self):
+        self.assertTrue(isupper("HELLO"))
+        self.assertTrue(isupper("HELLO WORLD"))
+
+    def test_not_upper(self):
+        self.assertFalse(isupper("Hello"))
+        self.assertFalse(isupper("hello"))
+        self.assertFalse(isupper("123"))
+        self.assertFalse(isupper(""))
+
+    def test_no_cased_chars(self):
+        self.assertFalse(isupper("123"))
+        self.assertFalse(isupper("!@#"))
+
+    def test_unicode(self):
+        self.assertTrue(isupper("CAFÉ"))
+        self.assertFalse(isupper("café"))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    isupper(value)  # type: ignore[arg-type]
+
+
+class TestIsspace(unittest.TestCase):
+    def test_space(self):
+        self.assertTrue(isspace(" "))
+        self.assertTrue(isspace("\t\n\r"))
+
+    def test_not_space(self):
+        self.assertFalse(isspace("hello"))
+        self.assertFalse(isspace(""))
+        self.assertFalse(isspace(" hello "))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    isspace(value)  # type: ignore[arg-type]
+
+
+class TestIstitle(unittest.TestCase):
+    def test_title(self):
+        self.assertTrue(istitle("Hello World"))
+        self.assertTrue(istitle("Hello"))
+
+    def test_not_title(self):
+        self.assertFalse(istitle("hello world"))
+        self.assertFalse(istitle("Hello world"))
+        self.assertFalse(istitle(""))
+        self.assertFalse(istitle("HELLO WORLD"))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    istitle(value)  # type: ignore[arg-type]
+
+
+class TestJoin(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(join(", ", ["a", "b", "c"]), "a, b, c")
+
+    def test_empty_separator(self):
+        self.assertEqual(join("", ["hello", "world"]), "helloworld")
+
+    def test_empty_iterable(self):
+        self.assertEqual(join(", ", []), "")
+
+    def test_single_element(self):
+        self.assertEqual(join(", ", ["single"]), "single")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            join(123, ["a", "b"])  # type: ignore[arg-type]
+
+    def test_type_error_iterable(self):
+        with self.assertRaises(TypeError):
+            join(", ", ["a", 123])  # type: ignore[arg-type]
+
+
+class TestZfill(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(zfill("42", 5), "00042")
+
+    def test_negative_number(self):
+        self.assertEqual(zfill("-42", 5), "-0042")
+
+    def test_width_less_than_length(self):
+        self.assertEqual(zfill("hello", 3), "hello")
+
+    def test_zero_width(self):
+        self.assertEqual(zfill("42", 0), "42")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            zfill(123, 5)  # type: ignore[arg-type]
+
+    def test_type_error_width(self):
+        with self.assertRaises(TypeError):
+            zfill("42", "x")  # type: ignore[arg-type]
+
+
+class TestCenter(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(center("hello", 10), "  hello   ")
+
+    def test_custom_fillchar(self):
+        self.assertEqual(center("hello", 10, "-"), "--hello---")
+
+    def test_width_less_than_length(self):
+        self.assertEqual(center("hello", 3), "hello")
+
+    def test_odd_padding(self):
+        self.assertEqual(center("hi", 5), "  hi ")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            center(123, 5)  # type: ignore[arg-type]
+
+    def test_type_error_width(self):
+        with self.assertRaises(TypeError):
+            center("hello", "x")  # type: ignore[arg-type]
+
+    def test_type_error_fillchar(self):
+        with self.assertRaises(TypeError):
+            center("hello", 5, 123)  # type: ignore[arg-type]
+
+    def test_value_error_fillchar(self):
+        with self.assertRaises(ValueError):
+            center("hello", 5, "ab")
+
+
+class TestLjust(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(ljust("hello", 10), "hello     ")
+
+    def test_custom_fillchar(self):
+        self.assertEqual(ljust("hello", 10, "-"), "hello-----")
+
+    def test_width_less_than_length(self):
+        self.assertEqual(ljust("hello", 3), "hello")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            ljust(123, 5)  # type: ignore[arg-type]
+
+    def test_type_error_width(self):
+        with self.assertRaises(TypeError):
+            ljust("hello", "x")  # type: ignore[arg-type]
+
+    def test_type_error_fillchar(self):
+        with self.assertRaises(TypeError):
+            ljust("hello", 5, 123)  # type: ignore[arg-type]
+
+    def test_value_error_fillchar(self):
+        with self.assertRaises(ValueError):
+            ljust("hello", 5, "ab")
+
+
+class TestRjust(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(rjust("hello", 10), "     hello")
+
+    def test_custom_fillchar(self):
+        self.assertEqual(rjust("hello", 10, "-"), "-----hello")
+
+    def test_width_less_than_length(self):
+        self.assertEqual(rjust("hello", 3), "hello")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            rjust(123, 5)  # type: ignore[arg-type]
+
+    def test_type_error_width(self):
+        with self.assertRaises(TypeError):
+            rjust("hello", "x")  # type: ignore[arg-type]
+
+    def test_type_error_fillchar(self):
+        with self.assertRaises(TypeError):
+            rjust("hello", 5, 123)  # type: ignore[arg-type]
+
+    def test_value_error_fillchar(self):
+        with self.assertRaises(ValueError):
+            rjust("hello", 5, "ab")

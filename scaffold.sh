@@ -35535,11 +35535,15 @@ import unittest
 
 from string_utils import (
     camel_to_snake,
+    center,
     cosine_distance,
     cosine_similarity,
+    count,
     count_words,
     damerau_levenshtein_distance,
     dedent_text,
+    endswith,
+    find,
     hamming_distance,
     has_words,
     indent_text,
@@ -35547,31 +35551,45 @@ from string_utils import (
     is_isogram,
     is_palindrome,
     is_pangram,
+    isalnum,
+    isalpha,
+    isdigit,
+    islower,
+    isspace,
+    istitle,
+    isupper,
     jaccard_distance,
     jaccard_similarity,
     jaro_distance,
     jaro_similarity,
     jaro_winkler_distance,
     jaro_winkler_similarity,
+    join,
     levenshtein_distance,
     levenshtein_similarity,
+    ljust,
     lstrip,
     pluralize,
     remove_blank_lines,
     remove_extra_whitespace,
     remove_punctuation,
     remove_vowels,
+    replace,
     reverse_words,
+    rjust,
     rstrip,
     slugify,
     snake_to_camel,
+    split,
     split_paragraphs,
+    startswith,
     strip,
     title_case,
     truncate,
     truncate_words,
     wrap_text,
     wrap_words,
+    zfill,
 )
 
 
@@ -37018,6 +37036,488 @@ class TestRstrip(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(TypeError):
                     rstrip(value)  # type: ignore[arg-type]
+
+
+class TestSplit(unittest.TestCase):
+    def test_default_whitespace(self):
+        self.assertEqual(split("a b c"), ["a", "b", "c"])
+        self.assertEqual(split("a   b\tc\n"), ["a", "b", "c"])
+
+    def test_custom_separator(self):
+        self.assertEqual(split("a,b,c", ","), ["a", "b", "c"])
+        self.assertEqual(split("a::b::c", "::"), ["a", "b", "c"])
+
+    def test_maxsplit(self):
+        self.assertEqual(split("a,b,c", ",", 1), ["a", "b,c"])
+        self.assertEqual(split("a b c d", " ", 2), ["a", "b", "c d"])
+
+    def test_empty_string(self):
+        self.assertEqual(split(""), [])
+        self.assertEqual(split("", ","), [""])
+
+    def test_trailing_separator(self):
+        self.assertEqual(split("a,b,", ","), ["a", "b", ""])
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            split(123)  # type: ignore[arg-type]
+
+    def test_type_error_sep(self):
+        with self.assertRaises(TypeError):
+            split("a,b", 123)  # type: ignore[arg-type]
+
+    def test_type_error_maxsplit(self):
+        with self.assertRaises(TypeError):
+            split("a,b", ",", "x")  # type: ignore[arg-type]
+
+    def test_value_error_maxsplit(self):
+        with self.assertRaises(ValueError):
+            split("a,b", ",", -2)
+
+
+class TestStartswith(unittest.TestCase):
+    def test_basic(self):
+        self.assertTrue(startswith("hello world", "hello"))
+        self.assertFalse(startswith("hello world", "world"))
+
+    def test_with_start(self):
+        self.assertTrue(startswith("hello world", "world", 6))
+        self.assertFalse(startswith("hello world", "hello", 6))
+
+    def test_with_end(self):
+        self.assertTrue(startswith("hello world", "hello", 0, 5))
+        self.assertFalse(startswith("hello world", "world", 0, 5))
+
+    def test_empty_prefix(self):
+        self.assertTrue(startswith("hello", ""))
+        self.assertTrue(startswith("", ""))
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            startswith(123, "hello")  # type: ignore[arg-type]
+
+    def test_type_error_prefix(self):
+        with self.assertRaises(TypeError):
+            startswith("hello", 123)  # type: ignore[arg-type]
+
+    def test_type_error_start(self):
+        with self.assertRaises(TypeError):
+            startswith("hello", "he", "x")  # type: ignore[arg-type]
+
+    def test_type_error_end(self):
+        with self.assertRaises(TypeError):
+            startswith("hello", "he", 0, "x")  # type: ignore[arg-type]
+
+
+class TestEndswith(unittest.TestCase):
+    def test_basic(self):
+        self.assertTrue(endswith("hello world", "world"))
+        self.assertFalse(endswith("hello world", "hello"))
+
+    def test_with_start(self):
+        self.assertTrue(endswith("hello world", "world", 6))
+        self.assertFalse(endswith("hello world", "hello", 6))
+
+    def test_with_end(self):
+        self.assertTrue(endswith("hello world", "hello", 0, 5))
+        self.assertFalse(endswith("hello world", "world", 0, 5))
+
+    def test_empty_suffix(self):
+        self.assertTrue(endswith("hello", ""))
+        self.assertTrue(endswith("", ""))
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            endswith(123, "world")  # type: ignore[arg-type]
+
+    def test_type_error_suffix(self):
+        with self.assertRaises(TypeError):
+            endswith("hello", 123)  # type: ignore[arg-type]
+
+    def test_type_error_start(self):
+        with self.assertRaises(TypeError):
+            endswith("hello", "lo", "x")  # type: ignore[arg-type]
+
+    def test_type_error_end(self):
+        with self.assertRaises(TypeError):
+            endswith("hello", "lo", 0, "x")  # type: ignore[arg-type]
+
+
+class TestReplace(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(replace("hello world", "world", "Python"), "hello Python")
+
+    def test_multiple_occurrences(self):
+        self.assertEqual(replace("aaa", "a", "b"), "bbb")
+
+    def test_count(self):
+        self.assertEqual(replace("aaa", "a", "b", 2), "bba")
+
+    def test_no_match(self):
+        self.assertEqual(replace("hello", "x", "y"), "hello")
+
+    def test_empty_old(self):
+        self.assertEqual(replace("abc", "", "-"), "-a-b-c-")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            replace(123, "a", "b")  # type: ignore[arg-type]
+
+    def test_type_error_old(self):
+        with self.assertRaises(TypeError):
+            replace("hello", 123, "b")  # type: ignore[arg-type]
+
+    def test_type_error_new(self):
+        with self.assertRaises(TypeError):
+            replace("hello", "a", 123)  # type: ignore[arg-type]
+
+    def test_type_error_count(self):
+        with self.assertRaises(TypeError):
+            replace("hello", "a", "b", "x")  # type: ignore[arg-type]
+
+
+class TestCount(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(count("hello world", "l"), 3)
+
+    def test_overlapping_not_counted(self):
+        self.assertEqual(count("aaa", "aa"), 1)
+
+    def test_with_start_end(self):
+        self.assertEqual(count("hello world", "l", 0, 5), 2)
+        self.assertEqual(count("hello world", "l", 6), 1)
+
+    def test_empty_sub(self):
+        self.assertEqual(count("abc", ""), 4)
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            count(123, "a")  # type: ignore[arg-type]
+
+    def test_type_error_sub(self):
+        with self.assertRaises(TypeError):
+            count("hello", 123)  # type: ignore[arg-type]
+
+    def test_type_error_start(self):
+        with self.assertRaises(TypeError):
+            count("hello", "l", "x")  # type: ignore[arg-type]
+
+    def test_type_error_end(self):
+        with self.assertRaises(TypeError):
+            count("hello", "l", 0, "x")  # type: ignore[arg-type]
+
+
+class TestFind(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(find("hello world", "world"), 6)
+
+    def test_not_found(self):
+        self.assertEqual(find("hello world", "xyz"), -1)
+
+    def test_with_start(self):
+        self.assertEqual(find("hello world", "o", 5), 7)
+
+    def test_with_end(self):
+        self.assertEqual(find("hello world", "o", 0, 5), 4)
+
+    def test_empty_sub(self):
+        self.assertEqual(find("hello", ""), 0)
+        self.assertEqual(find("hello", "", 3), 3)
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            find(123, "a")  # type: ignore[arg-type]
+
+    def test_type_error_sub(self):
+        with self.assertRaises(TypeError):
+            find("hello", 123)  # type: ignore[arg-type]
+
+    def test_type_error_start(self):
+        with self.assertRaises(TypeError):
+            find("hello", "l", "x")  # type: ignore[arg-type]
+
+    def test_type_error_end(self):
+        with self.assertRaises(TypeError):
+            find("hello", "l", 0, "x")  # type: ignore[arg-type]
+
+
+class TestIsalnum(unittest.TestCase):
+    def test_alnum(self):
+        self.assertTrue(isalnum("hello123"))
+        self.assertTrue(isalnum("abc"))
+        self.assertTrue(isalnum("123"))
+
+    def test_not_alnum(self):
+        self.assertFalse(isalnum("hello world"))
+        self.assertFalse(isalnum("hello!"))
+        self.assertFalse(isalnum(""))
+
+    def test_unicode(self):
+        self.assertTrue(isalnum("café123"))
+        self.assertFalse(isalnum("café!"))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    isalnum(value)  # type: ignore[arg-type]
+
+
+class TestIsalpha(unittest.TestCase):
+    def test_alpha(self):
+        self.assertTrue(isalpha("hello"))
+        self.assertTrue(isalpha("ABC"))
+
+    def test_not_alpha(self):
+        self.assertFalse(isalpha("hello123"))
+        self.assertFalse(isalpha("hello world"))
+        self.assertFalse(isalpha(""))
+
+    def test_unicode(self):
+        self.assertTrue(isalpha("café"))
+        self.assertFalse(isalpha("café123"))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    isalpha(value)  # type: ignore[arg-type]
+
+
+class TestIsdigit(unittest.TestCase):
+    def test_digit(self):
+        self.assertTrue(isdigit("12345"))
+        self.assertTrue(isdigit("0"))
+
+    def test_not_digit(self):
+        self.assertFalse(isdigit("123abc"))
+        self.assertFalse(isdigit("-123"))
+        self.assertFalse(isdigit(""))
+        self.assertFalse(isdigit("12.3"))
+
+    def test_unicode_digits(self):
+        self.assertTrue(isdigit("１２３"))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    isdigit(value)  # type: ignore[arg-type]
+
+
+class TestIslower(unittest.TestCase):
+    def test_lower(self):
+        self.assertTrue(islower("hello"))
+        self.assertTrue(islower("hello world"))
+
+    def test_not_lower(self):
+        self.assertFalse(islower("Hello"))
+        self.assertFalse(islower("HELLO"))
+        self.assertFalse(islower("123"))
+        self.assertFalse(islower(""))
+
+    def test_no_cased_chars(self):
+        self.assertFalse(islower("123"))
+        self.assertFalse(islower("!@#"))
+
+    def test_unicode(self):
+        self.assertTrue(islower("café"))
+        self.assertFalse(islower("CAFÉ"))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    islower(value)  # type: ignore[arg-type]
+
+
+class TestIsupper(unittest.TestCase):
+    def test_upper(self):
+        self.assertTrue(isupper("HELLO"))
+        self.assertTrue(isupper("HELLO WORLD"))
+
+    def test_not_upper(self):
+        self.assertFalse(isupper("Hello"))
+        self.assertFalse(isupper("hello"))
+        self.assertFalse(isupper("123"))
+        self.assertFalse(isupper(""))
+
+    def test_no_cased_chars(self):
+        self.assertFalse(isupper("123"))
+        self.assertFalse(isupper("!@#"))
+
+    def test_unicode(self):
+        self.assertTrue(isupper("CAFÉ"))
+        self.assertFalse(isupper("café"))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    isupper(value)  # type: ignore[arg-type]
+
+
+class TestIsspace(unittest.TestCase):
+    def test_space(self):
+        self.assertTrue(isspace(" "))
+        self.assertTrue(isspace("\t\n\r"))
+
+    def test_not_space(self):
+        self.assertFalse(isspace("hello"))
+        self.assertFalse(isspace(""))
+        self.assertFalse(isspace(" hello "))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    isspace(value)  # type: ignore[arg-type]
+
+
+class TestIstitle(unittest.TestCase):
+    def test_title(self):
+        self.assertTrue(istitle("Hello World"))
+        self.assertTrue(istitle("Hello"))
+
+    def test_not_title(self):
+        self.assertFalse(istitle("hello world"))
+        self.assertFalse(istitle("Hello world"))
+        self.assertFalse(istitle(""))
+        self.assertFalse(istitle("HELLO WORLD"))
+
+    def test_type_error(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    istitle(value)  # type: ignore[arg-type]
+
+
+class TestJoin(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(join(", ", ["a", "b", "c"]), "a, b, c")
+
+    def test_empty_separator(self):
+        self.assertEqual(join("", ["hello", "world"]), "helloworld")
+
+    def test_empty_iterable(self):
+        self.assertEqual(join(", ", []), "")
+
+    def test_single_element(self):
+        self.assertEqual(join(", ", ["single"]), "single")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            join(123, ["a", "b"])  # type: ignore[arg-type]
+
+    def test_type_error_iterable(self):
+        with self.assertRaises(TypeError):
+            join(", ", ["a", 123])  # type: ignore[arg-type]
+
+
+class TestZfill(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(zfill("42", 5), "00042")
+
+    def test_negative_number(self):
+        self.assertEqual(zfill("-42", 5), "-0042")
+
+    def test_width_less_than_length(self):
+        self.assertEqual(zfill("hello", 3), "hello")
+
+    def test_zero_width(self):
+        self.assertEqual(zfill("42", 0), "42")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            zfill(123, 5)  # type: ignore[arg-type]
+
+    def test_type_error_width(self):
+        with self.assertRaises(TypeError):
+            zfill("42", "x")  # type: ignore[arg-type]
+
+
+class TestCenter(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(center("hello", 10), "  hello   ")
+
+    def test_custom_fillchar(self):
+        self.assertEqual(center("hello", 10, "-"), "--hello---")
+
+    def test_width_less_than_length(self):
+        self.assertEqual(center("hello", 3), "hello")
+
+    def test_odd_padding(self):
+        self.assertEqual(center("hi", 5), "  hi ")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            center(123, 5)  # type: ignore[arg-type]
+
+    def test_type_error_width(self):
+        with self.assertRaises(TypeError):
+            center("hello", "x")  # type: ignore[arg-type]
+
+    def test_type_error_fillchar(self):
+        with self.assertRaises(TypeError):
+            center("hello", 5, 123)  # type: ignore[arg-type]
+
+    def test_value_error_fillchar(self):
+        with self.assertRaises(ValueError):
+            center("hello", 5, "ab")
+
+
+class TestLjust(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(ljust("hello", 10), "hello     ")
+
+    def test_custom_fillchar(self):
+        self.assertEqual(ljust("hello", 10, "-"), "hello-----")
+
+    def test_width_less_than_length(self):
+        self.assertEqual(ljust("hello", 3), "hello")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            ljust(123, 5)  # type: ignore[arg-type]
+
+    def test_type_error_width(self):
+        with self.assertRaises(TypeError):
+            ljust("hello", "x")  # type: ignore[arg-type]
+
+    def test_type_error_fillchar(self):
+        with self.assertRaises(TypeError):
+            ljust("hello", 5, 123)  # type: ignore[arg-type]
+
+    def test_value_error_fillchar(self):
+        with self.assertRaises(ValueError):
+            ljust("hello", 5, "ab")
+
+
+class TestRjust(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(rjust("hello", 10), "     hello")
+
+    def test_custom_fillchar(self):
+        self.assertEqual(rjust("hello", 10, "-"), "-----hello")
+
+    def test_width_less_than_length(self):
+        self.assertEqual(rjust("hello", 3), "hello")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            rjust(123, 5)  # type: ignore[arg-type]
+
+    def test_type_error_width(self):
+        with self.assertRaises(TypeError):
+            rjust("hello", "x")  # type: ignore[arg-type]
+
+    def test_type_error_fillchar(self):
+        with self.assertRaises(TypeError):
+            rjust("hello", 5, 123)  # type: ignore[arg-type]
+
+    def test_value_error_fillchar(self):
+        with self.assertRaises(ValueError):
+            rjust("hello", 5, "ab")
 TESTSTRINGUTILS
 # --- tests/test_uuid_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_uuid_utils.py" <<'TESTUUIDUTILS'
@@ -57898,6 +58398,24 @@ __all__: List[str] = [
     "lstrip",
     "rstrip",
     "strip",
+    "split",
+    "startswith",
+    "endswith",
+    "replace",
+    "count",
+    "find",
+    "isalnum",
+    "isalpha",
+    "isdigit",
+    "islower",
+    "isupper",
+    "isspace",
+    "istitle",
+    "join",
+    "zfill",
+    "center",
+    "ljust",
+    "rjust",
 ]
 
 _SMALL_WORDS = {
@@ -59246,6 +59764,578 @@ def strip(text: str, chars: Optional[str] = None) -> str:
     if chars is not None:
         _require_string(chars, "chars")
     return text.strip(chars)
+
+
+def _require_string_or_none(value: Optional[str], name: str) -> Optional[str]:
+    """Validate that ``value`` is a string or ``None``, raising ``TypeError`` otherwise.
+
+    Args:
+        value: The value to validate.
+        name: The argument name used in error messages.
+
+    Returns:
+        The validated value (string or ``None``).
+
+    Raises:
+        TypeError: If ``value`` is not a string or ``None``.
+    """
+    if value is not None and not isinstance(value, str):
+        raise TypeError(f"{name} must be a string or None")
+    return value
+
+
+def split(text: str, sep: Optional[str] = None, maxsplit: int = -1) -> List[str]:
+    """Split *text* into a list of substrings using *sep* as the delimiter.
+
+    Delegates to :meth:`str.split`. When *sep* is ``None`` (the default),
+    splitting occurs on runs of whitespace.
+
+    Args:
+        text: The string to split.
+        sep: Optional delimiter string. ``None`` means split on whitespace.
+        maxsplit: Maximum number of splits to perform (default: -1, no limit).
+
+    Returns:
+        A list of substrings.
+
+    Raises:
+        TypeError: If *text* is not a string, *sep* is not a string or ``None``,
+            or *maxsplit* is not an int.
+        ValueError: If *maxsplit* is negative and not -1.
+
+    Examples:
+        >>> split("a,b,c", ",")
+        ['a', 'b', 'c']
+        >>> split("a b c")
+        ['a', 'b', 'c']
+        >>> split("a,b,c", ",", 1)
+        ['a', 'b,c']
+    """
+    _require_string(text, "text")
+    _require_string_or_none(sep, "sep")
+    if not isinstance(maxsplit, int) or isinstance(maxsplit, bool):
+        raise TypeError("maxsplit must be an integer")
+    if maxsplit < -1:
+        raise ValueError("maxsplit must be -1 or non-negative")
+    return text.split(sep, maxsplit)
+
+
+def startswith(text: str, prefix: str, start: int = 0, end: Optional[int] = None) -> bool:
+    """Return ``True`` if *text* starts with *prefix*.
+
+    Delegates to :meth:`str.startswith`.
+
+    Args:
+        text: The string to check.
+        prefix: The prefix to search for.
+        start: Optional start index for the search.
+        end: Optional end index for the search.
+
+    Returns:
+        ``True`` if *text* starts with *prefix* within the given bounds.
+
+    Raises:
+        TypeError: If *text* or *prefix* is not a string, or *start* / *end*
+            are not integers or ``None``.
+
+    Examples:
+        >>> startswith("hello world", "hello")
+        True
+        >>> startswith("hello world", "world")
+        False
+        >>> startswith("hello world", "world", 6)
+        True
+    """
+    _require_string(text, "text")
+    _require_string(prefix, "prefix")
+    if not isinstance(start, int) or isinstance(start, bool):
+        raise TypeError("start must be an integer")
+    if end is not None and not isinstance(end, int):
+        raise TypeError("end must be an integer or None")
+    return text.startswith(prefix, start, end)
+
+
+def endswith(text: str, suffix: str, start: int = 0, end: Optional[int] = None) -> bool:
+    """Return ``True`` if *text* ends with *suffix*.
+
+    Delegates to :meth:`str.endswith`.
+
+    Args:
+        text: The string to check.
+        suffix: The suffix to search for.
+        start: Optional start index for the search.
+        end: Optional end index for the search.
+
+    Returns:
+        ``True`` if *text* ends with *suffix* within the given bounds.
+
+    Raises:
+        TypeError: If *text* or *suffix* is not a string, or *start* / *end*
+            are not integers or ``None``.
+
+    Examples:
+        >>> endswith("hello world", "world")
+        True
+        >>> endswith("hello world", "hello")
+        False
+        >>> endswith("hello world", "hello", 0, 5)
+        True
+    """
+    _require_string(text, "text")
+    _require_string(suffix, "suffix")
+    if not isinstance(start, int) or isinstance(start, bool):
+        raise TypeError("start must be an integer")
+    if end is not None and not isinstance(end, int):
+        raise TypeError("end must be an integer or None")
+    return text.endswith(suffix, start, end)
+
+
+def replace(text: str, old: str, new: str, count: int = -1) -> str:
+    """Return a copy of *text* with all occurrences of *old* replaced by *new*.
+
+    Delegates to :meth:`str.replace`.
+
+    Args:
+        text: The string to process.
+        old: The substring to replace.
+        new: The replacement substring.
+        count: Maximum number of replacements (default: -1, replace all).
+
+    Returns:
+        A new string with the replacements made.
+
+    Raises:
+        TypeError: If *text*, *old*, or *new* is not a string, or *count* is
+            not an int.
+
+    Examples:
+        >>> replace("hello world", "world", "Python")
+        'hello Python'
+        >>> replace("aaa", "a", "b", 2)
+        'bba'
+    """
+    _require_string(text, "text")
+    _require_string(old, "old")
+    _require_string(new, "new")
+    if not isinstance(count, int) or isinstance(count, bool):
+        raise TypeError("count must be an integer")
+    return text.replace(old, new, count)
+
+
+def count(text: str, sub: str, start: int = 0, end: Optional[int] = None) -> int:
+    """Return the number of non-overlapping occurrences of *sub* in *text*.
+
+    Delegates to :meth:`str.count`.
+
+    Args:
+        text: The string to search.
+        sub: The substring to count.
+        start: Optional start index for the search.
+        end: Optional end index for the search.
+
+    Returns:
+        The integer count of non-overlapping occurrences.
+
+    Raises:
+        TypeError: If *text* or *sub* is not a string, or *start* / *end*
+            are not integers or ``None``.
+
+    Examples:
+        >>> count("hello world", "l")
+        3
+        >>> count("hello world", "lo", 0, 5)
+        1
+    """
+    _require_string(text, "text")
+    _require_string(sub, "sub")
+    if not isinstance(start, int) or isinstance(start, bool):
+        raise TypeError("start must be an integer")
+    if end is not None and not isinstance(end, int):
+        raise TypeError("end must be an integer or None")
+    return text.count(sub, start, end)
+
+
+def find(text: str, sub: str, start: int = 0, end: Optional[int] = None) -> int:
+    """Return the lowest index where *sub* is found in *text*, or -1 if not found.
+
+    Delegates to :meth:`str.find`.
+
+    Args:
+        text: The string to search.
+        sub: The substring to find.
+        start: Optional start index for the search.
+        end: Optional end index for the search.
+
+    Returns:
+        The index of the first occurrence of *sub*, or -1 if not found.
+
+    Raises:
+        TypeError: If *text* or *sub* is not a string, or *start* / *end*
+            are not integers or ``None``.
+
+    Examples:
+        >>> find("hello world", "world")
+        6
+        >>> find("hello world", "xyz")
+        -1
+        >>> find("hello world", "o", 5)
+        7
+    """
+    _require_string(text, "text")
+    _require_string(sub, "sub")
+    if not isinstance(start, int) or isinstance(start, bool):
+        raise TypeError("start must be an integer")
+    if end is not None and not isinstance(end, int):
+        raise TypeError("end must be an integer or None")
+    return text.find(sub, start, end)
+
+
+def isalnum(text: str) -> bool:
+    """Return ``True`` if all characters in *text* are alphanumeric and there is
+    at least one character.
+
+    Delegates to :meth:`str.isalnum`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* is alphanumeric and non-empty, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> isalnum("hello123")
+        True
+        >>> isalnum("hello world")
+        False
+        >>> isalnum("")
+        False
+    """
+    _require_string(text, "text")
+    return text.isalnum()
+
+
+def isalpha(text: str) -> bool:
+    """Return ``True`` if all characters in *text* are alphabetic and there is
+    at least one character.
+
+    Delegates to :meth:`str.isalpha`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* is alphabetic and non-empty, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> isalpha("hello")
+        True
+        >>> isalpha("hello123")
+        False
+        >>> isalpha("")
+        False
+    """
+    _require_string(text, "text")
+    return text.isalpha()
+
+
+def isdigit(text: str) -> bool:
+    """Return ``True`` if all characters in *text* are digits and there is
+    at least one character.
+
+    Delegates to :meth:`str.isdigit`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* consists only of digits and is non-empty,
+        ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> isdigit("12345")
+        True
+        >>> isdigit("123abc")
+        False
+        >>> isdigit("")
+        False
+    """
+    _require_string(text, "text")
+    return text.isdigit()
+
+
+def islower(text: str) -> bool:
+    """Return ``True`` if all cased characters in *text* are lowercase and
+    there is at least one cased character.
+
+    Delegates to :meth:`str.islower`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* is lowercase and has at least one cased character,
+        ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> islower("hello")
+        True
+        >>> islower("Hello")
+        False
+        >>> islower("123")
+        False
+    """
+    _require_string(text, "text")
+    return text.islower()
+
+
+def isupper(text: str) -> bool:
+    """Return ``True`` if all cased characters in *text* are uppercase and
+    there is at least one cased character.
+
+    Delegates to :meth:`str.isupper`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* is uppercase and has at least one cased character,
+        ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> isupper("HELLO")
+        True
+        >>> isupper("Hello")
+        False
+        >>> isupper("123")
+        False
+    """
+    _require_string(text, "text")
+    return text.isupper()
+
+
+def isspace(text: str) -> bool:
+    """Return ``True`` if all characters in *text* are whitespace and there is
+    at least one character.
+
+    Delegates to :meth:`str.isspace`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* consists only of whitespace and is non-empty,
+        ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> isspace("   ")
+        True
+        >>> isspace("hello")
+        False
+        >>> isspace("")
+        False
+    """
+    _require_string(text, "text")
+    return text.isspace()
+
+
+def istitle(text: str) -> bool:
+    """Return ``True`` if *text* is a titlecased string and there is at least
+    one character.
+
+    Delegates to :meth:`str.istitle`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* is titlecased and non-empty, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> istitle("Hello World")
+        True
+        >>> istitle("Hello world")
+        False
+        >>> istitle("")
+        False
+    """
+    _require_string(text, "text")
+    return text.istitle()
+
+
+def join(text: str, iterable) -> str:
+    """Concatenate the strings in *iterable* using *text* as the separator.
+
+    Delegates to :meth:`str.join`.
+
+    Args:
+        text: The separator string.
+        iterable: An iterable of strings to join.
+
+    Returns:
+        The concatenated string.
+
+    Raises:
+        TypeError: If *text* is not a string, or *iterable* contains non-strings.
+
+    Examples:
+        >>> join(", ", ["a", "b", "c"])
+        'a, b, c'
+        >>> join("", ["hello", "world"])
+        'helloworld'
+    """
+    _require_string(text, "text")
+    return text.join(iterable)
+
+
+def zfill(text: str, width: int) -> str:
+    """Return *text* left-padded with zeros to length *width*.
+
+    Delegates to :meth:`str.zfill`. The original string is returned if
+    *width* is less than or equal to ``len(text)``. Sign prefixes are
+    handled correctly.
+
+    Args:
+        text: The string to pad.
+        width: The target width.
+
+    Returns:
+        The zero-padded string.
+
+    Raises:
+        TypeError: If *text* is not a string or *width* is not an int.
+
+    Examples:
+        >>> zfill("42", 5)
+        '00042'
+        >>> zfill("-42", 5)
+        '-0042'
+        >>> zfill("hello", 3)
+        'hello'
+    """
+    _require_string(text, "text")
+    if not isinstance(width, int) or isinstance(width, bool):
+        raise TypeError("width must be an integer")
+    return text.zfill(width)
+
+
+def center(text: str, width: int, fillchar: str = " ") -> str:
+    """Return *text* centered in a string of length *width*.
+
+    Delegates to :meth:`str.center`. Padding is done using *fillchar*
+    (default: space).
+
+    Args:
+        text: The string to center.
+        width: The target width.
+        fillchar: The padding character (default: space).
+
+    Returns:
+        The centered string.
+
+    Raises:
+        TypeError: If *text* or *fillchar* is not a string, or *width* is
+            not an int.
+
+    Examples:
+        >>> center("hello", 10)
+        '  hello   '
+        >>> center("hello", 10, "-")
+        '--hello---'
+    """
+    _require_string(text, "text")
+    _require_string(fillchar, "fillchar")
+    if not isinstance(width, int) or isinstance(width, bool):
+        raise TypeError("width must be an integer")
+    if len(fillchar) != 1:
+        raise ValueError("fillchar must be a single character")
+    return text.center(width, fillchar)
+
+
+def ljust(text: str, width: int, fillchar: str = " ") -> str:
+    """Return *text* left-justified in a string of length *width*.
+
+    Delegates to :meth:`str.ljust`. Padding is done using *fillchar*
+    (default: space).
+
+    Args:
+        text: The string to justify.
+        width: The target width.
+        fillchar: The padding character (default: space).
+
+    Returns:
+        The left-justified string.
+
+    Raises:
+        TypeError: If *text* or *fillchar* is not a string, or *width* is
+            not an int.
+
+    Examples:
+        >>> ljust("hello", 10)
+        'hello     '
+        >>> ljust("hello", 10, "-")
+        'hello-----'
+    """
+    _require_string(text, "text")
+    _require_string(fillchar, "fillchar")
+    if not isinstance(width, int) or isinstance(width, bool):
+        raise TypeError("width must be an integer")
+    if len(fillchar) != 1:
+        raise ValueError("fillchar must be a single character")
+    return text.ljust(width, fillchar)
+
+
+def rjust(text: str, width: int, fillchar: str = " ") -> str:
+    """Return *text* right-justified in a string of length *width*.
+
+    Delegates to :meth:`str.rjust`. Padding is done using *fillchar*
+    (default: space).
+
+    Args:
+        text: The string to justify.
+        width: The target width.
+        fillchar: The padding character (default: space).
+
+    Returns:
+        The right-justified string.
+
+    Raises:
+        TypeError: If *text* or *fillchar* is not a string, or *width* is
+            not an int.
+
+    Examples:
+        >>> rjust("hello", 10)
+        '     hello'
+        >>> rjust("hello", 10, "-")
+        '-----hello'
+    """
+    _require_string(text, "text")
+    _require_string(fillchar, "fillchar")
+    if not isinstance(width, int) or isinstance(width, bool):
+        raise TypeError("width must be an integer")
+    if len(fillchar) != 1:
+        raise ValueError("fillchar must be a single character")
+    return text.rjust(width, fillchar)
 STRINGUTILS
 # --- tree_utils.py ---
 cat > "$OUTPUT_DIR/tree_utils.py" <<'TREEUTILS'
@@ -93561,12 +94651,19 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
-- **Extension — `string_utils.py`.** Added `lstrip`, `rstrip`, and `strip`, validated wrappers around :meth:`str.lstrip`, :meth:`str.rstrip`, and :meth:`str.strip` that remove leading/trailing whitespace (or an optional set of characters supplied via *chars*) from a string. Each validates *text* (`TypeError` for a non-string) and *chars* (`TypeError` for a non-string or non-``None`` value) and is listed in `__all__` with doctests.
-- **Functions added:** `lstrip`, `rstrip`, `strip`.
-- **Tests:** `tests/test_string_utils.py` — added `TestStrip`, `TestLstrip`, and `TestRstrip` covering basic stripping, empty/whitespace-only input, the optional *chars* argument, the *chars* `TypeError` path, and the non-string `TypeError` path; imported the new helpers.
-- **Documentation:** Updated `README.md` module index line and "String Utilities Module" prose for `string_utils.py` to list `lstrip`, `rstrip`, and `strip`.
+- **Extension — `string_utils.py`.** Added eighteen validated wrappers around :class:`str` methods for splitting, prefix/suffix checking, replacement, counting, finding, character classification, joining, and padding:
+  - `split(text, sep=None, maxsplit=-1)` — split on whitespace or a delimiter.
+  - `startswith(text, prefix, start=0, end=None)` / `endswith(text, suffix, start=0, end=None)` — prefix/suffix checks with optional bounds.
+  - `replace(text, old, new, count=-1)` — replace occurrences with optional limit.
+  - `count(text, sub, start=0, end=None)` / `find(text, sub, start=0, end=None)` — count non-overlapping occurrences or find the first index.
+  - `isalnum(text)`, `isalpha(text)`, `isdigit(text)`, `islower(text)`, `isupper(text)`, `isspace(text)`, `istitle(text)` — character classification predicates.
+  - `join(text, iterable)`, `zfill(text, width)`, `center(text, width, fillchar=" ")`, `ljust(text, width, fillchar=" ")`, `rjust(text, width, fillchar=" ")` — joining and padding utilities.
+  Each function validates its inputs (`TypeError` for non-strings, `ValueError` for invalid widths/fillchars) and is listed in `__all__` with doctests.
+- **Functions added:** `split`, `startswith`, `endswith`, `replace`, `count`, `find`, `isalnum`, `isalpha`, `isdigit`, `islower`, `isupper`, `isspace`, `istitle`, `join`, `zfill`, `center`, `ljust`, `rjust`.
+- **Tests:** `tests/test_string_utils.py` — added `TestSplit`, `TestStartswith`, `TestEndswith`, `TestReplace`, `TestCount`, `TestFind`, `TestIsalnum`, `TestIsalpha`, `TestIsdigit`, `TestIslower`, `TestIsupper`, `TestIsspace`, `TestIstitle`, `TestJoin`, `TestZfill`, `TestCenter`, `TestLjust`, `TestRjust` covering basic behavior, edge cases (empty strings, bounds, Unicode), and validation error paths; imported the new helpers (450 tests total, all passing).
+- **Documentation:** Updated `README.md` module index line and "String Utilities Module" prose for `string_utils.py` to list the new helpers and describe their purpose.
 - **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
-- **Validation:** `python -m unittest tests.test_string_utils` — passed (337 tests); `python -m doctest string_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (no new errors; pre-existing `test_csv_utils.py` assignment errors unrelated); `make audit-contracts` — only the pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after refresh; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+- **Validation:** `python -m unittest tests.test_string_utils` — passed (450 tests); `python -m doctest string_utils.py` — OK (138 tests); `make lint` — clean; `make typecheck` — clean (no new errors; pre-existing `test_csv_utils.py` assignment errors unrelated); `make audit-contracts` — only the pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after refresh; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
 
 ## Unreleased
 
@@ -94892,7 +95989,7 @@ set_utils.py             # Set operation utilities (subset, not_subset, superset
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
 statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, fmean, median, median_low, median_high, median_even, median_grouped, percentile, quantiles, covariance, correlation, z-score, normalize, mode, multimode, stdev, pstdev, variance, pvariance, linear_regression, NormalDist)
-string_utils.py            # Advanced string manipulation utilities (slugify, camel_to_snake, snake_to_camel, pluralize, truncate, wrap_text, wrap_words, indent_text, remove_extra_whitespace, remove_blank_lines, truncate_words, title_case, dedent_text, is_isogram, is_anagram, reverse_words, split_paragraphs, count_words, has_words, levenshtein_distance, hamming_distance, damerau_levenshtein_distance, is_pangram, lstrip, rstrip, strip)
+string_utils.py            # Advanced string manipulation utilities (slugify, camel_to_snake, snake_to_camel, pluralize, truncate, wrap_text, wrap_words, indent_text, remove_extra_whitespace, remove_blank_lines, truncate_words, title_case, dedent_text, is_isogram, is_anagram, reverse_words, split_paragraphs, count_words, has_words, levenshtein_distance, hamming_distance, damerau_levenshtein_distance, is_pangram, lstrip, rstrip, strip, split, startswith, endswith, replace, count, find, isalnum, isalpha, isdigit, islower, isupper, isspace, istitle, join, zfill, center, ljust, rjust)
 tree_utils.py              # Tree and nested structure utilities (get/set/delete nested, flatten/unflatten, map/filter)
 type_utils.py              # Type introspection utilities (is_optional, is_union, is_generic, get_type_args, type_name, is_subclass_safe, is_literal, is_type_var, is_class_var, is_callable, is_tuple, is_list_type, is_dict_type, is_none_type, is_any, unwrap_optional, get_origin_name)
 type_check_utils.py        # Type checking utilities (is_str, is_int, is_float, is_bool, is_list, is_dict, is_tuple, is_set, is_frozenset, is_none, is_numeric, is_iterable, is_callable, ensure_type, coerce_to_str) with input validation
@@ -95637,7 +96734,7 @@ The project includes a statistical utilities module in `statistics_utils.py` wit
 
 ## String Utilities Module
 
-The project includes a string utilities module in `string_utils.py` with advanced string manipulation functions: `slugify`, `camel_to_snake`, `snake_to_camel`, `is_isogram`, `is_anagram`, `pluralize`, `truncate`, `wrap_text`, `wrap_words`, `indent_text`, `remove_extra_whitespace`, `remove_blank_lines`, `truncate_words`, `title_case`, `dedent_text`, `reverse_words`, `split_paragraphs`, and `count_words`. `split_paragraphs` splits text into paragraphs separated by blank lines, normalizing line endings and ignoring empty paragraphs. `wrap_words` is a word-aware wrapper that greedily packs words into lines (optionally breaking long words), while `truncate_words` truncates to a maximum number of words. `is_isogram` checks whether a string contains no repeating letters. `is_anagram` checks whether two strings contain the same characters in the same quantities, ignoring case and whitespace. `dedent_text` is the inverse of `indent_text`: it removes the common leading whitespace from every line. `count_words` counts whitespace-delimited words. `has_words` is the boolean companion to `count_words`, returning ``True`` when *text* contains at least one whitespace-delimited word and ``False`` for empty or whitespace-only text. `levenshtein_distance` computes the minimum number of single-character edits (insertions, deletions, or substitutions) needed to transform one string into another, using a dynamic-programming algorithm. `hamming_distance` counts the positions at which two equal-length strings differ, and `damerau_levenshtein_distance` extends Levenshtein with adjacent-character transpositions counted as a single edit. `is_pangram` reports whether a string contains every letter of the English alphabet at least once, case-insensitively and ignoring non-alphabetic characters. `lstrip`, `rstrip`, and `strip` are validated wrappers around :meth:`str.lstrip`, :meth:`str.rstrip`, and :meth:`str.strip` that remove leading/trailing whitespace (or an optional set of characters) from both ends of a string. Each function validates its inputs and raises `TypeError` for non-string arguments where appropriate. The module is tested in `tests/test_string_utils.py`.
+The project includes a string utilities module in `string_utils.py` with advanced string manipulation functions: `slugify`, `camel_to_snake`, `snake_to_camel`, `is_isogram`, `is_anagram`, `pluralize`, `truncate`, `wrap_text`, `wrap_words`, `indent_text`, `remove_extra_whitespace`, `remove_blank_lines`, `truncate_words`, `title_case`, `dedent_text`, `reverse_words`, `split_paragraphs`, `count_words`, `has_words`, `levenshtein_distance`, `hamming_distance`, `damerau_levenshtein_distance`, `is_pangram`, `lstrip`, `rstrip`, `strip`, `split`, `startswith`, `endswith`, `replace`, `count`, `find`, `isalnum`, `isalpha`, `isdigit`, `islower`, `isupper`, `isspace`, `istitle`, `join`, `zfill`, `center`, `ljust`, `rjust`. `split_paragraphs` splits text into paragraphs separated by blank lines, normalizing line endings and ignoring empty paragraphs. `wrap_words` is a word-aware wrapper that greedily packs words into lines (optionally breaking long words), while `truncate_words` truncates to a maximum number of words. `is_isogram` checks whether a string contains no repeating letters. `is_anagram` checks whether two strings contain the same characters in the same quantities, ignoring case and whitespace. `dedent_text` is the inverse of `indent_text`: it removes the common leading whitespace from every line. `count_words` counts whitespace-delimited words. `has_words` is the boolean companion to `count_words`, returning ``True`` when *text* contains at least one whitespace-delimited word and ``False`` for empty or whitespace-only text. `levenshtein_distance` computes the minimum number of single-character edits (insertions, deletions, or substitutions) needed to transform one string into another, using a dynamic-programming algorithm. `hamming_distance` counts the positions at which two equal-length strings differ, and `damerau_levenshtein_distance` extends Levenshtein with adjacent-character transpositions counted as a single edit. `is_pangram` reports whether a string contains every letter of the English alphabet at least once, case-insensitively and ignoring non-alphabetic characters. `lstrip`, `rstrip`, and `strip` are validated wrappers around :meth:`str.lstrip`, :meth:`str.rstrip`, and :meth:`str.strip` that remove leading/trailing whitespace (or an optional set of characters) from both ends of a string. `split`, `startswith`, `endswith`, `replace`, `count`, and `find` are validated wrappers around the corresponding :class:`str` methods for splitting, prefix/suffix checking, replacement, counting, and finding substrings. `isalnum`, `isalpha`, `isdigit`, `islower`, `isupper`, `isspace`, and `istitle` are validated wrappers for character classification methods. `join`, `zfill`, `center`, `ljust`, and `rjust` are validated wrappers for string joining and padding operations. Each function validates its inputs and raises `TypeError` for non-string arguments where appropriate. The module is tested in `tests/test_string_utils.py`.
 
 ## Type Utilities Module
 

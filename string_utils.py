@@ -45,6 +45,24 @@ __all__: List[str] = [
     "lstrip",
     "rstrip",
     "strip",
+    "split",
+    "startswith",
+    "endswith",
+    "replace",
+    "count",
+    "find",
+    "isalnum",
+    "isalpha",
+    "isdigit",
+    "islower",
+    "isupper",
+    "isspace",
+    "istitle",
+    "join",
+    "zfill",
+    "center",
+    "ljust",
+    "rjust",
 ]
 
 _SMALL_WORDS = {
@@ -1393,3 +1411,575 @@ def strip(text: str, chars: Optional[str] = None) -> str:
     if chars is not None:
         _require_string(chars, "chars")
     return text.strip(chars)
+
+
+def _require_string_or_none(value: Optional[str], name: str) -> Optional[str]:
+    """Validate that ``value`` is a string or ``None``, raising ``TypeError`` otherwise.
+
+    Args:
+        value: The value to validate.
+        name: The argument name used in error messages.
+
+    Returns:
+        The validated value (string or ``None``).
+
+    Raises:
+        TypeError: If ``value`` is not a string or ``None``.
+    """
+    if value is not None and not isinstance(value, str):
+        raise TypeError(f"{name} must be a string or None")
+    return value
+
+
+def split(text: str, sep: Optional[str] = None, maxsplit: int = -1) -> List[str]:
+    """Split *text* into a list of substrings using *sep* as the delimiter.
+
+    Delegates to :meth:`str.split`. When *sep* is ``None`` (the default),
+    splitting occurs on runs of whitespace.
+
+    Args:
+        text: The string to split.
+        sep: Optional delimiter string. ``None`` means split on whitespace.
+        maxsplit: Maximum number of splits to perform (default: -1, no limit).
+
+    Returns:
+        A list of substrings.
+
+    Raises:
+        TypeError: If *text* is not a string, *sep* is not a string or ``None``,
+            or *maxsplit* is not an int.
+        ValueError: If *maxsplit* is negative and not -1.
+
+    Examples:
+        >>> split("a,b,c", ",")
+        ['a', 'b', 'c']
+        >>> split("a b c")
+        ['a', 'b', 'c']
+        >>> split("a,b,c", ",", 1)
+        ['a', 'b,c']
+    """
+    _require_string(text, "text")
+    _require_string_or_none(sep, "sep")
+    if not isinstance(maxsplit, int) or isinstance(maxsplit, bool):
+        raise TypeError("maxsplit must be an integer")
+    if maxsplit < -1:
+        raise ValueError("maxsplit must be -1 or non-negative")
+    return text.split(sep, maxsplit)
+
+
+def startswith(text: str, prefix: str, start: int = 0, end: Optional[int] = None) -> bool:
+    """Return ``True`` if *text* starts with *prefix*.
+
+    Delegates to :meth:`str.startswith`.
+
+    Args:
+        text: The string to check.
+        prefix: The prefix to search for.
+        start: Optional start index for the search.
+        end: Optional end index for the search.
+
+    Returns:
+        ``True`` if *text* starts with *prefix* within the given bounds.
+
+    Raises:
+        TypeError: If *text* or *prefix* is not a string, or *start* / *end*
+            are not integers or ``None``.
+
+    Examples:
+        >>> startswith("hello world", "hello")
+        True
+        >>> startswith("hello world", "world")
+        False
+        >>> startswith("hello world", "world", 6)
+        True
+    """
+    _require_string(text, "text")
+    _require_string(prefix, "prefix")
+    if not isinstance(start, int) or isinstance(start, bool):
+        raise TypeError("start must be an integer")
+    if end is not None and not isinstance(end, int):
+        raise TypeError("end must be an integer or None")
+    return text.startswith(prefix, start, end)
+
+
+def endswith(text: str, suffix: str, start: int = 0, end: Optional[int] = None) -> bool:
+    """Return ``True`` if *text* ends with *suffix*.
+
+    Delegates to :meth:`str.endswith`.
+
+    Args:
+        text: The string to check.
+        suffix: The suffix to search for.
+        start: Optional start index for the search.
+        end: Optional end index for the search.
+
+    Returns:
+        ``True`` if *text* ends with *suffix* within the given bounds.
+
+    Raises:
+        TypeError: If *text* or *suffix* is not a string, or *start* / *end*
+            are not integers or ``None``.
+
+    Examples:
+        >>> endswith("hello world", "world")
+        True
+        >>> endswith("hello world", "hello")
+        False
+        >>> endswith("hello world", "hello", 0, 5)
+        True
+    """
+    _require_string(text, "text")
+    _require_string(suffix, "suffix")
+    if not isinstance(start, int) or isinstance(start, bool):
+        raise TypeError("start must be an integer")
+    if end is not None and not isinstance(end, int):
+        raise TypeError("end must be an integer or None")
+    return text.endswith(suffix, start, end)
+
+
+def replace(text: str, old: str, new: str, count: int = -1) -> str:
+    """Return a copy of *text* with all occurrences of *old* replaced by *new*.
+
+    Delegates to :meth:`str.replace`.
+
+    Args:
+        text: The string to process.
+        old: The substring to replace.
+        new: The replacement substring.
+        count: Maximum number of replacements (default: -1, replace all).
+
+    Returns:
+        A new string with the replacements made.
+
+    Raises:
+        TypeError: If *text*, *old*, or *new* is not a string, or *count* is
+            not an int.
+
+    Examples:
+        >>> replace("hello world", "world", "Python")
+        'hello Python'
+        >>> replace("aaa", "a", "b", 2)
+        'bba'
+    """
+    _require_string(text, "text")
+    _require_string(old, "old")
+    _require_string(new, "new")
+    if not isinstance(count, int) or isinstance(count, bool):
+        raise TypeError("count must be an integer")
+    return text.replace(old, new, count)
+
+
+def count(text: str, sub: str, start: int = 0, end: Optional[int] = None) -> int:
+    """Return the number of non-overlapping occurrences of *sub* in *text*.
+
+    Delegates to :meth:`str.count`.
+
+    Args:
+        text: The string to search.
+        sub: The substring to count.
+        start: Optional start index for the search.
+        end: Optional end index for the search.
+
+    Returns:
+        The integer count of non-overlapping occurrences.
+
+    Raises:
+        TypeError: If *text* or *sub* is not a string, or *start* / *end*
+            are not integers or ``None``.
+
+    Examples:
+        >>> count("hello world", "l")
+        3
+        >>> count("hello world", "lo", 0, 5)
+        1
+    """
+    _require_string(text, "text")
+    _require_string(sub, "sub")
+    if not isinstance(start, int) or isinstance(start, bool):
+        raise TypeError("start must be an integer")
+    if end is not None and not isinstance(end, int):
+        raise TypeError("end must be an integer or None")
+    return text.count(sub, start, end)
+
+
+def find(text: str, sub: str, start: int = 0, end: Optional[int] = None) -> int:
+    """Return the lowest index where *sub* is found in *text*, or -1 if not found.
+
+    Delegates to :meth:`str.find`.
+
+    Args:
+        text: The string to search.
+        sub: The substring to find.
+        start: Optional start index for the search.
+        end: Optional end index for the search.
+
+    Returns:
+        The index of the first occurrence of *sub*, or -1 if not found.
+
+    Raises:
+        TypeError: If *text* or *sub* is not a string, or *start* / *end*
+            are not integers or ``None``.
+
+    Examples:
+        >>> find("hello world", "world")
+        6
+        >>> find("hello world", "xyz")
+        -1
+        >>> find("hello world", "o", 5)
+        7
+    """
+    _require_string(text, "text")
+    _require_string(sub, "sub")
+    if not isinstance(start, int) or isinstance(start, bool):
+        raise TypeError("start must be an integer")
+    if end is not None and not isinstance(end, int):
+        raise TypeError("end must be an integer or None")
+    return text.find(sub, start, end)
+
+
+def isalnum(text: str) -> bool:
+    """Return ``True`` if all characters in *text* are alphanumeric and there is
+    at least one character.
+
+    Delegates to :meth:`str.isalnum`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* is alphanumeric and non-empty, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> isalnum("hello123")
+        True
+        >>> isalnum("hello world")
+        False
+        >>> isalnum("")
+        False
+    """
+    _require_string(text, "text")
+    return text.isalnum()
+
+
+def isalpha(text: str) -> bool:
+    """Return ``True`` if all characters in *text* are alphabetic and there is
+    at least one character.
+
+    Delegates to :meth:`str.isalpha`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* is alphabetic and non-empty, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> isalpha("hello")
+        True
+        >>> isalpha("hello123")
+        False
+        >>> isalpha("")
+        False
+    """
+    _require_string(text, "text")
+    return text.isalpha()
+
+
+def isdigit(text: str) -> bool:
+    """Return ``True`` if all characters in *text* are digits and there is
+    at least one character.
+
+    Delegates to :meth:`str.isdigit`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* consists only of digits and is non-empty,
+        ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> isdigit("12345")
+        True
+        >>> isdigit("123abc")
+        False
+        >>> isdigit("")
+        False
+    """
+    _require_string(text, "text")
+    return text.isdigit()
+
+
+def islower(text: str) -> bool:
+    """Return ``True`` if all cased characters in *text* are lowercase and
+    there is at least one cased character.
+
+    Delegates to :meth:`str.islower`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* is lowercase and has at least one cased character,
+        ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> islower("hello")
+        True
+        >>> islower("Hello")
+        False
+        >>> islower("123")
+        False
+    """
+    _require_string(text, "text")
+    return text.islower()
+
+
+def isupper(text: str) -> bool:
+    """Return ``True`` if all cased characters in *text* are uppercase and
+    there is at least one cased character.
+
+    Delegates to :meth:`str.isupper`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* is uppercase and has at least one cased character,
+        ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> isupper("HELLO")
+        True
+        >>> isupper("Hello")
+        False
+        >>> isupper("123")
+        False
+    """
+    _require_string(text, "text")
+    return text.isupper()
+
+
+def isspace(text: str) -> bool:
+    """Return ``True`` if all characters in *text* are whitespace and there is
+    at least one character.
+
+    Delegates to :meth:`str.isspace`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* consists only of whitespace and is non-empty,
+        ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> isspace("   ")
+        True
+        >>> isspace("hello")
+        False
+        >>> isspace("")
+        False
+    """
+    _require_string(text, "text")
+    return text.isspace()
+
+
+def istitle(text: str) -> bool:
+    """Return ``True`` if *text* is a titlecased string and there is at least
+    one character.
+
+    Delegates to :meth:`str.istitle`.
+
+    Args:
+        text: The string to check.
+
+    Returns:
+        ``True`` if *text* is titlecased and non-empty, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *text* is not a string.
+
+    Examples:
+        >>> istitle("Hello World")
+        True
+        >>> istitle("Hello world")
+        False
+        >>> istitle("")
+        False
+    """
+    _require_string(text, "text")
+    return text.istitle()
+
+
+def join(text: str, iterable) -> str:
+    """Concatenate the strings in *iterable* using *text* as the separator.
+
+    Delegates to :meth:`str.join`.
+
+    Args:
+        text: The separator string.
+        iterable: An iterable of strings to join.
+
+    Returns:
+        The concatenated string.
+
+    Raises:
+        TypeError: If *text* is not a string, or *iterable* contains non-strings.
+
+    Examples:
+        >>> join(", ", ["a", "b", "c"])
+        'a, b, c'
+        >>> join("", ["hello", "world"])
+        'helloworld'
+    """
+    _require_string(text, "text")
+    return text.join(iterable)
+
+
+def zfill(text: str, width: int) -> str:
+    """Return *text* left-padded with zeros to length *width*.
+
+    Delegates to :meth:`str.zfill`. The original string is returned if
+    *width* is less than or equal to ``len(text)``. Sign prefixes are
+    handled correctly.
+
+    Args:
+        text: The string to pad.
+        width: The target width.
+
+    Returns:
+        The zero-padded string.
+
+    Raises:
+        TypeError: If *text* is not a string or *width* is not an int.
+
+    Examples:
+        >>> zfill("42", 5)
+        '00042'
+        >>> zfill("-42", 5)
+        '-0042'
+        >>> zfill("hello", 3)
+        'hello'
+    """
+    _require_string(text, "text")
+    if not isinstance(width, int) or isinstance(width, bool):
+        raise TypeError("width must be an integer")
+    return text.zfill(width)
+
+
+def center(text: str, width: int, fillchar: str = " ") -> str:
+    """Return *text* centered in a string of length *width*.
+
+    Delegates to :meth:`str.center`. Padding is done using *fillchar*
+    (default: space).
+
+    Args:
+        text: The string to center.
+        width: The target width.
+        fillchar: The padding character (default: space).
+
+    Returns:
+        The centered string.
+
+    Raises:
+        TypeError: If *text* or *fillchar* is not a string, or *width* is
+            not an int.
+
+    Examples:
+        >>> center("hello", 10)
+        '  hello   '
+        >>> center("hello", 10, "-")
+        '--hello---'
+    """
+    _require_string(text, "text")
+    _require_string(fillchar, "fillchar")
+    if not isinstance(width, int) or isinstance(width, bool):
+        raise TypeError("width must be an integer")
+    if len(fillchar) != 1:
+        raise ValueError("fillchar must be a single character")
+    return text.center(width, fillchar)
+
+
+def ljust(text: str, width: int, fillchar: str = " ") -> str:
+    """Return *text* left-justified in a string of length *width*.
+
+    Delegates to :meth:`str.ljust`. Padding is done using *fillchar*
+    (default: space).
+
+    Args:
+        text: The string to justify.
+        width: The target width.
+        fillchar: The padding character (default: space).
+
+    Returns:
+        The left-justified string.
+
+    Raises:
+        TypeError: If *text* or *fillchar* is not a string, or *width* is
+            not an int.
+
+    Examples:
+        >>> ljust("hello", 10)
+        'hello     '
+        >>> ljust("hello", 10, "-")
+        'hello-----'
+    """
+    _require_string(text, "text")
+    _require_string(fillchar, "fillchar")
+    if not isinstance(width, int) or isinstance(width, bool):
+        raise TypeError("width must be an integer")
+    if len(fillchar) != 1:
+        raise ValueError("fillchar must be a single character")
+    return text.ljust(width, fillchar)
+
+
+def rjust(text: str, width: int, fillchar: str = " ") -> str:
+    """Return *text* right-justified in a string of length *width*.
+
+    Delegates to :meth:`str.rjust`. Padding is done using *fillchar*
+    (default: space).
+
+    Args:
+        text: The string to justify.
+        width: The target width.
+        fillchar: The padding character (default: space).
+
+    Returns:
+        The right-justified string.
+
+    Raises:
+        TypeError: If *text* or *fillchar* is not a string, or *width* is
+            not an int.
+
+    Examples:
+        >>> rjust("hello", 10)
+        '     hello'
+        >>> rjust("hello", 10, "-")
+        '-----hello'
+    """
+    _require_string(text, "text")
+    _require_string(fillchar, "fillchar")
+    if not isinstance(width, int) or isinstance(width, bool):
+        raise TypeError("width must be an integer")
+    if len(fillchar) != 1:
+        raise ValueError("fillchar must be a single character")
+    return text.rjust(width, fillchar)
