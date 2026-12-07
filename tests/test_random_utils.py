@@ -22,6 +22,7 @@ from random_utils import (
     random_getrandbits,
     random_getstate,
     random_int,
+    random_randbelow,
     random_randbytes,
     random_random,
     random_randrange,
@@ -126,6 +127,37 @@ class TestRandomRandrange(unittest.TestCase):
             random_randrange(0, 10, "2")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             random_randrange(0, 10, True)  # type: ignore[arg-type]
+
+
+class TestRandomRandbelow(unittest.TestCase):
+    def test_in_range(self) -> None:
+        for _ in range(100):
+            value = random_randbelow(100)
+            self.assertTrue(0 <= value < 100)
+
+    def test_single_value(self) -> None:
+        self.assertEqual(random_randbelow(1), 0)
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertEqual(random_randbelow(100, seed=42), random_randbelow(100, seed=42))
+
+    def test_different_seeds_differ(self) -> None:
+        values = [random_randbelow(1_000_000, seed=i) for i in range(10)]
+        self.assertEqual(len(set(values)), len(values))
+
+    def test_non_positive_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_randbelow(0)
+        with self.assertRaises(ValueError):
+            random_randbelow(-5)
+
+    def test_non_int_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            random_randbelow(10.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_randbelow("10")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_randbelow(True)  # type: ignore[arg-type]
 
 
 class TestRandomChoice(unittest.TestCase):

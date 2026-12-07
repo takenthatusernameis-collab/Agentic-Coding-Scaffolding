@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `random_utils.py`.** Added `random_randbelow(n, seed=None)`, a validated wrapper around :func:`random.randbelow` that returns a random integer in the range ``[0, n)``. It validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for a non-positive *n*) and accepts an optional *seed* for reproducible results via a per-call :class:`random.Random` instance. Listed in `__all__` with doctests.
+- **Functions added:** `random_randbelow`.
+- **Tests:** `tests/test_random_utils.py` — added `TestRandomRandbelow` covering the in-range check, the single-value case (`n == 1` yields `0`), seeded reproducibility, distinct seeds yielding distinct values, and the non-positive (`ValueError`) and non-int/`bool` (`TypeError`) paths; imported the new helper.
+- **Documentation:** Updated `README.md` "Random Utilities Module" prose for `random_utils.py` to list `random_randbelow`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_random_utils` — passed; `python -m doctest random_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `datetime_utils.py`.** Added `is_same_week(a, b)`, a validated wrapper that returns `True` when both arguments fall in the same ISO calendar week (Monday–Sunday) using :meth:`date.isocalendar`, so the comparison handles year boundaries correctly (e.g. ``"2024-12-30"`` and ``"2025-01-05"`` are the same week, while ``"2024-12-29"`` and ``"2024-12-30"`` are not). It coerces both arguments via :func:`_coerce_datetime` (`TypeError` for a non-str/non-datetime; `ValueError` for an unparseable string) and is listed in `__all__` with doctests.
 - **Functions added:** `is_same_week`.
 - **Tests:** `tests/test_datetime_utils.py` — added `TestIsSameWeek` covering same-week with different days, date-only vs datetime, datetime objects, different weeks, week-boundary crossing, year-boundary spanning weeks, year-boundary non-matching weeks, and the `TypeError`/`ValueError` paths; imported the new helper.

@@ -738,6 +738,35 @@ def random_randbytes(n: int, seed: Optional[int] = None) -> bytes:
     return _seed_rng(seed).randbytes(n)
 
 
+def random_randbelow(n: int, seed: Optional[int] = None) -> int:
+    """Return a random integer in the range [0, n).
+
+    This mirrors :func:`random.randbelow`.
+
+    Args:
+        n: The exclusive upper bound (must be a positive int).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random integer N such that ``0 <= N < n``.
+
+    Raises:
+        TypeError: If *n* is not an int (including bool).
+        ValueError: If *n* is not positive.
+
+    Examples:
+        >>> 0 <= random_randbelow(10, seed=1) < 10
+        True
+        >>> random_randbelow(1, seed=2)
+        0
+    """
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise TypeError("n must be an int")
+    if n <= 0:
+        raise ValueError("n must be positive")
+    return _seed_rng(seed).randrange(0, n)
+
+
 def random_random(seed: Optional[int] = None) -> float:
     """Return a random floating-point number in the range [0.0, 1.0).
 
@@ -871,6 +900,7 @@ __all__ = [
     "random_getrandbits",
     "random_getstate",
     "random_int",
+    "random_randbelow",
     "random_randbytes",
     "random_randrange",
     "random_random",

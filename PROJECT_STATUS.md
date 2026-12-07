@@ -1,5 +1,29 @@
 ## This session
 
+Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
+- `random_utils.py`: added `random_randbelow(n, seed=None)`, a validated wrapper around :func:`random.randbelow` returning a random integer in ``[0, n)``. Validates *n* (`TypeError` for a non-int/`bool`; `ValueError` for non-positive *n*) and accepts an optional *seed* for reproducible results via a per-call :class:`random.Random` instance. Listed in `__all__` with doctests.
+- `tests/test_random_utils.py`: added `TestRandomRandbelow` covering the in-range check, the single-value case, seeded reproducibility, distinct seeds yielding distinct values, and the non-positive/`TypeError`/`ValueError` paths; imported the new helper.
+- Updated `README.md` "Random Utilities Module" prose to list `random_randbelow`.
+- Prepended a `CHANGELOG.md` `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `random_utils.py`, `tests/test_random_utils.py`, `README.md`, `CHANGELOG.md`, and `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_random_utils` — 159 passed; `python -m doctest random_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for changed files (`random_utils.py`, `tests/test_random_utils.py`; the 7 `test_csv_utils.py`/`csv_utils.py` assignment errors are pre-existing on the clean tree); `make audit-contracts` — only pre-existing notes (`pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `random_utils.py`, `tests/test_random_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (bootstrap; `board_post` to `main` is a self-post and is refused). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits); the working tree is now dirty with this session's additive changes, so a targeted battery runs rather than a skipped/smoke run.
 
 This session's work (genuine, additive):

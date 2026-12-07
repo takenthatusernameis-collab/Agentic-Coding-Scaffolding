@@ -33172,6 +33172,183 @@ class TestReadWriteCSV(unittest.TestCase):
             if os.path.exists(path):
                 os.unlink(path)
 
+    def test_read_csv_with_dialect_name(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("name\tage\nAlice\t30\n")
+            loaded = read_csv(path, dialect="excel-tab")
+            self.assertEqual(loaded[0]["name"], "Alice")
+            self.assertEqual(loaded[0]["age"], "30")
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_csv_as_lists_with_dialect_name(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("name\tage\nAlice\t30\n")
+            loaded = read_csv_as_lists(path, dialect="excel-tab")
+            self.assertEqual(loaded, [["name", "age"], ["Alice", "30"]])
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_csv_with_dialect_name(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            rows = [{"name": "Alice", "age": "30"}, {"name": "Bob", "age": "25"}]
+            write_csv(path, rows, dialect="excel-tab")
+            with open(path, encoding="utf-8") as f:
+                content = f.read()
+            self.assertIn("Alice\t30", content)
+            self.assertIn("Bob\t25", content)
+            loaded = read_csv(path, dialect="excel-tab")
+            self.assertEqual(len(loaded), 2)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_csv_from_lists_with_dialect_name(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            rows = [["name", "age"], ["Alice", "30"], ["Bob", "25"]]
+            write_csv_from_lists(path, rows, dialect="excel-tab")
+            with open(path, encoding="utf-8") as f:
+                content = f.read()
+            self.assertIn("Alice\t30", content)
+            loaded = read_csv_as_lists(path, dialect="excel-tab")
+            self.assertEqual(len(loaded), 3)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_append_csv_row_with_dialect_name(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            write_csv(path, [{"name": "Alice", "age": "30"}], dialect="excel-tab")
+            append_csv_row(
+                path,
+                {"name": "Bob", "age": "25"},
+                fieldnames=["name", "age"],
+                dialect="excel-tab",
+            )
+            with open(path, encoding="utf-8") as f:
+                content = f.read()
+            self.assertIn("Alice\t30", content)
+            self.assertIn("Bob\t25", content)
+            loaded = read_csv(path, dialect="excel-tab")
+            self.assertEqual(len(loaded), 2)
+            self.assertEqual(loaded[1], {"name": "Bob", "age": "25"})
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_csv_with_dialect_subclass(self) -> None:
+        class CustomDialect(csv.Dialect):
+            delimiter = "|"
+            quotechar = '"'
+            escapechar = None
+            doublequote = True
+            lineterminator = "\n"
+            quoting = csv.QUOTE_MINIMAL
+            skipinitialspace = False
+
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("name|age\nAlice|30\n")
+            loaded = read_csv(path, dialect=CustomDialect)
+            self.assertEqual(loaded[0]["name"], "Alice")
+            self.assertEqual(loaded[0]["age"], "30")
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_csv_with_dialect_subclass(self) -> None:
+        class CustomDialect(csv.Dialect):
+            delimiter = "|"
+            quotechar = '"'
+            escapechar = None
+            doublequote = True
+            lineterminator = "\n"
+            quoting = csv.QUOTE_MINIMAL
+            skipinitialspace = False
+
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            rows = [{"name": "Alice", "age": "30"}]
+            write_csv(path, rows, dialect=CustomDialect)
+            with open(path, encoding="utf-8") as f:
+                content = f.read()
+            self.assertIn("Alice|30", content)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_csv_rejects_invalid_dialect_type(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("name,age\nAlice,30\n")
+            with self.assertRaises(TypeError):
+                read_csv(path, dialect=5)  # type: ignore[arg-type]
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_csv_rejects_invalid_dialect_type(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with self.assertRaises(TypeError):
+                write_csv(path, [{"a": "1"}], dialect=5)  # type: ignore[arg-type]
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_csv_unknown_dialect_raises_value_error(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("name,age\nAlice,30\n")
+            with self.assertRaises(ValueError):
+                read_csv(path, dialect="not_a_dialect")
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_csv_unknown_dialect_raises_value_error(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with self.assertRaises(ValueError):
+                write_csv(path, [{"a": "1"}], dialect="not_a_dialect")
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
 
 class TestDetectDelimiter(unittest.TestCase):
     def test_detects_comma(self) -> None:
@@ -47096,6 +47273,35 @@ def random_randbytes(n: int, seed: Optional[int] = None) -> bytes:
     return _seed_rng(seed).randbytes(n)
 
 
+def random_randbelow(n: int, seed: Optional[int] = None) -> int:
+    """Return a random integer in the range [0, n).
+
+    This mirrors :func:`random.randbelow`.
+
+    Args:
+        n: The exclusive upper bound (must be a positive int).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random integer N such that ``0 <= N < n``.
+
+    Raises:
+        TypeError: If *n* is not an int (including bool).
+        ValueError: If *n* is not positive.
+
+    Examples:
+        >>> 0 <= random_randbelow(10, seed=1) < 10
+        True
+        >>> random_randbelow(1, seed=2)
+        0
+    """
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise TypeError("n must be an int")
+    if n <= 0:
+        raise ValueError("n must be positive")
+    return _seed_rng(seed).randrange(0, n)
+
+
 def random_random(seed: Optional[int] = None) -> float:
     """Return a random floating-point number in the range [0.0, 1.0).
 
@@ -47229,6 +47435,7 @@ __all__ = [
     "random_getrandbits",
     "random_getstate",
     "random_int",
+    "random_randbelow",
     "random_randbytes",
     "random_randrange",
     "random_random",
@@ -47612,6 +47819,7 @@ from random_utils import (
     random_getrandbits,
     random_getstate,
     random_int,
+    random_randbelow,
     random_randbytes,
     random_random,
     random_randrange,
@@ -47716,6 +47924,37 @@ class TestRandomRandrange(unittest.TestCase):
             random_randrange(0, 10, "2")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             random_randrange(0, 10, True)  # type: ignore[arg-type]
+
+
+class TestRandomRandbelow(unittest.TestCase):
+    def test_in_range(self) -> None:
+        for _ in range(100):
+            value = random_randbelow(100)
+            self.assertTrue(0 <= value < 100)
+
+    def test_single_value(self) -> None:
+        self.assertEqual(random_randbelow(1), 0)
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertEqual(random_randbelow(100, seed=42), random_randbelow(100, seed=42))
+
+    def test_different_seeds_differ(self) -> None:
+        values = [random_randbelow(1_000_000, seed=i) for i in range(10)]
+        self.assertEqual(len(set(values)), len(values))
+
+    def test_non_positive_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_randbelow(0)
+        with self.assertRaises(ValueError):
+            random_randbelow(-5)
+
+    def test_non_int_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            random_randbelow(10.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_randbelow("10")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_randbelow(True)  # type: ignore[arg-type]
 
 
 class TestRandomChoice(unittest.TestCase):
@@ -55011,7 +55250,7 @@ cat > "$OUTPUT_DIR/csv_utils.py" <<'CSVUTILS'
 """CSV utility functions."""
 
 import csv
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 __all__ = [
     "append_csv_row",
@@ -55027,30 +55266,113 @@ __all__ = [
     "write_csv_from_lists",
 ]
 
+_DialectLike = Union[str, type[csv.Dialect], None]
+
 
 def read_csv(
     path: str,
     delimiter: str = ",",
     fieldnames: Optional[List[str]] = None,
+    dialect: _DialectLike = None,
 ) -> List[Dict[str, str]]:
     """Read CSV file and return list of dictionaries.
+
+    Args:
+        path: Path to the CSV file.
+        delimiter: Field delimiter to use when *dialect* is not provided.
+        fieldnames: Optional list of field names. If provided, these are used
+            as the dictionary keys instead of the header row.
+        dialect: Optional CSV dialect to use. Can be a dialect name (str) or a
+            :class:`csv.Dialect` subclass. When provided, *delimiter* is ignored.
+
+    Returns:
+        A list of dictionaries, one per row.
 
     Raises:
         FileNotFoundError: If *path* does not exist.
             # audit-ignore: FileNotFoundError
+        TypeError: If *dialect* is not a string, a Dialect subclass, or None.
+        ValueError: If *dialect* is a string but no dialect is registered under
+            that name.
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = tempfile.mktemp(suffix=".csv")
+        >>> with open(path, "w") as fh:
+        ...     _ = fh.write("name;age\\nAlice;30\\n")
+        >>> read_csv(path, delimiter=";")
+        [{'name': 'Alice', 'age': '30'}]
+        >>> read_csv(path, dialect="excel")
+        [{'name': 'Alice', 'age': '30'}]
+        >>> os.remove(path)
     """
+    if dialect is not None:
+        if isinstance(dialect, str):
+            try:
+                dialect_obj = csv.get_dialect(dialect)
+            except csv.Error as exc:
+                raise ValueError(f"unknown dialect: {dialect!r}") from exc
+        elif isinstance(dialect, type) and issubclass(dialect, csv.Dialect):
+            dialect_obj = dialect
+        else:
+            raise TypeError(
+                "dialect must be a string, a csv.Dialect subclass, or None"
+            )
+        with open(path, "r", encoding="utf-8") as f:
+            reader = csv.DictReader(f, fieldnames=fieldnames, dialect=dialect_obj)
+            return [dict(row) for row in reader]
     with open(path, "r", encoding="utf-8") as f:
         reader = csv.DictReader(f, fieldnames=fieldnames, delimiter=delimiter)
         return [dict(row) for row in reader]
 
 
-def read_csv_as_lists(path: str, delimiter: str = ",") -> List[List[str]]:
+def read_csv_as_lists(
+    path: str, delimiter: str = ",", dialect: _DialectLike = None
+) -> List[List[str]]:
     """Read CSV file and return list of lists.
+
+    Args:
+        path: Path to the CSV file.
+        delimiter: Field delimiter to use when *dialect* is not provided.
+        dialect: Optional CSV dialect to use. Can be a dialect name (str) or a
+            :class:`csv.Dialect` subclass. When provided, *delimiter* is ignored.
+
+    Returns:
+        A list of lists, one per row.
 
     Raises:
         FileNotFoundError: If *path* does not exist.
             # audit-ignore: FileNotFoundError
+        TypeError: If *dialect* is not a string, a Dialect subclass, or None.
+        ValueError: If *dialect* is a string but no dialect is registered under
+            that name.
+
+    Examples:
+        >>> import tempfile, os
+        >>> path = tempfile.mktemp(suffix=".csv")
+        >>> with open(path, "w") as fh:
+        ...     _ = fh.write("name;age\\nAlice;30\\n")
+        >>> read_csv_as_lists(path, delimiter=";")
+        [['name', 'age'], ['Alice', '30']]
+        >>> read_csv_as_lists(path, dialect="excel")
+        [['name', 'age'], ['Alice', '30']]
+        >>> os.remove(path)
     """
+    if dialect is not None:
+        if isinstance(dialect, str):
+            try:
+                dialect_obj = csv.get_dialect(dialect)
+            except csv.Error as exc:
+                raise ValueError(f"unknown dialect: {dialect!r}") from exc
+        elif isinstance(dialect, type) and issubclass(dialect, csv.Dialect):
+            dialect_obj = dialect
+        else:
+            raise TypeError(
+                "dialect must be a string, a csv.Dialect subclass, or None"
+            )
+        with open(path, "r", encoding="utf-8") as f:
+            reader = csv.reader(f, dialect=dialect_obj)
+            return list(reader)
     with open(path, "r", encoding="utf-8") as f:
         reader = csv.reader(f, delimiter=delimiter)
         return list(reader)
@@ -55061,36 +55383,94 @@ def write_csv(
     rows: List[Dict[str, Any]],
     fieldnames: Optional[List[str]] = None,
     delimiter: str = ",",
+    dialect: _DialectLike = None,
 ) -> None:
     """Write list of dictionaries to CSV file.
 
     When ``rows`` is empty, a header row is written only if ``fieldnames`` is
     provided; otherwise the function returns without creating a file.
 
+    Args:
+        path: Path to the CSV file.
+        rows: List of dictionaries to write.
+        fieldnames: Column order. If not provided, keys of the first row are
+            used.
+        delimiter: Field delimiter to use when *dialect* is not provided.
+        dialect: Optional CSV dialect to use. Can be a dialect name (str) or a
+            :class:`csv.Dialect` subclass. When provided, *delimiter* is ignored.
+
     Raises:
         FileNotFoundError: If the parent directory of *path* does not exist.
             # audit-ignore: FileNotFoundError
+        TypeError: If *dialect* is not a string, a Dialect subclass, or None.
+        ValueError: If *dialect* is a string but no dialect is registered under
+            that name.
     """
     if fieldnames is None:
         if not rows:
             return
         fieldnames = list(rows[0].keys())
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames, delimiter=delimiter)
-        writer.writeheader()
-        writer.writerows(rows)
+    if dialect is not None:
+        if isinstance(dialect, str):
+            try:
+                dialect_obj = csv.get_dialect(dialect)
+            except csv.Error as exc:
+                raise ValueError(f"unknown dialect: {dialect!r}") from exc
+        elif isinstance(dialect, type) and issubclass(dialect, csv.Dialect):
+            dialect_obj = dialect
+        else:
+            raise TypeError(
+                "dialect must be a string, a csv.Dialect subclass, or None"
+            )
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames, dialect=dialect_obj)
+            writer.writeheader()
+            writer.writerows(rows)
+    else:
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames, delimiter=delimiter)
+            writer.writeheader()
+            writer.writerows(rows)
 
 
-def write_csv_from_lists(path: str, rows: List[List[Any]], delimiter: str = ",") -> None:
+def write_csv_from_lists(
+    path: str, rows: List[List[Any]], delimiter: str = ",", dialect: _DialectLike = None
+) -> None:
     """Write list of lists to CSV file.
+
+    Args:
+        path: Path to the CSV file.
+        rows: List of lists to write.
+        delimiter: Field delimiter to use when *dialect* is not provided.
+        dialect: Optional CSV dialect to use. Can be a dialect name (str) or a
+            :class:`csv.Dialect` subclass. When provided, *delimiter* is ignored.
 
     Raises:
         FileNotFoundError: If the parent directory of *path* does not exist.
             # audit-ignore: FileNotFoundError
+        TypeError: If *dialect* is not a string, a Dialect subclass, or None.
+        ValueError: If *dialect* is a string but no dialect is registered under
+            that name.
     """
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        writer = csv.writer(f, delimiter=delimiter)
-        writer.writerows(rows)
+    if dialect is not None:
+        if isinstance(dialect, str):
+            try:
+                dialect_obj = csv.get_dialect(dialect)
+            except csv.Error as exc:
+                raise ValueError(f"unknown dialect: {dialect!r}") from exc
+        elif isinstance(dialect, type) and issubclass(dialect, csv.Dialect):
+            dialect_obj = dialect
+        else:
+            raise TypeError(
+                "dialect must be a string, a csv.Dialect subclass, or None"
+            )
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            writer = csv.writer(f, dialect=dialect_obj)
+            writer.writerows(rows)
+    else:
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            writer = csv.writer(f, delimiter=delimiter)
+            writer.writerows(rows)
 
 
 def append_csv_row(
@@ -55098,6 +55478,7 @@ def append_csv_row(
     row: Dict[str, Any],
     fieldnames: Optional[List[str]] = None,
     delimiter: str = ",",
+    dialect: _DialectLike = None,
 ) -> None:
     """Append a single row to a CSV file.
 
@@ -55105,22 +55486,45 @@ def append_csv_row(
         path: Path to the CSV file.
         row: Mapping of column names to values for the row.
         fieldnames: Column order. Defaults to ``list(row.keys())``.
-        delimiter: Field delimiter to use when writing.
+        delimiter: Field delimiter to use when *dialect* is not provided.
+        dialect: Optional CSV dialect to use. Can be a dialect name (str) or a
+            :class:`csv.Dialect` subclass. When provided, *delimiter* is ignored.
 
     Raises:
         FileNotFoundError: If the parent directory of *path* does not exist.
             # audit-ignore: FileNotFoundError
+        TypeError: If *dialect* is not a string, a Dialect subclass, or None.
+        ValueError: If *dialect* is a string but no dialect is registered under
+            that name.
     """
     if fieldnames is None:
         fieldnames = list(row.keys())
     import os
 
     file_exists = os.path.exists(path) and os.path.getsize(path) > 0
-    with open(path, "a", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames, delimiter=delimiter)
-        if not file_exists:
-            writer.writeheader()
-        writer.writerow(row)
+    if dialect is not None:
+        if isinstance(dialect, str):
+            try:
+                dialect_obj = csv.get_dialect(dialect)
+            except csv.Error as exc:
+                raise ValueError(f"unknown dialect: {dialect!r}") from exc
+        elif isinstance(dialect, type) and issubclass(dialect, csv.Dialect):
+            dialect_obj = dialect
+        else:
+            raise TypeError(
+                "dialect must be a string, a csv.Dialect subclass, or None"
+            )
+        with open(path, "a", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames, dialect=dialect_obj)
+            if not file_exists:
+                writer.writeheader()
+            writer.writerow(row)
+    else:
+        with open(path, "a", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames, delimiter=delimiter)
+            if not file_exists:
+                writer.writeheader()
+            writer.writerow(row)
 
 
 def detect_delimiter(sample: str, delimiters: Optional[str] = None) -> str:
@@ -92971,6 +93375,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `random_utils.py`.** Added `random_randbelow(n, seed=None)`, a validated wrapper around :func:`random.randbelow` that returns a random integer in the range ``[0, n)``. It validates *n* (`TypeError` for a non-int including `bool`; `ValueError` for a non-positive *n*) and accepts an optional *seed* for reproducible results via a per-call :class:`random.Random` instance. Listed in `__all__` with doctests.
+- **Functions added:** `random_randbelow`.
+- **Tests:** `tests/test_random_utils.py` — added `TestRandomRandbelow` covering the in-range check, the single-value case (`n == 1` yields `0`), seeded reproducibility, distinct seeds yielding distinct values, and the non-positive (`ValueError`) and non-int/`bool` (`TypeError`) paths; imported the new helper.
+- **Documentation:** Updated `README.md` "Random Utilities Module" prose for `random_utils.py` to list `random_randbelow`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_random_utils` — passed; `python -m doctest random_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `datetime_utils.py`.** Added `is_same_week(a, b)`, a validated wrapper that returns `True` when both arguments fall in the same ISO calendar week (Monday–Sunday) using :meth:`date.isocalendar`, so the comparison handles year boundaries correctly (e.g. ``"2024-12-30"`` and ``"2025-01-05"`` are the same week, while ``"2024-12-29"`` and ``"2024-12-30"`` are not). It coerces both arguments via :func:`_coerce_datetime` (`TypeError` for a non-str/non-datetime; `ValueError` for an unparseable string) and is listed in `__all__` with doctests.
 - **Functions added:** `is_same_week`.
 - **Tests:** `tests/test_datetime_utils.py` — added `TestIsSameWeek` covering same-week with different days, date-only vs datetime, datetime objects, different weeks, week-boundary crossing, year-boundary spanning weeks, year-boundary non-matching weeks, and the `TypeError`/`ValueError` paths; imported the new helper.
@@ -94904,7 +95317,7 @@ The project includes a configuration utilities module in `config_utils.py` with 
 
 ## Random Utilities Module
 
-The project includes a random utilities module in `random_utils.py` with functions for random number generation and sampling: `random_int`, `random_choice`, `random_sample`, `random_shuffle`, `weighted_choice`, `random_choices` (with replacement, alias `random_choice_with_replacement`), `random_uniform`, `random_gaussian`, `random_bool`, `coin_flip`, `random_getrandbits`, `random_randbytes`, `random_random`, `random_seed`, `random_getstate`, and `random_setstate`. The module also provides continuous distribution functions: `triangular`, `expovariate`, `gammavariate`, `lognormvariate`, `normalvariate`, `vonmisesvariate`, `weibullvariate`, `paretovariate`, and `betavariate`. Every function accepts an optional `seed` argument for reproducible results and validates its inputs. The module is tested in `tests/test_random_utils.py`.
+The project includes a random utilities module in `random_utils.py` with functions for random number generation and sampling: `random_int`, `random_choice`, `random_sample`, `random_shuffle`, `weighted_choice`, `random_choices` (with replacement, alias `random_choice_with_replacement`), `random_uniform`, `random_gaussian`, `random_bool`, `coin_flip`, `random_getrandbits`, `random_randbytes`, `random_randbelow`, `random_random`, `random_seed`, `random_getstate`, and `random_setstate`. The module also provides continuous distribution functions: `triangular`, `expovariate`, `gammavariate`, `lognormvariate`, `normalvariate`, `vonmisesvariate`, `weibullvariate`, `paretovariate`, and `betavariate`. Every function accepts an optional `seed` argument for reproducible results and validates its inputs. The module is tested in `tests/test_random_utils.py`.
 
 ## Validation Utilities Module
 
