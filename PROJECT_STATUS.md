@@ -1,21 +1,22 @@
 ## This session
 
-Bootstrap: board empty (no peer task; `board_post` to `main` is a self-post and is refused). `python tools/verify_state_delta.py --probe` returned rc=0 (HEAD at verified checkpoint) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
+Bootstrap: board empty (no peer task; `board_post` to `main` is a self-post and is refused). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD `a41d08d5` ahead of the verified checkpoint `776354da` via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):
 
-- `random_utils.py`: added nine random distribution functions — `triangular`, `expovariate`, `gammavariate`, `lognormvariate`, `normalvariate`, `vonmisesvariate`, `weibullvariate`, `paretovariate`, and `betavariate` — validated wrappers around the matching :mod:`random` functions. All validate their parameters (`TypeError` for non-numeric including `bool`; `ValueError` for non-finite values, invalid parameter ranges, or negative scale/shape/concentration parameters), are listed in `__all__`, and have doctests.
-- `tests/test_random_utils.py`: added `TestTriangular`, `TestExpovariate`, `TestGammavariate`, `TestLognormvariate`, `TestNormalvariate`, `TestVonmisesvariate`, `TestWeibullvariate`, `TestParetovariate`, `TestBetavariate` (range/bound checks, parameter validation, type/value error paths, seeded reproducibility); imported the new helpers (125 tests total, all passing).
+- `csv_utils.py`: added two validated stdlib wrappers — `field_size_limit(limit=None)` (get/set the maximum CSV field size; `TypeError` for a non-int/non-`None` limit including `bool`; `ValueError` for a non-positive limit) and `list_dialects()` (names of all registered CSV dialects). Both are listed in `__all__` with deterministic doctests.
+- `tests/test_csv_utils.py`: added `TestFieldSizeLimit` (getter returns a positive int, setter returns the previous limit, bool/non-int/non-positive rejection) and `TestListDialects` (returns a list of str dialect names); imported the new helpers (25 tests total, all passing).
+- Updated `README.md` module index line and "CSV Utilities Module" prose for `csv_utils.py`.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `random_utils.py`, `tests/test_random_utils.py`, and the templated `CHANGELOG.md`.
+- Ran `make refresh-scaffold` to re-embed `csv_utils.py`, `tests/test_csv_utils.py`, `README.md`, and `CHANGELOG.md`.
 
 ## Verification
 
-`python -m unittest tests.test_random_utils` — 125 passed; `python -m doctest random_utils.py` — 27 passed; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — 26 passed. No `.github/workflows/**` changes.
+`python -m unittest tests.test_csv_utils` — 25 passed; `python -m doctest csv_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing notes (`pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean (no exported-but-untested callables); `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — 26 passed. No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 
-Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG.md entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
 
 ---
 

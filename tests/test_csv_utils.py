@@ -7,6 +7,8 @@ import unittest
 from csv_utils import (
     append_csv_row,
     detect_delimiter,
+    field_size_limit,
+    list_dialects,
     read_csv,
     read_csv_as_lists,
     write_csv,
@@ -179,3 +181,42 @@ class TestDetectDelimiter(unittest.TestCase):
     def test_unsniffable_sample_raises_value_error(self) -> None:
         with self.assertRaises(ValueError):
             detect_delimiter("aaaa\nbbbb\n")
+
+
+class TestFieldSizeLimit(unittest.TestCase):
+    def test_getter_returns_positive_int(self) -> None:
+        limit = field_size_limit()
+        self.assertIsInstance(limit, int)
+        self.assertGreater(limit, 0)
+
+    def test_setter_returns_previous_limit(self) -> None:
+        previous = field_size_limit()
+        try:
+            self.assertEqual(field_size_limit(1024), previous)
+            self.assertEqual(field_size_limit(), 1024)
+        finally:
+            field_size_limit(previous)
+
+    def test_setter_rejects_bool(self) -> None:
+        with self.assertRaises(TypeError):
+            field_size_limit(True)  # type: ignore[arg-type]
+
+    def test_setter_rejects_non_int(self) -> None:
+        with self.assertRaises(TypeError):
+            field_size_limit("1024")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            field_size_limit(1024.0)  # type: ignore[arg-type]
+
+    def test_setter_rejects_non_positive(self) -> None:
+        with self.assertRaises(ValueError):
+            field_size_limit(0)
+        with self.assertRaises(ValueError):
+            field_size_limit(-1)
+
+
+class TestListDialects(unittest.TestCase):
+    def test_returns_list(self) -> None:
+        dialects = list_dialects()
+        self.assertIsInstance(dialects, list)
+        for name in dialects:
+            self.assertIsInstance(name, str)

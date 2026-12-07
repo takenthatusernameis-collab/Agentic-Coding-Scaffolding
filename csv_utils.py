@@ -6,6 +6,8 @@ from typing import Any, Dict, List, Optional
 __all__ = [
     "append_csv_row",
     "detect_delimiter",
+    "field_size_limit",
+    "list_dialects",
     "read_csv",
     "read_csv_as_lists",
     "write_csv",
@@ -150,3 +152,48 @@ def detect_delimiter(sample: str, delimiters: Optional[str] = None) -> str:
     except csv.Error as exc:
         raise ValueError("could not determine delimiter from sample") from exc
     return dialect.delimiter
+
+
+def field_size_limit(limit: Optional[int] = None) -> int:
+    """Get or set the maximum field size the CSV parser will read.
+
+    Wraps :func:`csv.field_size_limit`. With no argument, returns the current
+    maximum field size. With an integer *limit*, sets the maximum field size
+    and returns the previous value.
+
+    Args:
+        limit: Optional positive integer maximum field size. When ``None``,
+            the current limit is returned unchanged.
+
+    Returns:
+        The current (or previous, when setting) maximum field size as an int.
+
+    Raises:
+        TypeError: If *limit* is not an int or ``None`` (including ``bool``).
+        ValueError: If *limit* is not positive.
+
+    Examples:
+        >>> isinstance(field_size_limit(), int)
+        True
+        >>> field_size_limit() > 0
+        True
+    """
+    if limit is not None:
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            raise TypeError("limit must be an int or None")
+        if limit < 1:
+            raise ValueError("limit must be a positive int")
+        return csv.field_size_limit(limit)
+    return csv.field_size_limit()
+
+
+def list_dialects() -> List[str]:
+    """Return the names of all registered CSV dialects.
+
+    Wraps :func:`csv.list_dialects`.
+
+    Example:
+        >>> isinstance(list_dialects(), list)
+        True
+    """
+    return csv.list_dialects()

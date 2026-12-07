@@ -32872,6 +32872,8 @@ import unittest
 from csv_utils import (
     append_csv_row,
     detect_delimiter,
+    field_size_limit,
+    list_dialects,
     read_csv,
     read_csv_as_lists,
     write_csv,
@@ -33044,6 +33046,45 @@ class TestDetectDelimiter(unittest.TestCase):
     def test_unsniffable_sample_raises_value_error(self) -> None:
         with self.assertRaises(ValueError):
             detect_delimiter("aaaa\nbbbb\n")
+
+
+class TestFieldSizeLimit(unittest.TestCase):
+    def test_getter_returns_positive_int(self) -> None:
+        limit = field_size_limit()
+        self.assertIsInstance(limit, int)
+        self.assertGreater(limit, 0)
+
+    def test_setter_returns_previous_limit(self) -> None:
+        previous = field_size_limit()
+        try:
+            self.assertEqual(field_size_limit(1024), previous)
+            self.assertEqual(field_size_limit(), 1024)
+        finally:
+            field_size_limit(previous)
+
+    def test_setter_rejects_bool(self) -> None:
+        with self.assertRaises(TypeError):
+            field_size_limit(True)  # type: ignore[arg-type]
+
+    def test_setter_rejects_non_int(self) -> None:
+        with self.assertRaises(TypeError):
+            field_size_limit("1024")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            field_size_limit(1024.0)  # type: ignore[arg-type]
+
+    def test_setter_rejects_non_positive(self) -> None:
+        with self.assertRaises(ValueError):
+            field_size_limit(0)
+        with self.assertRaises(ValueError):
+            field_size_limit(-1)
+
+
+class TestListDialects(unittest.TestCase):
+    def test_returns_list(self) -> None:
+        dialects = list_dialects()
+        self.assertIsInstance(dialects, list)
+        for name in dialects:
+            self.assertIsInstance(name, str)
 TESTCSVUTILS
 # --- tests/test_set_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_set_utils.py" <<'TESTSETUTILS'
@@ -54252,6 +54293,8 @@ from typing import Any, Dict, List, Optional
 __all__ = [
     "append_csv_row",
     "detect_delimiter",
+    "field_size_limit",
+    "list_dialects",
     "read_csv",
     "read_csv_as_lists",
     "write_csv",
@@ -54396,6 +54439,51 @@ def detect_delimiter(sample: str, delimiters: Optional[str] = None) -> str:
     except csv.Error as exc:
         raise ValueError("could not determine delimiter from sample") from exc
     return dialect.delimiter
+
+
+def field_size_limit(limit: Optional[int] = None) -> int:
+    """Get or set the maximum field size the CSV parser will read.
+
+    Wraps :func:`csv.field_size_limit`. With no argument, returns the current
+    maximum field size. With an integer *limit*, sets the maximum field size
+    and returns the previous value.
+
+    Args:
+        limit: Optional positive integer maximum field size. When ``None``,
+            the current limit is returned unchanged.
+
+    Returns:
+        The current (or previous, when setting) maximum field size as an int.
+
+    Raises:
+        TypeError: If *limit* is not an int or ``None`` (including ``bool``).
+        ValueError: If *limit* is not positive.
+
+    Examples:
+        >>> isinstance(field_size_limit(), int)
+        True
+        >>> field_size_limit() > 0
+        True
+    """
+    if limit is not None:
+        if isinstance(limit, bool) or not isinstance(limit, int):
+            raise TypeError("limit must be an int or None")
+        if limit < 1:
+            raise ValueError("limit must be a positive int")
+        return csv.field_size_limit(limit)
+    return csv.field_size_limit()
+
+
+def list_dialects() -> List[str]:
+    """Return the names of all registered CSV dialects.
+
+    Wraps :func:`csv.list_dialects`.
+
+    Example:
+        >>> isinstance(list_dialects(), list)
+        True
+    """
+    return csv.list_dialects()
 CSVUTILS
 # --- set_utils.py ---
 cat > "$OUTPUT_DIR/set_utils.py" <<'SETUTILS'
@@ -92048,6 +92136,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `csv_utils.py`.** Added two validated stdlib wrappers: `field_size_limit(limit=None)` gets or sets the maximum field size the CSV parser reads (raises `TypeError` for a non-int/non-`None` limit including `bool`; `ValueError` for a non-positive limit) and `list_dialects()` returns the names of all registered CSV dialects. Both are listed in `__all__` with deterministic doctests.
+- **Functions added:** `field_size_limit`, `list_dialects`.
+- **Tests:** `tests/test_csv_utils.py` — added `TestFieldSizeLimit` (getter returns a positive int, setter returns the previous limit, bool/non-int/non-positive rejection) and `TestListDialects` (returns a list of str dialect names); imported the new helpers (25 tests total, all passing).
+- **Documentation:** Updated `README.md` module index line and "CSV Utilities Module" prose for `csv_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_csv_utils` — 25 passed; `python -m doctest csv_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `random_utils.py`.** Added nine random distribution functions — `triangular(low, high, mode, seed)`, `expovariate(lambd, seed)`, `gammavariate(alpha, beta, seed)`, `lognormvariate(mu, sigma, seed)`, `normalvariate(mu, sigma, seed)`, `vonmisesvariate(mu, kappa, seed)`, `weibullvariate(alpha, beta, seed)`, `paretovariate(alpha, seed)`, and `betavariate(alpha, beta, seed)` — validated wrappers around the matching :mod:`random` functions. All validate their parameters (`TypeError` for non-numeric including `bool`; `ValueError` for non-finite values, invalid parameter ranges, or negative scale/shape/concentration parameters), are listed in `__all__`, and have doctests.
 - **Functions added:** `triangular`, `expovariate`, `gammavariate`, `lognormvariate`, `normalvariate`, `vonmisesvariate`, `weibullvariate`, `paretovariate`, `betavariate`.
 - **Tests:** `tests/test_random_utils.py` — added `TestTriangular`, `TestExpovariate`, `TestGammavariate`, `TestLognormvariate`, `TestNormalvariate`, `TestVonmisesvariate`, `TestWeibullvariate`, `TestParetovariate`, `TestBetavariate` covering range/bound checks, parameter validation, type/value error paths, and seeded reproducibility (125 tests total, all passing); imported the new helpers.
@@ -93268,7 +93365,7 @@ dict_utils.py            # Dictionary utilities (deep merge, shallow merge, flat
 json_utils.py            # JSON utility functions (read/write/parse/dump/validate, JSONL read/write/iterate)
 collections_abc_utils.py  # Abstract base class utilities wrapping collections.abc (get_abc, is_iterable, is_iterator, is_reversible, is_collection, is_sequence, is_mutable_sequence, is_set, is_mutable_set, is_mapping, is_mutable_mapping, is_container, is_sized, is_hashable, is_callable, is_awaitable, is_coroutine, is_async_iterable, is_async_iterator, is_generator, is_async_generator)
 collections_utils.py     # Collection utilities (chunk, flatten, frequency, merge_dicts, uniq, and more)
-csv_utils.py             # CSV utility functions (read/write/append as dicts or lists, detect_delimiter)
+csv_utils.py             # CSV utility functions (read/write/append as dicts or lists, detect_delimiter, field_size_limit, list_dialects)
 set_utils.py             # Set operation utilities (subset, not_subset, superset, not_superset, proper_subset, not_proper_subset, proper_superset, not_proper_superset, disjoint, has_intersection, is_equal, is_not_equal, intersection, count_intersection, union, count_union, difference, count_difference, symmetric_difference, count_symmetric_difference, cartesian_product, power_set)
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
@@ -94002,7 +94099,7 @@ The project includes a JSON utilities module in `json_utils.py` with functions f
 
 ## CSV Utilities Module
 
-The project includes a CSV utilities module in `csv_utils.py` with functions for reading and writing CSV files as dictionaries or lists, appending rows, and detecting an unknown field delimiter (`detect_delimiter`). The module is tested in `tests/test_csv_utils.py`.
+The project includes a CSV utilities module in `csv_utils.py` with functions for reading and writing CSV files as dictionaries or lists, appending rows, detecting an unknown field delimiter (`detect_delimiter`), getting/setting the maximum field size (`field_size_limit`), and listing registered dialects (`list_dialects`). The module is tested in `tests/test_csv_utils.py`.
 
 ## Set Utilities Module
 
