@@ -11,6 +11,8 @@ from codecs_utils import (
     getincrementalencoder,
     getreader,
     getwriter,
+    iterdecode,
+    iterencode,
     lookup,
     lookup_error,
     register,
@@ -44,6 +46,12 @@ def test_incremental():
     assert dec.decode(b"hi") == "hi"
 
 
+def test_iterdecode_encode():
+    data = [b"he", b"llo"]
+    assert "".join(iterdecode(data, "utf-8")) == "hello"
+    assert b"".join(iterencode(["he", "llo"], "utf-8")) == b"hello"
+
+
 def test_reader_writer():
     assert getreader("utf-8") is not None
     assert getwriter("utf-8") is not None
@@ -67,3 +75,4 @@ def test_register_callable():
         return None
 
     register(search)
+"""

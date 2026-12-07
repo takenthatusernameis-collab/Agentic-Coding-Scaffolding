@@ -11,6 +11,8 @@ __all__ = [
     "getencoder",
     "getincrementaldecoder",
     "getincrementalencoder",
+    "iterdecode",
+    "iterencode",
     "getreader",
     "getwriter",
     "lookup",
@@ -56,6 +58,16 @@ def getincrementaldecoder(encoding, errors="strict"):
     return _codecs.getincrementaldecoder(encoding)(errors)
 
 
+def iterdecode(iterable, encoding, errors="strict"):
+    """Iteratively decode *iterable* using *encoding*."""
+    return _codecs.iterdecode(iterable, encoding, errors)
+
+
+def iterencode(iterable, encoding, errors="strict"):
+    """Iteratively encode *iterable* using *encoding*."""
+    return _codecs.iterencode(iterable, encoding, errors)
+
+
 def getreader(encoding):
     """Return a StreamReader for *encoding*."""
     return _codecs.getreader(encoding)
@@ -84,3 +96,4 @@ def register_error(name, error_handler):
 def lookup_error(name):
     """Look up an error handler by *name*."""
     return _codecs.lookup_error(name)
+"""
