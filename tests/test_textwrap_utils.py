@@ -77,3 +77,35 @@ def test_validation():
             pass
         else:
             raise AssertionError("TypeError expected")
+
+
+def test_fill_text_initial_indent():
+    result = textwrap_utils.fill_text(
+        "one two three four", width=7, initial_indent="->"
+    )
+    assert result == "->one\ntwo\nthree\nfour"
+
+
+def test_fill_text_subsequent_indent():
+    result = textwrap_utils.fill_text(
+        "one two three four", width=7, subsequent_indent=".."
+    )
+    assert result == "one two\n..three\n..four"
+
+
+def test_fill_text_initial_indent_type_error():
+    try:
+        textwrap_utils.fill_text("hello world", width=5, initial_indent=5)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("TypeError expected")
+
+
+def test_fill_text_subsequent_indent_type_error():
+    try:
+        textwrap_utils.fill_text("hello world", width=5, subsequent_indent=5)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("TypeError expected")

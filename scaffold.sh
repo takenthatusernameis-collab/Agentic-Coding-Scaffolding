@@ -93375,6 +93375,31 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `textwrap_utils.py`.** Enhanced `fill_text` with `initial_indent` and `subsequent_indent` parameters, validated wrappers around :func:`textwrap.fill` that let callers control the leading text of the first line and of every following line. `fill_text` remains backward compatible (the new parameters are optional) and keeps its place in `__all__` with doctests.
+- **Functions changed:** `fill_text`.
+- **Tests:** `tests/test_textwrap_utils.py` — added `test_fill_text_initial_indent`, `test_fill_text_subsequent_indent`, `test_fill_text_initial_indent_type_error`, and `test_fill_text_subsequent_indent_type_error` covering the indentation behavior and the non-string `TypeError` paths.
+- **Documentation:** Updated `README.md` "Text Wrapping Utilities Module" prose for `textwrap_utils.py` to document `fill_text`'s `initial_indent`/`subsequent_indent` parameters.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_textwrap_utils` — passed; `python -m doctest textwrap_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
+- **Extension — `email_utils.py`.** Added six validated wrappers for :mod:`email.utils` helpers:
+  - `email_parsedate_tz(data)` — parses an RFC 2822 date string into a 10-element time tuple including timezone offset (seconds east of UTC).
+  - `email_localtime(dt=None)` — returns local time as an aware :class:`datetime.datetime`; when *dt* is ``None`` the current time is used.
+  - `email_encode_rfc2231(s, charset=None, language=None)` — encodes a string per RFC 2231 for MIME parameter values.
+  - `email_decode_rfc2231(s)` — decodes an RFC 2231 encoded string into a ``(charset, language, value)`` tuple.
+  - `email_collapse_rfc2231_value(value, errors="replace", fallback_charset="us-ascii")` — collapses an RFC 2231 encoded parameter value.
+  - `email_decode_params(params)` — decodes a list of RFC 2231 encoded ``(name, value)`` tuples.
+  All functions validate their arguments (`TypeError`/`ValueError` for invalid types/values) and are listed in `__all__` with doctests.
+- **Functions added:** `email_parsedate_tz`, `email_localtime`, `email_encode_rfc2231`, `email_decode_rfc2231`, `email_collapse_rfc2231_value`, `email_decode_params`.
+- **Tests:** `tests/test_email_utils.py` — added tests for each new helper covering success paths, edge cases (timezone offsets, naive/aware datetimes), RFC 2231 encode/decode roundtrips, and validation error paths (`TypeError` for non-strings, etc.); imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "Email Utilities Module" prose for `email_utils.py` to list the six new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m pytest tests/test_email_utils.py` — 55 tests passed; `python -m doctest email_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (no new errors); `make audit-contracts` — only the pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `networking_utils.py`.** Added `reverse_dns(ip)`, a validated wrapper around :func:`socket.gethostbyaddr` that returns the primary hostname for an IP address via a reverse DNS lookup. It validates *ip* (`TypeError` for a non-string; `ValueError` for an empty or unresolvable address) and is listed in `__all__` with a doctest.
 - **Functions added:** `reverse_dns`.
 - **Tests:** `tests/test_networking_utils.py` — added `TestReverseDns` covering the primary-hostname return, the empty/non-string validation paths, and an unresolvable-address `ValueError` (with `socket.gethostbyaddr` mocked); imported the new helper.
@@ -95712,7 +95737,7 @@ The project includes version utility functions in `version_utils.py` for parsing
 
 ## Text Wrapping Utilities Module
 
-The project includes text wrapping utility functions in `textwrap_utils.py` for wrapping, shortening, dedenting, indenting, and filling text using the standard library `textwrap` module: `wrap_text`, `shorten_text`, `dedent_text`, `indent_text`, and `fill_text`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_textwrap_utils.py`.
+The project includes text wrapping utility functions in `textwrap_utils.py` for wrapping, shortening, dedenting, indenting, and filling text using the standard library `textwrap` module: `wrap_text`, `shorten_text`, `dedent_text`, `indent_text`, and `fill_text` (which also accepts `initial_indent` and `subsequent_indent`). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_textwrap_utils.py`.
 
 ## Prime Number Utilities Module
 
@@ -158935,15 +158960,57 @@ def indent_text(text: str, prefix: str) -> str:
     return textwrap.indent(text, prefix)
 
 
-def fill_text(text: str, width: int = 70) -> str:
-    """Fill *text* so each line is no longer than *width*."""
+def fill_text(
+    text: str,
+    width: int = 70,
+    initial_indent: str = "",
+    subsequent_indent: str = "",
+) -> str:
+    """Fill *text* so each line is no longer than *width*.
+
+    *initial_indent* is prepended to the first line of output and
+    *subsequent_indent* to every following line, mirroring
+    :func:`textwrap.fill`.
+
+    Args:
+        text: The string to fill.
+        width: Maximum line width (default: 70).
+        initial_indent: String prepended to the first line (default: "").
+        subsequent_indent: String prepended to every line after the first
+            (default: "").
+
+    Returns:
+        The filled string.
+
+    Raises:
+        TypeError: If *text* is not a string, *width* is not an int, or an
+            indent argument is not a string.
+        ValueError: If *width* is less than 1.
+
+    Examples:
+        >>> fill_text("hello world", width=5)
+        'hello\\nworld'
+        >>> fill_text("one two three four", width=7, initial_indent="->")
+        '->one\\ntwo\\nthree\\nfour'
+        >>> fill_text("one two three four", width=7, subsequent_indent="..")
+        'one two\\n..three\\n..four'
+    """
     if not isinstance(text, str):
         raise TypeError("text must be a string")
     if isinstance(width, bool) or not isinstance(width, int):
         raise TypeError("width must be an integer")
     if width < 1:
         raise ValueError("width must be at least 1")
-    return textwrap.fill(text, width=width)
+    if not isinstance(initial_indent, str):
+        raise TypeError("initial_indent must be a string")
+    if not isinstance(subsequent_indent, str):
+        raise TypeError("subsequent_indent must be a string")
+    return textwrap.fill(
+        text,
+        width=width,
+        initial_indent=initial_indent,
+        subsequent_indent=subsequent_indent,
+    )
 
 
 def wrap_preserving_breaks(text: str, width: int = 70) -> str:
@@ -159074,6 +159141,38 @@ def test_validation():
             pass
         else:
             raise AssertionError("TypeError expected")
+
+
+def test_fill_text_initial_indent():
+    result = textwrap_utils.fill_text(
+        "one two three four", width=7, initial_indent="->"
+    )
+    assert result == "->one\ntwo\nthree\nfour"
+
+
+def test_fill_text_subsequent_indent():
+    result = textwrap_utils.fill_text(
+        "one two three four", width=7, subsequent_indent=".."
+    )
+    assert result == "one two\n..three\n..four"
+
+
+def test_fill_text_initial_indent_type_error():
+    try:
+        textwrap_utils.fill_text("hello world", width=5, initial_indent=5)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("TypeError expected")
+
+
+def test_fill_text_subsequent_indent_type_error():
+    try:
+        textwrap_utils.fill_text("hello world", width=5, subsequent_indent=5)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("TypeError expected")
 TEST_TEXTWRAP_UTILS
 
 # --- this_utils.py ---

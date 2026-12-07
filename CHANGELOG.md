@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `textwrap_utils.py`.** Enhanced `fill_text` with `initial_indent` and `subsequent_indent` parameters, validated wrappers around :func:`textwrap.fill` that let callers control the leading text of the first line and of every following line. `fill_text` remains backward compatible (the new parameters are optional) and keeps its place in `__all__` with doctests.
+- **Functions changed:** `fill_text`.
+- **Tests:** `tests/test_textwrap_utils.py` — added `test_fill_text_initial_indent`, `test_fill_text_subsequent_indent`, `test_fill_text_initial_indent_type_error`, and `test_fill_text_subsequent_indent_type_error` covering the indentation behavior and the non-string `TypeError` paths.
+- **Documentation:** Updated `README.md` "Text Wrapping Utilities Module" prose for `textwrap_utils.py` to document `fill_text`'s `initial_indent`/`subsequent_indent` parameters.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_textwrap_utils` — passed; `python -m doctest textwrap_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `email_utils.py`.** Added six validated wrappers for :mod:`email.utils` helpers:
   - `email_parsedate_tz(data)` — parses an RFC 2822 date string into a 10-element time tuple including timezone offset (seconds east of UTC).
   - `email_localtime(dt=None)` — returns local time as an aware :class:`datetime.datetime`; when *dt* is ``None`` the current time is used.

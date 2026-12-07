@@ -53,15 +53,57 @@ def indent_text(text: str, prefix: str) -> str:
     return textwrap.indent(text, prefix)
 
 
-def fill_text(text: str, width: int = 70) -> str:
-    """Fill *text* so each line is no longer than *width*."""
+def fill_text(
+    text: str,
+    width: int = 70,
+    initial_indent: str = "",
+    subsequent_indent: str = "",
+) -> str:
+    """Fill *text* so each line is no longer than *width*.
+
+    *initial_indent* is prepended to the first line of output and
+    *subsequent_indent* to every following line, mirroring
+    :func:`textwrap.fill`.
+
+    Args:
+        text: The string to fill.
+        width: Maximum line width (default: 70).
+        initial_indent: String prepended to the first line (default: "").
+        subsequent_indent: String prepended to every line after the first
+            (default: "").
+
+    Returns:
+        The filled string.
+
+    Raises:
+        TypeError: If *text* is not a string, *width* is not an int, or an
+            indent argument is not a string.
+        ValueError: If *width* is less than 1.
+
+    Examples:
+        >>> fill_text("hello world", width=5)
+        'hello\\nworld'
+        >>> fill_text("one two three four", width=7, initial_indent="->")
+        '->one\\ntwo\\nthree\\nfour'
+        >>> fill_text("one two three four", width=7, subsequent_indent="..")
+        'one two\\n..three\\n..four'
+    """
     if not isinstance(text, str):
         raise TypeError("text must be a string")
     if isinstance(width, bool) or not isinstance(width, int):
         raise TypeError("width must be an integer")
     if width < 1:
         raise ValueError("width must be at least 1")
-    return textwrap.fill(text, width=width)
+    if not isinstance(initial_indent, str):
+        raise TypeError("initial_indent must be a string")
+    if not isinstance(subsequent_indent, str):
+        raise TypeError("subsequent_indent must be a string")
+    return textwrap.fill(
+        text,
+        width=width,
+        initial_indent=initial_indent,
+        subsequent_indent=subsequent_indent,
+    )
 
 
 def wrap_preserving_breaks(text: str, width: int = 70) -> str:

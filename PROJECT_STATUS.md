@@ -4,6 +4,30 @@ Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --pro
 
 This session's work (genuine, additive):
 
+- `textwrap_utils.py`: enhanced `fill_text` with `initial_indent` and `subsequent_indent` parameters, validated wrappers around :func:`textwrap.fill` that let callers control the leading text of the first line and of every following line. The new parameters are optional, so existing callers are unaffected; `fill_text` remains in `__all__` with doctests.
+- `tests/test_textwrap_utils.py`: added `test_fill_text_initial_indent`, `test_fill_text_subsequent_indent`, `test_fill_text_initial_indent_type_error`, and `test_fill_text_subsequent_indent_type_error` covering the indentation behavior and non-string `TypeError` paths; imported the module.
+- Updated `README.md` "Text Wrapping Utilities Module" prose for `textwrap_utils.py` to document `fill_text`'s `initial_indent`/`subsequent_indent` parameters.
+- Prepended a `CHANGELOG.md` `Unreleased` entry describing the enhancement.
+- Ran `make refresh-scaffold` to re-embed `textwrap_utils.py`, `tests/test_textwrap_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, and `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_textwrap_utils` — passed; `python -m doctest textwrap_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for changed files; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `textwrap_utils.py`, `tests/test_textwrap_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
+Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
 - `networking_utils.py`: added `reverse_dns(ip)`, a validated wrapper around :func:`socket.gethostbyaddr` that returns the primary hostname for an IP address via a reverse DNS lookup. It validates *ip* (`TypeError` for a non-string; `ValueError` for an empty or unresolvable address) and is listed in `__all__` with a doctest.
 - `tests/test_networking_utils.py`: added `TestReverseDns` covering the primary-hostname return, the empty/non-string validation paths, and an unresolvable-address `ValueError` (with `socket.gethostbyaddr` mocked); imported the new helper.
 - Updated `README.md` module index line and "Networking Utilities Module" prose for `networking_utils.py` to list `reverse_dns`.
