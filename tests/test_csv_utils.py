@@ -146,6 +146,183 @@ class TestReadWriteCSV(unittest.TestCase):
             if os.path.exists(path):
                 os.unlink(path)
 
+    def test_read_csv_with_dialect_name(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("name\tage\nAlice\t30\n")
+            loaded = read_csv(path, dialect="excel-tab")
+            self.assertEqual(loaded[0]["name"], "Alice")
+            self.assertEqual(loaded[0]["age"], "30")
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_csv_as_lists_with_dialect_name(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("name\tage\nAlice\t30\n")
+            loaded = read_csv_as_lists(path, dialect="excel-tab")
+            self.assertEqual(loaded, [["name", "age"], ["Alice", "30"]])
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_csv_with_dialect_name(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            rows = [{"name": "Alice", "age": "30"}, {"name": "Bob", "age": "25"}]
+            write_csv(path, rows, dialect="excel-tab")
+            with open(path, encoding="utf-8") as f:
+                content = f.read()
+            self.assertIn("Alice\t30", content)
+            self.assertIn("Bob\t25", content)
+            loaded = read_csv(path, dialect="excel-tab")
+            self.assertEqual(len(loaded), 2)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_csv_from_lists_with_dialect_name(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            rows = [["name", "age"], ["Alice", "30"], ["Bob", "25"]]
+            write_csv_from_lists(path, rows, dialect="excel-tab")
+            with open(path, encoding="utf-8") as f:
+                content = f.read()
+            self.assertIn("Alice\t30", content)
+            loaded = read_csv_as_lists(path, dialect="excel-tab")
+            self.assertEqual(len(loaded), 3)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_append_csv_row_with_dialect_name(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            write_csv(path, [{"name": "Alice", "age": "30"}], dialect="excel-tab")
+            append_csv_row(
+                path,
+                {"name": "Bob", "age": "25"},
+                fieldnames=["name", "age"],
+                dialect="excel-tab",
+            )
+            with open(path, encoding="utf-8") as f:
+                content = f.read()
+            self.assertIn("Alice\t30", content)
+            self.assertIn("Bob\t25", content)
+            loaded = read_csv(path, dialect="excel-tab")
+            self.assertEqual(len(loaded), 2)
+            self.assertEqual(loaded[1], {"name": "Bob", "age": "25"})
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_csv_with_dialect_subclass(self) -> None:
+        class CustomDialect(csv.Dialect):
+            delimiter = "|"
+            quotechar = '"'
+            escapechar = None
+            doublequote = True
+            lineterminator = "\n"
+            quoting = csv.QUOTE_MINIMAL
+            skipinitialspace = False
+
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("name|age\nAlice|30\n")
+            loaded = read_csv(path, dialect=CustomDialect)
+            self.assertEqual(loaded[0]["name"], "Alice")
+            self.assertEqual(loaded[0]["age"], "30")
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_csv_with_dialect_subclass(self) -> None:
+        class CustomDialect(csv.Dialect):
+            delimiter = "|"
+            quotechar = '"'
+            escapechar = None
+            doublequote = True
+            lineterminator = "\n"
+            quoting = csv.QUOTE_MINIMAL
+            skipinitialspace = False
+
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            rows = [{"name": "Alice", "age": "30"}]
+            write_csv(path, rows, dialect=CustomDialect)
+            with open(path, encoding="utf-8") as f:
+                content = f.read()
+            self.assertIn("Alice|30", content)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_csv_rejects_invalid_dialect_type(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("name,age\nAlice,30\n")
+            with self.assertRaises(TypeError):
+                read_csv(path, dialect=5)  # type: ignore[arg-type]
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_csv_rejects_invalid_dialect_type(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with self.assertRaises(TypeError):
+                write_csv(path, [{"a": "1"}], dialect=5)  # type: ignore[arg-type]
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_read_csv_unknown_dialect_raises_value_error(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("name,age\nAlice,30\n")
+            with self.assertRaises(ValueError):
+                read_csv(path, dialect="not_a_dialect")
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def test_write_csv_unknown_dialect_raises_value_error(self) -> None:
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".csv") as f:
+            path = f.name
+
+        try:
+            with self.assertRaises(ValueError):
+                write_csv(path, [{"a": "1"}], dialect="not_a_dialect")
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
 
 class TestDetectDelimiter(unittest.TestCase):
     def test_detects_comma(self) -> None:
