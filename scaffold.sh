@@ -31776,6 +31776,7 @@ __all__ = [
     "is_leap_year",
     "is_same_day",
     "is_same_month",
+    "is_same_week",
     "is_same_year",
     "parse_date",
     "parse_datetime",
@@ -32441,6 +32442,53 @@ def is_same_month(a: DateTimeLike, b: DateTimeLike) -> bool:
     a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     return a_val.year == b_val.year and a_val.month == b_val.month
+
+
+def is_same_week(a: DateTimeLike, b: DateTimeLike) -> bool:
+    """Return True if *a* and *b* fall in the same ISO calendar week.
+
+    The comparison uses the ISO week date system, so the week runs Monday
+    through Sunday and the week number (and ISO year) are compared rather
+    than the calendar year alone. This means a late-December date and an
+    early-January date can belong to the same week when they straddle a
+    year boundary (e.g. ``"2024-12-30"`` and ``"2025-01-05"`` are both in
+    ISO week 1 of 2025), while two consecutive days can fall in different
+    weeks when one is a Sunday and the next is a Monday (e.g.
+    ``"2024-12-29"`` and ``"2024-12-30"`` are not). Both arguments are
+    coerced with :func:`_coerce_datetime`, so a string is parsed with
+    ``%Y-%m-%d`` or ``%Y-%m-%d %H:%M:%S``.
+
+    Args:
+        a: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+        b: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        True if both arguments represent the same ISO calendar week, False
+        otherwise.
+
+    Raises:
+        TypeError: If either argument is neither a string nor a datetime.
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> is_same_week("2024-02-15 09:00:00", "2024-02-17 23:59:59")
+        True
+        >>> is_same_week("2024-02-15", "2024-02-19")
+        False
+        >>> is_same_week("2024-02-15 12:30:00", "2024-02-16")
+        True
+        >>> is_same_week("2024-12-29", "2024-12-30")
+        False
+        >>> is_same_week("2024-12-30", "2025-01-05")
+        True
+    """
+    a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    a_iso = a_val.isocalendar()
+    b_iso = b_val.isocalendar()
+    return a_iso.year == b_iso.year and a_iso.week == b_iso.week
 
 
 def is_same_year(a: DateTimeLike, b: DateTimeLike) -> bool:
@@ -42911,6 +42959,7 @@ from datetime_utils import (
     is_leap_year,
     is_same_day,
     is_same_month,
+    is_same_week,
     is_same_year,
     parse_date,
     parse_datetime,
@@ -43532,6 +43581,41 @@ class TestIsSameYear(unittest.TestCase):
             is_same_year(12345, "2024-02-15")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_same_year("2024-02-15", None)  # type: ignore[arg-type]
+
+
+class TestIsSameWeek(unittest.TestCase):
+    def test_same_week_different_days(self) -> None:
+        self.assertTrue(is_same_week("2024-02-15 09:00:00", "2024-02-17 23:59:59"))
+
+    def test_same_week_date_only_and_datetime(self) -> None:
+        self.assertTrue(is_same_week("2024-02-15", "2024-02-16 00:00:00"))
+
+    def test_same_week_with_datetime_objects(self) -> None:
+        self.assertTrue(
+            is_same_week(datetime(2024, 2, 15, 12, 30), datetime(2024, 2, 16, 8, 0))
+        )
+
+    def test_different_weeks(self) -> None:
+        self.assertFalse(is_same_week("2024-02-15", "2024-02-19"))
+
+    def test_different_weeks_across_week_boundary(self) -> None:
+        self.assertFalse(is_same_week("2024-02-18 23:59:59", "2024-02-19 00:00:00"))
+
+    def test_same_week_across_year_boundary(self) -> None:
+        self.assertTrue(is_same_week("2024-12-30", "2025-01-05"))
+
+    def test_different_weeks_across_year_boundary(self) -> None:
+        self.assertFalse(is_same_week("2024-12-29", "2024-12-30"))
+
+    def test_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            is_same_week("not-a-date", "2024-02-15")
+
+    def test_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            is_same_week(12345, "2024-02-15")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_same_week("2024-02-15", None)  # type: ignore[arg-type]
 
 
 class TestGetWeekdayName(unittest.TestCase):
@@ -92758,6 +92842,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `datetime_utils.py`.** Added `is_same_week(a, b)`, a validated wrapper that returns `True` when both arguments fall in the same ISO calendar week (Monday–Sunday) using :meth:`date.isocalendar`, so the comparison handles year boundaries correctly (e.g. ``"2024-12-30"`` and ``"2025-01-05"`` are the same week, while ``"2024-12-29"`` and ``"2024-12-30"`` are not). It coerces both arguments via :func:`_coerce_datetime` (`TypeError` for a non-str/non-datetime; `ValueError` for an unparseable string) and is listed in `__all__` with doctests.
+- **Functions added:** `is_same_week`.
+- **Tests:** `tests/test_datetime_utils.py` — added `TestIsSameWeek` covering same-week with different days, date-only vs datetime, datetime objects, different weeks, week-boundary crossing, year-boundary spanning weeks, year-boundary non-matching weeks, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Documentation:** Updated `README.md` "Datetime Utilities Module" prose for `datetime_utils.py` to list `is_same_week`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_datetime_utils` — passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `csv_utils.py`.** Added `register_dialect(name, dialect=None, **fmtparams)` and `unregister_dialect(name)`, validated wrappers around :func:`csv.register_dialect` and :func:`csv.unregister_dialect`. `register_dialect` registers a dialect (a :class:`csv.Dialect` subclass or a mapping of formatting parameters, or ``None`` to build from ``**fmtparams``) under *name*; `unregister_dialect` removes a registered dialect. Both validate *name* (`TypeError` for a non-string); `register_dialect` validates *dialect* (`TypeError` for anything but ``None``, a dialect subclass, or a mapping), and `unregister_dialect` raises `ValueError` for an unknown dialect. Both are listed in `__all__` with idempotent doctests.
 - **Functions added:** `register_dialect`, `unregister_dialect`.
 - **Tests:** `tests/test_csv_utils.py` — added `TestRegisterDialect` (roundtrip, dict dialect, dialect subclass, non-string name, invalid dialect, duplicate-name `csv.Error`) and `TestUnregisterDialect` (roundtrip, unknown-dialect `ValueError`, non-string name); imported the new helpers.
@@ -94642,7 +94735,7 @@ The project includes dataclass utilities in `dataclasses_utils.py` wrapping the 
 
 ## Datetime Utilities Module
 
-The project includes a date and time utilities module in `datetime_utils.py` with functions for date/time parsing, formatting, and arithmetic: `parse_datetime`, `format_datetime`, `days_between`, `is_leap_year`, `add_days`, `add_weeks`, `get_weekday_name`, `start_of_month`, `end_of_month`, `start_of_year`, and `end_of_year`. The module is tested in `tests/test_datetime_utils.py`.
+The project includes a date and time utilities module in `datetime_utils.py` with functions for date/time parsing, formatting, and arithmetic: `parse_datetime`, `format_datetime`, `days_between`, `is_leap_year`, `add_days`, `add_weeks`, `get_weekday_name`, `start_of_month`, `end_of_month`, `start_of_year`, `end_of_year`, `is_same_day`, `is_same_month`, `is_same_week`, and `is_same_year`. The module is tested in `tests/test_datetime_utils.py`.
 
 ## Database Utilities Module
 
@@ -191654,7 +191747,9 @@ __all__ = [
     "backoff_delay",
     "constant_backoff",
     "exponential_backoff",
+    "full_jitter_backoff",
     "jittered_backoff",
+    "linear_backoff",
 ]
 
 
@@ -191784,6 +191879,124 @@ def exponential_backoff(
     return min(delay, max_delay)
 
 
+def linear_backoff(
+    base: float, increment: float, max_delay: float, *, attempt: int = 1
+) -> float:
+    """Return a linearly growing backoff delay for the given attempt.
+
+    The delay grows as ``base + increment * attempt`` and is capped at
+    ``max_delay``. This is the classic linear backoff strategy, useful when a
+    steady (rather than exponential) increase in delay is desired.
+
+    Args:
+        base: The starting delay in seconds. Must be non-negative.
+        increment: The delay added per attempt. Must be non-negative.
+        max_delay: The maximum delay in seconds. Must be non-negative.
+        attempt: The current attempt number (1-indexed). The first retry uses
+            attempt=1, giving ``base + increment``.
+
+    Returns:
+        The delay to wait before the next attempt, capped at ``max_delay``.
+
+    Raises:
+        TypeError: If any argument is not a number or *attempt* is not an int.
+        ValueError: If *base*, *increment*, or *max_delay* is negative or
+            non-finite, or if *attempt* < 1.
+
+    Examples:
+        >>> linear_backoff(1.0, 2.0, 100.0, attempt=1)
+        3.0
+        >>> linear_backoff(1.0, 2.0, 100.0, attempt=2)
+        5.0
+        >>> linear_backoff(1.0, 2.0, 4.0, attempt=2)
+        4.0
+        >>> linear_backoff(-1.0, 2.0, 100.0)
+        Traceback (most recent call last):
+        ...
+        ValueError: base must be non-negative
+    """
+    if isinstance(base, bool) or not isinstance(base, (int, float)):
+        raise TypeError("base must be a number")
+    if isinstance(increment, bool) or not isinstance(increment, (int, float)):
+        raise TypeError("increment must be a number")
+    if isinstance(max_delay, bool) or not isinstance(max_delay, (int, float)):
+        raise TypeError("max_delay must be a number")
+    if isinstance(attempt, bool) or not isinstance(attempt, int):
+        raise TypeError("attempt must be an integer")
+    if not math.isfinite(base):
+        raise ValueError("base must be finite")
+    if not math.isfinite(increment):
+        raise ValueError("increment must be finite")
+    try:
+        if not math.isfinite(max_delay):
+            raise ValueError("max_delay must be finite")
+    except OverflowError as exc:
+        raise ValueError("max_delay is too large to represent as a float") from exc
+    if base < 0:
+        raise ValueError("base must be non-negative")
+    if increment < 0:
+        raise ValueError("increment must be non-negative")
+    if max_delay < 0:
+        raise ValueError("max_delay must be non-negative")
+    if attempt < 1:
+        raise ValueError("attempt must be >= 1")
+    try:
+        delay = base + increment * attempt
+    except OverflowError as exc:
+        raise ValueError("delay is too large to represent as a float") from exc
+    return min(delay, max_delay)
+
+
+def full_jitter_backoff(delay: float, max_delay: float | None = None) -> float:
+    """Return a fully jittered backoff delay.
+
+    The delay is uniformly distributed in ``[0, delay]`` (full jitter), capped
+    at ``max_delay`` when supplied. Full jitter spreads retries across the
+    entire interval, which is effective at reducing retry storms.
+
+    Args:
+        delay: The maximum delay in seconds. Must be non-negative.
+        max_delay: An optional absolute cap in seconds. Must be non-negative or
+            ``None``.
+
+    Returns:
+        A jittered delay in seconds.
+
+    Raises:
+        TypeError: If *delay* is not a number, or *max_delay* is not a number
+            or ``None``.
+        ValueError: If *delay* is negative or non-finite, or *max_delay* is
+            negative or non-finite.
+
+    Examples:
+        >>> 0.0 <= full_jitter_backoff(10.0) <= 10.0
+        True
+        >>> full_jitter_backoff(0.0)
+        0.0
+        >>> full_jitter_backoff(-1.0)
+        Traceback (most recent call last):
+        ...
+        ValueError: delay must be non-negative
+    """
+    if isinstance(delay, bool) or not isinstance(delay, (int, float)):
+        raise TypeError("delay must be a number")
+    if max_delay is not None and (
+        isinstance(max_delay, bool) or not isinstance(max_delay, (int, float))
+    ):
+        raise TypeError("max_delay must be a number or None")
+    if not math.isfinite(delay):
+        raise ValueError("delay must be finite")
+    if delay < 0:
+        raise ValueError("delay must be non-negative")
+    if max_delay is not None:
+        if not math.isfinite(max_delay):
+            raise ValueError("max_delay must be finite")
+        if max_delay < 0:
+            raise ValueError("max_delay must be non-negative")
+    upper = float(delay) if max_delay is None else min(float(delay), float(max_delay))
+    return random.uniform(0.0, upper)
+
+
 def backoff_delay(
     *,
     strategy: Literal["constant", "exponential"] = "constant",
@@ -191793,11 +192006,13 @@ def backoff_delay(
     """Return a backoff delay for the named strategy and attempt.
 
     Args:
-        strategy: Either "constant" or "exponential".
+        strategy: Either "constant", "exponential", "linear", or "full_jitter".
         attempt: The current attempt number (1-indexed).
         kwargs: Strategy-specific parameters:
             - "constant": ``delay``
             - "exponential": ``initial``, ``factor``, ``max_delay``
+            - "linear": ``base``, ``increment``, ``max_delay``
+            - "full_jitter": ``delay`` (and optional ``max_delay``)
 
     Returns:
         The delay to wait before the next attempt.
@@ -191812,9 +192027,11 @@ def backoff_delay(
         >>> call = dict(initial=1.0, factor=2.0, max_delay=50.0, attempt=1)
         >>> backoff_delay(strategy="exponential", **call)
         2.0
-        >>> call = dict(initial=1.0, factor=2.0, max_delay=50.0, attempt=2)
-        >>> backoff_delay(strategy="exponential", **call)
-        4.0
+        >>> call = dict(base=1.0, increment=2.0, max_delay=100.0, attempt=1)
+        >>> backoff_delay(strategy="linear", **call)
+        3.0
+        >>> 0.0 <= backoff_delay(strategy="full_jitter", delay=10.0) <= 10.0
+        True
         >>> backoff_delay(strategy="nonexistent", delay=1.0)
         Traceback (most recent call last):
         ...
@@ -191835,6 +192052,17 @@ def backoff_delay(
         return exponential_backoff(
             kwargs["initial"], kwargs["factor"], kwargs["max_delay"], attempt=attempt
         )
+    if strategy == "linear":
+        for param in ("base", "increment", "max_delay"):
+            if param not in kwargs:
+                raise ValueError(f"linear strategy requires '{param}' parameter")
+        return linear_backoff(
+            kwargs["base"], kwargs["increment"], kwargs["max_delay"], attempt=attempt
+        )
+    if strategy == "full_jitter":
+        if "delay" not in kwargs:
+            raise ValueError("full_jitter strategy requires 'delay' parameter")
+        return full_jitter_backoff(kwargs["delay"], max_delay=kwargs.get("max_delay"))
     raise ValueError(f"unknown backoff strategy: {strategy!r}")
 
 
@@ -191899,7 +192127,14 @@ cat > "$OUTPUT_DIR/tests/test_backoff_utils.py" <<'TEST_BACKOFF_UTILS'
 import math
 import unittest
 
-from backoff_utils import backoff_delay, constant_backoff, exponential_backoff, jittered_backoff
+from backoff_utils import (
+    backoff_delay,
+    constant_backoff,
+    exponential_backoff,
+    full_jitter_backoff,
+    jittered_backoff,
+    linear_backoff,
+)
 
 
 class TestBackoffUtils(unittest.TestCase):
@@ -192047,6 +192282,123 @@ class TestBackoffUtils(unittest.TestCase):
                 jittered_backoff(value)
             with self.assertRaises(ValueError):
                 jittered_backoff(1.0, value)
+
+
+class TestLinearBackoff(unittest.TestCase):
+    def test_linear_backoff_grows(self):
+        self.assertEqual(linear_backoff(1.0, 2.0, 100.0, attempt=1), 3.0)
+        self.assertEqual(linear_backoff(1.0, 2.0, 100.0, attempt=2), 5.0)
+        self.assertEqual(linear_backoff(1.0, 2.0, 100.0, attempt=3), 7.0)
+        self.assertEqual(linear_backoff(0.0, 5.0, 100.0, attempt=4), 20.0)
+
+    def test_linear_backoff_capped(self):
+        self.assertEqual(linear_backoff(1.0, 2.0, 4.0, attempt=2), 4.0)
+        self.assertEqual(linear_backoff(10.0, 100.0, 15.0, attempt=1), 15.0)
+
+    def test_linear_backoff_validation(self):
+        with self.assertRaises(ValueError):
+            linear_backoff(-1.0, 2.0, 100.0)
+        with self.assertRaises(ValueError):
+            linear_backoff(1.0, -2.0, 100.0)
+        with self.assertRaises(ValueError):
+            linear_backoff(1.0, 2.0, -1.0)
+        with self.assertRaises(TypeError):
+            linear_backoff("x", 2.0, 100.0)
+        with self.assertRaises(TypeError):
+            linear_backoff(1.0, "x", 100.0)
+        with self.assertRaises(TypeError):
+            linear_backoff(1.0, 2.0, "x")
+        with self.assertRaises(TypeError):
+            linear_backoff(1.0, 2.0, 100.0, attempt="x")
+        with self.assertRaises(ValueError):
+            linear_backoff(1.0, 2.0, 100.0, attempt=0)
+
+    def test_linear_backoff_rejects_non_finite(self):
+        for value in (float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                linear_backoff(value, 2.0, 100.0)
+            with self.assertRaises(ValueError):
+                linear_backoff(1.0, value, 100.0)
+            with self.assertRaises(ValueError):
+                linear_backoff(1.0, 2.0, value)
+
+
+class TestFullJitterBackoff(unittest.TestCase):
+    def test_full_jitter_backoff_bounds(self):
+        for _ in range(100):
+            value = full_jitter_backoff(10.0)
+            self.assertGreaterEqual(value, 0.0)
+            self.assertLessEqual(value, 10.0)
+
+    def test_full_jitter_backoff_zero_delay(self):
+        self.assertEqual(full_jitter_backoff(0.0), 0.0)
+
+    def test_full_jitter_backoff_with_max_delay(self):
+        for _ in range(100):
+            value = full_jitter_backoff(100.0, max_delay=10.0)
+            self.assertGreaterEqual(value, 0.0)
+            self.assertLessEqual(value, 10.0)
+
+    def test_full_jitter_backoff_negative_delay_raises(self):
+        with self.assertRaises(ValueError):
+            full_jitter_backoff(-1.0)
+
+    def test_full_jitter_backoff_bad_max_delay_raises(self):
+        with self.assertRaises(ValueError):
+            full_jitter_backoff(1.0, max_delay=-1.0)
+        with self.assertRaises(TypeError):
+            full_jitter_backoff(1.0, max_delay="x")
+
+    def test_full_jitter_backoff_type_errors(self):
+        with self.assertRaises(TypeError):
+            full_jitter_backoff("x")
+
+    def test_full_jitter_backoff_rejects_non_finite(self):
+        for value in (float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                full_jitter_backoff(value)
+            with self.assertRaises(ValueError):
+                full_jitter_backoff(1.0, max_delay=value)
+
+
+class TestBackoffDelayLinear(unittest.TestCase):
+    def test_backoff_delay_linear(self):
+        call = dict(base=1.0, increment=2.0, max_delay=100.0, attempt=1)
+        self.assertEqual(backoff_delay(strategy="linear", **call), 3.0)
+        call = dict(base=1.0, increment=2.0, max_delay=100.0, attempt=2)
+        self.assertEqual(backoff_delay(strategy="linear", **call), 5.0)
+
+    def test_backoff_delay_linear_capped(self):
+        call = dict(base=1.0, increment=2.0, max_delay=4.0, attempt=2)
+        self.assertEqual(backoff_delay(strategy="linear", **call), 4.0)
+
+    def test_backoff_delay_linear_missing_params(self):
+        with self.assertRaises(ValueError):
+            backoff_delay(strategy="linear")
+        with self.assertRaises(ValueError):
+            backoff_delay(strategy="linear", base=1.0)
+        with self.assertRaises(ValueError):
+            backoff_delay(strategy="linear", base=1.0, increment=2.0)
+
+
+class TestBackoffDelayFullJitter(unittest.TestCase):
+    def test_backoff_delay_full_jitter(self):
+        for _ in range(50):
+            value = backoff_delay(strategy="full_jitter", delay=10.0)
+            self.assertGreaterEqual(value, 0.0)
+            self.assertLessEqual(value, 10.0)
+
+    def test_backoff_delay_full_jitter_with_max_delay(self):
+        for _ in range(50):
+            value = backoff_delay(
+                strategy="full_jitter", delay=100.0, max_delay=10.0
+            )
+            self.assertGreaterEqual(value, 0.0)
+            self.assertLessEqual(value, 10.0)
+
+    def test_backoff_delay_full_jitter_missing_param(self):
+        with self.assertRaises(ValueError):
+            backoff_delay(strategy="full_jitter")
 
 
 if __name__ == "__main__":

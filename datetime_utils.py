@@ -23,6 +23,7 @@ __all__ = [
     "is_leap_year",
     "is_same_day",
     "is_same_month",
+    "is_same_week",
     "is_same_year",
     "parse_date",
     "parse_datetime",
@@ -688,6 +689,53 @@ def is_same_month(a: DateTimeLike, b: DateTimeLike) -> bool:
     a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
     return a_val.year == b_val.year and a_val.month == b_val.month
+
+
+def is_same_week(a: DateTimeLike, b: DateTimeLike) -> bool:
+    """Return True if *a* and *b* fall in the same ISO calendar week.
+
+    The comparison uses the ISO week date system, so the week runs Monday
+    through Sunday and the week number (and ISO year) are compared rather
+    than the calendar year alone. This means a late-December date and an
+    early-January date can belong to the same week when they straddle a
+    year boundary (e.g. ``"2024-12-30"`` and ``"2025-01-05"`` are both in
+    ISO week 1 of 2025), while two consecutive days can fall in different
+    weeks when one is a Sunday and the next is a Monday (e.g.
+    ``"2024-12-29"`` and ``"2024-12-30"`` are not). Both arguments are
+    coerced with :func:`_coerce_datetime`, so a string is parsed with
+    ``%Y-%m-%d`` or ``%Y-%m-%d %H:%M:%S``.
+
+    Args:
+        a: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+        b: A datetime or a string parseable with ``%Y-%m-%d`` or
+            ``%Y-%m-%d %H:%M:%S``.
+
+    Returns:
+        True if both arguments represent the same ISO calendar week, False
+        otherwise.
+
+    Raises:
+        TypeError: If either argument is neither a string nor a datetime.
+        ValueError: If a string argument cannot be parsed.
+
+    Examples:
+        >>> is_same_week("2024-02-15 09:00:00", "2024-02-17 23:59:59")
+        True
+        >>> is_same_week("2024-02-15", "2024-02-19")
+        False
+        >>> is_same_week("2024-02-15 12:30:00", "2024-02-16")
+        True
+        >>> is_same_week("2024-12-29", "2024-12-30")
+        False
+        >>> is_same_week("2024-12-30", "2025-01-05")
+        True
+    """
+    a_val = _coerce_datetime(a, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    b_val = _coerce_datetime(b, "%Y-%m-%d", "%Y-%m-%d %H:%M:%S")
+    a_iso = a_val.isocalendar()
+    b_iso = b_val.isocalendar()
+    return a_iso.year == b_iso.year and a_iso.week == b_iso.week
 
 
 def is_same_year(a: DateTimeLike, b: DateTimeLike) -> bool:

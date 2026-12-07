@@ -21,6 +21,7 @@ from datetime_utils import (
     is_leap_year,
     is_same_day,
     is_same_month,
+    is_same_week,
     is_same_year,
     parse_date,
     parse_datetime,
@@ -642,6 +643,41 @@ class TestIsSameYear(unittest.TestCase):
             is_same_year(12345, "2024-02-15")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             is_same_year("2024-02-15", None)  # type: ignore[arg-type]
+
+
+class TestIsSameWeek(unittest.TestCase):
+    def test_same_week_different_days(self) -> None:
+        self.assertTrue(is_same_week("2024-02-15 09:00:00", "2024-02-17 23:59:59"))
+
+    def test_same_week_date_only_and_datetime(self) -> None:
+        self.assertTrue(is_same_week("2024-02-15", "2024-02-16 00:00:00"))
+
+    def test_same_week_with_datetime_objects(self) -> None:
+        self.assertTrue(
+            is_same_week(datetime(2024, 2, 15, 12, 30), datetime(2024, 2, 16, 8, 0))
+        )
+
+    def test_different_weeks(self) -> None:
+        self.assertFalse(is_same_week("2024-02-15", "2024-02-19"))
+
+    def test_different_weeks_across_week_boundary(self) -> None:
+        self.assertFalse(is_same_week("2024-02-18 23:59:59", "2024-02-19 00:00:00"))
+
+    def test_same_week_across_year_boundary(self) -> None:
+        self.assertTrue(is_same_week("2024-12-30", "2025-01-05"))
+
+    def test_different_weeks_across_year_boundary(self) -> None:
+        self.assertFalse(is_same_week("2024-12-29", "2024-12-30"))
+
+    def test_invalid_string_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            is_same_week("not-a-date", "2024-02-15")
+
+    def test_rejects_non_datetime_like(self) -> None:
+        with self.assertRaises(TypeError):
+            is_same_week(12345, "2024-02-15")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            is_same_week("2024-02-15", None)  # type: ignore[arg-type]
 
 
 class TestGetWeekdayName(unittest.TestCase):

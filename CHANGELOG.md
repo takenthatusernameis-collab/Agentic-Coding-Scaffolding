@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `datetime_utils.py`.** Added `is_same_week(a, b)`, a validated wrapper that returns `True` when both arguments fall in the same ISO calendar week (Monday–Sunday) using :meth:`date.isocalendar`, so the comparison handles year boundaries correctly (e.g. ``"2024-12-30"`` and ``"2025-01-05"`` are the same week, while ``"2024-12-29"`` and ``"2024-12-30"`` are not). It coerces both arguments via :func:`_coerce_datetime` (`TypeError` for a non-str/non-datetime; `ValueError` for an unparseable string) and is listed in `__all__` with doctests.
+- **Functions added:** `is_same_week`.
+- **Tests:** `tests/test_datetime_utils.py` — added `TestIsSameWeek` covering same-week with different days, date-only vs datetime, datetime objects, different weeks, week-boundary crossing, year-boundary spanning weeks, year-boundary non-matching weeks, and the `TypeError`/`ValueError` paths; imported the new helper.
+- **Documentation:** Updated `README.md` "Datetime Utilities Module" prose for `datetime_utils.py` to list `is_same_week`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_datetime_utils` — passed; `python -m doctest datetime_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `csv_utils.py`.** Added `register_dialect(name, dialect=None, **fmtparams)` and `unregister_dialect(name)`, validated wrappers around :func:`csv.register_dialect` and :func:`csv.unregister_dialect`. `register_dialect` registers a dialect (a :class:`csv.Dialect` subclass or a mapping of formatting parameters, or ``None`` to build from ``**fmtparams``) under *name*; `unregister_dialect` removes a registered dialect. Both validate *name* (`TypeError` for a non-string); `register_dialect` validates *dialect* (`TypeError` for anything but ``None``, a dialect subclass, or a mapping), and `unregister_dialect` raises `ValueError` for an unknown dialect. Both are listed in `__all__` with idempotent doctests.
 - **Functions added:** `register_dialect`, `unregister_dialect`.
 - **Tests:** `tests/test_csv_utils.py` — added `TestRegisterDialect` (roundtrip, dict dialect, dialect subclass, non-string name, invalid dialect, duplicate-name `csv.Error`) and `TestUnregisterDialect` (roundtrip, unknown-dialect `ValueError`, non-string name); imported the new helpers.

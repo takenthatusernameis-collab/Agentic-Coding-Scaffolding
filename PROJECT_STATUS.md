@@ -4,17 +4,17 @@ Board empty (bootstrap; `board_post` to `main` is a self-post and is refused). `
 
 This session's work (genuine, additive):
 
-- `csv_utils.py`: added `register_dialect(name, dialect=None, **fmtparams)` and `unregister_dialect(name)`, validated wrappers around :func:`csv.register_dialect` and :func:`csv.unregister_dialect`. `register_dialect` registers a dialect (a :class:`csv.Dialect` subclass or a mapping of formatting parameters, or ``None`` to build from ``**fmtparams``) under *name*; `unregister_dialect` removes a registered dialect. Both validate *name* (`TypeError` for a non-string); `register_dialect` validates *dialect* (`TypeError` for anything but ``None``, a dialect subclass, or a mapping), and `unregister_dialect` raises `ValueError` for an unknown dialect. Both are listed in `__all__` with idempotent doctests.
-- `tests/test_csv_utils.py`: added `TestRegisterDialect` (roundtrip, dict dialect, dialect subclass, non-string name, invalid dialect, duplicate-name `csv.Error`) and `TestUnregisterDialect` (roundtrip, unknown-dialect `ValueError`, non-string name); imported the new helpers.
-- Updated `README.md` module index line and "CSV Utilities Module" prose for `csv_utils.py` to list `register_dialect`/`unregister_dialect`.
+- `datetime_utils.py`: added `is_same_week(a, b)`, a validated wrapper that returns `True` when both arguments fall in the same ISO calendar week (Monday–Sunday) using :meth:`date.isocalendar`, so the comparison handles year boundaries correctly (e.g. ``"2024-12-30"`` and ``"2025-01-05"`` are the same week, while ``"2024-12-29"`` and ``"2024-12-30"`` are not). It coerces both arguments via :func:`_coerce_datetime` (`TypeError` for a non-str/non-datetime; `ValueError` for an unparseable string) and is listed in `__all__` with doctests.
+- `tests/test_datetime_utils.py`: added `TestIsSameWeek` covering same-week with different days, date-only vs datetime, datetime objects, different weeks, week-boundary crossing, year-boundary spanning weeks, year-boundary non-matching weeks, and the `TypeError`/`ValueError` paths; imported the new helper.
+- Updated `README.md` "Datetime Utilities Module" prose for `datetime_utils.py` to list `is_same_week`.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `csv_utils.py`, `tests/test_csv_utils.py`, `README.md`, and `CHANGELOG.md`.
+- Ran `make refresh-scaffold` to re-embed `datetime_utils.py`, `tests/test_datetime_utils.py`, `README.md`, and `CHANGELOG.md`.
 
 ## Verification
 
-`python -m unittest tests.test_csv_utils` — passed; `python -m doctest csv_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+`python -m unittest tests.test_datetime_utils` — 168 passed; `python -m doctest datetime_utils.py` — 53 passed; `make lint` — clean; `make typecheck` — clean (changed files); `make audit-contracts` — only pre-existing notes (`pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
 
-Modified files: `csv_utils.py`, `tests/test_csv_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`, `.kilo/next_task.md`.
+Modified files: `datetime_utils.py`, `tests/test_datetime_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
 
 ## Next task (for following agent)
 
