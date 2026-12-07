@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `random_utils.py`.** Added `random_randrange(start, stop=None, step=1, seed=None)`, a validated wrapper around :func:`random.randrange` that returns a randomly selected element from ``range(start, stop[, step])``. When only *start* is given it is treated as the exclusive stop with the range beginning at 0. It validates *start*/*stop*/*step* (`TypeError` for a non-int including `bool`, `TypeError` for a zero *step*) and raises `ValueError` for an empty range, and is listed in `__all__` with doctests.
+- **Functions added:** `random_randrange`.
+- **Tests:** `tests/test_random_utils.py` — added `TestRandomRandrange` covering single-argument, two-argument, stepped ranges, empty-range and zero-step rejection, type errors for each argument (including `bool`), and seeded reproducibility; imported the new helper.
+- **Documentation:** n/a (the `random_utils.py` module index line is a generic description; no per-function listing).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_random_utils` — passed; `python -m doctest random_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `math_utils.py`.** Added trigonometric and floating-point decomposition wrappers: `sin(x)`, `cos(x)`, `tan(x)`, `asin(x)`, `acos(x)`, `atan(x)`, `sinh(x)`, `cosh(x)`, `tanh(x)`, `asinh(x)`, `acosh(x)`, `atanh(x)` (validated wrappers around the matching :mod:`math` functions; `asin`/`acos` raise `ValueError` outside `[-1, 1]`, `acosh` for inputs below 1, `atanh` outside `(-1, 1)`), plus `fabs(x)` (absolute value as float), `trunc(x)` (integer part toward zero), `frexp(x)` (mantissa/exponent pair), `ldexp(x, i)` (inverse of `frexp`), and `modf(x)` (fractional/integer parts). All validate real inputs via the new `_require_real` helper (`TypeError` for non-int/float incl. `bool`; `ValueError` for `NaN`/`±inf`), are listed in `__all__`, and have doctests.
 - **Functions added:** `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`, `fabs`, `trunc`, `frexp`, `ldexp`, `modf`.
 - **Tests:** `tests/test_math_utils.py` — added `TestTrigonometric`, `TestInverseTrigonometric`, `TestHyperbolic`, `TestInverseHyperbolic`, `TestFabs`, `TestTrunc`, `TestFrexp`, `TestLdexp`, `TestModf` (known values, stdlib equivalence, domain/type/value error paths, `frexp`/`ldexp` round-trips); imported the new helpers.

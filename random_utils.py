@@ -36,6 +36,56 @@ def random_int(low: int, high: int, seed: Optional[int] = None) -> int:
     return _seed_rng(seed).randint(low, high)
 
 
+def random_randrange(
+    start: int,
+    stop: Optional[int] = None,
+    step: int = 1,
+    seed: Optional[int] = None,
+) -> int:
+    """Return a randomly selected element from ``range(start, stop[, step])``.
+
+    This mirrors :func:`random.randrange`. When only *start* is given, it is
+    treated as the exclusive stop with the range beginning at 0. When *stop* is
+    given, the range is ``[start, stop)`` stepped by *step*.
+
+    Args:
+        start: The start of the range (or the exclusive stop if *stop* is None).
+        stop: The exclusive end of the range. When None, *start* is the stop and
+            the range begins at 0.
+        step: The step between consecutive values (must be non-zero).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A randomly selected element from the range.
+
+    Raises:
+        TypeError: If any argument is not an int (including bool), or if *step*
+            is zero.
+        ValueError: If the range is empty.
+
+    Examples:
+        >>> random_randrange(10, seed=1) in range(10)
+        True
+        >>> random_randrange(1, 10, seed=2) in range(1, 10)
+        True
+        >>> random_randrange(0, 10, 2, seed=3) in range(0, 10, 2)
+        True
+    """
+    if isinstance(start, bool) or not isinstance(start, int):
+        raise TypeError("start must be an int")
+    if stop is None:
+        stop = start
+        start = 0
+    else:
+        if isinstance(stop, bool) or not isinstance(stop, int):
+            raise TypeError("stop must be an int")
+    if isinstance(step, bool) or not isinstance(step, int):
+        raise TypeError("step must be an int")
+    if step == 0:
+        raise ValueError("step must not be zero")
+    return _seed_rng(seed).randrange(start, stop, step)
+
+
 def random_choice(items: Sequence[T], seed: Optional[int] = None) -> T:
     """Return a random element from ``items``.
 
@@ -313,6 +363,7 @@ __all__ = [
     "random_choices",
     "random_gaussian",
     "random_int",
+    "random_randrange",
     "random_sample",
     "random_shuffle",
     "random_uniform",

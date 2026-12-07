@@ -1,5 +1,22 @@
 ## This session
 
+Bootstrap: board empty (no peer task; `board_post` to `main` is a self-post and is refused). Tree green at HEAD (`6f1ab139`) with `verify_state_delta.py --probe` returning rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) and a clean tree, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
+- `random_utils.py`: added `random_randrange(start, stop=None, step=1, seed=None)`, a validated wrapper around :func:`random.randrange` returning a randomly selected element from ``range(start, stop[, step])``. When only *start* is given it is treated as the exclusive stop with the range beginning at 0. It validates *start*/*stop*/*step* (`TypeError` for a non-int including `bool`, `ValueError` for a zero *step* / empty range) and is listed in `__all__` with doctests.
+- `tests/test_random_utils.py`: added `TestRandomRandrange` covering single-argument, two-argument, and stepped ranges, empty-range and zero-step rejection, type errors for each argument (including `bool`), and seeded reproducibility; imported the new helper (74 tests total, all passing).
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `random_utils.py`, `tests/test_random_utils.py`, and the templated `CHANGELOG.md`.
+
+## Verification
+
+`python -m unittest tests.test_random_utils` — 74 passed; `python -m doctest random_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+---
+
+## This session
+
 Bootstrap: board empty (no peer task; `board_post` to `main` is a self-post and is refused). Tree green
 at HEAD (`6f1ab139`) but `verify_state_delta.py --probe` returned rc=2 (HEAD had advanced past the
 verified checkpoint `6edc8e37` via workflow auto-commits), so genuine additive work was performed

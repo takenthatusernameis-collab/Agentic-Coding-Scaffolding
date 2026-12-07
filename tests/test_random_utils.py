@@ -12,6 +12,7 @@ from random_utils import (
     random_choices,
     random_gaussian,
     random_int,
+    random_randrange,
     random_sample,
     random_shuffle,
     random_uniform,
@@ -44,6 +45,70 @@ class TestRandomInt(unittest.TestCase):
         # Over a large enough range, two distinct seeds should not always match.
         a = [random_int(1, 1_000_000, seed=i) for i in range(10)]
         self.assertEqual(len(set(a)), len(a))
+
+
+class TestRandomRandrange(unittest.TestCase):
+    def test_single_arg_in_range(self) -> None:
+        for _ in range(100):
+            value = random_randrange(10)
+            self.assertTrue(0 <= value < 10)
+
+    def test_single_arg_zero_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_randrange(0)
+
+    def test_two_args_in_range(self) -> None:
+        for _ in range(100):
+            value = random_randrange(1, 10)
+            self.assertTrue(1 <= value < 10)
+
+    def test_two_args_single_value(self) -> None:
+        self.assertEqual(random_randrange(5, 6), 5)
+
+    def test_two_args_empty_range_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_randrange(5, 5)
+
+    def test_with_step(self) -> None:
+        for _ in range(100):
+            value = random_randrange(0, 10, 2)
+            self.assertTrue(value in range(0, 10, 2))
+
+    def test_step_zero_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_randrange(0, 10, 0)
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertEqual(random_randrange(100, seed=42), random_randrange(100, seed=42))
+        self.assertEqual(
+            random_randrange(1, 100, seed=42), random_randrange(1, 100, seed=42)
+        )
+        self.assertEqual(
+            random_randrange(0, 100, 7, seed=42),
+            random_randrange(0, 100, 7, seed=42),
+        )
+
+    def test_different_seeds_differ(self) -> None:
+        values = [random_randrange(1, 1_000_000, seed=i) for i in range(10)]
+        self.assertEqual(len(set(values)), len(values))
+
+    def test_start_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            random_randrange("10")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_randrange(True)  # type: ignore[arg-type]
+
+    def test_stop_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            random_randrange(1, "10")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_randrange(1, True)  # type: ignore[arg-type]
+
+    def test_step_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            random_randrange(0, 10, "2")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_randrange(0, 10, True)  # type: ignore[arg-type]
 
 
 class TestRandomChoice(unittest.TestCase):

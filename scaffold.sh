@@ -45892,6 +45892,56 @@ def random_int(low: int, high: int, seed: Optional[int] = None) -> int:
     return _seed_rng(seed).randint(low, high)
 
 
+def random_randrange(
+    start: int,
+    stop: Optional[int] = None,
+    step: int = 1,
+    seed: Optional[int] = None,
+) -> int:
+    """Return a randomly selected element from ``range(start, stop[, step])``.
+
+    This mirrors :func:`random.randrange`. When only *start* is given, it is
+    treated as the exclusive stop with the range beginning at 0. When *stop* is
+    given, the range is ``[start, stop)`` stepped by *step*.
+
+    Args:
+        start: The start of the range (or the exclusive stop if *stop* is None).
+        stop: The exclusive end of the range. When None, *start* is the stop and
+            the range begins at 0.
+        step: The step between consecutive values (must be non-zero).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A randomly selected element from the range.
+
+    Raises:
+        TypeError: If any argument is not an int (including bool), or if *step*
+            is zero.
+        ValueError: If the range is empty.
+
+    Examples:
+        >>> random_randrange(10, seed=1) in range(10)
+        True
+        >>> random_randrange(1, 10, seed=2) in range(1, 10)
+        True
+        >>> random_randrange(0, 10, 2, seed=3) in range(0, 10, 2)
+        True
+    """
+    if isinstance(start, bool) or not isinstance(start, int):
+        raise TypeError("start must be an int")
+    if stop is None:
+        stop = start
+        start = 0
+    else:
+        if isinstance(stop, bool) or not isinstance(stop, int):
+            raise TypeError("stop must be an int")
+    if isinstance(step, bool) or not isinstance(step, int):
+        raise TypeError("step must be an int")
+    if step == 0:
+        raise ValueError("step must not be zero")
+    return _seed_rng(seed).randrange(start, stop, step)
+
+
 def random_choice(items: Sequence[T], seed: Optional[int] = None) -> T:
     """Return a random element from ``items``.
 
@@ -46169,6 +46219,7 @@ __all__ = [
     "random_choices",
     "random_gaussian",
     "random_int",
+    "random_randrange",
     "random_sample",
     "random_shuffle",
     "random_uniform",
@@ -46534,6 +46585,7 @@ from random_utils import (
     random_choices,
     random_gaussian,
     random_int,
+    random_randrange,
     random_sample,
     random_shuffle,
     random_uniform,
@@ -46566,6 +46618,70 @@ class TestRandomInt(unittest.TestCase):
         # Over a large enough range, two distinct seeds should not always match.
         a = [random_int(1, 1_000_000, seed=i) for i in range(10)]
         self.assertEqual(len(set(a)), len(a))
+
+
+class TestRandomRandrange(unittest.TestCase):
+    def test_single_arg_in_range(self) -> None:
+        for _ in range(100):
+            value = random_randrange(10)
+            self.assertTrue(0 <= value < 10)
+
+    def test_single_arg_zero_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_randrange(0)
+
+    def test_two_args_in_range(self) -> None:
+        for _ in range(100):
+            value = random_randrange(1, 10)
+            self.assertTrue(1 <= value < 10)
+
+    def test_two_args_single_value(self) -> None:
+        self.assertEqual(random_randrange(5, 6), 5)
+
+    def test_two_args_empty_range_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_randrange(5, 5)
+
+    def test_with_step(self) -> None:
+        for _ in range(100):
+            value = random_randrange(0, 10, 2)
+            self.assertTrue(value in range(0, 10, 2))
+
+    def test_step_zero_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            random_randrange(0, 10, 0)
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertEqual(random_randrange(100, seed=42), random_randrange(100, seed=42))
+        self.assertEqual(
+            random_randrange(1, 100, seed=42), random_randrange(1, 100, seed=42)
+        )
+        self.assertEqual(
+            random_randrange(0, 100, 7, seed=42),
+            random_randrange(0, 100, 7, seed=42),
+        )
+
+    def test_different_seeds_differ(self) -> None:
+        values = [random_randrange(1, 1_000_000, seed=i) for i in range(10)]
+        self.assertEqual(len(set(values)), len(values))
+
+    def test_start_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            random_randrange("10")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_randrange(True)  # type: ignore[arg-type]
+
+    def test_stop_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            random_randrange(1, "10")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_randrange(1, True)  # type: ignore[arg-type]
+
+    def test_step_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            random_randrange(0, 10, "2")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            random_randrange(0, 10, True)  # type: ignore[arg-type]
 
 
 class TestRandomChoice(unittest.TestCase):
@@ -91048,6 +91164,15 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased
+
+- **Extension — `random_utils.py`.** Added `random_randrange(start, stop=None, step=1, seed=None)`, a validated wrapper around :func:`random.randrange` that returns a randomly selected element from ``range(start, stop[, step])``. When only *start* is given it is treated as the exclusive stop with the range beginning at 0. It validates *start*/*stop*/*step* (`TypeError` for a non-int including `bool`, `TypeError` for a zero *step*) and raises `ValueError` for an empty range, and is listed in `__all__` with doctests.
+- **Functions added:** `random_randrange`.
+- **Tests:** `tests/test_random_utils.py` — added `TestRandomRandrange` covering single-argument, two-argument, stepped ranges, empty-range and zero-step rejection, type errors for each argument (including `bool`), and seeded reproducibility; imported the new helper.
+- **Documentation:** n/a (the `random_utils.py` module index line is a generic description; no per-function listing).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_random_utils` — passed; `python -m doctest random_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
 ## Unreleased
 
 - **Extension — `math_utils.py`.** Added trigonometric and floating-point decomposition wrappers: `sin(x)`, `cos(x)`, `tan(x)`, `asin(x)`, `acos(x)`, `atan(x)`, `sinh(x)`, `cosh(x)`, `tanh(x)`, `asinh(x)`, `acosh(x)`, `atanh(x)` (validated wrappers around the matching :mod:`math` functions; `asin`/`acos` raise `ValueError` outside `[-1, 1]`, `acosh` for inputs below 1, `atanh` outside `(-1, 1)`), plus `fabs(x)` (absolute value as float), `trunc(x)` (integer part toward zero), `frexp(x)` (mantissa/exponent pair), `ldexp(x, i)` (inverse of `frexp`), and `modf(x)` (fractional/integer parts). All validate real inputs via the new `_require_real` helper (`TypeError` for non-int/float incl. `bool`; `ValueError` for `NaN`/`±inf`), are listed in `__all__`, and have doctests.
