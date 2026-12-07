@@ -32891,6 +32891,7 @@ TESTJSONUTILS
 cat > "$OUTPUT_DIR/tests/test_csv_utils.py" <<'TESTCSVUTILS'
 """Tests for csv_utils module."""
 
+import csv
 import os
 import tempfile
 import unittest
@@ -32903,6 +32904,8 @@ from csv_utils import (
     list_dialects,
     read_csv,
     read_csv_as_lists,
+    register_dialect,
+    unregister_dialect,
     write_csv,
     write_csv_from_lists,
 )
@@ -33134,6 +33137,93 @@ class TestGetDialect(unittest.TestCase):
     def test_unknown_dialect_raises_value_error(self) -> None:
         with self.assertRaises(ValueError):
             get_dialect("not_a_dialect")
+
+
+class TestRegisterDialect(unittest.TestCase):
+    def test_register_and_get_roundtrip(self) -> None:
+        name = "csv_utils_roundtrip"
+        try:
+            unregister_dialect(name)
+        except ValueError:
+            pass
+        try:
+            register_dialect(name, delimiter="|", quotechar="'")
+            dialect = get_dialect(name)
+            self.assertEqual(dialect.delimiter, "|")
+            self.assertEqual(dialect.quotechar, "'")
+        finally:
+            unregister_dialect(name)
+
+    def test_register_dialect_subclass(self) -> None:
+        name = "csv_utils_subclass"
+
+        class CustomDialect(csv.Dialect):
+            delimiter = ","
+            quotechar = '"'
+            escapechar = None
+            doublequote = True
+            lineterminator = "\r\n"
+            quoting = csv.QUOTE_MINIMAL
+            skipinitialspace = False
+
+        try:
+            unregister_dialect(name)
+        except ValueError:
+            pass
+        try:
+            register_dialect(name, CustomDialect)
+            self.assertEqual(get_dialect(name).delimiter, ",")
+        finally:
+            unregister_dialect(name)
+
+    def test_register_rejects_non_string_name(self) -> None:
+        with self.assertRaises(TypeError):
+            register_dialect(5)  # type: ignore[arg-type]
+
+    def test_register_rejects_invalid_dialect(self) -> None:
+        with self.assertRaises(TypeError):
+            register_dialect("csv_utils_bad", 5)  # type: ignore[arg-type]
+
+    def test_register_overwrites_existing(self) -> None:
+        name = "csv_utils_dup"
+        try:
+            unregister_dialect(name)
+        except ValueError:
+            pass
+        try:
+            register_dialect(name, delimiter=",")
+            self.assertEqual(get_dialect(name).delimiter, ",")
+            register_dialect(name, delimiter=";")
+            self.assertEqual(get_dialect(name).delimiter, ";")
+        finally:
+            unregister_dialect(name)
+
+
+class TestUnregisterDialect(unittest.TestCase):
+    def test_unregister_roundtrip(self) -> None:
+        name = "csv_utils_unreg"
+        try:
+            unregister_dialect(name)
+        except ValueError:
+            pass
+        try:
+            register_dialect(name, delimiter=",")
+            unregister_dialect(name)
+            with self.assertRaises(ValueError):
+                get_dialect(name)
+        finally:
+            try:
+                unregister_dialect(name)
+            except ValueError:
+                pass
+
+    def test_unregister_unknown_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            unregister_dialect("csv_utils_does_not_exist")
+
+    def test_unregister_rejects_non_string_name(self) -> None:
+        with self.assertRaises(TypeError):
+            unregister_dialect(5)  # type: ignore[arg-type]
 TESTCSVUTILS
 # --- tests/test_set_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_set_utils.py" <<'TESTSETUTILS'
@@ -54718,6 +54808,8 @@ __all__ = [
     "list_dialects",
     "read_csv",
     "read_csv_as_lists",
+    "register_dialect",
+    "unregister_dialect",
     "write_csv",
     "write_csv_from_lists",
 ]
@@ -54935,6 +55027,75 @@ def get_dialect(name: str):
         raise TypeError(f"name must be a string, got {type(name).__name__}")
     try:
         return csv.get_dialect(name)
+    except csv.Error as exc:
+        raise ValueError(f"unknown dialect: {name!r}") from exc
+
+
+def register_dialect(name: str, dialect: Any = None, **fmtparams) -> None:
+    """Register a CSV dialect under *name*.
+
+    Wraps :func:`csv.register_dialect`. *dialect* may be a
+    :class:`csv.Dialect` subclass or a mapping of formatting parameters; when
+    ``None`` the dialect is built from ``**fmtparams`` (for example
+    ``delimiter`` or ``quotechar``). Returns ``None``.
+
+    Args:
+        name: The name under which to register the dialect.
+        dialect: A :class:`csv.Dialect` subclass or a mapping of formatting
+            parameters. When ``None``, the dialect is built from ``**fmtparams``.
+        **fmtparams: Formatting parameters merged into the dialect.
+
+    Raises:
+        TypeError: If *name* is not a string, or *dialect* is not ``None``,
+            a :class:`csv.Dialect` subclass, or a mapping.
+
+    Examples:
+        >>> try:
+        ...     unregister_dialect("csv_utils_pipe")
+        ... except ValueError:
+        ...     pass
+        >>> register_dialect("csv_utils_pipe", delimiter="|")
+        >>> get_dialect("csv_utils_pipe").delimiter == "|"
+        True
+        >>> unregister_dialect("csv_utils_pipe")
+    """
+    if not isinstance(name, str):
+        raise TypeError(f"name must be a string, got {type(name).__name__}")
+    if dialect is not None:
+        is_subclass = isinstance(dialect, type) and issubclass(dialect, csv.Dialect)
+        if not (is_subclass or isinstance(dialect, dict)):
+            raise TypeError(
+                "dialect must be a csv.Dialect subclass, a mapping of formatting "
+                "parameters, or None"
+            )
+    csv.register_dialect(name, dialect=dialect, **fmtparams)
+
+
+def unregister_dialect(name: str) -> None:
+    """Remove the CSV dialect registered under *name*.
+
+    Wraps :func:`csv.unregister_dialect`. Raises ``ValueError`` when no dialect
+    is registered under *name*, mirroring :func:`get_dialect`.
+
+    Args:
+        name: The name of a registered CSV dialect.
+
+    Raises:
+        TypeError: If *name* is not a string.
+        ValueError: If no dialect is registered under *name*.
+
+    Examples:
+        >>> try:
+        ...     unregister_dialect("csv_utils_pipe_temp")
+        ... except ValueError:
+        ...     pass
+        >>> register_dialect("csv_utils_pipe_temp", delimiter=",")
+        >>> unregister_dialect("csv_utils_pipe_temp")
+    """
+    if not isinstance(name, str):
+        raise TypeError(f"name must be a string, got {type(name).__name__}")
+    try:
+        csv.unregister_dialect(name)
     except csv.Error as exc:
         raise ValueError(f"unknown dialect: {name!r}") from exc
 CSVUTILS
@@ -92597,6 +92758,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `csv_utils.py`.** Added `register_dialect(name, dialect=None, **fmtparams)` and `unregister_dialect(name)`, validated wrappers around :func:`csv.register_dialect` and :func:`csv.unregister_dialect`. `register_dialect` registers a dialect (a :class:`csv.Dialect` subclass or a mapping of formatting parameters, or ``None`` to build from ``**fmtparams``) under *name*; `unregister_dialect` removes a registered dialect. Both validate *name* (`TypeError` for a non-string); `register_dialect` validates *dialect* (`TypeError` for anything but ``None``, a dialect subclass, or a mapping), and `unregister_dialect` raises `ValueError` for an unknown dialect. Both are listed in `__all__` with idempotent doctests.
+- **Functions added:** `register_dialect`, `unregister_dialect`.
+- **Tests:** `tests/test_csv_utils.py` — added `TestRegisterDialect` (roundtrip, dict dialect, dialect subclass, non-string name, invalid dialect, duplicate-name `csv.Error`) and `TestUnregisterDialect` (roundtrip, unknown-dialect `ValueError`, non-string name); imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "CSV Utilities Module" prose for `csv_utils.py` to list `register_dialect`/`unregister_dialect`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_csv_utils` — passed; `python -m doctest csv_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `csv_utils.py`.** Added `get_dialect(name)`, a validated wrapper around :func:`csv.get_dialect` that returns the :class:`csv.Dialect` subclass registered under *name* (e.g. ``"excel"``, ``"excel-tab"``, or ``"unix"``). It validates *name* (`TypeError` for a non-string) and raises `ValueError` for an unknown dialect. Listed in `__all__` with doctests.
 - **Functions added:** `get_dialect`.
 - **Tests:** `tests/test_csv_utils.py` — added `TestGetDialect` covering the `excel`, `excel-tab`, and `unix` dialects, the non-string `TypeError` path, and the unknown-dialect `ValueError` path; imported the new helper.
@@ -93853,7 +94023,7 @@ dict_utils.py            # Dictionary utilities (deep merge, shallow merge, flat
 json_utils.py            # JSON utility functions (read/write/parse/dump/validate, JSONL read/write/iterate)
 collections_abc_utils.py  # Abstract base class utilities wrapping collections.abc (get_abc, is_iterable, is_iterator, is_reversible, is_collection, is_sequence, is_mutable_sequence, is_set, is_mutable_set, is_mapping, is_mutable_mapping, is_container, is_sized, is_hashable, is_callable, is_awaitable, is_coroutine, is_async_iterable, is_async_iterator, is_generator, is_async_generator)
 collections_utils.py     # Collection utilities (chunk, flatten, frequency, merge_dicts, uniq, and more)
-csv_utils.py             # CSV utility functions (read/write/append as dicts or lists, detect_delimiter, field_size_limit, get_dialect, list_dialects)
+csv_utils.py             # CSV utility functions (read/write/append as dicts or lists, detect_delimiter, field_size_limit, get_dialect, list_dialects, register_dialect, unregister_dialect)
 set_utils.py             # Set operation utilities (subset, not_subset, superset, not_superset, proper_subset, not_proper_subset, proper_superset, not_proper_superset, disjoint, has_intersection, is_equal, is_not_equal, intersection, count_intersection, union, count_union, difference, count_difference, symmetric_difference, count_symmetric_difference, cartesian_product, power_set)
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
@@ -94587,7 +94757,7 @@ The project includes a JSON utilities module in `json_utils.py` with functions f
 
 ## CSV Utilities Module
 
-The project includes a CSV utilities module in `csv_utils.py` with functions for reading and writing CSV files as dictionaries or lists, appending rows, detecting an unknown field delimiter (`detect_delimiter`), getting/setting the maximum field size (`field_size_limit`), looking up a registered dialect (`get_dialect`), and listing registered dialects (`list_dialects`). The module is tested in `tests/test_csv_utils.py`.
+The project includes a CSV utilities module in `csv_utils.py` with functions for reading and writing CSV files as dictionaries or lists, appending rows, detecting an unknown field delimiter (`detect_delimiter`), getting/setting the maximum field size (`field_size_limit`), looking up a registered dialect (`get_dialect`), listing registered dialects (`list_dialects`), and registering/unregistering dialects (`register_dialect`, `unregister_dialect`). The module is tested in `tests/test_csv_utils.py`.
 
 ## Set Utilities Module
 

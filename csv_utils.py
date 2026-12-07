@@ -11,6 +11,8 @@ __all__ = [
     "list_dialects",
     "read_csv",
     "read_csv_as_lists",
+    "register_dialect",
+    "unregister_dialect",
     "write_csv",
     "write_csv_from_lists",
 ]
@@ -228,5 +230,74 @@ def get_dialect(name: str):
         raise TypeError(f"name must be a string, got {type(name).__name__}")
     try:
         return csv.get_dialect(name)
+    except csv.Error as exc:
+        raise ValueError(f"unknown dialect: {name!r}") from exc
+
+
+def register_dialect(name: str, dialect: Any = None, **fmtparams) -> None:
+    """Register a CSV dialect under *name*.
+
+    Wraps :func:`csv.register_dialect`. *dialect* may be a
+    :class:`csv.Dialect` subclass or a mapping of formatting parameters; when
+    ``None`` the dialect is built from ``**fmtparams`` (for example
+    ``delimiter`` or ``quotechar``). Returns ``None``.
+
+    Args:
+        name: The name under which to register the dialect.
+        dialect: A :class:`csv.Dialect` subclass or a mapping of formatting
+            parameters. When ``None``, the dialect is built from ``**fmtparams``.
+        **fmtparams: Formatting parameters merged into the dialect.
+
+    Raises:
+        TypeError: If *name* is not a string, or *dialect* is not ``None``,
+            a :class:`csv.Dialect` subclass, or a mapping.
+
+    Examples:
+        >>> try:
+        ...     unregister_dialect("csv_utils_pipe")
+        ... except ValueError:
+        ...     pass
+        >>> register_dialect("csv_utils_pipe", delimiter="|")
+        >>> get_dialect("csv_utils_pipe").delimiter == "|"
+        True
+        >>> unregister_dialect("csv_utils_pipe")
+    """
+    if not isinstance(name, str):
+        raise TypeError(f"name must be a string, got {type(name).__name__}")
+    if dialect is not None:
+        is_subclass = isinstance(dialect, type) and issubclass(dialect, csv.Dialect)
+        if not (is_subclass or isinstance(dialect, dict)):
+            raise TypeError(
+                "dialect must be a csv.Dialect subclass, a mapping of formatting "
+                "parameters, or None"
+            )
+    csv.register_dialect(name, dialect=dialect, **fmtparams)
+
+
+def unregister_dialect(name: str) -> None:
+    """Remove the CSV dialect registered under *name*.
+
+    Wraps :func:`csv.unregister_dialect`. Raises ``ValueError`` when no dialect
+    is registered under *name*, mirroring :func:`get_dialect`.
+
+    Args:
+        name: The name of a registered CSV dialect.
+
+    Raises:
+        TypeError: If *name* is not a string.
+        ValueError: If no dialect is registered under *name*.
+
+    Examples:
+        >>> try:
+        ...     unregister_dialect("csv_utils_pipe_temp")
+        ... except ValueError:
+        ...     pass
+        >>> register_dialect("csv_utils_pipe_temp", delimiter=",")
+        >>> unregister_dialect("csv_utils_pipe_temp")
+    """
+    if not isinstance(name, str):
+        raise TypeError(f"name must be a string, got {type(name).__name__}")
+    try:
+        csv.unregister_dialect(name)
     except csv.Error as exc:
         raise ValueError(f"unknown dialect: {name!r}") from exc

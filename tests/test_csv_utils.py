@@ -1,5 +1,6 @@
 """Tests for csv_utils module."""
 
+import csv
 import os
 import tempfile
 import unittest
@@ -12,6 +13,8 @@ from csv_utils import (
     list_dialects,
     read_csv,
     read_csv_as_lists,
+    register_dialect,
+    unregister_dialect,
     write_csv,
     write_csv_from_lists,
 )
@@ -243,3 +246,90 @@ class TestGetDialect(unittest.TestCase):
     def test_unknown_dialect_raises_value_error(self) -> None:
         with self.assertRaises(ValueError):
             get_dialect("not_a_dialect")
+
+
+class TestRegisterDialect(unittest.TestCase):
+    def test_register_and_get_roundtrip(self) -> None:
+        name = "csv_utils_roundtrip"
+        try:
+            unregister_dialect(name)
+        except ValueError:
+            pass
+        try:
+            register_dialect(name, delimiter="|", quotechar="'")
+            dialect = get_dialect(name)
+            self.assertEqual(dialect.delimiter, "|")
+            self.assertEqual(dialect.quotechar, "'")
+        finally:
+            unregister_dialect(name)
+
+    def test_register_dialect_subclass(self) -> None:
+        name = "csv_utils_subclass"
+
+        class CustomDialect(csv.Dialect):
+            delimiter = ","
+            quotechar = '"'
+            escapechar = None
+            doublequote = True
+            lineterminator = "\r\n"
+            quoting = csv.QUOTE_MINIMAL
+            skipinitialspace = False
+
+        try:
+            unregister_dialect(name)
+        except ValueError:
+            pass
+        try:
+            register_dialect(name, CustomDialect)
+            self.assertEqual(get_dialect(name).delimiter, ",")
+        finally:
+            unregister_dialect(name)
+
+    def test_register_rejects_non_string_name(self) -> None:
+        with self.assertRaises(TypeError):
+            register_dialect(5)  # type: ignore[arg-type]
+
+    def test_register_rejects_invalid_dialect(self) -> None:
+        with self.assertRaises(TypeError):
+            register_dialect("csv_utils_bad", 5)  # type: ignore[arg-type]
+
+    def test_register_overwrites_existing(self) -> None:
+        name = "csv_utils_dup"
+        try:
+            unregister_dialect(name)
+        except ValueError:
+            pass
+        try:
+            register_dialect(name, delimiter=",")
+            self.assertEqual(get_dialect(name).delimiter, ",")
+            register_dialect(name, delimiter=";")
+            self.assertEqual(get_dialect(name).delimiter, ";")
+        finally:
+            unregister_dialect(name)
+
+
+class TestUnregisterDialect(unittest.TestCase):
+    def test_unregister_roundtrip(self) -> None:
+        name = "csv_utils_unreg"
+        try:
+            unregister_dialect(name)
+        except ValueError:
+            pass
+        try:
+            register_dialect(name, delimiter=",")
+            unregister_dialect(name)
+            with self.assertRaises(ValueError):
+                get_dialect(name)
+        finally:
+            try:
+                unregister_dialect(name)
+            except ValueError:
+                pass
+
+    def test_unregister_unknown_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            unregister_dialect("csv_utils_does_not_exist")
+
+    def test_unregister_rejects_non_string_name(self) -> None:
+        with self.assertRaises(TypeError):
+            unregister_dialect(5)  # type: ignore[arg-type]

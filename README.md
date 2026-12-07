@@ -129,7 +129,7 @@ dict_utils.py            # Dictionary utilities (deep merge, shallow merge, flat
 json_utils.py            # JSON utility functions (read/write/parse/dump/validate, JSONL read/write/iterate)
 collections_abc_utils.py  # Abstract base class utilities wrapping collections.abc (get_abc, is_iterable, is_iterator, is_reversible, is_collection, is_sequence, is_mutable_sequence, is_set, is_mutable_set, is_mapping, is_mutable_mapping, is_container, is_sized, is_hashable, is_callable, is_awaitable, is_coroutine, is_async_iterable, is_async_iterator, is_generator, is_async_generator)
 collections_utils.py     # Collection utilities (chunk, flatten, frequency, merge_dicts, uniq, and more)
-csv_utils.py             # CSV utility functions (read/write/append as dicts or lists, detect_delimiter, field_size_limit, get_dialect, list_dialects)
+csv_utils.py             # CSV utility functions (read/write/append as dicts or lists, detect_delimiter, field_size_limit, get_dialect, list_dialects, register_dialect, unregister_dialect)
 set_utils.py             # Set operation utilities (subset, not_subset, superset, not_superset, proper_subset, not_proper_subset, proper_superset, not_proper_superset, disjoint, has_intersection, is_equal, is_not_equal, intersection, count_intersection, union, count_union, difference, count_difference, symmetric_difference, count_symmetric_difference, cartesian_product, power_set)
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
@@ -863,7 +863,7 @@ The project includes a JSON utilities module in `json_utils.py` with functions f
 
 ## CSV Utilities Module
 
-The project includes a CSV utilities module in `csv_utils.py` with functions for reading and writing CSV files as dictionaries or lists, appending rows, detecting an unknown field delimiter (`detect_delimiter`), getting/setting the maximum field size (`field_size_limit`), looking up a registered dialect (`get_dialect`), and listing registered dialects (`list_dialects`). The module is tested in `tests/test_csv_utils.py`.
+The project includes a CSV utilities module in `csv_utils.py` with functions for reading and writing CSV files as dictionaries or lists, appending rows, detecting an unknown field delimiter (`detect_delimiter`), getting/setting the maximum field size (`field_size_limit`), looking up a registered dialect (`get_dialect`), listing registered dialects (`list_dialects`), and registering/unregistering dialects (`register_dialect`, `unregister_dialect`). The module is tested in `tests/test_csv_utils.py`.
 
 ## Set Utilities Module
 

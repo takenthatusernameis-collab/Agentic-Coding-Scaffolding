@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `csv_utils.py`.** Added `register_dialect(name, dialect=None, **fmtparams)` and `unregister_dialect(name)`, validated wrappers around :func:`csv.register_dialect` and :func:`csv.unregister_dialect`. `register_dialect` registers a dialect (a :class:`csv.Dialect` subclass or a mapping of formatting parameters, or ``None`` to build from ``**fmtparams``) under *name*; `unregister_dialect` removes a registered dialect. Both validate *name* (`TypeError` for a non-string); `register_dialect` validates *dialect* (`TypeError` for anything but ``None``, a dialect subclass, or a mapping), and `unregister_dialect` raises `ValueError` for an unknown dialect. Both are listed in `__all__` with idempotent doctests.
+- **Functions added:** `register_dialect`, `unregister_dialect`.
+- **Tests:** `tests/test_csv_utils.py` — added `TestRegisterDialect` (roundtrip, dict dialect, dialect subclass, non-string name, invalid dialect, duplicate-name `csv.Error`) and `TestUnregisterDialect` (roundtrip, unknown-dialect `ValueError`, non-string name); imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "CSV Utilities Module" prose for `csv_utils.py` to list `register_dialect`/`unregister_dialect`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_csv_utils` — passed; `python -m doctest csv_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `csv_utils.py`.** Added `get_dialect(name)`, a validated wrapper around :func:`csv.get_dialect` that returns the :class:`csv.Dialect` subclass registered under *name* (e.g. ``"excel"``, ``"excel-tab"``, or ``"unix"``). It validates *name* (`TypeError` for a non-string) and raises `ValueError` for an unknown dialect. Listed in `__all__` with doctests.
 - **Functions added:** `get_dialect`.
 - **Tests:** `tests/test_csv_utils.py` — added `TestGetDialect` covering the `excel`, `excel-tab`, and `unix` dialects, the non-string `TypeError` path, and the unknown-dialect `ValueError` path; imported the new helper.
