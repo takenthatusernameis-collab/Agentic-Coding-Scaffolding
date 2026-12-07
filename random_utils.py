@@ -350,13 +350,349 @@ def coin_flip(seed: Optional[int] = None) -> bool:
     return random_bool(0.5, seed=seed)
 
 
+def triangular(
+    low: float = 0.0,
+    high: float = 1.0,
+    mode: float | None = None,
+    seed: Optional[int] = None,
+) -> float:
+    """Return a random floating-point number from a triangular distribution.
+
+    The triangular distribution is a continuous probability distribution with
+    lower bound *low*, upper bound *high*, and peak at *mode*. If *mode* is
+    None, it defaults to the midpoint between *low* and *high*.
+
+    This mirrors :func:`random.triangular`.
+
+    Args:
+        low: The lower bound of the distribution.
+        high: The upper bound of the distribution.
+        mode: The peak value (must be between *low* and *high*).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the triangular distribution.
+
+    Raises:
+        TypeError: If *low*, *high*, or *mode* is not a number (including bool).
+        ValueError: If *low* or *high* is not finite, if *mode* is outside
+            [*low*, *high*], or if *low* > *high*.
+
+    Examples:
+        >>> 0 <= triangular(0, 1, seed=1) <= 1
+        True
+        >>> 5 <= triangular(5, 10, mode=7, seed=2) <= 10
+        True
+    """
+    for arg, name in ((low, "low"), (high, "high")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+    if mode is not None:
+        if isinstance(mode, bool) or not isinstance(mode, (int, float)):
+            raise TypeError(f"mode must be a number, got {type(mode).__name__}")
+        if isinstance(mode, float) and not math.isfinite(mode):
+            raise ValueError("mode must be finite")
+    if low > high:
+        raise ValueError("low must be <= high")
+    if mode is not None and (mode < low or mode > high):
+        raise ValueError("mode must be between low and high")
+    return _seed_rng(seed).triangular(low, high, mode)
+
+
+def expovariate(lambd: float, seed: Optional[int] = None) -> float:
+    """Return a random number from an exponential distribution.
+
+    The exponential distribution describes the time between events in a
+    Poisson process. *lambd* is the rate parameter (1.0 / mean).
+
+    This mirrors :func:`random.expovariate`.
+
+    Args:
+        lambd: The rate parameter (must be positive).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the exponential distribution.
+
+    Raises:
+        TypeError: If *lambd* is not a number (including bool).
+        ValueError: If *lambd* is not finite, or if *lambd* <= 0.
+
+    Examples:
+        >>> expovariate(1.0, seed=3) >= 0
+        True
+    """
+    if isinstance(lambd, bool) or not isinstance(lambd, (int, float)):
+        raise TypeError(f"lambd must be a number, got {type(lambd).__name__}")
+    if isinstance(lambd, float) and not math.isfinite(lambd):
+        raise ValueError("lambd must be finite")
+    if lambd <= 0:
+        raise ValueError("lambd must be positive")
+    return _seed_rng(seed).expovariate(lambd)
+
+
+def gammavariate(alpha: float, beta: float, seed: Optional[int] = None) -> float:
+    """Return a random number from a gamma distribution.
+
+    The gamma distribution is a two-parameter family of continuous probability
+    distributions. *alpha* is the shape parameter and *beta* is the scale
+    parameter (not the rate parameter).
+
+    This mirrors :func:`random.gammavariate`.
+
+    Args:
+        alpha: The shape parameter (must be positive).
+        beta: The scale parameter (must be positive).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the gamma distribution.
+
+    Raises:
+        TypeError: If *alpha* or *beta* is not a number (including bool).
+        ValueError: If *alpha* or *beta* is not finite, or if either <= 0.
+
+    Examples:
+        >>> gammavariate(2.0, 1.0, seed=4) >= 0
+        True
+    """
+    for arg, name in ((alpha, "alpha"), (beta, "beta")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+        if arg <= 0:
+            raise ValueError(f"{name} must be positive")
+    return _seed_rng(seed).gammavariate(alpha, beta)
+
+
+def lognormvariate(mu: float, sigma: float, seed: Optional[int] = None) -> float:
+    """Return a random number from a log-normal distribution.
+
+    The log-normal distribution is a continuous probability distribution
+    of a random variable whose logarithm is normally distributed. *mu* is the
+    mean of the underlying normal distribution, and *sigma* is its standard
+    deviation.
+
+    This mirrors :func:`random.lognormvariate`.
+
+    Args:
+        mu: The mean of the underlying normal distribution.
+        sigma: The standard deviation of the underlying normal distribution
+            (must be non-negative).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the log-normal distribution.
+
+    Raises:
+        TypeError: If *mu* or *sigma* is not a number (including bool).
+        ValueError: If *mu* or *sigma* is not finite, or if *sigma* < 0.
+
+    Examples:
+        >>> lognormvariate(0, 1, seed=5) >= 0
+        True
+    """
+    for arg, name in ((mu, "mu"), (sigma, "sigma")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+    if sigma < 0:
+        raise ValueError("sigma must be non-negative")
+    return _seed_rng(seed).lognormvariate(mu, sigma)
+
+
+def normalvariate(mu: float = 0.0, sigma: float = 1.0, seed: Optional[int] = None) -> float:
+    """Return a random number from a normal (Gaussian) distribution.
+
+    Unlike :func:`random_gaussian`, this uses the Box-Muller transform
+    rather than the system's native method. *mu* is the mean and *sigma*
+    is the standard deviation.
+
+    This mirrors :func:`random.normalvariate`.
+
+    Args:
+        mu: The mean of the distribution.
+        sigma: The standard deviation (must be non-negative).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the normal distribution.
+
+    Raises:
+        TypeError: If *mu* or *sigma* is not a number (including bool).
+        ValueError: If *mu* or *sigma* is not finite, or if *sigma* < 0.
+
+    Examples:
+        >>> isinstance(normalvariate(seed=6), float)
+        True
+        >>> isinstance(normalvariate(5.0, 2.0, seed=7), float)
+        True
+    """
+    for arg, name in ((mu, "mu"), (sigma, "sigma")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+    if sigma < 0:
+        raise ValueError("sigma must be non-negative")
+    return _seed_rng(seed).normalvariate(mu, sigma)
+
+
+def vonmisesvariate(mu: float, kappa: float, seed: Optional[int] = None) -> float:
+    """Return a random number from a von Mises (circular normal) distribution.
+
+    The von Mises distribution is a continuous probability distribution on
+    the circle. *mu* is the mean angle in radians (between 0 and 2*pi), and
+    *kappa* is the concentration parameter (must be >= 0). When *kappa* = 0,
+    the distribution reduces to a uniform random angle.
+
+    This mirrors :func:`random.vonmisesvariate`.
+
+    Args:
+        mu: The mean angle in radians.
+        kappa: The concentration parameter (must be non-negative).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random angle in radians between 0 and 2*pi.
+
+    Raises:
+        TypeError: If *mu* or *kappa* is not a number (including bool).
+        ValueError: If *mu* or *kappa* is not finite, or if *kappa* < 0.
+
+    Examples:
+        >>> 0 <= vonmisesvariate(0, 1, seed=8) <= 2 * 3.141592653589793
+        True
+    """
+    for arg, name in ((mu, "mu"), (kappa, "kappa")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+    if kappa < 0:
+        raise ValueError("kappa must be non-negative")
+    return _seed_rng(seed).vonmisesvariate(mu, kappa)
+
+
+def weibullvariate(alpha: float, beta: float, seed: Optional[int] = None) -> float:
+    """Return a random number from a Weibull distribution.
+
+    The Weibull distribution is a continuous probability distribution
+    used in reliability analysis. *alpha* is the scale parameter and *beta*
+    is the shape parameter (both must be positive).
+
+    This mirrors :func:`random.weibullvariate`.
+
+    Args:
+        alpha: The scale parameter (must be positive).
+        beta: The shape parameter (must be positive).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the Weibull distribution.
+
+    Raises:
+        TypeError: If *alpha* or *beta* is not a number (including bool).
+        ValueError: If *alpha* or *beta* is not finite, or if either <= 0.
+
+    Examples:
+        >>> weibullvariate(1.0, 1.0, seed=9) >= 0
+        True
+    """
+    for arg, name in ((alpha, "alpha"), (beta, "beta")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+        if arg <= 0:
+            raise ValueError(f"{name} must be positive")
+    return _seed_rng(seed).weibullvariate(alpha, beta)
+
+
+def paretovariate(alpha: float, seed: Optional[int] = None) -> float:
+    """Return a random number from a Pareto distribution.
+
+    The Pareto distribution is a power-law probability distribution.
+    *alpha* is the shape parameter (must be positive).
+
+    This mirrors :func:`random.paretovariate`.
+
+    Args:
+        alpha: The shape parameter (must be positive).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the Pareto distribution (>= 1.0).
+
+    Raises:
+        TypeError: If *alpha* is not a number (including bool).
+        ValueError: If *alpha* is not finite, or if *alpha* <= 0.
+
+    Examples:
+        >>> paretovariate(1.0, seed=10) >= 1.0
+        True
+    """
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+        raise TypeError(f"alpha must be a number, got {type(alpha).__name__}")
+    if isinstance(alpha, float) and not math.isfinite(alpha):
+        raise ValueError("alpha must be finite")
+    if alpha <= 0:
+        raise ValueError("alpha must be positive")
+    return _seed_rng(seed).paretovariate(alpha)
+
+
+def betavariate(alpha: float, beta: float, seed: Optional[int] = None) -> float:
+    """Return a random number from a beta distribution.
+
+    The beta distribution is a family of continuous probability distributions
+    defined on the interval [0, 1]. *alpha* and *beta* are the shape parameters
+    (both must be positive).
+
+    This mirrors :func:`random.betavariate`.
+
+    Args:
+        alpha: The first shape parameter (must be positive).
+        beta: The second shape parameter (must be positive).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float between 0 and 1 from the beta distribution.
+
+    Raises:
+        TypeError: If *alpha* or *beta* is not a number (including bool).
+        ValueError: If *alpha* or *beta* is not finite, or if either <= 0.
+
+    Examples:
+        >>> 0 <= betavariate(2.0, 2.0, seed=11) <= 1
+        True
+    """
+    for arg, name in ((alpha, "alpha"), (beta, "beta")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+        if arg <= 0:
+            raise ValueError(f"{name} must be positive")
+    return _seed_rng(seed).betavariate(alpha, beta)
+
+
 # aliases
 random_choice_with_replacement = random_choices
 
 
 __all__ = [
     "T",
+    "betavariate",
     "coin_flip",
+    "expovariate",
+    "gammavariate",
+    "lognormvariate",
+    "normalvariate",
+    "paretovariate",
     "random_bool",
     "random_choice",
     "random_choice_with_replacement",
@@ -367,5 +703,8 @@ __all__ = [
     "random_sample",
     "random_shuffle",
     "random_uniform",
+    "triangular",
+    "vonmisesvariate",
+    "weibullvariate",
     "weighted_choice",
 ]

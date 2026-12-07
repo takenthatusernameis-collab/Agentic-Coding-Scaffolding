@@ -1,11 +1,18 @@
 """Tests for random_utils module."""
 
+import math
 import unittest
 from typing import TypeVar
 
 import random_utils
 from random_utils import (
+    betavariate,
     coin_flip,
+    expovariate,
+    gammavariate,
+    lognormvariate,
+    normalvariate,
+    paretovariate,
     random_bool,
     random_choice,
     random_choice_with_replacement,
@@ -16,6 +23,9 @@ from random_utils import (
     random_sample,
     random_shuffle,
     random_uniform,
+    triangular,
+    vonmisesvariate,
+    weibullvariate,
     weighted_choice,
 )
 
@@ -384,6 +394,302 @@ class TestExportedTypeVars(unittest.TestCase):
     def test_typevar_exported(self):
         self.assertIsInstance(random_utils.T, TypeVar)
         self.assertEqual(random_utils.T.__name__, "T")
+
+
+class TestTriangular(unittest.TestCase):
+    def test_default_range(self) -> None:
+        for _ in range(100):
+            value = triangular(seed=42)
+            self.assertTrue(0.0 <= value <= 1.0)
+
+    def test_custom_range(self) -> None:
+        for _ in range(100):
+            value = triangular(5.0, 10.0, seed=1)
+            self.assertTrue(5.0 <= value <= 10.0)
+
+    def test_with_mode(self) -> None:
+        for _ in range(100):
+            value = triangular(0.0, 10.0, mode=2.0, seed=2)
+            self.assertTrue(0.0 <= value <= 10.0)
+
+    def test_mode_at_bounds(self) -> None:
+        for _ in range(100):
+            value = triangular(0.0, 10.0, mode=0.0, seed=3)
+            self.assertTrue(0.0 <= value <= 10.0)
+        for _ in range(100):
+            value = triangular(0.0, 10.0, mode=10.0, seed=4)
+            self.assertTrue(0.0 <= value <= 10.0)
+
+    def test_invalid_low_high_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            triangular(10.0, 5.0)
+
+    def test_mode_out_of_bounds_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            triangular(0.0, 10.0, mode=-1.0)
+        with self.assertRaises(ValueError):
+            triangular(0.0, 10.0, mode=11.0)
+
+    def test_non_finite_bounds_raise(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                triangular(bad, 10.0)
+            with self.assertRaises(ValueError):
+                triangular(0.0, bad)
+
+    def test_non_number_bounds_raise(self) -> None:
+        with self.assertRaises(TypeError):
+            triangular("0", 1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            triangular(0, "1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            triangular(True, 1)  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertEqual(triangular(0, 1, seed=99), triangular(0, 1, seed=99))
+        self.assertEqual(triangular(0, 1, 0.5, seed=99), triangular(0, 1, 0.5, seed=99))
+
+
+class TestExpovariate(unittest.TestCase):
+    def test_positive(self) -> None:
+        for _ in range(100):
+            self.assertGreaterEqual(expovariate(1.0, seed=1), 0.0)
+
+    def test_different_lambd(self) -> None:
+        for _ in range(100):
+            self.assertGreaterEqual(expovariate(0.5, seed=2), 0.0)
+            self.assertGreaterEqual(expovariate(2.0, seed=3), 0.0)
+
+    def test_lambd_zero_or_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            expovariate(0.0)
+        with self.assertRaises(ValueError):
+            expovariate(-1.0)
+
+    def test_non_finite_lambd_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                expovariate(bad)
+
+    def test_non_numeric_lambd_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            expovariate("1.0")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            expovariate(True)  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(expovariate(1.0, seed=10), expovariate(1.0, seed=10))
+
+
+class TestGammavariate(unittest.TestCase):
+    def test_positive(self) -> None:
+        for _ in range(100):
+            self.assertGreaterEqual(gammavariate(2.0, 1.0, seed=1), 0.0)
+
+    def test_alpha_beta_zero_or_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            gammavariate(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            gammavariate(-1.0, 1.0)
+        with self.assertRaises(ValueError):
+            gammavariate(2.0, 0.0)
+        with self.assertRaises(ValueError):
+            gammavariate(2.0, -1.0)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                gammavariate(bad, 1.0)
+            with self.assertRaises(ValueError):
+                gammavariate(1.0, bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            gammavariate("2", 1.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            gammavariate(2.0, "1")  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(gammavariate(2.0, 1.0, seed=11), gammavariate(2.0, 1.0, seed=11))
+
+
+class TestLognormvariate(unittest.TestCase):
+    def test_positive(self) -> None:
+        for _ in range(100):
+            self.assertGreaterEqual(lognormvariate(0.0, 1.0, seed=1), 0.0)
+
+    def test_sigma_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            lognormvariate(0.0, -1.0)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                lognormvariate(bad, 1.0)
+            with self.assertRaises(ValueError):
+                lognormvariate(0.0, bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            lognormvariate("0", 1.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lognormvariate(0.0, "1")  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(lognormvariate(0.0, 1.0, seed=12), lognormvariate(0.0, 1.0, seed=12))
+
+
+class TestNormalvariate(unittest.TestCase):
+    def test_returns_float(self) -> None:
+        self.assertIsInstance(normalvariate(seed=1), float)
+
+    def test_sigma_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            normalvariate(sigma=-1.0)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                normalvariate(bad, 1.0)
+            with self.assertRaises(ValueError):
+                normalvariate(0.0, bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            normalvariate("0", 1.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            normalvariate(0.0, "1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            normalvariate(True, 1.0)  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(normalvariate(0.0, 1.0, seed=13), normalvariate(0.0, 1.0, seed=13))
+
+
+class TestVonmisesvariate(unittest.TestCase):
+    def test_in_range(self) -> None:
+        for _ in range(100):
+            value = vonmisesvariate(0.0, 1.0, seed=1)
+            self.assertTrue(0.0 <= value <= 2 * math.pi)
+
+    def test_kappa_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            vonmisesvariate(0.0, -1.0)
+
+    def test_kappa_zero_uniform(self) -> None:
+        # With kappa=0, should behave like uniform distribution over [0, 2pi]
+        values = [vonmisesvariate(1.0, 0.0, seed=i) for i in range(50)]
+        for v in values:
+            self.assertTrue(0.0 <= v <= 2 * math.pi)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                vonmisesvariate(bad, 1.0)
+            with self.assertRaises(ValueError):
+                vonmisesvariate(0.0, bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            vonmisesvariate("0", 1.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            vonmisesvariate(0.0, "1")  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        a = vonmisesvariate(0.0, 1.0, seed=14)
+        b = vonmisesvariate(0.0, 1.0, seed=14)
+        self.assertAlmostEqual(a, b)
+
+
+class TestWeibullvariate(unittest.TestCase):
+    def test_positive(self) -> None:
+        for _ in range(100):
+            self.assertGreaterEqual(weibullvariate(1.0, 1.0, seed=1), 0.0)
+
+    def test_alpha_beta_zero_or_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            weibullvariate(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            weibullvariate(-1.0, 1.0)
+        with self.assertRaises(ValueError):
+            weibullvariate(1.0, 0.0)
+        with self.assertRaises(ValueError):
+            weibullvariate(1.0, -1.0)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                weibullvariate(bad, 1.0)
+            with self.assertRaises(ValueError):
+                weibullvariate(1.0, bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            weibullvariate("1", 1.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            weibullvariate(1.0, "1")  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(weibullvariate(1.0, 1.0, seed=15), weibullvariate(1.0, 1.0, seed=15))
+
+
+class TestParetovariate(unittest.TestCase):
+    def test_ge_one(self) -> None:
+        for _ in range(100):
+            self.assertGreaterEqual(paretovariate(1.0, seed=1), 1.0)
+
+    def test_alpha_zero_or_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            paretovariate(0.0)
+        with self.assertRaises(ValueError):
+            paretovariate(-1.0)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                paretovariate(bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            paretovariate("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            paretovariate(True)  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(paretovariate(1.0, seed=16), paretovariate(1.0, seed=16))
+
+
+class TestBetavariate(unittest.TestCase):
+    def test_in_range(self) -> None:
+        for _ in range(100):
+            value = betavariate(2.0, 2.0, seed=1)
+            self.assertTrue(0.0 <= value <= 1.0)
+
+    def test_alpha_beta_zero_or_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            betavariate(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            betavariate(-1.0, 1.0)
+        with self.assertRaises(ValueError):
+            betavariate(1.0, 0.0)
+        with self.assertRaises(ValueError):
+            betavariate(1.0, -1.0)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                betavariate(bad, 1.0)
+            with self.assertRaises(ValueError):
+                betavariate(1.0, bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            betavariate("2", 1.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            betavariate(2.0, "1")  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(betavariate(2.0, 2.0, seed=17), betavariate(2.0, 2.0, seed=17))
 
 
 if __name__ == "__main__":

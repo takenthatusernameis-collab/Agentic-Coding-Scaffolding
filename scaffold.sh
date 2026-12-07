@@ -46315,13 +46315,349 @@ def coin_flip(seed: Optional[int] = None) -> bool:
     return random_bool(0.5, seed=seed)
 
 
+def triangular(
+    low: float = 0.0,
+    high: float = 1.0,
+    mode: float | None = None,
+    seed: Optional[int] = None,
+) -> float:
+    """Return a random floating-point number from a triangular distribution.
+
+    The triangular distribution is a continuous probability distribution with
+    lower bound *low*, upper bound *high*, and peak at *mode*. If *mode* is
+    None, it defaults to the midpoint between *low* and *high*.
+
+    This mirrors :func:`random.triangular`.
+
+    Args:
+        low: The lower bound of the distribution.
+        high: The upper bound of the distribution.
+        mode: The peak value (must be between *low* and *high*).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the triangular distribution.
+
+    Raises:
+        TypeError: If *low*, *high*, or *mode* is not a number (including bool).
+        ValueError: If *low* or *high* is not finite, if *mode* is outside
+            [*low*, *high*], or if *low* > *high*.
+
+    Examples:
+        >>> 0 <= triangular(0, 1, seed=1) <= 1
+        True
+        >>> 5 <= triangular(5, 10, mode=7, seed=2) <= 10
+        True
+    """
+    for arg, name in ((low, "low"), (high, "high")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+    if mode is not None:
+        if isinstance(mode, bool) or not isinstance(mode, (int, float)):
+            raise TypeError(f"mode must be a number, got {type(mode).__name__}")
+        if isinstance(mode, float) and not math.isfinite(mode):
+            raise ValueError("mode must be finite")
+    if low > high:
+        raise ValueError("low must be <= high")
+    if mode is not None and (mode < low or mode > high):
+        raise ValueError("mode must be between low and high")
+    return _seed_rng(seed).triangular(low, high, mode)
+
+
+def expovariate(lambd: float, seed: Optional[int] = None) -> float:
+    """Return a random number from an exponential distribution.
+
+    The exponential distribution describes the time between events in a
+    Poisson process. *lambd* is the rate parameter (1.0 / mean).
+
+    This mirrors :func:`random.expovariate`.
+
+    Args:
+        lambd: The rate parameter (must be positive).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the exponential distribution.
+
+    Raises:
+        TypeError: If *lambd* is not a number (including bool).
+        ValueError: If *lambd* is not finite, or if *lambd* <= 0.
+
+    Examples:
+        >>> expovariate(1.0, seed=3) >= 0
+        True
+    """
+    if isinstance(lambd, bool) or not isinstance(lambd, (int, float)):
+        raise TypeError(f"lambd must be a number, got {type(lambd).__name__}")
+    if isinstance(lambd, float) and not math.isfinite(lambd):
+        raise ValueError("lambd must be finite")
+    if lambd <= 0:
+        raise ValueError("lambd must be positive")
+    return _seed_rng(seed).expovariate(lambd)
+
+
+def gammavariate(alpha: float, beta: float, seed: Optional[int] = None) -> float:
+    """Return a random number from a gamma distribution.
+
+    The gamma distribution is a two-parameter family of continuous probability
+    distributions. *alpha* is the shape parameter and *beta* is the scale
+    parameter (not the rate parameter).
+
+    This mirrors :func:`random.gammavariate`.
+
+    Args:
+        alpha: The shape parameter (must be positive).
+        beta: The scale parameter (must be positive).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the gamma distribution.
+
+    Raises:
+        TypeError: If *alpha* or *beta* is not a number (including bool).
+        ValueError: If *alpha* or *beta* is not finite, or if either <= 0.
+
+    Examples:
+        >>> gammavariate(2.0, 1.0, seed=4) >= 0
+        True
+    """
+    for arg, name in ((alpha, "alpha"), (beta, "beta")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+        if arg <= 0:
+            raise ValueError(f"{name} must be positive")
+    return _seed_rng(seed).gammavariate(alpha, beta)
+
+
+def lognormvariate(mu: float, sigma: float, seed: Optional[int] = None) -> float:
+    """Return a random number from a log-normal distribution.
+
+    The log-normal distribution is a continuous probability distribution
+    of a random variable whose logarithm is normally distributed. *mu* is the
+    mean of the underlying normal distribution, and *sigma* is its standard
+    deviation.
+
+    This mirrors :func:`random.lognormvariate`.
+
+    Args:
+        mu: The mean of the underlying normal distribution.
+        sigma: The standard deviation of the underlying normal distribution
+            (must be non-negative).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the log-normal distribution.
+
+    Raises:
+        TypeError: If *mu* or *sigma* is not a number (including bool).
+        ValueError: If *mu* or *sigma* is not finite, or if *sigma* < 0.
+
+    Examples:
+        >>> lognormvariate(0, 1, seed=5) >= 0
+        True
+    """
+    for arg, name in ((mu, "mu"), (sigma, "sigma")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+    if sigma < 0:
+        raise ValueError("sigma must be non-negative")
+    return _seed_rng(seed).lognormvariate(mu, sigma)
+
+
+def normalvariate(mu: float = 0.0, sigma: float = 1.0, seed: Optional[int] = None) -> float:
+    """Return a random number from a normal (Gaussian) distribution.
+
+    Unlike :func:`random_gaussian`, this uses the Box-Muller transform
+    rather than the system's native method. *mu* is the mean and *sigma*
+    is the standard deviation.
+
+    This mirrors :func:`random.normalvariate`.
+
+    Args:
+        mu: The mean of the distribution.
+        sigma: The standard deviation (must be non-negative).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the normal distribution.
+
+    Raises:
+        TypeError: If *mu* or *sigma* is not a number (including bool).
+        ValueError: If *mu* or *sigma* is not finite, or if *sigma* < 0.
+
+    Examples:
+        >>> isinstance(normalvariate(seed=6), float)
+        True
+        >>> isinstance(normalvariate(5.0, 2.0, seed=7), float)
+        True
+    """
+    for arg, name in ((mu, "mu"), (sigma, "sigma")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+    if sigma < 0:
+        raise ValueError("sigma must be non-negative")
+    return _seed_rng(seed).normalvariate(mu, sigma)
+
+
+def vonmisesvariate(mu: float, kappa: float, seed: Optional[int] = None) -> float:
+    """Return a random number from a von Mises (circular normal) distribution.
+
+    The von Mises distribution is a continuous probability distribution on
+    the circle. *mu* is the mean angle in radians (between 0 and 2*pi), and
+    *kappa* is the concentration parameter (must be >= 0). When *kappa* = 0,
+    the distribution reduces to a uniform random angle.
+
+    This mirrors :func:`random.vonmisesvariate`.
+
+    Args:
+        mu: The mean angle in radians.
+        kappa: The concentration parameter (must be non-negative).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random angle in radians between 0 and 2*pi.
+
+    Raises:
+        TypeError: If *mu* or *kappa* is not a number (including bool).
+        ValueError: If *mu* or *kappa* is not finite, or if *kappa* < 0.
+
+    Examples:
+        >>> 0 <= vonmisesvariate(0, 1, seed=8) <= 2 * 3.141592653589793
+        True
+    """
+    for arg, name in ((mu, "mu"), (kappa, "kappa")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+    if kappa < 0:
+        raise ValueError("kappa must be non-negative")
+    return _seed_rng(seed).vonmisesvariate(mu, kappa)
+
+
+def weibullvariate(alpha: float, beta: float, seed: Optional[int] = None) -> float:
+    """Return a random number from a Weibull distribution.
+
+    The Weibull distribution is a continuous probability distribution
+    used in reliability analysis. *alpha* is the scale parameter and *beta*
+    is the shape parameter (both must be positive).
+
+    This mirrors :func:`random.weibullvariate`.
+
+    Args:
+        alpha: The scale parameter (must be positive).
+        beta: The shape parameter (must be positive).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the Weibull distribution.
+
+    Raises:
+        TypeError: If *alpha* or *beta* is not a number (including bool).
+        ValueError: If *alpha* or *beta* is not finite, or if either <= 0.
+
+    Examples:
+        >>> weibullvariate(1.0, 1.0, seed=9) >= 0
+        True
+    """
+    for arg, name in ((alpha, "alpha"), (beta, "beta")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+        if arg <= 0:
+            raise ValueError(f"{name} must be positive")
+    return _seed_rng(seed).weibullvariate(alpha, beta)
+
+
+def paretovariate(alpha: float, seed: Optional[int] = None) -> float:
+    """Return a random number from a Pareto distribution.
+
+    The Pareto distribution is a power-law probability distribution.
+    *alpha* is the shape parameter (must be positive).
+
+    This mirrors :func:`random.paretovariate`.
+
+    Args:
+        alpha: The shape parameter (must be positive).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float from the Pareto distribution (>= 1.0).
+
+    Raises:
+        TypeError: If *alpha* is not a number (including bool).
+        ValueError: If *alpha* is not finite, or if *alpha* <= 0.
+
+    Examples:
+        >>> paretovariate(1.0, seed=10) >= 1.0
+        True
+    """
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+        raise TypeError(f"alpha must be a number, got {type(alpha).__name__}")
+    if isinstance(alpha, float) and not math.isfinite(alpha):
+        raise ValueError("alpha must be finite")
+    if alpha <= 0:
+        raise ValueError("alpha must be positive")
+    return _seed_rng(seed).paretovariate(alpha)
+
+
+def betavariate(alpha: float, beta: float, seed: Optional[int] = None) -> float:
+    """Return a random number from a beta distribution.
+
+    The beta distribution is a family of continuous probability distributions
+    defined on the interval [0, 1]. *alpha* and *beta* are the shape parameters
+    (both must be positive).
+
+    This mirrors :func:`random.betavariate`.
+
+    Args:
+        alpha: The first shape parameter (must be positive).
+        beta: The second shape parameter (must be positive).
+        seed: Optional seed for reproducible results.
+
+    Returns:
+        A random float between 0 and 1 from the beta distribution.
+
+    Raises:
+        TypeError: If *alpha* or *beta* is not a number (including bool).
+        ValueError: If *alpha* or *beta* is not finite, or if either <= 0.
+
+    Examples:
+        >>> 0 <= betavariate(2.0, 2.0, seed=11) <= 1
+        True
+    """
+    for arg, name in ((alpha, "alpha"), (beta, "beta")):
+        if isinstance(arg, bool) or not isinstance(arg, (int, float)):
+            raise TypeError(f"{name} must be a number, got {type(arg).__name__}")
+        if isinstance(arg, float) and not math.isfinite(arg):
+            raise ValueError(f"{name} must be finite")
+        if arg <= 0:
+            raise ValueError(f"{name} must be positive")
+    return _seed_rng(seed).betavariate(alpha, beta)
+
+
 # aliases
 random_choice_with_replacement = random_choices
 
 
 __all__ = [
     "T",
+    "betavariate",
     "coin_flip",
+    "expovariate",
+    "gammavariate",
+    "lognormvariate",
+    "normalvariate",
+    "paretovariate",
     "random_bool",
     "random_choice",
     "random_choice_with_replacement",
@@ -46332,6 +46668,9 @@ __all__ = [
     "random_sample",
     "random_shuffle",
     "random_uniform",
+    "triangular",
+    "vonmisesvariate",
+    "weibullvariate",
     "weighted_choice",
 ]
 RANDUTILS
@@ -46682,12 +47021,19 @@ TESTTEMPFILEUTILS
 cat > "$OUTPUT_DIR/tests/test_random_utils.py" <<'TESTRANDUTILS'
 """Tests for random_utils module."""
 
+import math
 import unittest
 from typing import TypeVar
 
 import random_utils
 from random_utils import (
+    betavariate,
     coin_flip,
+    expovariate,
+    gammavariate,
+    lognormvariate,
+    normalvariate,
+    paretovariate,
     random_bool,
     random_choice,
     random_choice_with_replacement,
@@ -46698,6 +47044,9 @@ from random_utils import (
     random_sample,
     random_shuffle,
     random_uniform,
+    triangular,
+    vonmisesvariate,
+    weibullvariate,
     weighted_choice,
 )
 
@@ -47066,6 +47415,302 @@ class TestExportedTypeVars(unittest.TestCase):
     def test_typevar_exported(self):
         self.assertIsInstance(random_utils.T, TypeVar)
         self.assertEqual(random_utils.T.__name__, "T")
+
+
+class TestTriangular(unittest.TestCase):
+    def test_default_range(self) -> None:
+        for _ in range(100):
+            value = triangular(seed=42)
+            self.assertTrue(0.0 <= value <= 1.0)
+
+    def test_custom_range(self) -> None:
+        for _ in range(100):
+            value = triangular(5.0, 10.0, seed=1)
+            self.assertTrue(5.0 <= value <= 10.0)
+
+    def test_with_mode(self) -> None:
+        for _ in range(100):
+            value = triangular(0.0, 10.0, mode=2.0, seed=2)
+            self.assertTrue(0.0 <= value <= 10.0)
+
+    def test_mode_at_bounds(self) -> None:
+        for _ in range(100):
+            value = triangular(0.0, 10.0, mode=0.0, seed=3)
+            self.assertTrue(0.0 <= value <= 10.0)
+        for _ in range(100):
+            value = triangular(0.0, 10.0, mode=10.0, seed=4)
+            self.assertTrue(0.0 <= value <= 10.0)
+
+    def test_invalid_low_high_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            triangular(10.0, 5.0)
+
+    def test_mode_out_of_bounds_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            triangular(0.0, 10.0, mode=-1.0)
+        with self.assertRaises(ValueError):
+            triangular(0.0, 10.0, mode=11.0)
+
+    def test_non_finite_bounds_raise(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                triangular(bad, 10.0)
+            with self.assertRaises(ValueError):
+                triangular(0.0, bad)
+
+    def test_non_number_bounds_raise(self) -> None:
+        with self.assertRaises(TypeError):
+            triangular("0", 1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            triangular(0, "1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            triangular(True, 1)  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertEqual(triangular(0, 1, seed=99), triangular(0, 1, seed=99))
+        self.assertEqual(triangular(0, 1, 0.5, seed=99), triangular(0, 1, 0.5, seed=99))
+
+
+class TestExpovariate(unittest.TestCase):
+    def test_positive(self) -> None:
+        for _ in range(100):
+            self.assertGreaterEqual(expovariate(1.0, seed=1), 0.0)
+
+    def test_different_lambd(self) -> None:
+        for _ in range(100):
+            self.assertGreaterEqual(expovariate(0.5, seed=2), 0.0)
+            self.assertGreaterEqual(expovariate(2.0, seed=3), 0.0)
+
+    def test_lambd_zero_or_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            expovariate(0.0)
+        with self.assertRaises(ValueError):
+            expovariate(-1.0)
+
+    def test_non_finite_lambd_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                expovariate(bad)
+
+    def test_non_numeric_lambd_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            expovariate("1.0")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            expovariate(True)  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(expovariate(1.0, seed=10), expovariate(1.0, seed=10))
+
+
+class TestGammavariate(unittest.TestCase):
+    def test_positive(self) -> None:
+        for _ in range(100):
+            self.assertGreaterEqual(gammavariate(2.0, 1.0, seed=1), 0.0)
+
+    def test_alpha_beta_zero_or_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            gammavariate(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            gammavariate(-1.0, 1.0)
+        with self.assertRaises(ValueError):
+            gammavariate(2.0, 0.0)
+        with self.assertRaises(ValueError):
+            gammavariate(2.0, -1.0)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                gammavariate(bad, 1.0)
+            with self.assertRaises(ValueError):
+                gammavariate(1.0, bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            gammavariate("2", 1.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            gammavariate(2.0, "1")  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(gammavariate(2.0, 1.0, seed=11), gammavariate(2.0, 1.0, seed=11))
+
+
+class TestLognormvariate(unittest.TestCase):
+    def test_positive(self) -> None:
+        for _ in range(100):
+            self.assertGreaterEqual(lognormvariate(0.0, 1.0, seed=1), 0.0)
+
+    def test_sigma_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            lognormvariate(0.0, -1.0)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                lognormvariate(bad, 1.0)
+            with self.assertRaises(ValueError):
+                lognormvariate(0.0, bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            lognormvariate("0", 1.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lognormvariate(0.0, "1")  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(lognormvariate(0.0, 1.0, seed=12), lognormvariate(0.0, 1.0, seed=12))
+
+
+class TestNormalvariate(unittest.TestCase):
+    def test_returns_float(self) -> None:
+        self.assertIsInstance(normalvariate(seed=1), float)
+
+    def test_sigma_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            normalvariate(sigma=-1.0)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                normalvariate(bad, 1.0)
+            with self.assertRaises(ValueError):
+                normalvariate(0.0, bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            normalvariate("0", 1.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            normalvariate(0.0, "1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            normalvariate(True, 1.0)  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(normalvariate(0.0, 1.0, seed=13), normalvariate(0.0, 1.0, seed=13))
+
+
+class TestVonmisesvariate(unittest.TestCase):
+    def test_in_range(self) -> None:
+        for _ in range(100):
+            value = vonmisesvariate(0.0, 1.0, seed=1)
+            self.assertTrue(0.0 <= value <= 2 * math.pi)
+
+    def test_kappa_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            vonmisesvariate(0.0, -1.0)
+
+    def test_kappa_zero_uniform(self) -> None:
+        # With kappa=0, should behave like uniform distribution over [0, 2pi]
+        values = [vonmisesvariate(1.0, 0.0, seed=i) for i in range(50)]
+        for v in values:
+            self.assertTrue(0.0 <= v <= 2 * math.pi)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                vonmisesvariate(bad, 1.0)
+            with self.assertRaises(ValueError):
+                vonmisesvariate(0.0, bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            vonmisesvariate("0", 1.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            vonmisesvariate(0.0, "1")  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        a = vonmisesvariate(0.0, 1.0, seed=14)
+        b = vonmisesvariate(0.0, 1.0, seed=14)
+        self.assertAlmostEqual(a, b)
+
+
+class TestWeibullvariate(unittest.TestCase):
+    def test_positive(self) -> None:
+        for _ in range(100):
+            self.assertGreaterEqual(weibullvariate(1.0, 1.0, seed=1), 0.0)
+
+    def test_alpha_beta_zero_or_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            weibullvariate(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            weibullvariate(-1.0, 1.0)
+        with self.assertRaises(ValueError):
+            weibullvariate(1.0, 0.0)
+        with self.assertRaises(ValueError):
+            weibullvariate(1.0, -1.0)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                weibullvariate(bad, 1.0)
+            with self.assertRaises(ValueError):
+                weibullvariate(1.0, bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            weibullvariate("1", 1.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            weibullvariate(1.0, "1")  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(weibullvariate(1.0, 1.0, seed=15), weibullvariate(1.0, 1.0, seed=15))
+
+
+class TestParetovariate(unittest.TestCase):
+    def test_ge_one(self) -> None:
+        for _ in range(100):
+            self.assertGreaterEqual(paretovariate(1.0, seed=1), 1.0)
+
+    def test_alpha_zero_or_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            paretovariate(0.0)
+        with self.assertRaises(ValueError):
+            paretovariate(-1.0)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                paretovariate(bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            paretovariate("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            paretovariate(True)  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(paretovariate(1.0, seed=16), paretovariate(1.0, seed=16))
+
+
+class TestBetavariate(unittest.TestCase):
+    def test_in_range(self) -> None:
+        for _ in range(100):
+            value = betavariate(2.0, 2.0, seed=1)
+            self.assertTrue(0.0 <= value <= 1.0)
+
+    def test_alpha_beta_zero_or_negative_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            betavariate(0.0, 1.0)
+        with self.assertRaises(ValueError):
+            betavariate(-1.0, 1.0)
+        with self.assertRaises(ValueError):
+            betavariate(1.0, 0.0)
+        with self.assertRaises(ValueError):
+            betavariate(1.0, -1.0)
+
+    def test_non_finite_raises(self) -> None:
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                betavariate(bad, 1.0)
+            with self.assertRaises(ValueError):
+                betavariate(1.0, bad)
+
+    def test_non_numeric_raises(self) -> None:
+        with self.assertRaises(TypeError):
+            betavariate("2", 1.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            betavariate(2.0, "1")  # type: ignore[arg-type]
+
+    def test_seeded_is_reproducible(self) -> None:
+        self.assertAlmostEqual(betavariate(2.0, 2.0, seed=17), betavariate(2.0, 2.0, seed=17))
 
 
 if __name__ == "__main__":
@@ -91401,6 +92046,15 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased
+
+- **Extension — `random_utils.py`.** Added nine random distribution functions — `triangular(low, high, mode, seed)`, `expovariate(lambd, seed)`, `gammavariate(alpha, beta, seed)`, `lognormvariate(mu, sigma, seed)`, `normalvariate(mu, sigma, seed)`, `vonmisesvariate(mu, kappa, seed)`, `weibullvariate(alpha, beta, seed)`, `paretovariate(alpha, seed)`, and `betavariate(alpha, beta, seed)` — validated wrappers around the matching :mod:`random` functions. All validate their parameters (`TypeError` for non-numeric including `bool`; `ValueError` for non-finite values, invalid parameter ranges, or negative scale/shape/concentration parameters), are listed in `__all__`, and have doctests.
+- **Functions added:** `triangular`, `expovariate`, `gammavariate`, `lognormvariate`, `normalvariate`, `vonmisesvariate`, `weibullvariate`, `paretovariate`, `betavariate`.
+- **Tests:** `tests/test_random_utils.py` — added `TestTriangular`, `TestExpovariate`, `TestGammavariate`, `TestLognormvariate`, `TestNormalvariate`, `TestVonmisesvariate`, `TestWeibullvariate`, `TestParetovariate`, `TestBetavariate` covering range/bound checks, parameter validation, type/value error paths, and seeded reproducibility (125 tests total, all passing); imported the new helpers.
+- **Documentation:** n/a (the `random_utils.py` module index line is a generic description; no per-function listing).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_random_utils` — 125 passed; `python -m doctest random_utils.py` — 27 passed; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
 ## Unreleased
 
 - **Extension — `pathlib_utils.py`.** Added `chmod(path, mode)`, `rmdir(path)`, `is_absolute(path)`, `lstat(path)`, `samefile(a, b)`, and `hardlink_to(src, dst)`, validated wrappers around :meth:`pathlib.Path.chmod`, :meth:`~pathlib.Path.rmdir`, :meth:`~pathlib.Path.is_absolute`, :meth:`~pathlib.Path.lstat`, :meth:`~pathlib.Path.samefile`, and :meth:`~pathlib.Path.hardlink_to`. `chmod` changes a path's permission bits and returns the :class:`~pathlib.Path`; `rmdir` removes an empty directory; `is_absolute` reports whether a path is absolute; `lstat` returns the :class:`os.stat_result` without following symlinks; `samefile` reports whether two paths resolve to the same file; and `hardlink_to` creates a hard link at *dst* pointing at *src* and returns *dst*. All validate their path arguments (``TypeError`` for a non-``str``/:class:`~pathlib.Path`) and are listed in `__all__` with doctests.
