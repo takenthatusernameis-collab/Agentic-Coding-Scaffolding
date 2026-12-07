@@ -76422,7 +76422,9 @@ from typing import Union
 __all__: list[str] = [
     "md5",
     "sha1",
+    "sha224",
     "sha256",
+    "sha384",
     "sha512",
     "crc32",
     "hash_file",
@@ -76470,6 +76472,22 @@ def sha1(data: Union[str, bytes]) -> str:
     return hashlib.sha1(normalized).hexdigest()
 
 
+def sha224(data: Union[str, bytes]) -> str:
+    """Compute the SHA224 hash of the input.
+
+    Args:
+        data: Input string or bytes.
+
+    Returns:
+        Hexadecimal digest of the SHA224 hash.
+
+    Raises:
+        TypeError: If data is not str or bytes.
+    """
+    normalized = _normalize_input(data)
+    return hashlib.sha224(normalized).hexdigest()
+
+
 def sha256(data: Union[str, bytes]) -> str:
     """Compute the SHA256 hash of the input.
 
@@ -76484,6 +76502,22 @@ def sha256(data: Union[str, bytes]) -> str:
     """
     normalized = _normalize_input(data)
     return hashlib.sha256(normalized).hexdigest()
+
+
+def sha384(data: Union[str, bytes]) -> str:
+    """Compute the SHA384 hash of the input.
+
+    Args:
+        data: Input string or bytes.
+
+    Returns:
+        Hexadecimal digest of the SHA384 hash.
+
+    Raises:
+        TypeError: If data is not str or bytes.
+    """
+    normalized = _normalize_input(data)
+    return hashlib.sha384(normalized).hexdigest()
 
 
 def sha512(data: Union[str, bytes]) -> str:
@@ -76523,8 +76557,8 @@ def hash_file(file_path: Union[str, bytes], algorithm: str = "sha256") -> str:
 
     Args:
         file_path: Path to the file to hash.
-        algorithm: Hash algorithm name (md5, sha1, sha256, sha512).
-        Defaults to "sha256".
+        algorithm: Hash algorithm name (md5, sha1, sha224, sha256, sha384,
+            sha512). Defaults to "sha256".
 
     Returns:
         Hexadecimal digest of the file hash.
@@ -76550,7 +76584,9 @@ def hash_file(file_path: Union[str, bytes], algorithm: str = "sha256") -> str:
         in (
             "md5",
             "sha1",
+            "sha224",
             "sha256",
+            "sha384",
             "sha512",
         )
         else None
@@ -76583,7 +76619,9 @@ from hash_utils import (
     hash_file,
     md5,
     sha1,
+    sha224,
     sha256,
+    sha384,
     sha512,
 )
 
@@ -76624,6 +76662,33 @@ class TestSHA1(unittest.TestCase):
             sha1(123)  # type: ignore[arg-type]
 
 
+class TestSHA224(unittest.TestCase):
+    def test_sha224_string(self):
+        result = sha224("hello")
+        self.assertEqual(
+            result,
+            "ea09ae9cc6768c50fcee903ed054556e5bfc8347907f12598aa24193",
+        )
+
+    def test_sha224_bytes(self):
+        result = sha224(b"hello")
+        self.assertEqual(
+            result,
+            "ea09ae9cc6768c50fcee903ed054556e5bfc8347907f12598aa24193",
+        )
+
+    def test_sha224_empty(self):
+        result = sha224("")
+        self.assertEqual(
+            result,
+            "d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f",
+        )
+
+    def test_sha224_type_error(self):
+        with self.assertRaises(TypeError):
+            sha224(123)  # type: ignore[arg-type]
+
+
 class TestSHA256(unittest.TestCase):
     def test_sha256_string(self):
         result = sha256("hello")
@@ -76642,6 +76707,33 @@ class TestSHA256(unittest.TestCase):
     def test_sha256_type_error(self):
         with self.assertRaises(TypeError):
             sha256({})  # type: ignore[arg-type]
+
+
+class TestSHA384(unittest.TestCase):
+    def test_sha384_string(self):
+        result = sha384("hello")
+        self.assertEqual(
+            result,
+            "59e1748777448c69de6b800d7a33bbfb9ff1b463e44354c3553bcdb9c666fa90125a3c79f90397bdf5f6a13de828684f",
+        )
+
+    def test_sha384_bytes(self):
+        result = sha384(b"hello")
+        self.assertEqual(
+            result,
+            "59e1748777448c69de6b800d7a33bbfb9ff1b463e44354c3553bcdb9c666fa90125a3c79f90397bdf5f6a13de828684f",
+        )
+
+    def test_sha384_empty(self):
+        result = sha384("")
+        self.assertEqual(
+            result,
+            "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b",
+        )
+
+    def test_sha384_type_error(self):
+        with self.assertRaises(TypeError):
+            sha384(None)  # type: ignore[arg-type]
 
 
 class TestSHA512(unittest.TestCase):
@@ -76695,6 +76787,32 @@ class TestHashFile(unittest.TestCase):
         try:
             result = hash_file(temp_path, algorithm="md5")
             expected = md5(content)
+            self.assertEqual(result, expected)
+        finally:
+            Path(temp_path).unlink()
+
+    def test_hash_file_sha224(self):
+        content = "file content"
+        with tempfile.NamedTemporaryFile(mode="w", delete=False) as f:
+            f.write(content)
+            temp_path = f.name
+
+        try:
+            result = hash_file(temp_path, algorithm="sha224")
+            expected = sha224(content)
+            self.assertEqual(result, expected)
+        finally:
+            Path(temp_path).unlink()
+
+    def test_hash_file_sha384(self):
+        content = "file content"
+        with tempfile.NamedTemporaryFile(mode="w", delete=False) as f:
+            f.write(content)
+            temp_path = f.name
+
+        try:
+            result = hash_file(temp_path, algorithm="sha384")
+            expected = sha384(content)
             self.assertEqual(result, expected)
         finally:
             Path(temp_path).unlink()
@@ -90194,6 +90312,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `hash_utils.py`.** Added `sha224(data)` and `sha384(data)`, validated wrappers around :func:`hashlib.sha224` and :func:`hashlib.sha384` returning the hexadecimal digest of the SHA224/SHA384 hash of the input (str or bytes). Both raise `TypeError` for non-str/bytes input and are listed in `__all__`. `hash_file` now also accepts `"sha224"` and `"sha384"` as the *algorithm* argument.
+- **Functions added:** `sha224`, `sha384`.
+- **Tests:** `tests/test_hash_utils.py` — added `TestSHA224` and `TestSHA384` (string/bytes/empty/type-error cases) plus `test_hash_file_sha224` and `test_hash_file_sha384`; imported the new helpers.
+- **Documentation:** Updated `README.md` module index and prose for `hash_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_hash_utils` — passed; `python -m doctest hash_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Defect fix — `shutil_utils.py` / `tests/test_shutil_utils.py`.** Fixed a pre-existing syntax error: an unterminated string literal (`"copymode","` at `shutil_utils.py:18` and `"copystat","` at `tests/test_shutil_utils.py:16`) that made both modules unimportable and caused `scan_untested.py`, `make lint`, `make typecheck`, and `make audit-contracts` to crash or fail. Also shortened an over-long docstring line in `shutil_utils.copy` (E501). `copymode` and `copystat` are now importable and listed in `__all__`.
 - **Functions added:** none (defect fix; no behavior change to existing helpers).
 - **Tests:** `tests/test_shutil_utils.py` — 25 passed; `python -m doctest shutil_utils.py` — OK.
@@ -91447,7 +91574,7 @@ markdown_utils.py          # Markdown utility functions (extract/count/has fence
 time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, format_duration)
 timezone_utils.py          # Time zone utilities (IANA lookups, conversion, formatting, DST) wrapping stdlib zoneinfo
 cli_utils.py               # Command-line interface utilities (argparse parser, argument parsing, exit-code wrapping)
-hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA256, SHA512, CRC32, file hashing)
+hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA224, SHA256, SHA384, SHA512, CRC32, file hashing)
 hmac_utils.py              # HMAC-based message authentication utilities (MD5, SHA1, SHA256, SHA512) with constant-time verification
 hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2, file_digest)
 platform_utils.py          # Platform utilities wrapping the standard library platform module
@@ -92243,7 +92370,7 @@ The project includes command-line interface utilities in `cli_utils.py` for buil
 
 ## Hashing and Checksum Utilities Module
 
-The project includes hashing and checksum utilities in `hash_utils.py` for computing cryptographic hashes and checksums: `md5`, `sha1`, `sha256`, `sha512`, `crc32`, and `hash_file`. Both string and bytes inputs are supported, and `hash_file` supports multiple algorithms. The module is tested in `tests/test_hash_utils.py`.
+The project includes hashing and checksum utilities in `hash_utils.py` for computing cryptographic hashes and checksums: `md5`, `sha1`, `sha224`, `sha256`, `sha384`, `sha512`, `crc32`, and `hash_file`. Both string and bytes inputs are supported, and `hash_file` supports multiple algorithms. The module is tested in `tests/test_hash_utils.py`.
 
 ## HMAC Utilities Module
 

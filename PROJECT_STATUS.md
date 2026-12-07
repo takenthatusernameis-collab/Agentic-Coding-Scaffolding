@@ -1,5 +1,46 @@
 ## This session
 
+Bootstrap: board empty. Tree green at HEAD (1e27da8d) with all embedded copies in sync and
+`scan_untested.py` clean. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+
+- `hash_utils.py`: added `sha224(data)` and `sha384(data)`, validated wrappers around
+  :func:`hashlib.sha224` / :func:`hashlib.sha384` returning the hexadecimal digest (str or bytes
+  input; `TypeError` for other types). Both are listed in `__all__`. `hash_file` now also accepts
+  `"sha224"` and `"sha384"` as the *algorithm* argument (docstring updated).
+- `tests/test_hash_utils.py`: added `TestSHA224` and `TestSHA384` (string/bytes/empty/type-error
+  cases) plus `test_hash_file_sha224` and `test_hash_file_sha384`; imported the new helpers.
+- Updated `README.md` module index and prose for `hash_utils.py`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `hash_utils.py`, `tests/test_hash_utils.py`,
+  `README.md`, and `CHANGELOG.md`.
+
+## Verification
+
+`python -m unittest tests.test_hash_utils` — 33 passed; `python -m doctest hash_utils.py` — OK;
+`make lint` — clean; `make typecheck` — clean apart from the pre-existing `pytest` import-not-found
+errors (pytest not installed; no `hash_utils` errors); `make audit-contracts` — 0 issues (one
+pre-existing `threading_utils.py:get_native_id` note unrelated); `python tools/scan_untested.py` —
+clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` +
+`tests.test_scaffold_sync` + `tests.test_doctests` — OK (26 tests). No `.github/workflows/**`
+changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public
+API). Suggested follow-up: another genuinely additive improvement — extend an existing module with
+a missing helper or wrap a remaining high-value stdlib submodule, following the established
+wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`,
+`make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a
+CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch
+`tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in
+`tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed: a pre-existing syntax crash in `shutil_utils.py`/`tests/test_shutil_utils.py` was fixed, unblocking the verification battery.
 
 This session's work (genuine, additive):

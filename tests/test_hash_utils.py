@@ -9,7 +9,9 @@ from hash_utils import (
     hash_file,
     md5,
     sha1,
+    sha224,
     sha256,
+    sha384,
     sha512,
 )
 
@@ -50,6 +52,33 @@ class TestSHA1(unittest.TestCase):
             sha1(123)  # type: ignore[arg-type]
 
 
+class TestSHA224(unittest.TestCase):
+    def test_sha224_string(self):
+        result = sha224("hello")
+        self.assertEqual(
+            result,
+            "ea09ae9cc6768c50fcee903ed054556e5bfc8347907f12598aa24193",
+        )
+
+    def test_sha224_bytes(self):
+        result = sha224(b"hello")
+        self.assertEqual(
+            result,
+            "ea09ae9cc6768c50fcee903ed054556e5bfc8347907f12598aa24193",
+        )
+
+    def test_sha224_empty(self):
+        result = sha224("")
+        self.assertEqual(
+            result,
+            "d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f",
+        )
+
+    def test_sha224_type_error(self):
+        with self.assertRaises(TypeError):
+            sha224(123)  # type: ignore[arg-type]
+
+
 class TestSHA256(unittest.TestCase):
     def test_sha256_string(self):
         result = sha256("hello")
@@ -68,6 +97,33 @@ class TestSHA256(unittest.TestCase):
     def test_sha256_type_error(self):
         with self.assertRaises(TypeError):
             sha256({})  # type: ignore[arg-type]
+
+
+class TestSHA384(unittest.TestCase):
+    def test_sha384_string(self):
+        result = sha384("hello")
+        self.assertEqual(
+            result,
+            "59e1748777448c69de6b800d7a33bbfb9ff1b463e44354c3553bcdb9c666fa90125a3c79f90397bdf5f6a13de828684f",
+        )
+
+    def test_sha384_bytes(self):
+        result = sha384(b"hello")
+        self.assertEqual(
+            result,
+            "59e1748777448c69de6b800d7a33bbfb9ff1b463e44354c3553bcdb9c666fa90125a3c79f90397bdf5f6a13de828684f",
+        )
+
+    def test_sha384_empty(self):
+        result = sha384("")
+        self.assertEqual(
+            result,
+            "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b",
+        )
+
+    def test_sha384_type_error(self):
+        with self.assertRaises(TypeError):
+            sha384(None)  # type: ignore[arg-type]
 
 
 class TestSHA512(unittest.TestCase):
@@ -121,6 +177,32 @@ class TestHashFile(unittest.TestCase):
         try:
             result = hash_file(temp_path, algorithm="md5")
             expected = md5(content)
+            self.assertEqual(result, expected)
+        finally:
+            Path(temp_path).unlink()
+
+    def test_hash_file_sha224(self):
+        content = "file content"
+        with tempfile.NamedTemporaryFile(mode="w", delete=False) as f:
+            f.write(content)
+            temp_path = f.name
+
+        try:
+            result = hash_file(temp_path, algorithm="sha224")
+            expected = sha224(content)
+            self.assertEqual(result, expected)
+        finally:
+            Path(temp_path).unlink()
+
+    def test_hash_file_sha384(self):
+        content = "file content"
+        with tempfile.NamedTemporaryFile(mode="w", delete=False) as f:
+            f.write(content)
+            temp_path = f.name
+
+        try:
+            result = hash_file(temp_path, algorithm="sha384")
+            expected = sha384(content)
             self.assertEqual(result, expected)
         finally:
             Path(temp_path).unlink()

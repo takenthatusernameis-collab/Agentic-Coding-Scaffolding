@@ -14,7 +14,9 @@ from typing import Union
 __all__: list[str] = [
     "md5",
     "sha1",
+    "sha224",
     "sha256",
+    "sha384",
     "sha512",
     "crc32",
     "hash_file",
@@ -62,6 +64,22 @@ def sha1(data: Union[str, bytes]) -> str:
     return hashlib.sha1(normalized).hexdigest()
 
 
+def sha224(data: Union[str, bytes]) -> str:
+    """Compute the SHA224 hash of the input.
+
+    Args:
+        data: Input string or bytes.
+
+    Returns:
+        Hexadecimal digest of the SHA224 hash.
+
+    Raises:
+        TypeError: If data is not str or bytes.
+    """
+    normalized = _normalize_input(data)
+    return hashlib.sha224(normalized).hexdigest()
+
+
 def sha256(data: Union[str, bytes]) -> str:
     """Compute the SHA256 hash of the input.
 
@@ -76,6 +94,22 @@ def sha256(data: Union[str, bytes]) -> str:
     """
     normalized = _normalize_input(data)
     return hashlib.sha256(normalized).hexdigest()
+
+
+def sha384(data: Union[str, bytes]) -> str:
+    """Compute the SHA384 hash of the input.
+
+    Args:
+        data: Input string or bytes.
+
+    Returns:
+        Hexadecimal digest of the SHA384 hash.
+
+    Raises:
+        TypeError: If data is not str or bytes.
+    """
+    normalized = _normalize_input(data)
+    return hashlib.sha384(normalized).hexdigest()
 
 
 def sha512(data: Union[str, bytes]) -> str:
@@ -115,8 +149,8 @@ def hash_file(file_path: Union[str, bytes], algorithm: str = "sha256") -> str:
 
     Args:
         file_path: Path to the file to hash.
-        algorithm: Hash algorithm name (md5, sha1, sha256, sha512).
-        Defaults to "sha256".
+        algorithm: Hash algorithm name (md5, sha1, sha224, sha256, sha384,
+            sha512). Defaults to "sha256".
 
     Returns:
         Hexadecimal digest of the file hash.
@@ -142,7 +176,9 @@ def hash_file(file_path: Union[str, bytes], algorithm: str = "sha256") -> str:
         in (
             "md5",
             "sha1",
+            "sha224",
             "sha256",
+            "sha384",
             "sha512",
         )
         else None

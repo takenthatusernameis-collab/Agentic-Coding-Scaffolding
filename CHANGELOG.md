@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `hash_utils.py`.** Added `sha224(data)` and `sha384(data)`, validated wrappers around :func:`hashlib.sha224` and :func:`hashlib.sha384` returning the hexadecimal digest of the SHA224/SHA384 hash of the input (str or bytes). Both raise `TypeError` for non-str/bytes input and are listed in `__all__`. `hash_file` now also accepts `"sha224"` and `"sha384"` as the *algorithm* argument.
+- **Functions added:** `sha224`, `sha384`.
+- **Tests:** `tests/test_hash_utils.py` — added `TestSHA224` and `TestSHA384` (string/bytes/empty/type-error cases) plus `test_hash_file_sha224` and `test_hash_file_sha384`; imported the new helpers.
+- **Documentation:** Updated `README.md` module index and prose for `hash_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_hash_utils` — passed; `python -m doctest hash_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Defect fix — `shutil_utils.py` / `tests/test_shutil_utils.py`.** Fixed a pre-existing syntax error: an unterminated string literal (`"copymode","` at `shutil_utils.py:18` and `"copystat","` at `tests/test_shutil_utils.py:16`) that made both modules unimportable and caused `scan_untested.py`, `make lint`, `make typecheck`, and `make audit-contracts` to crash or fail. Also shortened an over-long docstring line in `shutil_utils.copy` (E501). `copymode` and `copystat` are now importable and listed in `__all__`.
 - **Functions added:** none (defect fix; no behavior change to existing helpers).
 - **Tests:** `tests/test_shutil_utils.py` — 25 passed; `python -m doctest shutil_utils.py` — OK.
