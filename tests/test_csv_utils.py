@@ -8,6 +8,7 @@ from csv_utils import (
     append_csv_row,
     detect_delimiter,
     field_size_limit,
+    get_dialect,
     list_dialects,
     read_csv,
     read_csv_as_lists,
@@ -220,3 +221,25 @@ class TestListDialects(unittest.TestCase):
         self.assertIsInstance(dialects, list)
         for name in dialects:
             self.assertIsInstance(name, str)
+
+
+class TestGetDialect(unittest.TestCase):
+    def test_returns_excel_dialect(self) -> None:
+        dialect = get_dialect("excel")
+        self.assertEqual(dialect.delimiter, ",")
+
+    def test_returns_excel_tab_dialect(self) -> None:
+        dialect = get_dialect("excel-tab")
+        self.assertEqual(dialect.delimiter, "\t")
+
+    def test_returns_unix_dialect(self) -> None:
+        dialect = get_dialect("unix")
+        self.assertEqual(dialect.delimiter, ",")
+
+    def test_rejects_non_string_name(self) -> None:
+        with self.assertRaises(TypeError):
+            get_dialect(5)  # type: ignore[arg-type]
+
+    def test_unknown_dialect_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            get_dialect("not_a_dialect")

@@ -4,19 +4,19 @@ Bootstrap: board empty (no peer task; `board_post` to `main` is a self-post and 
 
 This session's work (genuine, additive):
 
-- `random_utils.py`: added three random module state management wrappers — `random_seed(a, version)` initializes the global random number generator state, `random_getstate()` returns the internal state of the global generator, and `random_setstate(state)` restores a previously saved state. All are validated wrappers around the matching :mod:`random` functions. `random_seed` validates its `a` parameter (`TypeError` for non-None/int/float/str/bytes including `bool`; `ValueError` for negative `version`) and `version` parameter (`TypeError` for non-int, `ValueError` for negative). `random_getstate` returns a tuple. `random_setstate` validates that `state` is a tuple (`TypeError` otherwise) and raises `ValueError` for invalid state objects. All three are listed in `__all__` and have doctests.
-- `tests/test_random_utils.py`: added `TestRandomSeed`, `TestRandomGetstate`, and `TestRandomSetstate` covering seed type/value validation, version parameter validation, state capture/restore roundtrips, and error paths (153 tests total, all passing); imported the new helpers.
-- Updated `README.md` "Random Utilities Module" prose for `random_utils.py` to list the new helpers.
+- `csv_utils.py`: added `get_dialect(name)`, a validated wrapper around :func:`csv.get_dialect` that returns the :class:`csv.Dialect` subclass registered under *name* (e.g. ``"excel"``, ``"excel-tab"``, or ``"unix"``). It validates *name* (`TypeError` for a non-string) and raises `ValueError` for an unknown dialect. Listed in `__all__` with doctests.
+- `tests/test_csv_utils.py`: added `TestGetDialect` covering the `excel`, `excel-tab`, and `unix` dialects, the non-string `TypeError` path, and the unknown-dialect `ValueError` path; imported the new helper.
+- Updated `README.md` module index line and "CSV Utilities Module" prose for `csv_utils.py` to list `get_dialect`.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `random_utils.py`, `tests/test_random_utils.py`, `README.md`, and `CHANGELOG.md`.
+- Ran `make refresh-scaffold` to re-embed `csv_utils.py`, `tests/test_csv_utils.py`, `README.md`, and `CHANGELOG.md`.
 
 ## Verification
 
-`python -m unittest tests.test_random_utils` — 153 passed; `python -m doctest random_utils.py` — OK; `make lint` — clean (after ruff `--fix` import sort); `make typecheck` — clean (608 source files); `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` and `pathlib_utils.py:owner`/`group` notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — 26 passed. No `.github/workflows/**` changes.
+`python -m unittest tests.test_csv_utils` — passed; `python -m doctest csv_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 
-Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. Consider remaining `random` module gaps (now all major functions covered) or wrap a remaining high-value stdlib submodule like `statistics_utils`, `csv_utils`, or `json_utils`. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG.md entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. Consider remaining `csv` gaps (e.g. `register_dialect`/`get_dialect` family) or a remaining high-value stdlib submodule. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG.md entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
 
 ---
 

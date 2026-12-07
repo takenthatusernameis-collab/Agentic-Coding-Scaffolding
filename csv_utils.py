@@ -7,6 +7,7 @@ __all__ = [
     "append_csv_row",
     "detect_delimiter",
     "field_size_limit",
+    "get_dialect",
     "list_dialects",
     "read_csv",
     "read_csv_as_lists",
@@ -197,3 +198,35 @@ def list_dialects() -> List[str]:
         True
     """
     return csv.list_dialects()
+
+
+def get_dialect(name: str):
+    """Return the registered CSV dialect *name*.
+
+    Wraps :func:`csv.get_dialect`. Returns the :class:`csv.Dialect` subclass
+    registered under *name* (for example ``"excel"``, ``"excel-tab"``, or
+    ``"unix"``).
+
+    Args:
+        name: The name of a registered CSV dialect.
+
+    Returns:
+        The :class:`csv.Dialect` subclass registered under *name*.
+
+    Raises:
+        TypeError: If *name* is not a string.
+        ValueError: If no dialect is registered under *name*.
+
+    Examples:
+        >>> dialect = get_dialect("excel")
+        >>> dialect.delimiter
+        ','
+        >>> get_dialect("excel-tab").delimiter == chr(9)
+        True
+    """
+    if not isinstance(name, str):
+        raise TypeError(f"name must be a string, got {type(name).__name__}")
+    try:
+        return csv.get_dialect(name)
+    except csv.Error as exc:
+        raise ValueError(f"unknown dialect: {name!r}") from exc

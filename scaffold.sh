@@ -32899,6 +32899,7 @@ from csv_utils import (
     append_csv_row,
     detect_delimiter,
     field_size_limit,
+    get_dialect,
     list_dialects,
     read_csv,
     read_csv_as_lists,
@@ -33111,6 +33112,28 @@ class TestListDialects(unittest.TestCase):
         self.assertIsInstance(dialects, list)
         for name in dialects:
             self.assertIsInstance(name, str)
+
+
+class TestGetDialect(unittest.TestCase):
+    def test_returns_excel_dialect(self) -> None:
+        dialect = get_dialect("excel")
+        self.assertEqual(dialect.delimiter, ",")
+
+    def test_returns_excel_tab_dialect(self) -> None:
+        dialect = get_dialect("excel-tab")
+        self.assertEqual(dialect.delimiter, "\t")
+
+    def test_returns_unix_dialect(self) -> None:
+        dialect = get_dialect("unix")
+        self.assertEqual(dialect.delimiter, ",")
+
+    def test_rejects_non_string_name(self) -> None:
+        with self.assertRaises(TypeError):
+            get_dialect(5)  # type: ignore[arg-type]
+
+    def test_unknown_dialect_raises_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            get_dialect("not_a_dialect")
 TESTCSVUTILS
 # --- tests/test_set_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_set_utils.py" <<'TESTSETUTILS'
@@ -54691,6 +54714,7 @@ __all__ = [
     "append_csv_row",
     "detect_delimiter",
     "field_size_limit",
+    "get_dialect",
     "list_dialects",
     "read_csv",
     "read_csv_as_lists",
@@ -54881,6 +54905,38 @@ def list_dialects() -> List[str]:
         True
     """
     return csv.list_dialects()
+
+
+def get_dialect(name: str):
+    """Return the registered CSV dialect *name*.
+
+    Wraps :func:`csv.get_dialect`. Returns the :class:`csv.Dialect` subclass
+    registered under *name* (for example ``"excel"``, ``"excel-tab"``, or
+    ``"unix"``).
+
+    Args:
+        name: The name of a registered CSV dialect.
+
+    Returns:
+        The :class:`csv.Dialect` subclass registered under *name*.
+
+    Raises:
+        TypeError: If *name* is not a string.
+        ValueError: If no dialect is registered under *name*.
+
+    Examples:
+        >>> dialect = get_dialect("excel")
+        >>> dialect.delimiter
+        ','
+        >>> get_dialect("excel-tab").delimiter == chr(9)
+        True
+    """
+    if not isinstance(name, str):
+        raise TypeError(f"name must be a string, got {type(name).__name__}")
+    try:
+        return csv.get_dialect(name)
+    except csv.Error as exc:
+        raise ValueError(f"unknown dialect: {name!r}") from exc
 CSVUTILS
 # --- set_utils.py ---
 cat > "$OUTPUT_DIR/set_utils.py" <<'SETUTILS'
@@ -92541,6 +92597,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `csv_utils.py`.** Added `get_dialect(name)`, a validated wrapper around :func:`csv.get_dialect` that returns the :class:`csv.Dialect` subclass registered under *name* (e.g. ``"excel"``, ``"excel-tab"``, or ``"unix"``). It validates *name* (`TypeError` for a non-string) and raises `ValueError` for an unknown dialect. Listed in `__all__` with doctests.
+- **Functions added:** `get_dialect`.
+- **Tests:** `tests/test_csv_utils.py` — added `TestGetDialect` covering the `excel`, `excel-tab`, and `unix` dialects, the non-string `TypeError` path, and the unknown-dialect `ValueError` path; imported the new helper.
+- **Documentation:** Updated `README.md` module index line and "CSV Utilities Module" prose for `csv_utils.py` to list `get_dialect`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_csv_utils` — passed; `python -m doctest csv_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `random_utils.py`.** Added three random module state management wrappers — `random_seed(a, version)` initializes the global random number generator state, `random_getstate()` returns the internal state of the global generator, and `random_setstate(state)` restores a previously saved state. All are validated wrappers around the matching :mod:`random` functions. `random_seed` validates its `a` parameter (`TypeError` for non-None/int/float/str/bytes including `bool`; `ValueError` for negative `version`) and `version` parameter (`TypeError` for non-int, `ValueError` for negative). `random_getstate` returns a tuple. `random_setstate` validates that `state` is a tuple (`TypeError` otherwise) and raises `ValueError` for invalid state objects. All three are listed in `__all__` and have doctests.
 - **Functions added:** `random_seed`, `random_getstate`, `random_setstate`.
 - **Tests:** `tests/test_random_utils.py` — added `TestRandomSeed`, `TestRandomGetstate`, and `TestRandomSetstate` covering seed type/value validation, version parameter validation, state capture/restore roundtrips, and error paths (153 tests total, all passing); imported the new helpers.
@@ -93788,7 +93853,7 @@ dict_utils.py            # Dictionary utilities (deep merge, shallow merge, flat
 json_utils.py            # JSON utility functions (read/write/parse/dump/validate, JSONL read/write/iterate)
 collections_abc_utils.py  # Abstract base class utilities wrapping collections.abc (get_abc, is_iterable, is_iterator, is_reversible, is_collection, is_sequence, is_mutable_sequence, is_set, is_mutable_set, is_mapping, is_mutable_mapping, is_container, is_sized, is_hashable, is_callable, is_awaitable, is_coroutine, is_async_iterable, is_async_iterator, is_generator, is_async_generator)
 collections_utils.py     # Collection utilities (chunk, flatten, frequency, merge_dicts, uniq, and more)
-csv_utils.py             # CSV utility functions (read/write/append as dicts or lists, detect_delimiter, field_size_limit, list_dialects)
+csv_utils.py             # CSV utility functions (read/write/append as dicts or lists, detect_delimiter, field_size_limit, get_dialect, list_dialects)
 set_utils.py             # Set operation utilities (subset, not_subset, superset, not_superset, proper_subset, not_proper_subset, proper_superset, not_proper_superset, disjoint, has_intersection, is_equal, is_not_equal, intersection, count_intersection, union, count_union, difference, count_difference, symmetric_difference, count_symmetric_difference, cartesian_product, power_set)
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
@@ -94522,7 +94587,7 @@ The project includes a JSON utilities module in `json_utils.py` with functions f
 
 ## CSV Utilities Module
 
-The project includes a CSV utilities module in `csv_utils.py` with functions for reading and writing CSV files as dictionaries or lists, appending rows, detecting an unknown field delimiter (`detect_delimiter`), getting/setting the maximum field size (`field_size_limit`), and listing registered dialects (`list_dialects`). The module is tested in `tests/test_csv_utils.py`.
+The project includes a CSV utilities module in `csv_utils.py` with functions for reading and writing CSV files as dictionaries or lists, appending rows, detecting an unknown field delimiter (`detect_delimiter`), getting/setting the maximum field size (`field_size_limit`), looking up a registered dialect (`get_dialect`), and listing registered dialects (`list_dialects`). The module is tested in `tests/test_csv_utils.py`.
 
 ## Set Utilities Module
 
