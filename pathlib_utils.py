@@ -46,6 +46,12 @@ __all__ = [
     "group",
     "cwd",
     "home",
+    "chmod",
+    "rmdir",
+    "is_absolute",
+    "lstat",
+    "samefile",
+    "hardlink_to",
 ]
 
 
@@ -811,3 +817,48 @@ def home() -> Path:
         True
     """
     return Path.home()
+
+
+def chmod(path: Union[str, Path], mode: int) -> Path:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    p = Path(path)
+    p.chmod(mode)
+    return p
+
+
+def rmdir(path: Union[str, Path]) -> None:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    Path(path).rmdir()
+
+
+def is_absolute(path: Union[str, Path]) -> bool:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).is_absolute()
+
+
+def lstat(path: Union[str, Path]) -> os.stat_result:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).lstat()
+
+
+def samefile(a: Union[str, Path], b: Union[str, Path]) -> bool:
+    if not isinstance(a, (str, Path)):
+        raise TypeError("a must be a str or Path")
+    if not isinstance(b, (str, Path)):
+        raise TypeError("b must be a str or Path")
+    return Path(a).samefile(Path(b))
+
+
+def hardlink_to(src: Union[str, Path], dst: Union[str, Path]) -> Path:
+    if not isinstance(src, (str, Path)):
+        raise TypeError("src must be a str or Path")
+    if not isinstance(dst, (str, Path)):
+        raise TypeError("dst must be a str or Path")
+    target = Path(src)
+    link = Path(dst)
+    link.hardlink_to(target)
+    return link
