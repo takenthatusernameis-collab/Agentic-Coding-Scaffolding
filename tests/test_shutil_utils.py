@@ -11,6 +11,7 @@ from shutil_utils import (
     copy,
     copy_file,
     copy_tree,
+    copyfile,
     copyfileobj,
     copymode,
     copystat,
@@ -48,6 +49,12 @@ class TestShutilUtils(unittest.TestCase):
     def test_copy(self) -> None:
         (self.src / "a.txt").write_text("hello")
         result = copy(self.src / "a.txt", self.dst / "a.txt")
+        self.assertTrue(Path(result).exists())
+        self.assertEqual(Path(result).read_text(), "hello")
+
+    def test_copyfile(self) -> None:
+        (self.src / "a.txt").write_text("hello")
+        result = copyfile(self.src / "a.txt", self.dst / "a.txt")
         self.assertTrue(Path(result).exists())
         self.assertEqual(Path(result).read_text(), "hello")
 

@@ -14,6 +14,7 @@ from typing import Any, BinaryIO, Optional, Union
 
 __all__: list[str] = [
     "copy_file",
+    "copyfile",
     "copy",
     "copymode",
     "copystat",
@@ -38,6 +39,14 @@ def copy_file(src: Union[str, Path], dst: Union[str, Path]) -> str:
     dst = Path(dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     return str(shutil.copy2(src, dst))
+
+
+def copyfile(src: Union[str, Path], dst: Union[str, Path]) -> str:
+    """Copy the contents of ``src`` to ``dst`` without copying metadata."""
+    src = Path(src)
+    dst = Path(dst)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    return str(shutil.copyfile(src, dst))
 
 
 def copy(src: Union[str, Path], dst: Union[str, Path]) -> str:

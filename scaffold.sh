@@ -90252,6 +90252,7 @@ from typing import Any, BinaryIO, Optional, Union
 
 __all__: list[str] = [
     "copy_file",
+    "copyfile",
     "copy",
     "copymode",
     "copystat",
@@ -90276,6 +90277,14 @@ def copy_file(src: Union[str, Path], dst: Union[str, Path]) -> str:
     dst = Path(dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     return str(shutil.copy2(src, dst))
+
+
+def copyfile(src: Union[str, Path], dst: Union[str, Path]) -> str:
+    """Copy the contents of ``src`` to ``dst`` without copying metadata."""
+    src = Path(src)
+    dst = Path(dst)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    return str(shutil.copyfile(src, dst))
 
 
 def copy(src: Union[str, Path], dst: Union[str, Path]) -> str:
@@ -90560,6 +90569,7 @@ from shutil_utils import (
     copy,
     copy_file,
     copy_tree,
+    copyfile,
     copyfileobj,
     copymode,
     copystat,
@@ -90597,6 +90607,12 @@ class TestShutilUtils(unittest.TestCase):
     def test_copy(self) -> None:
         (self.src / "a.txt").write_text("hello")
         result = copy(self.src / "a.txt", self.dst / "a.txt")
+        self.assertTrue(Path(result).exists())
+        self.assertEqual(Path(result).read_text(), "hello")
+
+    def test_copyfile(self) -> None:
+        (self.src / "a.txt").write_text("hello")
+        result = copyfile(self.src / "a.txt", self.dst / "a.txt")
         self.assertTrue(Path(result).exists())
         self.assertEqual(Path(result).read_text(), "hello")
 
