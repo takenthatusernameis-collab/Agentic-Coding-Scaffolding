@@ -36,7 +36,6 @@ The scaffold-project command creates a ready-to-use project structure with:
 ## Modules
 
 The following modules and their tests are included:
-
 - `abc_utils.py` —
 - `tests/test_abc_utils.py` —
 - `aifc_utils.py` —
@@ -617,10 +616,3 @@ The following modules and their tests are included:
 - `tests/test_zlib_utils.py` —
 - `zoneinfo_utils.py` —
 - `tests/test_zoneinfo_utils.py` —
-
-## Examples
-
-```
-/scaffold-project my-new-project
-/scaffold-project my-new-project ../projects
-```
