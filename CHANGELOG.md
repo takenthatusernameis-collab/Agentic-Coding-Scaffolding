@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `string_utils.py`.** Added `lstrip`, `rstrip`, and `strip`, validated wrappers around :meth:`str.lstrip`, :meth:`str.rstrip`, and :meth:`str.strip` that remove leading/trailing whitespace (or an optional set of characters supplied via *chars*) from a string. Each validates *text* (`TypeError` for a non-string) and *chars* (`TypeError` for a non-string or non-``None`` value) and is listed in `__all__` with doctests.
+- **Functions added:** `lstrip`, `rstrip`, `strip`.
+- **Tests:** `tests/test_string_utils.py` — added `TestStrip`, `TestLstrip`, and `TestRstrip` covering basic stripping, empty/whitespace-only input, the optional *chars* argument, the *chars* `TypeError` path, and the non-string `TypeError` path; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "String Utilities Module" prose for `string_utils.py` to list `lstrip`, `rstrip`, and `strip`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_string_utils` — passed (337 tests); `python -m doctest string_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (no new errors; pre-existing `test_csv_utils.py` assignment errors unrelated); `make audit-contracts` — only the pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after refresh; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `textwrap_utils.py`.** Enhanced `fill_text` with `initial_indent` and `subsequent_indent` parameters, validated wrappers around :func:`textwrap.fill` that let callers control the leading text of the first line and of every following line. `fill_text` remains backward compatible (the new parameters are optional) and keeps its place in `__all__` with doctests.
 - **Functions changed:** `fill_text`.
 - **Tests:** `tests/test_textwrap_utils.py` — added `test_fill_text_initial_indent`, `test_fill_text_subsequent_indent`, `test_fill_text_initial_indent_type_error`, and `test_fill_text_subsequent_indent_type_error` covering the indentation behavior and the non-string `TypeError` paths.

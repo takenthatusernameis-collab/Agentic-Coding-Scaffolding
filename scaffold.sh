@@ -35555,15 +35555,18 @@ from string_utils import (
     jaro_winkler_similarity,
     levenshtein_distance,
     levenshtein_similarity,
+    lstrip,
     pluralize,
     remove_blank_lines,
     remove_extra_whitespace,
     remove_punctuation,
     remove_vowels,
     reverse_words,
+    rstrip,
     slugify,
     snake_to_camel,
     split_paragraphs,
+    strip,
     title_case,
     truncate,
     truncate_words,
@@ -36934,6 +36937,87 @@ class TestRemovePunctuation(unittest.TestCase):
     def test_type_error(self):
         with self.assertRaises(TypeError):
             remove_punctuation(123)
+
+
+class TestStrip(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(strip("  hello  "), "hello")
+        self.assertEqual(strip("\thello\n"), "hello")
+
+    def test_no_whitespace(self):
+        self.assertEqual(strip("hello"), "hello")
+
+    def test_empty(self):
+        self.assertEqual(strip(""), "")
+
+    def test_whitespace_only(self):
+        self.assertEqual(strip("   \t\n"), "")
+
+    def test_chars(self):
+        self.assertEqual(strip("...hello...", "."), "hello")
+        self.assertEqual(strip("xyhelloyx", "xy"), "hello")
+
+    def test_chars_type_error(self):
+        with self.assertRaises(TypeError):
+            strip("hello", 123)  # type: ignore[arg-type]
+
+    def test_non_string_raises(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    strip(value)  # type: ignore[arg-type]
+
+
+class TestLstrip(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(lstrip("  hello"), "hello")
+        self.assertEqual(lstrip("\thello\n"), "hello\n")
+
+    def test_no_whitespace(self):
+        self.assertEqual(lstrip("hello"), "hello")
+
+    def test_empty(self):
+        self.assertEqual(lstrip(""), "")
+
+    def test_chars(self):
+        self.assertEqual(lstrip("xxxhello", "x"), "hello")
+        self.assertEqual(lstrip("xyhello", "xy"), "hello")
+
+    def test_chars_type_error(self):
+        with self.assertRaises(TypeError):
+            lstrip("hello", 123)  # type: ignore[arg-type]
+
+    def test_non_string_raises(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    lstrip(value)  # type: ignore[arg-type]
+
+
+class TestRstrip(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(rstrip("hello  "), "hello")
+        self.assertEqual(rstrip("hello\n\t"), "hello")
+
+    def test_no_whitespace(self):
+        self.assertEqual(rstrip("hello"), "hello")
+
+    def test_empty(self):
+        self.assertEqual(rstrip(""), "")
+
+    def test_chars(self):
+        self.assertEqual(rstrip("hello...", "."), "hello")
+        self.assertEqual(rstrip("helloyx", "xy"), "hello")
+
+    def test_chars_type_error(self):
+        with self.assertRaises(TypeError):
+            rstrip("hello", 123)  # type: ignore[arg-type]
+
+    def test_non_string_raises(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    rstrip(value)  # type: ignore[arg-type]
 TESTSTRINGUTILS
 # --- tests/test_uuid_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_uuid_utils.py" <<'TESTUUIDUTILS'
@@ -57810,6 +57894,9 @@ __all__: List[str] = [
     "jaccard_distance",
     "cosine_distance",
     "remove_punctuation",
+    "lstrip",
+    "rstrip",
+    "strip",
 ]
 
 _SMALL_WORDS = {
@@ -59060,6 +59147,104 @@ def remove_punctuation(text: str) -> str:
     """
     _require_string(text, "text")
     return text.translate(str.maketrans("", "", string.punctuation))
+
+
+def lstrip(text: str, chars: Optional[str] = None) -> str:
+    """Return *text* with leading characters removed.
+
+    Delegates to :meth:`str.lstrip`, removing leading whitespace by default or
+    the characters in *chars* when provided. *chars* is treated as a set of
+    characters to strip, not a prefix.
+
+    Args:
+        text: The string to strip.
+        chars: Optional set of leading characters to remove.
+
+    Returns:
+        A copy of *text* with leading characters removed.
+
+    Raises:
+        TypeError: If *text* is not a string, or *chars* is not a string or
+            ``None``.
+
+    Examples:
+        >>> lstrip("  hello")
+        'hello'
+        >>> lstrip("xxxhello", "x")
+        'hello'
+        >>> lstrip("")
+        ''
+    """
+    _require_string(text, "text")
+    if chars is not None:
+        _require_string(chars, "chars")
+    return text.lstrip(chars)
+
+
+def rstrip(text: str, chars: Optional[str] = None) -> str:
+    """Return *text* with trailing characters removed.
+
+    Delegates to :meth:`str.rstrip`, removing trailing whitespace by default or
+    the characters in *chars* when provided. *chars* is treated as a set of
+    characters to strip, not a suffix.
+
+    Args:
+        text: The string to strip.
+        chars: Optional set of trailing characters to remove.
+
+    Returns:
+        A copy of *text* with trailing characters removed.
+
+    Raises:
+        TypeError: If *text* is not a string, or *chars* is not a string or
+            ``None``.
+
+    Examples:
+        >>> rstrip("hello  ")
+        'hello'
+        >>> rstrip("hello...", ".")
+        'hello'
+        >>> rstrip("")
+        ''
+    """
+    _require_string(text, "text")
+    if chars is not None:
+        _require_string(chars, "chars")
+    return text.rstrip(chars)
+
+
+def strip(text: str, chars: Optional[str] = None) -> str:
+    """Return *text* with leading and trailing characters removed.
+
+    Delegates to :meth:`str.strip`, removing leading and trailing whitespace by
+    default or the characters in *chars* when provided. *chars* is treated as a
+    set of characters to strip from both ends, not an affix.
+
+    Args:
+        text: The string to strip.
+        chars: Optional set of leading/trailing characters to remove.
+
+    Returns:
+        A copy of *text* with leading and trailing characters removed.
+
+    Raises:
+        TypeError: If *text* is not a string, or *chars* is not a string or
+            ``None``.
+
+    Examples:
+        >>> strip("  hello  ")
+        'hello'
+        >>> strip("...hello...", ".")
+        'hello'
+        >>> strip("xyhelloyx", "xy")
+        'hello'
+        >>> strip("")
+        ''
+    """
+    _require_string(text, "text")
+    if chars is not None:
+        _require_string(chars, "chars")
+    return text.strip(chars)
 STRINGUTILS
 # --- tree_utils.py ---
 cat > "$OUTPUT_DIR/tree_utils.py" <<'TREEUTILS'
@@ -93375,6 +93560,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `string_utils.py`.** Added `lstrip`, `rstrip`, and `strip`, validated wrappers around :meth:`str.lstrip`, :meth:`str.rstrip`, and :meth:`str.strip` that remove leading/trailing whitespace (or an optional set of characters supplied via *chars*) from a string. Each validates *text* (`TypeError` for a non-string) and *chars* (`TypeError` for a non-string or non-``None`` value) and is listed in `__all__` with doctests.
+- **Functions added:** `lstrip`, `rstrip`, `strip`.
+- **Tests:** `tests/test_string_utils.py` — added `TestStrip`, `TestLstrip`, and `TestRstrip` covering basic stripping, empty/whitespace-only input, the optional *chars* argument, the *chars* `TypeError` path, and the non-string `TypeError` path; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "String Utilities Module" prose for `string_utils.py` to list `lstrip`, `rstrip`, and `strip`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_string_utils` — passed (337 tests); `python -m doctest string_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (no new errors; pre-existing `test_csv_utils.py` assignment errors unrelated); `make audit-contracts` — only the pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after refresh; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `textwrap_utils.py`.** Enhanced `fill_text` with `initial_indent` and `subsequent_indent` parameters, validated wrappers around :func:`textwrap.fill` that let callers control the leading text of the first line and of every following line. `fill_text` remains backward compatible (the new parameters are optional) and keeps its place in `__all__` with doctests.
 - **Functions changed:** `fill_text`.
 - **Tests:** `tests/test_textwrap_utils.py` — added `test_fill_text_initial_indent`, `test_fill_text_subsequent_indent`, `test_fill_text_initial_indent_type_error`, and `test_fill_text_subsequent_indent_type_error` covering the indentation behavior and the non-string `TypeError` paths.
@@ -94697,7 +94891,7 @@ set_utils.py             # Set operation utilities (subset, not_subset, superset
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
 statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, fmean, median, median_low, median_high, median_even, median_grouped, percentile, quantiles, covariance, correlation, z-score, normalize, mode, multimode, stdev, pstdev, variance, pvariance, linear_regression, NormalDist)
-string_utils.py            # Advanced string manipulation utilities (slugify, camel_to_snake, snake_to_camel, pluralize, truncate, wrap_text, wrap_words, indent_text, remove_extra_whitespace, remove_blank_lines, truncate_words, title_case, dedent_text, is_isogram, is_anagram, reverse_words, split_paragraphs, count_words, has_words, levenshtein_distance, hamming_distance, damerau_levenshtein_distance, is_pangram)
+string_utils.py            # Advanced string manipulation utilities (slugify, camel_to_snake, snake_to_camel, pluralize, truncate, wrap_text, wrap_words, indent_text, remove_extra_whitespace, remove_blank_lines, truncate_words, title_case, dedent_text, is_isogram, is_anagram, reverse_words, split_paragraphs, count_words, has_words, levenshtein_distance, hamming_distance, damerau_levenshtein_distance, is_pangram, lstrip, rstrip, strip)
 tree_utils.py              # Tree and nested structure utilities (get/set/delete nested, flatten/unflatten, map/filter)
 type_utils.py              # Type introspection utilities (is_optional, is_union, is_generic, get_type_args, type_name, is_subclass_safe, is_literal, is_type_var, is_class_var, is_callable, is_tuple, is_list_type, is_dict_type, is_none_type, is_any, unwrap_optional, get_origin_name)
 type_check_utils.py        # Type checking utilities (is_str, is_int, is_float, is_bool, is_list, is_dict, is_tuple, is_set, is_frozenset, is_none, is_numeric, is_iterable, is_callable, ensure_type, coerce_to_str) with input validation
@@ -95442,7 +95636,7 @@ The project includes a statistical utilities module in `statistics_utils.py` wit
 
 ## String Utilities Module
 
-The project includes a string utilities module in `string_utils.py` with advanced string manipulation functions: `slugify`, `camel_to_snake`, `snake_to_camel`, `is_isogram`, `is_anagram`, `pluralize`, `truncate`, `wrap_text`, `wrap_words`, `indent_text`, `remove_extra_whitespace`, `remove_blank_lines`, `truncate_words`, `title_case`, `dedent_text`, `reverse_words`, `split_paragraphs`, and `count_words`. `split_paragraphs` splits text into paragraphs separated by blank lines, normalizing line endings and ignoring empty paragraphs. `wrap_words` is a word-aware wrapper that greedily packs words into lines (optionally breaking long words), while `truncate_words` truncates to a maximum number of words. `is_isogram` checks whether a string contains no repeating letters. `is_anagram` checks whether two strings contain the same characters in the same quantities, ignoring case and whitespace. `dedent_text` is the inverse of `indent_text`: it removes the common leading whitespace from every line. `count_words` counts whitespace-delimited words. `has_words` is the boolean companion to `count_words`, returning ``True`` when *text* contains at least one whitespace-delimited word and ``False`` for empty or whitespace-only text. `levenshtein_distance` computes the minimum number of single-character edits (insertions, deletions, or substitutions) needed to transform one string into another, using a dynamic-programming algorithm. `hamming_distance` counts the positions at which two equal-length strings differ, and `damerau_levenshtein_distance` extends Levenshtein with adjacent-character transpositions counted as a single edit. `is_pangram` reports whether a string contains every letter of the English alphabet at least once, case-insensitively and ignoring non-alphabetic characters. Each function validates its inputs and raises `TypeError` for non-string arguments where appropriate. The module is tested in `tests/test_string_utils.py`.
+The project includes a string utilities module in `string_utils.py` with advanced string manipulation functions: `slugify`, `camel_to_snake`, `snake_to_camel`, `is_isogram`, `is_anagram`, `pluralize`, `truncate`, `wrap_text`, `wrap_words`, `indent_text`, `remove_extra_whitespace`, `remove_blank_lines`, `truncate_words`, `title_case`, `dedent_text`, `reverse_words`, `split_paragraphs`, and `count_words`. `split_paragraphs` splits text into paragraphs separated by blank lines, normalizing line endings and ignoring empty paragraphs. `wrap_words` is a word-aware wrapper that greedily packs words into lines (optionally breaking long words), while `truncate_words` truncates to a maximum number of words. `is_isogram` checks whether a string contains no repeating letters. `is_anagram` checks whether two strings contain the same characters in the same quantities, ignoring case and whitespace. `dedent_text` is the inverse of `indent_text`: it removes the common leading whitespace from every line. `count_words` counts whitespace-delimited words. `has_words` is the boolean companion to `count_words`, returning ``True`` when *text* contains at least one whitespace-delimited word and ``False`` for empty or whitespace-only text. `levenshtein_distance` computes the minimum number of single-character edits (insertions, deletions, or substitutions) needed to transform one string into another, using a dynamic-programming algorithm. `hamming_distance` counts the positions at which two equal-length strings differ, and `damerau_levenshtein_distance` extends Levenshtein with adjacent-character transpositions counted as a single edit. `is_pangram` reports whether a string contains every letter of the English alphabet at least once, case-insensitively and ignoring non-alphabetic characters. `lstrip`, `rstrip`, and `strip` are validated wrappers around :meth:`str.lstrip`, :meth:`str.rstrip`, and :meth:`str.strip` that remove leading/trailing whitespace (or an optional set of characters) from both ends of a string. Each function validates its inputs and raises `TypeError` for non-string arguments where appropriate. The module is tested in `tests/test_string_utils.py`.
 
 ## Type Utilities Module
 

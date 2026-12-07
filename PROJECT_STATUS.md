@@ -4,6 +4,29 @@ Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --pro
 
 This session's work (genuine, additive):
 
+- `string_utils.py`: added `lstrip`, `rstrip`, and `strip`, validated wrappers around :meth:`str.lstrip`, :meth:`str.rstrip`, and :meth:`str.strip` that remove leading/trailing whitespace (or an optional set of characters via *chars*) from a string. Each validates *text* (`TypeError` for a non-string) and *chars* (`TypeError` for a non-string or non-``None`` value) and is listed in `__all__` with doctests.
+- `tests/test_string_utils.py`: added `TestStrip`, `TestLstrip`, and `TestRstrip` covering basic stripping, empty/whitespace-only input, the optional *chars* argument, the *chars* `TypeError` path, and the non-string `TypeError` path; imported the new helpers (337 tests total, all passing).
+- Updated `README.md` module index line and "String Utilities Module" prose for `string_utils.py` to list `lstrip`, `rstrip`, and `strip`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `string_utils.py`, `tests/test_string_utils.py`, `README.md`, and `CHANGELOG.md`.
+
+## Verification
+
+`python -m unittest tests.test_string_utils` — 337 passed; `python -m doctest string_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for changed files; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `string_utils.py`, `tests/test_string_utils.py`, `README.md`, `CHANGELOG.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+## This session
+
+Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
 - `textwrap_utils.py`: enhanced `fill_text` with `initial_indent` and `subsequent_indent` parameters, validated wrappers around :func:`textwrap.fill` that let callers control the leading text of the first line and of every following line. The new parameters are optional, so existing callers are unaffected; `fill_text` remains in `__all__` with doctests.
 - `tests/test_textwrap_utils.py`: added `test_fill_text_initial_indent`, `test_fill_text_subsequent_indent`, `test_fill_text_initial_indent_type_error`, and `test_fill_text_subsequent_indent_type_error` covering the indentation behavior and non-string `TypeError` paths; imported the module.
 - Updated `README.md` "Text Wrapping Utilities Module" prose for `textwrap_utils.py` to document `fill_text`'s `initial_indent`/`subsequent_indent` parameters.

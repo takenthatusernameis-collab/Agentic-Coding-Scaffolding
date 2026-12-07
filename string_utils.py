@@ -42,6 +42,9 @@ __all__: List[str] = [
     "jaccard_distance",
     "cosine_distance",
     "remove_punctuation",
+    "lstrip",
+    "rstrip",
+    "strip",
 ]
 
 _SMALL_WORDS = {
@@ -1292,3 +1295,101 @@ def remove_punctuation(text: str) -> str:
     """
     _require_string(text, "text")
     return text.translate(str.maketrans("", "", string.punctuation))
+
+
+def lstrip(text: str, chars: Optional[str] = None) -> str:
+    """Return *text* with leading characters removed.
+
+    Delegates to :meth:`str.lstrip`, removing leading whitespace by default or
+    the characters in *chars* when provided. *chars* is treated as a set of
+    characters to strip, not a prefix.
+
+    Args:
+        text: The string to strip.
+        chars: Optional set of leading characters to remove.
+
+    Returns:
+        A copy of *text* with leading characters removed.
+
+    Raises:
+        TypeError: If *text* is not a string, or *chars* is not a string or
+            ``None``.
+
+    Examples:
+        >>> lstrip("  hello")
+        'hello'
+        >>> lstrip("xxxhello", "x")
+        'hello'
+        >>> lstrip("")
+        ''
+    """
+    _require_string(text, "text")
+    if chars is not None:
+        _require_string(chars, "chars")
+    return text.lstrip(chars)
+
+
+def rstrip(text: str, chars: Optional[str] = None) -> str:
+    """Return *text* with trailing characters removed.
+
+    Delegates to :meth:`str.rstrip`, removing trailing whitespace by default or
+    the characters in *chars* when provided. *chars* is treated as a set of
+    characters to strip, not a suffix.
+
+    Args:
+        text: The string to strip.
+        chars: Optional set of trailing characters to remove.
+
+    Returns:
+        A copy of *text* with trailing characters removed.
+
+    Raises:
+        TypeError: If *text* is not a string, or *chars* is not a string or
+            ``None``.
+
+    Examples:
+        >>> rstrip("hello  ")
+        'hello'
+        >>> rstrip("hello...", ".")
+        'hello'
+        >>> rstrip("")
+        ''
+    """
+    _require_string(text, "text")
+    if chars is not None:
+        _require_string(chars, "chars")
+    return text.rstrip(chars)
+
+
+def strip(text: str, chars: Optional[str] = None) -> str:
+    """Return *text* with leading and trailing characters removed.
+
+    Delegates to :meth:`str.strip`, removing leading and trailing whitespace by
+    default or the characters in *chars* when provided. *chars* is treated as a
+    set of characters to strip from both ends, not an affix.
+
+    Args:
+        text: The string to strip.
+        chars: Optional set of leading/trailing characters to remove.
+
+    Returns:
+        A copy of *text* with leading and trailing characters removed.
+
+    Raises:
+        TypeError: If *text* is not a string, or *chars* is not a string or
+            ``None``.
+
+    Examples:
+        >>> strip("  hello  ")
+        'hello'
+        >>> strip("...hello...", ".")
+        'hello'
+        >>> strip("xyhelloyx", "xy")
+        'hello'
+        >>> strip("")
+        ''
+    """
+    _require_string(text, "text")
+    if chars is not None:
+        _require_string(chars, "chars")
+    return text.strip(chars)

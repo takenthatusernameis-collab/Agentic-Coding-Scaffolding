@@ -24,15 +24,18 @@ from string_utils import (
     jaro_winkler_similarity,
     levenshtein_distance,
     levenshtein_similarity,
+    lstrip,
     pluralize,
     remove_blank_lines,
     remove_extra_whitespace,
     remove_punctuation,
     remove_vowels,
     reverse_words,
+    rstrip,
     slugify,
     snake_to_camel,
     split_paragraphs,
+    strip,
     title_case,
     truncate,
     truncate_words,
@@ -1403,3 +1406,84 @@ class TestRemovePunctuation(unittest.TestCase):
     def test_type_error(self):
         with self.assertRaises(TypeError):
             remove_punctuation(123)
+
+
+class TestStrip(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(strip("  hello  "), "hello")
+        self.assertEqual(strip("\thello\n"), "hello")
+
+    def test_no_whitespace(self):
+        self.assertEqual(strip("hello"), "hello")
+
+    def test_empty(self):
+        self.assertEqual(strip(""), "")
+
+    def test_whitespace_only(self):
+        self.assertEqual(strip("   \t\n"), "")
+
+    def test_chars(self):
+        self.assertEqual(strip("...hello...", "."), "hello")
+        self.assertEqual(strip("xyhelloyx", "xy"), "hello")
+
+    def test_chars_type_error(self):
+        with self.assertRaises(TypeError):
+            strip("hello", 123)  # type: ignore[arg-type]
+
+    def test_non_string_raises(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    strip(value)  # type: ignore[arg-type]
+
+
+class TestLstrip(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(lstrip("  hello"), "hello")
+        self.assertEqual(lstrip("\thello\n"), "hello\n")
+
+    def test_no_whitespace(self):
+        self.assertEqual(lstrip("hello"), "hello")
+
+    def test_empty(self):
+        self.assertEqual(lstrip(""), "")
+
+    def test_chars(self):
+        self.assertEqual(lstrip("xxxhello", "x"), "hello")
+        self.assertEqual(lstrip("xyhello", "xy"), "hello")
+
+    def test_chars_type_error(self):
+        with self.assertRaises(TypeError):
+            lstrip("hello", 123)  # type: ignore[arg-type]
+
+    def test_non_string_raises(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    lstrip(value)  # type: ignore[arg-type]
+
+
+class TestRstrip(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(rstrip("hello  "), "hello")
+        self.assertEqual(rstrip("hello\n\t"), "hello")
+
+    def test_no_whitespace(self):
+        self.assertEqual(rstrip("hello"), "hello")
+
+    def test_empty(self):
+        self.assertEqual(rstrip(""), "")
+
+    def test_chars(self):
+        self.assertEqual(rstrip("hello...", "."), "hello")
+        self.assertEqual(rstrip("helloyx", "xy"), "hello")
+
+    def test_chars_type_error(self):
+        with self.assertRaises(TypeError):
+            rstrip("hello", 123)  # type: ignore[arg-type]
+
+    def test_non_string_raises(self):
+        for value in (None, 123, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    rstrip(value)  # type: ignore[arg-type]
