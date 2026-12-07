@@ -331,15 +331,7 @@ def flat_map(either: "Either[L, R]", fn: Callable[[R], "Either[L, U]"]) -> "Eith
     return either.flat_map(fn)
 
 
-def and_then(either: "Either[L, R]", fn: Callable[[R], "Either[L, U]"]) -> "Either[L, U]":
-    """Alias for :func:`flat_map`.
-
-    >>> and_then(Either.right(5), lambda x: Either.right(x + 1))
-    Right(6)
-    >>> and_then(Either.left("err"), lambda x: Either.right(x))
-    Left('err')
-    """
-    return flat_map(either, fn)
+and_then = flat_map
 
 
 def or_else(either: "Either[L, R]", other: "Either[L, R]") -> "Either[L, R]":
