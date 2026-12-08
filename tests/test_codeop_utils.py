@@ -1,7 +1,6 @@
-import codeop
 import unittest
 
-from codeop_utils import CommandCompiler, Compile, compile_command, is_incomplete
+from codeop_utils import CommandCompiler, compile_command, is_incomplete
 
 
 class TestCodeopUtils(unittest.TestCase):
