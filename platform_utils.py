@@ -13,12 +13,15 @@ from typing import Any, Dict
 
 __all__: list[str] = [
     "get_architecture",
+    "get_freedesktop_os_release",
+    "get_java_ver",
     "get_libc_ver",
     "get_mac_ver",
     "get_machine",
     "get_node",
     "get_platform",
     "get_processor",
+    "get_python_branch",
     "get_python_build",
     "get_python_compiler",
     "get_python_implementation",
@@ -27,8 +30,12 @@ __all__: list[str] = [
     "get_python_version_tuple",
     "get_release",
     "get_system",
+    "get_system_alias",
     "get_uname",
     "get_version",
+    "get_win32_edition",
+    "get_win32_is_iot",
+    "get_win32_ver",
     "platform_info",
 ]
 
@@ -196,3 +203,31 @@ def platform_info() -> Dict[str, Any]:
         "python_compiler": platform.python_compiler(),
         "python_revision": platform.python_revision(),
     }
+
+
+def get_freedesktop_os_release() -> dict:
+    return platform.freedesktop_os_release()
+
+
+def get_java_ver() -> tuple[str, str, tuple[str, str, str], tuple[str, str, str]]:
+    return platform.java_ver()
+
+
+def get_win32_ver() -> tuple[str, str, str, str]:
+    return platform.win32_ver()
+
+
+def get_win32_edition() -> str:
+    return platform.win32_edition()
+
+
+def get_win32_is_iot() -> bool:
+    return platform.win32_is_iot()
+
+
+def get_python_branch() -> str:
+    return platform.python_branch()
+
+
+def get_system_alias(system: str, release: str, version: str) -> tuple[str, str, str]:
+    return platform.system_alias(system, release, version)

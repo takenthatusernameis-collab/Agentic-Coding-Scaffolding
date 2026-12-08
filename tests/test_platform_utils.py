@@ -4,12 +4,15 @@ import unittest
 
 from platform_utils import (
     get_architecture,
+    get_freedesktop_os_release,
+    get_java_ver,
     get_libc_ver,
     get_mac_ver,
     get_machine,
     get_node,
     get_platform,
     get_processor,
+    get_python_branch,
     get_python_build,
     get_python_compiler,
     get_python_implementation,
@@ -18,8 +21,12 @@ from platform_utils import (
     get_python_version_tuple,
     get_release,
     get_system,
+    get_system_alias,
     get_uname,
     get_version,
+    get_win32_edition,
+    get_win32_is_iot,
+    get_win32_ver,
     platform_info,
 )
 
@@ -147,3 +154,37 @@ class TestPlatformInfo(unittest.TestCase):
             "python_revision",
         ):
             self.assertIn(key, info)
+
+
+
+class TestNewPlatformWrappers(unittest.TestCase):
+    def test_get_freedesktop_os_release(self):
+        try:
+            r = get_freedesktop_os_release()
+        except OSError:
+            return
+        self.assertIsInstance(r, dict)
+
+    def test_get_java_ver(self):
+        r = get_java_ver()
+        self.assertEqual(len(r), 4)
+
+    def test_get_win32_ver(self):
+        r = get_win32_ver()
+        self.assertEqual(len(r), 4)
+
+    def test_get_win32_edition(self):
+        r = get_win32_edition()
+        self.assertTrue(r is None or isinstance(r, str))
+
+    def test_get_win32_is_iot(self):
+        r = get_win32_is_iot()
+        self.assertIsInstance(r, bool)
+
+    def test_get_python_branch(self):
+        r = get_python_branch()
+        self.assertIsInstance(r, str)
+
+    def test_get_system_alias(self):
+        r = get_system_alias("Linux", "5.0", "foo")
+        self.assertEqual(len(r), 3)
