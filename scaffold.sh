@@ -41367,8 +41367,8 @@ from math_utils import (
     cbrt,
     ceil,
     clamp,
-    combination,
     comb,
+    combination,
     copysign,
     cos,
     cosh,
@@ -41420,11 +41420,11 @@ from math_utils import (
     log10,
     modf,
     nextafter,
-    permutation,
     perm,
+    permutation,
     pow,
-    product,
     prod,
+    product,
     radians,
     remainder,
     signum,
@@ -43660,7 +43660,7 @@ class TestProd(unittest.TestCase):
         self.assertEqual(prod([]), 1)
 
     def test_prod_matches_math(self) -> None:
-        cases = ([1, 2, 3], [5], [], [2.5, 4.0], [-1, 2, 3])
+        cases: tuple[list[int | float], ...] = ([1, 2, 3], [5], [], [2.5, 4.0], [-1, 2, 3])
         for case in cases:
             self.assertEqual(prod(case), math.prod(case))
 
@@ -43672,7 +43672,7 @@ class TestProd(unittest.TestCase):
         with self.assertRaises(TypeError):
             prod(5)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            prod([1, "2"])  # type: ignore[arg-type]
+            prod([1, "2"])  # type: ignore[list-item]
         with self.assertRaises(TypeError):
             prod([1, 2], start=True)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
@@ -77301,6 +77301,7 @@ __all__ = [
     "total_ordering",
     "update_wrapper",
     "wraps",
+    "recursive_repr",
 ]
 
 
@@ -77965,6 +77966,19 @@ def update_wrapper(
     return _functools.update_wrapper(
         wrapper, wrapped, assigned=assigned, updated=updated
     )
+
+
+def recursive_repr(fillvalue: str = "...") -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Wrap :func:`functools.recursive_repr`.
+
+    Args:
+        fillvalue: The string used in place of a recursive repr.
+
+    Returns:
+        A decorator that detects recursive calls to ``__repr__``.
+    """
+    result = _functools.recursive_repr(fillvalue)  # type: ignore[attr-defined]
+    return cast(Callable[[Callable[..., Any]], Callable[..., Any]], result)
 FUNCTOOLS_UTILS
 
 # --- tests/test_functools_utils.py ---
@@ -77989,6 +78003,7 @@ from functools_utils import (
     partial,
     partialmethod,
     pipe,
+    recursive_repr,
     reduce,
     singledispatch,
     singledispatchmethod,
@@ -78821,6 +78836,22 @@ class TestPartialmethod(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRecursiveRepr(unittest.TestCase):
+    def test_recursive_repr(self) -> None:
+        class Node:
+            def __init__(self, value: int, child: "Node | None" = None) -> None:
+                self.value = value
+                self.child = child
+
+            @recursive_repr()
+            def __repr__(self) -> str:
+                return f"Node({self.value}, {self.child!r})"
+
+        node = Node(1)
+        node.child = node
+        self.assertEqual(repr(node), "Node(1, ...)")
 TESTFUNCTOOLSUTILS
 
 # --- itertools_utils.py ---

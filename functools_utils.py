@@ -34,6 +34,7 @@ __all__ = [
     "total_ordering",
     "update_wrapper",
     "wraps",
+    "recursive_repr",
 ]
 
 
@@ -698,3 +699,16 @@ def update_wrapper(
     return _functools.update_wrapper(
         wrapper, wrapped, assigned=assigned, updated=updated
     )
+
+
+def recursive_repr(fillvalue: str = "...") -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Wrap :func:`functools.recursive_repr`.
+
+    Args:
+        fillvalue: The string used in place of a recursive repr.
+
+    Returns:
+        A decorator that detects recursive calls to ``__repr__``.
+    """
+    result = _functools.recursive_repr(fillvalue)  # type: ignore[attr-defined]
+    return cast(Callable[[Callable[..., Any]], Callable[..., Any]], result)

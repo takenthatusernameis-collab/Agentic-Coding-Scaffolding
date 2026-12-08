@@ -18,6 +18,7 @@ from functools_utils import (
     partial,
     partialmethod,
     pipe,
+    recursive_repr,
     reduce,
     singledispatch,
     singledispatchmethod,
@@ -850,3 +851,19 @@ class TestPartialmethod(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRecursiveRepr(unittest.TestCase):
+    def test_recursive_repr(self) -> None:
+        class Node:
+            def __init__(self, value: int, child: "Node | None" = None) -> None:
+                self.value = value
+                self.child = child
+
+            @recursive_repr()
+            def __repr__(self) -> str:
+                return f"Node({self.value}, {self.child!r})"
+
+        node = Node(1)
+        node.child = node
+        self.assertEqual(repr(node), "Node(1, ...)")
