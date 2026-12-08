@@ -21,11 +21,14 @@ from sys_utils import (
     getfilesystemencoding,
     getprofile,
     getsizeof,
+    getswitchinterval,
     gettrace,
+    is_finalizing,
     is_interactive,
     set_recursion_limit,
     setprofile,
     settrace,
+    setswitchinterval,
 )
 
 
@@ -304,6 +307,46 @@ class TestSetprofileGetprofile(unittest.TestCase):
         with self.assertRaises(TypeError):
             setprofile(False)
         setprofile(None)
+
+
+class TestGetSwitchInterval(unittest.TestCase):
+    def test_getswitchinterval(self):
+        interval = getswitchinterval()
+        self.assertIsInstance(interval, float)
+        self.assertGreater(interval, 0)
+        self.assertEqual(interval, sys.getswitchinterval())
+
+
+class TestSetSwitchInterval(unittest.TestCase):
+    def setUp(self):
+        self.original = sys.getswitchinterval()
+
+    def tearDown(self):
+        sys.setswitchinterval(self.original)
+
+    def test_setswitchinterval(self):
+        setswitchinterval(0.01)
+        self.assertEqual(getswitchinterval(), 0.01)
+        self.assertEqual(sys.getswitchinterval(), 0.01)
+
+    def test_setswitchinterval_invalid_type(self):
+        with self.assertRaises(TypeError):
+            setswitchinterval("0.01")
+        with self.assertRaises(TypeError):
+            setswitchinterval(True)
+
+    def test_setswitchinterval_invalid_value(self):
+        with self.assertRaises(ValueError):
+            setswitchinterval(0)
+        with self.assertRaises(ValueError):
+            setswitchinterval(-0.01)
+
+
+class TestIsFinalizing(unittest.TestCase):
+    def test_is_finalizing(self):
+        result = is_finalizing()
+        self.assertIsInstance(result, bool)
+        self.assertEqual(result, sys.is_finalizing())
 
 
 if __name__ == "__main__":

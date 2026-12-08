@@ -28,10 +28,13 @@ __all__: list[str] = [
     "get_stdout_encoding",
     "getfilesystemencoding",
     "getfilesystemencodeerrors",
-    "gettrace",
     "getprofile",
+    "gettrace",
+    "getswitchinterval",
+    "is_finalizing",
     "is_interactive",
     "set_recursion_limit",
+    "setswitchinterval",
     "settrace",
     "setprofile",
 ]
@@ -414,3 +417,69 @@ def getprofile() -> Optional[Callable[..., Any]]:
         True
     """
     return sys.getprofile()  # type: ignore[return-value]
+
+
+def getswitchinterval() -> float:
+    """Return the thread switch interval in seconds.
+
+    Delegates to :func:`sys.getswitchinterval`. This is the ideal time slice
+    allocated to each thread before the interpreter switches to another thread.
+
+    Returns:
+        The switch interval in seconds (typically 0.005, i.e. 5 ms).
+
+    Examples:
+        >>> interval = getswitchinterval()
+        >>> isinstance(interval, float)
+        True
+        >>> interval > 0
+        True
+    """
+    return sys.getswitchinterval()
+
+
+def setswitchinterval(interval: float) -> None:
+    """Set the thread switch interval in seconds.
+
+    Delegates to :func:`sys.setswitchinterval`. The new interval applies to
+    subsequent thread scheduling decisions.
+
+    Args:
+        interval: The desired switch interval in seconds. Must be a
+            positive number (int or float).
+
+    Raises:
+        TypeError: If *interval* is not a number.
+        ValueError: If *interval* is less than or equal to 0.
+
+    Examples:
+        >>> original = getswitchinterval()
+        >>> setswitchinterval(0.01)
+        >>> getswitchinterval() == 0.01
+        True
+        >>> setswitchinterval(original)
+    """
+    if not isinstance(interval, (int, float)) or isinstance(interval, bool):
+        raise TypeError("interval must be a number")
+    if interval <= 0:
+        raise ValueError("interval must be greater than 0")
+    sys.setswitchinterval(interval)
+
+
+def is_finalizing() -> bool:
+    """Return whether the Python interpreter is shutting down.
+
+    Delegates to :func:`sys.is_finalizing`. This is useful for code in
+    ``__del__`` methods or ``atexit`` handlers to detect if they are running
+    during interpreter finalization, where some modules may already be
+    unavailable.
+
+    Returns:
+        ``True`` if the interpreter is in the finalization phase, ``False``
+        otherwise.
+
+    Examples:
+        >>> is_finalizing() in (True, False)
+        True
+    """
+    return sys.is_finalizing()
