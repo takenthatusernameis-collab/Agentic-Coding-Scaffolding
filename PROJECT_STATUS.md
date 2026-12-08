@@ -1,25 +1,21 @@
 ## This session
 
-Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
+Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD `858332f7` advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):
 
-- `string_utils.py`: added eighteen validated wrappers around :class:`str` methods for splitting, prefix/suffix checking, replacement, counting, finding, character classification, joining, and padding:
-  - `split(text, sep=None, maxsplit=-1)` — split on whitespace or a delimiter.
-  - `startswith(text, prefix, start=0, end=None)` / `endswith(text, suffix, start=0, end=None)` — prefix/suffix checks with optional bounds.
-  - `replace(text, old, new, count=-1)` — replace occurrences with optional limit.
-  - `count(text, sub, start=0, end=None)` / `find(text, sub, start=0, end=None)` — count non-overlapping occurrences or find the first index.
-  - `isalnum(text)`, `isalpha(text)`, `isdigit(text)`, `islower(text)`, `isupper(text)`, `isspace(text)`, `istitle(text)` — character classification predicates.
-  - `join(text, iterable)`, `zfill(text, width)`, `center(text, width, fillchar=" ")`, `ljust(text, width, fillchar=" ")`, `rjust(text, width, fillchar=" ")` — joining and padding utilities.
-  Each function validates its inputs (`TypeError` for non-strings, `ValueError` for invalid widths/fillchars) and is listed in `__all__` with doctests.
-- `tests/test_string_utils.py`: added `TestSplit`, `TestStartswith`, `TestEndswith`, `TestReplace`, `TestCount`, `TestFind`, `TestIsalnum`, `TestIsalpha`, `TestIsdigit`, `TestIslower`, `TestIsupper`, `TestIsspace`, `TestIstitle`, `TestJoin`, `TestZfill`, `TestCenter`, `TestLjust`, `TestRjust` covering basic behavior, edge cases (empty strings, bounds, Unicode), and validation error paths; imported the new helpers (450 tests total, all passing).
-- Updated `README.md` module index line and "String Utilities Module" prose for `string_utils.py` to list the new helpers and describe their purpose.
+- `string_utils.py`: added two validated wrappers around :meth:`str.removeprefix` and :meth:`str.removesuffix` (Python 3.9+) for removing prefixes and suffixes from strings:
+  - `removeprefix(text, prefix)` — removes *prefix* from *text* if present, otherwise returns *text* unchanged.
+  - `removesuffix(text, suffix)` — removes *suffix* from *text* if present, otherwise returns *text* unchanged.
+  Both functions validate their inputs (`TypeError` for non-strings) and are listed in `__all__` with doctests.
+- `tests/test_string_utils.py`: added `TestRemoveprefix` and `TestRemovesuffix` covering basic behavior, edge cases (empty strings, exact matches, Unicode), and validation error paths; imported the new helpers (468 tests total, all passing).
+- Updated `README.md` module index line and "String Utilities Module" prose for `string_utils.py` to list the new helpers.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
 - Ran `make refresh-scaffold` to re-embed `string_utils.py`, `tests/test_string_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, and `scaffold.sh`.
 
 ## Verification
 
-`python -m unittest tests.test_string_utils` — 450 passed; `python -m doctest string_utils.py` — OK (138 tests); `make lint` — clean; `make typecheck` — clean for changed files; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+`python -m unittest tests.test_string_utils` — 468 passed; `python -m doctest string_utils.py` — OK (144 tests); `make lint` — clean; `make typecheck` — clean for changed files; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
 
 Modified files: `string_utils.py`, `tests/test_string_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
 
@@ -28,6 +24,7 @@ Modified files: `string_utils.py`, `tests/test_string_utils.py`, `README.md`, `C
 Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
 
 ---
+
 ## This session
 
 Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.

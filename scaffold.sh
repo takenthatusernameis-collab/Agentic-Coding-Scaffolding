@@ -35574,6 +35574,8 @@ from string_utils import (
     remove_extra_whitespace,
     remove_punctuation,
     remove_vowels,
+    removeprefix,
+    removesuffix,
     replace,
     reverse_words,
     rjust,
@@ -37518,6 +37520,84 @@ class TestRjust(unittest.TestCase):
     def test_value_error_fillchar(self):
         with self.assertRaises(ValueError):
             rjust("hello", 5, "ab")
+
+
+class TestRemoveprefix(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(removeprefix("hello world", "hello "), "world")
+
+    def test_prefix_not_present(self):
+        self.assertEqual(removeprefix("hello world", "hi "), "hello world")
+
+    def test_empty_prefix(self):
+        self.assertEqual(removeprefix("hello", ""), "hello")
+
+    def test_empty_text(self):
+        self.assertEqual(removeprefix("", "prefix"), "")
+
+    def test_exact_match(self):
+        self.assertEqual(removeprefix("hello", "hello"), "")
+
+    def test_unicode(self):
+        self.assertEqual(removeprefix("café au lait", "café "), "au lait")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            removeprefix(123, "hello")  # type: ignore[arg-type]
+
+    def test_type_error_prefix(self):
+        with self.assertRaises(TypeError):
+            removeprefix("hello", 123)  # type: ignore[arg-type]
+
+    def test_non_string_types(self):
+        for value in (None, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    removeprefix(value, "hello")  # type: ignore[arg-type]
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    removeprefix("hello", value)  # type: ignore[arg-type]
+
+
+class TestRemovesuffix(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(removesuffix("hello world", " world"), "hello")
+
+    def test_suffix_not_present(self):
+        self.assertEqual(removesuffix("hello world", " suffix"), "hello world")
+
+    def test_empty_suffix(self):
+        self.assertEqual(removesuffix("hello", ""), "hello")
+
+    def test_empty_text(self):
+        self.assertEqual(removesuffix("", "suffix"), "")
+
+    def test_exact_match(self):
+        self.assertEqual(removesuffix("hello", "hello"), "")
+
+    def test_unicode(self):
+        self.assertEqual(removesuffix("café au lait", " au lait"), "café")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            removesuffix(123, "world")  # type: ignore[arg-type]
+
+    def test_type_error_suffix(self):
+        with self.assertRaises(TypeError):
+            removesuffix("hello", 123)  # type: ignore[arg-type]
+
+    def test_non_string_types(self):
+        for value in (None, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    removesuffix(value, "world")  # type: ignore[arg-type]
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    removesuffix("hello", value)  # type: ignore[arg-type]
+
+
+if __name__ == "__main__":
+    unittest.main()
 TESTSTRINGUTILS
 # --- tests/test_uuid_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_uuid_utils.py" <<'TESTUUIDUTILS'
@@ -58416,6 +58496,8 @@ __all__: List[str] = [
     "center",
     "ljust",
     "rjust",
+    "removeprefix",
+    "removesuffix",
 ]
 
 _SMALL_WORDS = {
@@ -60336,6 +60418,64 @@ def rjust(text: str, width: int, fillchar: str = " ") -> str:
     if len(fillchar) != 1:
         raise ValueError("fillchar must be a single character")
     return text.rjust(width, fillchar)
+
+
+def removeprefix(text: str, prefix: str) -> str:
+    """Return *text* with *prefix* removed if present.
+
+    Delegates to :meth:`str.removeprefix`. If *text* does not start with
+    *prefix*, *text* is returned unchanged.
+
+    Args:
+        text: The string to process.
+        prefix: The prefix to remove.
+
+    Returns:
+        A copy of *text* with *prefix* removed if present, otherwise *text*.
+
+    Raises:
+        TypeError: If *text* or *prefix* is not a string.
+
+    Examples:
+        >>> removeprefix("hello world", "hello ")
+        'world'
+        >>> removeprefix("hello world", "hi ")
+        'hello world'
+        >>> removeprefix("", "prefix")
+        ''
+    """
+    _require_string(text, "text")
+    _require_string(prefix, "prefix")
+    return text.removeprefix(prefix)
+
+
+def removesuffix(text: str, suffix: str) -> str:
+    """Return *text* with *suffix* removed if present.
+
+    Delegates to :meth:`str.removesuffix`. If *text* does not end with
+    *suffix*, *text* is returned unchanged.
+
+    Args:
+        text: The string to process.
+        suffix: The suffix to remove.
+
+    Returns:
+        A copy of *text* with *suffix* removed if present, otherwise *text*.
+
+    Raises:
+        TypeError: If *text* or *suffix* is not a string.
+
+    Examples:
+        >>> removesuffix("hello world", " world")
+        'hello'
+        >>> removesuffix("hello world", " suffix")
+        'hello world'
+        >>> removesuffix("", "suffix")
+        ''
+    """
+    _require_string(text, "text")
+    _require_string(suffix, "suffix")
+    return text.removesuffix(suffix)
 STRINGUTILS
 # --- tree_utils.py ---
 cat > "$OUTPUT_DIR/tree_utils.py" <<'TREEUTILS'
@@ -94651,6 +94791,18 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `string_utils.py`.** Added two validated wrappers around :meth:`str.removeprefix` and :meth:`str.removesuffix` (Python 3.9+) for removing prefixes and suffixes from strings:
+  - `removeprefix(text, prefix)` — removes *prefix* from *text* if present, otherwise returns *text* unchanged.
+  - `removesuffix(text, suffix)` — removes *suffix* from *text* if present, otherwise returns *text* unchanged.
+  Both functions validate their inputs (`TypeError` for non-strings) and are listed in `__all__` with doctests.
+- **Functions added:** `removeprefix`, `removesuffix`.
+- **Tests:** `tests/test_string_utils.py` — added `TestRemoveprefix` and `TestRemovesuffix` covering basic behavior, edge cases (empty strings, exact matches, Unicode), and validation error paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "String Utilities Module" prose for `string_utils.py` to list the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_string_utils` — passed; `python -m doctest string_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after refresh; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `string_utils.py`.** Added eighteen validated wrappers around :class:`str` methods for splitting, prefix/suffix checking, replacement, counting, finding, character classification, joining, and padding:
   - `split(text, sep=None, maxsplit=-1)` — split on whitespace or a delimiter.
   - `startswith(text, prefix, start=0, end=None)` / `endswith(text, suffix, start=0, end=None)` — prefix/suffix checks with optional bounds.
@@ -95989,7 +96141,7 @@ set_utils.py             # Set operation utilities (subset, not_subset, superset
 
 stat_utils.py        # Stat file type/mode utilities wrapping stdlib stat
 statistics_utils.py        # Statistical utility functions (harmonic mean, geometric mean, fmean, median, median_low, median_high, median_even, median_grouped, percentile, quantiles, covariance, correlation, z-score, normalize, mode, multimode, stdev, pstdev, variance, pvariance, linear_regression, NormalDist)
-string_utils.py            # Advanced string manipulation utilities (slugify, camel_to_snake, snake_to_camel, pluralize, truncate, wrap_text, wrap_words, indent_text, remove_extra_whitespace, remove_blank_lines, truncate_words, title_case, dedent_text, is_isogram, is_anagram, reverse_words, split_paragraphs, count_words, has_words, levenshtein_distance, hamming_distance, damerau_levenshtein_distance, is_pangram, lstrip, rstrip, strip, split, startswith, endswith, replace, count, find, isalnum, isalpha, isdigit, islower, isupper, isspace, istitle, join, zfill, center, ljust, rjust)
+string_utils.py            # Advanced string manipulation utilities (slugify, camel_to_snake, snake_to_camel, pluralize, truncate, wrap_text, wrap_words, indent_text, remove_extra_whitespace, remove_blank_lines, truncate_words, title_case, dedent_text, is_isogram, is_anagram, reverse_words, split_paragraphs, count_words, has_words, levenshtein_distance, hamming_distance, damerau_levenshtein_distance, is_pangram, lstrip, rstrip, strip, split, startswith, endswith, replace, count, find, isalnum, isalpha, isdigit, islower, isupper, isspace, istitle, join, zfill, center, ljust, rjust, removeprefix, removesuffix)
 tree_utils.py              # Tree and nested structure utilities (get/set/delete nested, flatten/unflatten, map/filter)
 type_utils.py              # Type introspection utilities (is_optional, is_union, is_generic, get_type_args, type_name, is_subclass_safe, is_literal, is_type_var, is_class_var, is_callable, is_tuple, is_list_type, is_dict_type, is_none_type, is_any, unwrap_optional, get_origin_name)
 type_check_utils.py        # Type checking utilities (is_str, is_int, is_float, is_bool, is_list, is_dict, is_tuple, is_set, is_frozenset, is_none, is_numeric, is_iterable, is_callable, ensure_type, coerce_to_str) with input validation
@@ -96734,7 +96886,7 @@ The project includes a statistical utilities module in `statistics_utils.py` wit
 
 ## String Utilities Module
 
-The project includes a string utilities module in `string_utils.py` with advanced string manipulation functions: `slugify`, `camel_to_snake`, `snake_to_camel`, `is_isogram`, `is_anagram`, `pluralize`, `truncate`, `wrap_text`, `wrap_words`, `indent_text`, `remove_extra_whitespace`, `remove_blank_lines`, `truncate_words`, `title_case`, `dedent_text`, `reverse_words`, `split_paragraphs`, `count_words`, `has_words`, `levenshtein_distance`, `hamming_distance`, `damerau_levenshtein_distance`, `is_pangram`, `lstrip`, `rstrip`, `strip`, `split`, `startswith`, `endswith`, `replace`, `count`, `find`, `isalnum`, `isalpha`, `isdigit`, `islower`, `isupper`, `isspace`, `istitle`, `join`, `zfill`, `center`, `ljust`, `rjust`. `split_paragraphs` splits text into paragraphs separated by blank lines, normalizing line endings and ignoring empty paragraphs. `wrap_words` is a word-aware wrapper that greedily packs words into lines (optionally breaking long words), while `truncate_words` truncates to a maximum number of words. `is_isogram` checks whether a string contains no repeating letters. `is_anagram` checks whether two strings contain the same characters in the same quantities, ignoring case and whitespace. `dedent_text` is the inverse of `indent_text`: it removes the common leading whitespace from every line. `count_words` counts whitespace-delimited words. `has_words` is the boolean companion to `count_words`, returning ``True`` when *text* contains at least one whitespace-delimited word and ``False`` for empty or whitespace-only text. `levenshtein_distance` computes the minimum number of single-character edits (insertions, deletions, or substitutions) needed to transform one string into another, using a dynamic-programming algorithm. `hamming_distance` counts the positions at which two equal-length strings differ, and `damerau_levenshtein_distance` extends Levenshtein with adjacent-character transpositions counted as a single edit. `is_pangram` reports whether a string contains every letter of the English alphabet at least once, case-insensitively and ignoring non-alphabetic characters. `lstrip`, `rstrip`, and `strip` are validated wrappers around :meth:`str.lstrip`, :meth:`str.rstrip`, and :meth:`str.strip` that remove leading/trailing whitespace (or an optional set of characters) from both ends of a string. `split`, `startswith`, `endswith`, `replace`, `count`, and `find` are validated wrappers around the corresponding :class:`str` methods for splitting, prefix/suffix checking, replacement, counting, and finding substrings. `isalnum`, `isalpha`, `isdigit`, `islower`, `isupper`, `isspace`, and `istitle` are validated wrappers for character classification methods. `join`, `zfill`, `center`, `ljust`, and `rjust` are validated wrappers for string joining and padding operations. Each function validates its inputs and raises `TypeError` for non-string arguments where appropriate. The module is tested in `tests/test_string_utils.py`.
+The project includes a string utilities module in `string_utils.py` with advanced string manipulation functions: `slugify`, `camel_to_snake`, `snake_to_camel`, `is_isogram`, `is_anagram`, `pluralize`, `truncate`, `wrap_text`, `wrap_words`, `indent_text`, `remove_extra_whitespace`, `remove_blank_lines`, `truncate_words`, `title_case`, `dedent_text`, `reverse_words`, `split_paragraphs`, `count_words`, `has_words`, `levenshtein_distance`, `hamming_distance`, `damerau_levenshtein_distance`, `is_pangram`, `lstrip`, `rstrip`, `strip`, `split`, `startswith`, `endswith`, `replace`, `count`, `find`, `isalnum`, `isalpha`, `isdigit`, `islower`, `isupper`, `isspace`, `istitle`, `join`, `zfill`, `center`, `ljust`, `rjust`, `removeprefix`, `removesuffix`. `split_paragraphs` splits text into paragraphs separated by blank lines, normalizing line endings and ignoring empty paragraphs. `wrap_words` is a word-aware wrapper that greedily packs words into lines (optionally breaking long words), while `truncate_words` truncates to a maximum number of words. `is_isogram` checks whether a string contains no repeating letters. `is_anagram` checks whether two strings contain the same characters in the same quantities, ignoring case and whitespace. `dedent_text` is the inverse of `indent_text`: it removes the common leading whitespace from every line. `count_words` counts whitespace-delimited words. `has_words` is the boolean companion to `count_words`, returning ``True`` when *text* contains at least one whitespace-delimited word and ``False`` for empty or whitespace-only text. `levenshtein_distance` computes the minimum number of single-character edits (insertions, deletions, or substitutions) needed to transform one string into another, using a dynamic-programming algorithm. `hamming_distance` counts the positions at which two equal-length strings differ, and `damerau_levenshtein_distance` extends Levenshtein with adjacent-character transpositions counted as a single edit. `is_pangram` reports whether a string contains every letter of the English alphabet at least once, case-insensitively and ignoring non-alphabetic characters. `lstrip`, `rstrip`, and `strip` are validated wrappers around :meth:`str.lstrip`, :meth:`str.rstrip`, and :meth:`str.strip` that remove leading/trailing whitespace (or an optional set of characters) from both ends of a string. `split`, `startswith`, `endswith`, `replace`, `count`, and `find` are validated wrappers around the corresponding :class:`str` methods for splitting, prefix/suffix checking, replacement, counting, and finding substrings. `isalnum`, `isalpha`, `isdigit`, `islower`, `isupper`, `isspace`, and `istitle` are validated wrappers for character classification methods. `join`, `zfill`, `center`, `ljust`, and `rjust` are validated wrappers for string joining and padding operations. Each function validates its inputs and raises `TypeError` for non-string arguments where appropriate. The module is tested in `tests/test_string_utils.py`.
 
 ## Type Utilities Module
 

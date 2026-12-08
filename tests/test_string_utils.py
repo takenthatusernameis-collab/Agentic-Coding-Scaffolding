@@ -43,6 +43,8 @@ from string_utils import (
     remove_extra_whitespace,
     remove_punctuation,
     remove_vowels,
+    removeprefix,
+    removesuffix,
     replace,
     reverse_words,
     rjust,
@@ -1987,3 +1989,81 @@ class TestRjust(unittest.TestCase):
     def test_value_error_fillchar(self):
         with self.assertRaises(ValueError):
             rjust("hello", 5, "ab")
+
+
+class TestRemoveprefix(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(removeprefix("hello world", "hello "), "world")
+
+    def test_prefix_not_present(self):
+        self.assertEqual(removeprefix("hello world", "hi "), "hello world")
+
+    def test_empty_prefix(self):
+        self.assertEqual(removeprefix("hello", ""), "hello")
+
+    def test_empty_text(self):
+        self.assertEqual(removeprefix("", "prefix"), "")
+
+    def test_exact_match(self):
+        self.assertEqual(removeprefix("hello", "hello"), "")
+
+    def test_unicode(self):
+        self.assertEqual(removeprefix("café au lait", "café "), "au lait")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            removeprefix(123, "hello")  # type: ignore[arg-type]
+
+    def test_type_error_prefix(self):
+        with self.assertRaises(TypeError):
+            removeprefix("hello", 123)  # type: ignore[arg-type]
+
+    def test_non_string_types(self):
+        for value in (None, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    removeprefix(value, "hello")  # type: ignore[arg-type]
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    removeprefix("hello", value)  # type: ignore[arg-type]
+
+
+class TestRemovesuffix(unittest.TestCase):
+    def test_basic(self):
+        self.assertEqual(removesuffix("hello world", " world"), "hello")
+
+    def test_suffix_not_present(self):
+        self.assertEqual(removesuffix("hello world", " suffix"), "hello world")
+
+    def test_empty_suffix(self):
+        self.assertEqual(removesuffix("hello", ""), "hello")
+
+    def test_empty_text(self):
+        self.assertEqual(removesuffix("", "suffix"), "")
+
+    def test_exact_match(self):
+        self.assertEqual(removesuffix("hello", "hello"), "")
+
+    def test_unicode(self):
+        self.assertEqual(removesuffix("café au lait", " au lait"), "café")
+
+    def test_type_error_text(self):
+        with self.assertRaises(TypeError):
+            removesuffix(123, "world")  # type: ignore[arg-type]
+
+    def test_type_error_suffix(self):
+        with self.assertRaises(TypeError):
+            removesuffix("hello", 123)  # type: ignore[arg-type]
+
+    def test_non_string_types(self):
+        for value in (None, 3.14, ["a"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    removesuffix(value, "world")  # type: ignore[arg-type]
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    removesuffix("hello", value)  # type: ignore[arg-type]
+
+
+if __name__ == "__main__":
+    unittest.main()

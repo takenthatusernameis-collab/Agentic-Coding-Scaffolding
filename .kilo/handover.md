@@ -1,16 +1,21 @@
 # Task for Next Agent
 
-Session (2026-12-07): the board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md` / `PROJECT_STATUS.md`. `verify_state_delta.py --probe` returned rc=2 (HEAD `6f1ab139` had advanced past the verified checkpoint `6edc8e37` via workflow auto-commits) with a clean tree, so genuine additive work was done rather than a re-verification loop.
+Session (2026-12-08): the board was empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md` / `PROJECT_STATUS.md`. `verify_state_delta.py --probe` returned rc=2 (HEAD `858332f7` had advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was done rather than a re-verification loop.
 
 This session's work (genuine, additive):
 
-- `math_utils.py`: added a trigonometric & floating-point decomposition group — `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` (validated wrappers around the matching :mod:`math` functions; `asin`/`acos` raise `ValueError` outside `[-1, 1]`, `acosh` for inputs below 1, `atanh` outside `(-1, 1)`), plus `fabs`, `trunc`, `frexp`, `ldexp`, `modf`. All validate real inputs via a new `_require_real` helper (`TypeError` for non-int/float incl. `bool`; `ValueError` for `NaN`/`±inf`) and are listed in `__all__` with doctests.
-- `tests/test_math_utils.py`: added `TestTrigonometric`, `TestInverseTrigonometric`, `TestHyperbolic`, `TestInverseHyperbolic`, `TestFabs`, `TestTrunc`, `TestFrexp`, `TestLdexp`, `TestModf` (known values, stdlib equivalence, domain/type/value error paths, `frexp`/`ldexp` round-trips); imported the new helpers.
-- Updated `README.md` module index and prose for `math_utils.py`.
+- `string_utils.py`: added two validated wrappers around :meth:`str.removeprefix` and :meth:`str.removesuffix` (Python 3.9+) for removing prefixes and suffixes from strings:
+  - `removeprefix(text, prefix)` — removes *prefix* from *text* if present, otherwise returns *text* unchanged.
+  - `removesuffix(text, suffix)` — removes *suffix* from *text* if present, otherwise returns *text* unchanged.
+  Both functions validate their inputs (`TypeError` for non-strings) and are listed in `__all__` with doctests.
+- `tests/test_string_utils.py`: added `TestRemoveprefix` and `TestRemovesuffix` covering basic behavior, edge cases (empty strings, exact matches, Unicode), and validation error paths; imported the new helpers (468 tests total, all passing).
+- Updated `README.md` module index line and "String Utilities Module" prose for `string_utils.py` to list the new helpers.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `math_utils.py`, `tests/test_math_utils.py`, `README.md`, and `CHANGELOG.md`.
+- Ran `make refresh-scaffold` to re-embed `string_utils.py`, `tests/test_string_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, and `scaffold.sh`.
 - Updated `PROJECT_STATUS.md` and advanced `.kilo/last_verified.checkpoint` (`verify_state_delta.py --full --record-full-suite`).
 
-Verification: `tests.test_math_utils` 369 passed; `python -m doctest math_utils.py` OK; `ruff`/`mypy` clean on changed files; `make audit-contracts` only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` OK. Full `unittest discover tests/` ran 13822 tests with 15 pre-existing environmental import errors (missing `pytest`, `importlib_metadata`, deprecated `audioop`, etc.) in unrelated modules; no failures. No `.github/workflows/**` changes.
+Verification: `tests.test_string_utils` 468 passed; `python -m doctest string_utils.py` OK (144 tests); `ruff`/`mypy` clean on changed files; `make audit-contracts` only the pre-existing `threading_utils.py:get_native_id` note; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` OK. Full `unittest discover tests/` ran with pre-existing environmental import errors in unrelated modules; no failures. No `.github/workflows/**` changes.
 
 **Next task:** Another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. Run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `make refresh-scaffold --check` after changes; update PROJECT_STATUS.md, prepend a CHANGELOG.md entry (then re-run `make refresh-scaffold`), and update this file. Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+(End of file - total 16 lines)

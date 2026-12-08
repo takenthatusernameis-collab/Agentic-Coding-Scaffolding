@@ -63,6 +63,8 @@ __all__: List[str] = [
     "center",
     "ljust",
     "rjust",
+    "removeprefix",
+    "removesuffix",
 ]
 
 _SMALL_WORDS = {
@@ -1983,3 +1985,61 @@ def rjust(text: str, width: int, fillchar: str = " ") -> str:
     if len(fillchar) != 1:
         raise ValueError("fillchar must be a single character")
     return text.rjust(width, fillchar)
+
+
+def removeprefix(text: str, prefix: str) -> str:
+    """Return *text* with *prefix* removed if present.
+
+    Delegates to :meth:`str.removeprefix`. If *text* does not start with
+    *prefix*, *text* is returned unchanged.
+
+    Args:
+        text: The string to process.
+        prefix: The prefix to remove.
+
+    Returns:
+        A copy of *text* with *prefix* removed if present, otherwise *text*.
+
+    Raises:
+        TypeError: If *text* or *prefix* is not a string.
+
+    Examples:
+        >>> removeprefix("hello world", "hello ")
+        'world'
+        >>> removeprefix("hello world", "hi ")
+        'hello world'
+        >>> removeprefix("", "prefix")
+        ''
+    """
+    _require_string(text, "text")
+    _require_string(prefix, "prefix")
+    return text.removeprefix(prefix)
+
+
+def removesuffix(text: str, suffix: str) -> str:
+    """Return *text* with *suffix* removed if present.
+
+    Delegates to :meth:`str.removesuffix`. If *text* does not end with
+    *suffix*, *text* is returned unchanged.
+
+    Args:
+        text: The string to process.
+        suffix: The suffix to remove.
+
+    Returns:
+        A copy of *text* with *suffix* removed if present, otherwise *text*.
+
+    Raises:
+        TypeError: If *text* or *suffix* is not a string.
+
+    Examples:
+        >>> removesuffix("hello world", " world")
+        'hello'
+        >>> removesuffix("hello world", " suffix")
+        'hello world'
+        >>> removesuffix("", "suffix")
+        ''
+    """
+    _require_string(text, "text")
+    _require_string(suffix, "suffix")
+    return text.removesuffix(suffix)

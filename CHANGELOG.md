@@ -1,5 +1,17 @@
 ## Unreleased
 
+- **Extension — `string_utils.py`.** Added two validated wrappers around :meth:`str.removeprefix` and :meth:`str.removesuffix` (Python 3.9+) for removing prefixes and suffixes from strings:
+  - `removeprefix(text, prefix)` — removes *prefix* from *text* if present, otherwise returns *text* unchanged.
+  - `removesuffix(text, suffix)` — removes *suffix* from *text* if present, otherwise returns *text* unchanged.
+  Both functions validate their inputs (`TypeError` for non-strings) and are listed in `__all__` with doctests.
+- **Functions added:** `removeprefix`, `removesuffix`.
+- **Tests:** `tests/test_string_utils.py` — added `TestRemoveprefix` and `TestRemovesuffix` covering basic behavior, edge cases (empty strings, exact matches, Unicode), and validation error paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "String Utilities Module" prose for `string_utils.py` to list the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_string_utils` — passed; `python -m doctest string_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only the pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after refresh; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `string_utils.py`.** Added eighteen validated wrappers around :class:`str` methods for splitting, prefix/suffix checking, replacement, counting, finding, character classification, joining, and padding:
   - `split(text, sep=None, maxsplit=-1)` — split on whitespace or a delimiter.
   - `startswith(text, prefix, start=0, end=None)` / `endswith(text, suffix, start=0, end=None)` — prefix/suffix checks with optional bounds.
