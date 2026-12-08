@@ -4,19 +4,18 @@ Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --pro
 
 This session's work (genuine, additive):
 
-- `sys_utils.py`: added five validated wrappers around standard library `:mod:sys` introspection facilities:
-  - `exc_info()` returns the active exception's ``(type, value, traceback)`` tuple, or ``(None, None, None)`` when no exception is being handled (delegates to :func:`sys.exc_info`).
-  - `settrace(func)` installs a trace function (or ``None`` to disable tracing) and returns the previous one (delegates to :func:`sys.settrace`); `gettrace()` returns the current trace function (delegates to :func:`sys.gettrace`).
-  - `setprofile(func)` installs a profile function (or ``None`` to disable profiling) and returns the previous one (delegates to :func:`sys.setprofile`); `getprofile()` returns the current profile function (delegates to :func:`sys.getprofile`).
-  All validate *func* (`TypeError` for a non-callable, non-`None` value) and are listed in `__all__` with doctests.
-- `tests/test_sys_utils.py`: added `TestExcInfo`, `TestSettraceGettrace`, and `TestSetprofileGetprofile` covering exception-info capture, trace/profile install/read roundtrips, and the non-callable `TypeError` paths; imported the new helpers (32 tests total, all passing).
-- Updated `README.md` module index line and "Python runtime and system information utilities" prose for `sys_utils.py` to list `exc_info`, `settrace`/`gettrace`, and `setprofile`/`getprofile`.
+- `sys_utils.py`: added two validated wrappers around standard library `:mod:sys` filesystem-encoding introspection:
+  - `getfilesystemencoding()` returns the encoding Python uses to convert Unicode filenames to and from bytes (delegates to :func:`sys.getfilesystemencoding`).
+  - `getfilesystemencodeerrors()` returns the error handler applied when a filename cannot be decoded or encoded using the filesystem encoding (delegates to :func:`sys.getfilesystemencodeerrors`).
+  Both return non-empty strings, validate nothing beyond the stdlib call, and are listed in `__all__` with doctests.
+- `tests/test_sys_utils.py`: added `TestGetFilesystemEncoding` covering the returned string type, non-emptiness, and stdlib equivalence for both helpers; imported the new helpers (34 tests total, all passing).
+- Updated `README.md` module index line and "Python runtime and system information utilities" prose for `sys_utils.py` to list `getfilesystemencoding`/`getfilesystemencodeerrors`.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `sys_utils.py`, `tests/test_sys_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, and `scaffold.sh`.
+- Ran `make refresh-scaffold` to re-embed `sys_utils.py`, `tests/test_sys_utils.py`, `README.md`, `CHANGELOG.md`, and `scaffold.sh`.
 
 ## Verification
 
-`python -m unittest tests.test_sys_utils` — 32 passed; `python -m doctest sys_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK (26 tests). No `.github/workflows/**` changes.
+`python -m unittest tests.test_sys_utils` — 34 passed; `python -m doctest sys_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
 
 Modified files: `sys_utils.py`, `tests/test_sys_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
 
@@ -25,6 +24,7 @@ Modified files: `sys_utils.py`, `tests/test_sys_utils.py`, `README.md`, `CHANGEL
 Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
 
 ---
+
 
 ## This session
 

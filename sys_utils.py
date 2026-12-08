@@ -26,6 +26,8 @@ __all__: list[str] = [
     "get_stderr_encoding",
     "get_stdin_encoding",
     "get_stdout_encoding",
+    "getfilesystemencoding",
+    "getfilesystemencodeerrors",
     "gettrace",
     "getprofile",
     "is_interactive",
@@ -159,6 +161,46 @@ def get_stdin_encoding() -> Optional[str]:
     if stdin is None:
         return None
     return getattr(stdin, "encoding", None)
+
+
+def getfilesystemencoding() -> str:
+    """Return the encoding used to convert Unicode filenames to and from bytes.
+
+    Delegates to :func:`sys.getfilesystemencoding`. This is the encoding Python
+    uses to encode and decode filesystem paths and environment variables on the
+    current platform.
+
+    Returns:
+        The filesystem encoding name (e.g. ``"utf-8"``).
+
+    Examples:
+        >>> encoding = getfilesystemencoding()
+        >>> isinstance(encoding, str)
+        True
+        >>> len(encoding) > 0
+        True
+    """
+    return sys.getfilesystemencoding()
+
+
+def getfilesystemencodeerrors() -> str:
+    """Return the error handler used for filesystem encoding conversions.
+
+    Delegates to :func:`sys.getfilesystemencodeerrors`. This is the error
+    handler applied when a filename cannot be decoded or encoded using the
+    filesystem encoding returned by :func:`getfilesystemencoding`.
+
+    Returns:
+        The error handler name (e.g. ``"surrogateescape"``).
+
+    Examples:
+        >>> handler = getfilesystemencodeerrors()
+        >>> isinstance(handler, str)
+        True
+        >>> len(handler) > 0
+        True
+    """
+    return sys.getfilesystemencodeerrors()
 
 
 def is_interactive() -> bool:

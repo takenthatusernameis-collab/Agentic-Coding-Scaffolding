@@ -17,6 +17,8 @@ from sys_utils import (
     get_stderr_encoding,
     get_stdin_encoding,
     get_stdout_encoding,
+    getfilesystemencodeerrors,
+    getfilesystemencoding,
     getprofile,
     getsizeof,
     gettrace,
@@ -218,6 +220,20 @@ class TestGetSizeof(unittest.TestCase):
             getsizeof(42, default=True)
         with self.assertRaises(TypeError):
             getsizeof(42, default=3.14)
+
+
+class TestGetFilesystemEncoding(unittest.TestCase):
+    def test_getfilesystemencoding(self):
+        encoding = getfilesystemencoding()
+        self.assertIsInstance(encoding, str)
+        self.assertGreater(len(encoding), 0)
+        self.assertEqual(encoding, sys.getfilesystemencoding())
+
+    def test_getfilesystemencodeerrors(self):
+        handler = getfilesystemencodeerrors()
+        self.assertIsInstance(handler, str)
+        self.assertGreater(len(handler), 0)
+        self.assertEqual(handler, sys.getfilesystemencodeerrors())
 
 
 class TestExcInfo(unittest.TestCase):

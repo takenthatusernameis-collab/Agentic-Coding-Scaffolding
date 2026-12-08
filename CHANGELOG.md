@@ -1,5 +1,17 @@
 ## Unreleased
 
+- **Extension — `sys_utils.py`.** Added two validated wrappers around standard library `:mod:sys` filesystem-encoding introspection:
+  - `getfilesystemencoding()` returns the encoding Python uses to convert Unicode filenames to and from bytes (delegates to :func:`sys.getfilesystemencoding`).
+  - `getfilesystemencodeerrors()` returns the error handler applied when a filename cannot be decoded or encoded using the filesystem encoding (delegates to :func:`sys.getfilesystemencodeerrors`).
+  Both return non-empty strings and are listed in `__all__` with doctests.
+- **Functions added:** `getfilesystemencoding`, `getfilesystemencodeerrors`.
+- **Tests:** `tests/test_sys_utils.py` — added `TestGetFilesystemEncoding` covering the returned string type, non-emptiness, and stdlib equivalence for both helpers; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "Python runtime and system information utilities" prose for `sys_utils.py` to list `getfilesystemencoding`/`getfilesystemencodeerrors`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_sys_utils` — passed; `python -m doctest sys_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `sys_utils.py`.** Added validated wrappers around standard library `:mod:sys` introspection facilities:
   - `exc_info()` returns the active exception's ``(type, value, traceback)`` tuple, or ``(None, None, None)`` when no exception is being handled (delegates to :func:`sys.exc_info`).
   - `settrace(func)` installs a trace function (or ``None`` to disable tracing) and returns the previous one (delegates to :func:`sys.settrace`); `gettrace()` returns the current trace function (delegates to :func:`sys.gettrace`).
