@@ -7,6 +7,7 @@ from unittest import mock
 from os_utils import (
     expand_path,
     find_executable,
+    fspath,
     get_cpu_count,
     get_cwd,
     get_disk_usage,
@@ -17,6 +18,7 @@ from os_utils import (
     get_ppid,
     get_terminal_size,
     get_uid,
+    get_umask,
     get_user_home,
     get_username,
     is_executable,
@@ -24,7 +26,10 @@ from os_utils import (
     is_macos,
     is_windows,
     set_env_var,
+    set_umask,
+    strerror,
     unset_env_var,
+    urandom,
 )
 
 
@@ -283,6 +288,94 @@ class TestUnsetEnvVar(unittest.TestCase):
     def test_unset_env_var_type_error(self):
         with self.assertRaises(TypeError):
             unset_env_var(123)  # type: ignore[arg-type]
+
+
+class TestGetUmask(unittest.TestCase):
+    def test_get_umask(self):
+        mask = get_umask()
+        self.assertIsInstance(mask, int)
+        self.assertGreaterEqual(mask, 0)
+        self.assertLessEqual(mask, 0o777)
+
+    def test_get_umask_roundtrip(self):
+        original = get_umask()
+        try:
+            set_umask(0o027)
+            self.assertEqual(get_umask(), 0o027)
+        finally:
+            set_umask(original)
+
+
+class TestSetUmask(unittest.TestCase):
+    def test_set_umask(self):
+        original = get_umask()
+        try:
+            previous = set_umask(0o077)
+            self.assertEqual(previous, original)
+            self.assertEqual(get_umask(), 0o077)
+        finally:
+            set_umask(original)
+
+    def test_set_umask_type_error(self):
+        with self.assertRaises(TypeError):
+            set_umask("022")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            set_umask(True)  # type: ignore[arg-type]
+
+    def test_set_umask_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            set_umask(-1)
+
+    def test_set_umask_value_error_too_large(self):
+        with self.assertRaises(ValueError):
+            set_umask(0o1000)
+
+
+class TestUrandom(unittest.TestCase):
+    def test_urandom_basic(self):
+        data = urandom(16)
+        self.assertIsInstance(data, bytes)
+        self.assertEqual(len(data), 16)
+
+    def test_urandom_zero(self):
+        self.assertEqual(urandom(0), b"")
+
+    def test_urandom_type_error(self):
+        with self.assertRaises(TypeError):
+            urandom("16")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            urandom(True)  # type: ignore[arg-type]
+
+    def test_urandom_value_error(self):
+        with self.assertRaises(ValueError):
+            urandom(-1)
+
+
+class TestStrerror(unittest.TestCase):
+    def test_strerror_known(self):
+        # ENOENT = 2 on most platforms
+        msg = strerror(2)
+        self.assertIsInstance(msg, str)
+        self.assertTrue(len(msg) > 0)
+
+    def test_strerror_type_error(self):
+        with self.assertRaises(TypeError):
+            strerror("2")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            strerror(True)  # type: ignore[arg-type]
+
+
+class TestFspath(unittest.TestCase):
+    def test_fspath_str(self):
+        self.assertEqual(fspath("/tmp"), "/tmp")
+
+    def test_fspath_pathlib(self):
+        from pathlib import Path
+        self.assertEqual(fspath(Path("/tmp")), "/tmp")
+
+    def test_fspath_type_error(self):
+        with self.assertRaises(TypeError):
+            fspath(123)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

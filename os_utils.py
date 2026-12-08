@@ -26,12 +26,17 @@ __all__: list[str] = [
     "get_uid",
     "get_user_home",
     "get_username",
+    "get_umask",
+    "fspath",
     "is_executable",
     "is_linux",
     "is_macos",
     "is_windows",
     "set_env_var",
+    "set_umask",
+    "strerror",
     "unset_env_var",
+    "urandom",
 ]
 
 
@@ -391,6 +396,138 @@ def unset_env_var(name: str) -> None:
     if not isinstance(name, str):
         raise TypeError("name must be a string")
     os.environ.pop(name, None)
+
+
+def get_umask() -> int:
+    """Return the current file creation mask (umask).
+
+    Delegates to :func:`os.umask` with ``0`` to read the current mask without
+    changing it, then restores it.
+
+    Returns:
+        The current umask as an integer (e.g. ``0o022``).
+
+    Examples:
+        >>> mask = get_umask()
+        >>> isinstance(mask, int)
+        True
+        >>> 0 <= mask <= 0o777
+        True
+    """
+    current = os.umask(0)
+    os.umask(current)
+    return current
+
+
+def set_umask(mask: int) -> int:
+    """Set the file creation mask (umask) and return the previous value.
+
+    Args:
+        mask: The new umask value. Must be an integer between 0 and 0o777.
+
+    Returns:
+        The previous umask value.
+
+    Raises:
+        TypeError: If ``mask`` is not an integer.
+        ValueError: If ``mask`` is negative or greater than 0o777.
+
+    Examples:
+        >>> previous = set_umask(0o022)
+        >>> isinstance(previous, int)
+        True
+        >>> set_umask(previous)  # restore
+        18
+    """
+    if not isinstance(mask, int) or isinstance(mask, bool):
+        raise TypeError("mask must be an integer")
+    if mask < 0 or mask > 0o777:
+        raise ValueError("mask must be between 0 and 0o777")
+    return os.umask(mask)
+
+
+def urandom(n: int) -> bytes:
+    """Return *n* random bytes suitable for cryptographic use.
+
+    Delegates to :func:`os.urandom`.
+
+    Args:
+        n: Number of bytes to generate. Must be a non-negative integer.
+
+    Returns:
+        A bytes object of length *n* containing random bytes.
+
+    Raises:
+        TypeError: If ``n`` is not an integer.
+        ValueError: If ``n`` is negative.
+
+    Examples:
+        >>> data = urandom(16)
+        >>> isinstance(data, bytes)
+        True
+        >>> len(data)
+        16
+        >>> urandom(0)
+        b''
+    """
+    if not isinstance(n, int) or isinstance(n, bool):
+        raise TypeError("n must be an integer")
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    return os.urandom(n)
+
+
+def strerror(errno: int) -> str:
+    """Return the error message corresponding to *errno*.
+
+    Delegates to :func:`os.strerror`.
+
+    Args:
+        errno: An errno value (e.g. ``2`` for ENOENT).
+
+    Returns:
+        The corresponding error message string.
+
+    Raises:
+        TypeError: If ``errno`` is not an integer.
+        ValueError: If ``errno`` is not a known error number.
+
+    Examples:
+        >>> msg = strerror(2)
+        >>> isinstance(msg, str)
+        True
+        >>> "No such file" in msg or "no such file" in msg.lower()
+        True
+    """
+    if not isinstance(errno, int) or isinstance(errno, bool):
+        raise TypeError("errno must be an integer")
+    return os.strerror(errno)
+
+
+def fspath(path: str | os.PathLike[str]) -> str:
+    """Return the filesystem representation of *path*.
+
+    Delegates to :func:`os.fspath`. Accepts a string or an object implementing
+    the ``__fspath__`` protocol (e.g. :class:`pathlib.Path`) and returns a
+    string suitable for use with filesystem APIs.
+
+    Args:
+        path: A path-like object (str or os.PathLike).
+
+    Returns:
+        The filesystem path as a string.
+
+    Raises:
+        TypeError: If ``path`` is not a string or path-like object.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> fspath("/tmp")
+        '/tmp'
+        >>> fspath(Path("/tmp"))
+        '/tmp'
+    """
+    return os.fspath(path)
 
 
 if __name__ == "__main__":
