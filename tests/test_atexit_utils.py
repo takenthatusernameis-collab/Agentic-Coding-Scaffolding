@@ -129,3 +129,27 @@ class TestAtexitUtils(unittest.TestCase):
         """Test that is_registered with non-callable raises TypeError."""
         with self.assertRaises(TypeError):
             atexit_utils.is_registered(123)  # type: ignore[arg-type]
+
+
+
+class TestRegisterOnce(unittest.TestCase):
+    def test_registers_new(self):
+        with mock.patch.object(atexit_utils, "is_registered", return_value=False), \
+             mock.patch.object(atexit, "register") as mreg:
+            result = atexit_utils.register_once(lambda: None)
+            assert result is True
+            mreg.assert_called_once()
+
+    def test_skips_existing(self):
+        with mock.patch.object(atexit_utils, "is_registered", return_value=True), \
+             mock.patch.object(atexit, "register") as mreg:
+            result = atexit_utils.register_once(lambda: None)
+            assert result is False
+            mreg.assert_not_called()
+
+    def test_type_error(self):
+        try:
+            atexit_utils.register_once(42)  # type: ignore[arg-type]
+            assert False
+        except TypeError:
+            pass

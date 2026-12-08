@@ -114,6 +114,20 @@ def count_registered() -> int:
     return len(get_registered())
 
 
+def register_once(func: Callable[..., Any], *args: Any, **kwargs: Any) -> bool:
+    """Register func only if it is not already registered.
+
+    Returns True if a new registration was made, False if func was
+    already registered (in which case nothing changes).
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    if is_registered(func):
+        return False
+    atexit.register(func, *args, **kwargs)
+    return True
+
+
 # Convenience function aliases
 def add(func: Callable[..., Any], *args: Any, **kwargs: Any) -> Callable[..., Any]:
     """Alias for register()."""
@@ -135,4 +149,5 @@ __all__ = [
     "remove",
     "is_registered",
     "count_registered",
+    "register_once",
 ]

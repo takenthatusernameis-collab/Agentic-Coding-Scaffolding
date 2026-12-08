@@ -8675,6 +8675,20 @@ def count_registered() -> int:
     return len(get_registered())
 
 
+def register_once(func: Callable[..., Any], *args: Any, **kwargs: Any) -> bool:
+    """Register func only if it is not already registered.
+
+    Returns True if a new registration was made, False if func was
+    already registered (in which case nothing changes).
+    """
+    if not callable(func):
+        raise TypeError("func must be callable")
+    if is_registered(func):
+        return False
+    atexit.register(func, *args, **kwargs)
+    return True
+
+
 # Convenience function aliases
 def add(func: Callable[..., Any], *args: Any, **kwargs: Any) -> Callable[..., Any]:
     """Alias for register()."""
@@ -8696,6 +8710,7 @@ __all__ = [
     "remove",
     "is_registered",
     "count_registered",
+    "register_once",
 ]
 ATEXIT_UTILS
 
@@ -9126,6 +9141,30 @@ class TestAtexitUtils(unittest.TestCase):
         """Test that is_registered with non-callable raises TypeError."""
         with self.assertRaises(TypeError):
             atexit_utils.is_registered(123)  # type: ignore[arg-type]
+
+
+
+class TestRegisterOnce(unittest.TestCase):
+    def test_registers_new(self):
+        with mock.patch.object(atexit_utils, "is_registered", return_value=False), \
+             mock.patch.object(atexit, "register") as mreg:
+            result = atexit_utils.register_once(lambda: None)
+            assert result is True
+            mreg.assert_called_once()
+
+    def test_skips_existing(self):
+        with mock.patch.object(atexit_utils, "is_registered", return_value=True), \
+             mock.patch.object(atexit, "register") as mreg:
+            result = atexit_utils.register_once(lambda: None)
+            assert result is False
+            mreg.assert_not_called()
+
+    def test_type_error(self):
+        try:
+            atexit_utils.register_once(42)  # type: ignore[arg-type]
+            assert False
+        except TypeError:
+            pass
 TEST_ATEXIT_UTILS
 
 # --- multiprocessing_utils.py ---
