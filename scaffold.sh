@@ -94791,6 +94791,17 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `fractions_utils.py`.** Added a validated wrapper around :func:`round` for :class:`fractions.Fraction` objects:
+  - `round(value, ndigits=None)` returns an ``int`` when *ndigits* is omitted or ``None`` (rounding to the nearest integer), or a ``Fraction`` when *ndigits* is provided (rounding to the specified number of decimal places using banker's rounding).
+  The function validates its inputs, raising ``TypeError`` for invalid *ndigits* and ``ValueError`` for values that cannot be converted to a Fraction.
+- **Functions added:** `round`.
+- **Tests:** `tests/test_fractions_utils.py` — added `TestRound` class with `test_round_no_ndigits`, `test_round_integer`, `test_round_with_ndigits`, `test_round_zero_ndigits`, `test_round_type_error_ndigits`, and `test_round_type_error_value`; imported the new helper.
+- **Documentation:** Updated `README.md` module index line for `fractions_utils.py` to list `round`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_fractions_utils` — passed; `python -m doctest fractions_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (fractions_utils.py); `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `time_utils.py`.** Added eight validated wrappers around :mod:`time` functions for high-resolution and CPU-time measurements:
   - `time_ns()` returns the current time in nanoseconds since the epoch.
   - `perf_counter_ns()` returns the high-resolution performance counter in nanoseconds.
@@ -96272,7 +96283,7 @@ prime_utils.py             # Prime number utilities (is_prime, is_composite, pri
 
 decimal_utils.py           # Decimal arithmetic utilities (to_decimal, add, subtract, multiply, divide, power, quantize, compare, abs_value, negate, is_positive, is_negative, is_zero)
 difflib_utils.py           # Difflib utility functions for sequence comparison and diffing
-fractions_utils.py         # Fraction arithmetic utilities (to_fraction, add, subtract, multiply, divide, power, compare, abs_value, negate, is_positive, is_negative, is_zero, is_integer, numerator, denominator, to_float, from_float)
+fractions_utils.py         # Fraction arithmetic utilities (to_fraction, add, subtract, multiply, divide, power, compare, abs_value, negate, is_positive, is_negative, is_zero, is_integer, numerator, denominator, to_float, from_float, round)
 heapq_utils.py             # Heap queue utilities wrapping stdlib heapq (heapify, heappush, heappop, heapreplace, heappushpop, merge, nlargest, nsmallest)
 markdown_utils.py          # Markdown utility functions (extract/count/has fenced code blocks, strip formatting, count/has words, count/has headings, heading detection)
 time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, format_duration, parse_duration, monotonic, perf_counter)
@@ -97265,7 +97276,7 @@ The project includes string template utilities in `template_utils.py` for render
 
 ## Fractions Utilities Module
 
-The project includes fraction arithmetic utilities in `fractions_utils.py` for exact rational number operations using the standard library `fractions` module: `to_fraction`, `add`, `subtract`, `multiply`, `divide`, `power`, `compare`, `abs_value`, `negate`, `is_positive`, `is_negative`, `is_zero`, `is_integer`, `numerator`, `denominator`, `to_float`, and `from_float`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_fractions_utils.py`.
+The project includes fraction arithmetic utilities in `fractions_utils.py` for exact rational number operations using the standard library `fractions` module: `to_fraction`, `add`, `subtract`, `multiply`, `divide`, `power`, `compare`, `abs_value`, `negate`, `is_positive`, `is_negative`, `is_zero`, `is_integer`, `numerator`, `denominator`, `to_float`, `from_float`, and `round`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_fractions_utils.py`.
 
 ## Identifier Utilities Module
 
@@ -109770,6 +109781,7 @@ on invalid arguments.
 
 from __future__ import annotations
 
+import builtins
 from fractions import Fraction
 from typing import Any, Union
 
@@ -109795,6 +109807,7 @@ __all__: list[str] = [
     "floor",
     "ceil",
     "trunc",
+    "round",
     "reciprocal",
     "from_decimal",
     "as_integer_ratio",
@@ -110116,6 +110129,42 @@ def trunc(value: Any) -> int:
     return _to_fraction(value).__trunc__()
 
 
+def round(value: Any, ndigits: int | None = None) -> int | Fraction:
+    """Return *value* rounded to *ndigits* precision.
+
+    This wraps the built-in :func:`round` for :class:`fractions.Fraction`
+    objects, returning an ``int`` when *ndigits* is omitted or ``None``,
+    and a ``Fraction`` when *ndigits* is provided.
+
+    Args:
+        value: The value to round.
+        ndigits: Number of decimal places to round to (default: ``None``,
+            which rounds to the nearest integer).
+
+    Returns:
+        An ``int`` if *ndigits* is ``None`` or omitted, otherwise a
+        ``Fraction`` rounded to *ndigits* decimal places.
+
+    Raises:
+        TypeError: If *ndigits* is not an int or ``None``.
+        ValueError: If *value* cannot be converted to a Fraction.
+
+    Examples:
+        >>> round("7/3")
+        2
+        >>> round("7/3", 2)
+        Fraction(233, 100)
+        >>> round("-7/3", 1)
+        Fraction(-23, 10)
+    """
+    if ndigits is not None and (isinstance(ndigits, bool) or not isinstance(ndigits, int)):
+        raise TypeError(f"ndigits must be an integer or None, got {type(ndigits).__name__}")
+    frac = _to_fraction(value)
+    if ndigits is None:
+        return builtins.round(frac)
+    return builtins.round(frac, ndigits)
+
+
 def reciprocal(value: Any) -> Fraction:
     """Return the reciprocal (1 / *value*) as a Fraction.
 
@@ -110235,6 +110284,7 @@ from fractions_utils import (
     numerator,
     power,
     reciprocal,
+    round,
     subtract,
     to_float,
     to_fraction,
@@ -110507,6 +110557,44 @@ class TestTrunc(unittest.TestCase):
             trunc(True)
         with self.assertRaises(TypeError):
             trunc([1, 2])
+
+
+class TestRound(unittest.TestCase):
+    def test_round_no_ndigits(self):
+        self.assertEqual(round("7/3"), 2)
+        self.assertEqual(round("5/2"), 2)
+        self.assertEqual(round("1/2"), 0)
+        self.assertEqual(round("-7/3"), -2)
+        self.assertEqual(round("-5/2"), -2)
+        self.assertEqual(round("-1/2"), 0)
+
+    def test_round_integer(self):
+        self.assertEqual(round(5), 5)
+        self.assertEqual(round(-3), -3)
+
+    def test_round_with_ndigits(self):
+        self.assertEqual(round("7/3", 2), to_fraction("233/100"))
+        self.assertEqual(round("1/3", 3), to_fraction("333/1000"))
+        self.assertEqual(round("-7/3", 1), to_fraction("-23/10"))
+        self.assertEqual(round("1/8", 2), to_fraction("3/25"))
+
+    def test_round_zero_ndigits(self):
+        self.assertEqual(round("7/3", 0), to_fraction("2"))
+        self.assertEqual(round("-7/3", 0), to_fraction("-2"))
+
+    def test_round_type_error_ndigits(self):
+        with self.assertRaises(TypeError):
+            round("1/2", "2")
+        with self.assertRaises(TypeError):
+            round("1/2", True)
+        with self.assertRaises(TypeError):
+            round("1/2", 1.5)
+
+    def test_round_type_error_value(self):
+        with self.assertRaises(TypeError):
+            round(True, 2)
+        with self.assertRaises(TypeError):
+            round([1, 2], 2)
 
 
 class TestReciprocal(unittest.TestCase):

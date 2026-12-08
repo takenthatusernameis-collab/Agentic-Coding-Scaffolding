@@ -1,5 +1,16 @@
 ## Unreleased
 
+- **Extension — `fractions_utils.py`.** Added a validated wrapper around :func:`round` for :class:`fractions.Fraction` objects:
+  - `round(value, ndigits=None)` returns an ``int`` when *ndigits* is omitted or ``None`` (rounding to the nearest integer), or a ``Fraction`` when *ndigits* is provided (rounding to the specified number of decimal places using banker's rounding).
+  The function validates its inputs, raising ``TypeError`` for invalid *ndigits* and ``ValueError`` for values that cannot be converted to a Fraction.
+- **Functions added:** `round`.
+- **Tests:** `tests/test_fractions_utils.py` — added `TestRound` class with `test_round_no_ndigits`, `test_round_integer`, `test_round_with_ndigits`, `test_round_zero_ndigits`, `test_round_type_error_ndigits`, and `test_round_type_error_value`; imported the new helper.
+- **Documentation:** Updated `README.md` module index line for `fractions_utils.py` to list `round`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_fractions_utils` — passed; `python -m doctest fractions_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (fractions_utils.py); `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `time_utils.py`.** Added eight validated wrappers around :mod:`time` functions for high-resolution and CPU-time measurements:
   - `time_ns()` returns the current time in nanoseconds since the epoch.
   - `perf_counter_ns()` returns the high-resolution performance counter in nanoseconds.

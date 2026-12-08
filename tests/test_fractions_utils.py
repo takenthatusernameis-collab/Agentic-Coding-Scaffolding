@@ -23,6 +23,7 @@ from fractions_utils import (
     numerator,
     power,
     reciprocal,
+    round,
     subtract,
     to_float,
     to_fraction,
@@ -295,6 +296,44 @@ class TestTrunc(unittest.TestCase):
             trunc(True)
         with self.assertRaises(TypeError):
             trunc([1, 2])
+
+
+class TestRound(unittest.TestCase):
+    def test_round_no_ndigits(self):
+        self.assertEqual(round("7/3"), 2)
+        self.assertEqual(round("5/2"), 2)
+        self.assertEqual(round("1/2"), 0)
+        self.assertEqual(round("-7/3"), -2)
+        self.assertEqual(round("-5/2"), -2)
+        self.assertEqual(round("-1/2"), 0)
+
+    def test_round_integer(self):
+        self.assertEqual(round(5), 5)
+        self.assertEqual(round(-3), -3)
+
+    def test_round_with_ndigits(self):
+        self.assertEqual(round("7/3", 2), to_fraction("233/100"))
+        self.assertEqual(round("1/3", 3), to_fraction("333/1000"))
+        self.assertEqual(round("-7/3", 1), to_fraction("-23/10"))
+        self.assertEqual(round("1/8", 2), to_fraction("3/25"))
+
+    def test_round_zero_ndigits(self):
+        self.assertEqual(round("7/3", 0), to_fraction("2"))
+        self.assertEqual(round("-7/3", 0), to_fraction("-2"))
+
+    def test_round_type_error_ndigits(self):
+        with self.assertRaises(TypeError):
+            round("1/2", "2")
+        with self.assertRaises(TypeError):
+            round("1/2", True)
+        with self.assertRaises(TypeError):
+            round("1/2", 1.5)
+
+    def test_round_type_error_value(self):
+        with self.assertRaises(TypeError):
+            round(True, 2)
+        with self.assertRaises(TypeError):
+            round([1, 2], 2)
 
 
 class TestReciprocal(unittest.TestCase):

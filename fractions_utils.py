@@ -9,6 +9,7 @@ on invalid arguments.
 
 from __future__ import annotations
 
+import builtins
 from fractions import Fraction
 from typing import Any, Union
 
@@ -34,6 +35,7 @@ __all__: list[str] = [
     "floor",
     "ceil",
     "trunc",
+    "round",
     "reciprocal",
     "from_decimal",
     "as_integer_ratio",
@@ -353,6 +355,42 @@ def trunc(value: Any) -> int:
         -2
     """
     return _to_fraction(value).__trunc__()
+
+
+def round(value: Any, ndigits: int | None = None) -> int | Fraction:
+    """Return *value* rounded to *ndigits* precision.
+
+    This wraps the built-in :func:`round` for :class:`fractions.Fraction`
+    objects, returning an ``int`` when *ndigits* is omitted or ``None``,
+    and a ``Fraction`` when *ndigits* is provided.
+
+    Args:
+        value: The value to round.
+        ndigits: Number of decimal places to round to (default: ``None``,
+            which rounds to the nearest integer).
+
+    Returns:
+        An ``int`` if *ndigits* is ``None`` or omitted, otherwise a
+        ``Fraction`` rounded to *ndigits* decimal places.
+
+    Raises:
+        TypeError: If *ndigits* is not an int or ``None``.
+        ValueError: If *value* cannot be converted to a Fraction.
+
+    Examples:
+        >>> round("7/3")
+        2
+        >>> round("7/3", 2)
+        Fraction(233, 100)
+        >>> round("-7/3", 1)
+        Fraction(-23, 10)
+    """
+    if ndigits is not None and (isinstance(ndigits, bool) or not isinstance(ndigits, int)):
+        raise TypeError(f"ndigits must be an integer or None, got {type(ndigits).__name__}")
+    frac = _to_fraction(value)
+    if ndigits is None:
+        return builtins.round(frac)
+    return builtins.round(frac, ndigits)
 
 
 def reciprocal(value: Any) -> Fraction:
