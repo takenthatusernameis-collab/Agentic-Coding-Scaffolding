@@ -94791,6 +94791,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `sys_utils.py`.** Added `getsizeof(obj, default=0)`, a validated wrapper around :func:`sys.getsizeof` that returns an object's memory footprint in bytes. It validates *default* (`TypeError` for a non-int/non-`None` value) and forwards *default* to :func:`sys.getsizeof` when the object lacks ``__sizeof__``. Listed in `__all__` with doctests.
+- **Functions added:** `getsizeof`.
+- **Tests:** `tests/test_sys_utils.py` — added `TestGetSizeof` covering int/str/list/dict sizing, stdlib equivalence, the `default` argument (including `None`), and the invalid-default `TypeError` path; imported the new helper.
+- **Documentation:** Updated `README.md` "Python runtime and system information utilities" prose for `sys_utils.py` to list `getsizeof`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_sys_utils` — passed; `python -m doctest sys_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `fractions_utils.py`.** Added a validated wrapper around :func:`round` for :class:`fractions.Fraction` objects:
   - `round(value, ndigits=None)` returns an ``int`` when *ndigits* is omitted or ``None`` (rounding to the nearest integer), or a ``Fraction`` when *ndigits* is provided (rounding to the specified number of decimal places using banker's rounding).
   The function validates its inputs, raising ``TypeError`` for invalid *ndigits* and ``ValueError`` for values that cannot be converted to a Fraction.
@@ -97248,7 +97257,7 @@ The project includes operator utilities in `operator_utils.py` for common functi
 
 ## System Utilities Module
 
-The project includes Python runtime and system information utilities in `sys_utils.py` for inspecting the interpreter and runtime environment: `get_python_version` returns the version as a dictionary, `get_python_version_string` returns the full version string, `get_executable` returns the interpreter path, `get_argv` returns command-line arguments, `get_platform` returns the platform identifier, `get_path` returns the module search path, `get_recursion_limit`/`set_recursion_limit` read and set the recursion limit, `get_stdout_encoding`/`get_stderr_encoding`/`get_stdin_encoding` report stream encodings, `is_interactive` detects interactive sessions, `get_frame_info` inspects a stack frame, and `get_refcount` returns an object's reference count. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_sys_utils.py`.
+The project includes Python runtime and system information utilities in `sys_utils.py` for inspecting the interpreter and runtime environment: `get_python_version` returns the version as a dictionary, `get_python_version_string` returns the full version string, `get_executable` returns the interpreter path, `get_argv` returns command-line arguments, `get_platform` returns the platform identifier, `get_path` returns the module search path, `get_recursion_limit`/`set_recursion_limit` read and set the recursion limit, `get_stdout_encoding`/`get_stderr_encoding`/`get_stdin_encoding` report stream encodings, `is_interactive` detects interactive sessions, `get_frame_info` inspects a stack frame, `get_refcount` returns an object's reference count, and `getsizeof` returns an object's memory footprint in bytes. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_sys_utils.py`.
 
 ## Context Utilities Module
 
@@ -156755,12 +156764,13 @@ __all__: list[str] = [
     "get_argv",
     "get_executable",
     "get_frame_info",
-    "get_platform",
     "get_path",
+    "get_platform",
     "get_python_version",
     "get_python_version_string",
     "get_recursion_limit",
     "get_refcount",
+    "getsizeof",
     "get_stderr_encoding",
     "get_stdin_encoding",
     "get_stdout_encoding",
@@ -156950,6 +156960,48 @@ def get_refcount(obj: Any) -> int:
         includes the temporary reference created by the call itself.
     """
     return sys.getrefcount(obj)
+
+
+def getsizeof(obj: Any, default: Optional[int] = 0) -> int:
+    """Return the size of an object in bytes.
+
+    Delegates to :func:`sys.getsizeof`, returning the memory footprint of
+    *obj* in bytes. When *obj* does not support ``__sizeof__``, *default*
+    is returned instead.
+
+    Args:
+        obj: The object whose size should be measured.
+        default: Value returned when *obj* has no ``__sizeof__`` method
+            (default: 0). Must be an integer or ``None``.
+
+    Returns:
+        The size of *obj* in bytes, or *default* when unsupported.
+
+    Raises:
+        TypeError: If *default* is not an integer or ``None``.
+
+    Examples:
+        >>> import sys
+        >>> isinstance(getsizeof(42), int)
+        True
+        >>> getsizeof(42) >= 0
+        True
+        >>> getsizeof(42) == sys.getsizeof(42)
+        True
+        >>> isinstance(getsizeof("hello"), int)
+        True
+        >>> getsizeof("hello") == sys.getsizeof("hello")
+        True
+        >>> isinstance(getsizeof([1, 2, 3]), int)
+        True
+        >>> getsizeof([1, 2, 3]) == sys.getsizeof([1, 2, 3])
+        True
+        >>> getsizeof(object(), default=-1) == sys.getsizeof(object(), -1)
+        True
+    """
+    if default is not None and (not isinstance(default, int) or isinstance(default, bool)):
+        raise TypeError("default must be an int or None")
+    return sys.getsizeof(obj, default)  # type: ignore[arg-type]
 SYS_UTILS
 
 # --- tests/test_sys_utils.py ---
@@ -156972,6 +157024,7 @@ from sys_utils import (
     get_stderr_encoding,
     get_stdin_encoding,
     get_stdout_encoding,
+    getsizeof,
     is_interactive,
     set_recursion_limit,
 )
@@ -157125,6 +157178,49 @@ class TestGetRefcount(unittest.TestCase):
         count = get_refcount(obj)
         self.assertIsInstance(count, int)
         self.assertGreaterEqual(count, 1)
+
+
+class TestGetSizeof(unittest.TestCase):
+    def test_getsizeof_int(self):
+        size = getsizeof(42)
+        self.assertIsInstance(size, int)
+        self.assertGreaterEqual(size, 0)
+        self.assertEqual(size, sys.getsizeof(42))
+
+    def test_getsizeof_str(self):
+        size = getsizeof("hello")
+        self.assertIsInstance(size, int)
+        self.assertGreaterEqual(size, 0)
+        self.assertEqual(size, sys.getsizeof("hello"))
+
+    def test_getsizeof_list(self):
+        size = getsizeof([1, 2, 3])
+        self.assertIsInstance(size, int)
+        self.assertGreaterEqual(size, 0)
+        self.assertEqual(size, sys.getsizeof([1, 2, 3]))
+
+    def test_getsizeof_dict(self):
+        size = getsizeof({"a": 1})
+        self.assertIsInstance(size, int)
+        self.assertGreaterEqual(size, 0)
+        self.assertEqual(size, sys.getsizeof({"a": 1}))
+
+    def test_getsizeof_default_passed_through(self):
+        self.assertEqual(getsizeof(object(), default=-1), sys.getsizeof(object(), -1))
+        self.assertEqual(getsizeof(object(), default=0), sys.getsizeof(object(), 0))
+
+    def test_getsizeof_default_none(self):
+        size = getsizeof(42, default=None)
+        self.assertIsInstance(size, int)
+        self.assertGreaterEqual(size, 0)
+
+    def test_getsizeof_invalid_default_type(self):
+        with self.assertRaises(TypeError):
+            getsizeof(42, default="not an int")
+        with self.assertRaises(TypeError):
+            getsizeof(42, default=True)
+        with self.assertRaises(TypeError):
+            getsizeof(42, default=3.14)
 
 
 if __name__ == "__main__":

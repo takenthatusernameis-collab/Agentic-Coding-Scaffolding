@@ -15,12 +15,13 @@ __all__: list[str] = [
     "get_argv",
     "get_executable",
     "get_frame_info",
-    "get_platform",
     "get_path",
+    "get_platform",
     "get_python_version",
     "get_python_version_string",
     "get_recursion_limit",
     "get_refcount",
+    "getsizeof",
     "get_stderr_encoding",
     "get_stdin_encoding",
     "get_stdout_encoding",
@@ -210,3 +211,45 @@ def get_refcount(obj: Any) -> int:
         includes the temporary reference created by the call itself.
     """
     return sys.getrefcount(obj)
+
+
+def getsizeof(obj: Any, default: Optional[int] = 0) -> int:
+    """Return the size of an object in bytes.
+
+    Delegates to :func:`sys.getsizeof`, returning the memory footprint of
+    *obj* in bytes. When *obj* does not support ``__sizeof__``, *default*
+    is returned instead.
+
+    Args:
+        obj: The object whose size should be measured.
+        default: Value returned when *obj* has no ``__sizeof__`` method
+            (default: 0). Must be an integer or ``None``.
+
+    Returns:
+        The size of *obj* in bytes, or *default* when unsupported.
+
+    Raises:
+        TypeError: If *default* is not an integer or ``None``.
+
+    Examples:
+        >>> import sys
+        >>> isinstance(getsizeof(42), int)
+        True
+        >>> getsizeof(42) >= 0
+        True
+        >>> getsizeof(42) == sys.getsizeof(42)
+        True
+        >>> isinstance(getsizeof("hello"), int)
+        True
+        >>> getsizeof("hello") == sys.getsizeof("hello")
+        True
+        >>> isinstance(getsizeof([1, 2, 3]), int)
+        True
+        >>> getsizeof([1, 2, 3]) == sys.getsizeof([1, 2, 3])
+        True
+        >>> getsizeof(object(), default=-1) == sys.getsizeof(object(), -1)
+        True
+    """
+    if default is not None and (not isinstance(default, int) or isinstance(default, bool)):
+        raise TypeError("default must be an int or None")
+    return sys.getsizeof(obj, default)  # type: ignore[arg-type]

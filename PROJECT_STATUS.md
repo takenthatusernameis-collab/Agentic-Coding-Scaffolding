@@ -4,21 +4,21 @@ Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --pro
 
 This session's work (genuine, additive):
 
-- `time_utils.py`: added `monotonic()` and `perf_counter()`, validated wrappers around :func:`time.monotonic` and :func:`time.perf_counter` for measuring elapsed time without being affected by system clock adjustments. Both take no arguments, return a float in fractional seconds, are listed in `__all__`, and have doctests.
-- `tests/test_time_utils.py`: added `test_monotonic_returns_float` and `test_perf_counter_returns_float`; imported the new helpers.
-- Updated `README.md` module index line and prose for `time_utils.py` to list `monotonic`, `perf_counter`, and `parse_duration`.
+- `sys_utils.py`: added `getsizeof(obj, default=0)`, a validated wrapper around :func:`sys.getsizeof` that returns an object's memory footprint in bytes. It validates *default* (`TypeError` for a non-int/non-`None` value including `bool`) and forwards *default* to :func:`sys.getsizeof` when the object lacks ``__sizeof__``. Listed in `__all__` with doctests.
+- `tests/test_sys_utils.py`: added `TestGetSizeof` covering int/str/list/dict sizing, stdlib equivalence, the `default` argument (including `None`), and the invalid-default `TypeError` path; imported the new helper.
+- Updated `README.md` module index line and prose for `sys_utils.py` to list `getsizeof`.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `time_utils.py`, `tests/test_time_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, and `scaffold.sh`.
+- Ran `make refresh-scaffold` to re-embed `sys_utils.py`, `tests/test_sys_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, and `scaffold.sh`.
 
 ## Verification
 
-`python -m unittest tests.test_time_utils` — passed; `python -m doctest time_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+`python -m unittest tests.test_sys_utils` — 26 passed; `python -m doctest sys_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK (52 tests). No `.github/workflows/**` changes.
 
-Modified files: `time_utils.py`, `tests/test_time_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
+Modified files: `sys_utils.py`, `tests/test_sys_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
 
 ## Next task (for following agent)
 
-Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (candidates: `sys_utils` `getsizeof`/`settrace`/`exc_info`, `typing_utils` additional re-exports, or wrap a remaining high-value stdlib submodule), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
 
 ---
 

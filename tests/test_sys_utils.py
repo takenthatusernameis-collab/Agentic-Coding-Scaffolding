@@ -16,6 +16,7 @@ from sys_utils import (
     get_stderr_encoding,
     get_stdin_encoding,
     get_stdout_encoding,
+    getsizeof,
     is_interactive,
     set_recursion_limit,
 )
@@ -169,6 +170,49 @@ class TestGetRefcount(unittest.TestCase):
         count = get_refcount(obj)
         self.assertIsInstance(count, int)
         self.assertGreaterEqual(count, 1)
+
+
+class TestGetSizeof(unittest.TestCase):
+    def test_getsizeof_int(self):
+        size = getsizeof(42)
+        self.assertIsInstance(size, int)
+        self.assertGreaterEqual(size, 0)
+        self.assertEqual(size, sys.getsizeof(42))
+
+    def test_getsizeof_str(self):
+        size = getsizeof("hello")
+        self.assertIsInstance(size, int)
+        self.assertGreaterEqual(size, 0)
+        self.assertEqual(size, sys.getsizeof("hello"))
+
+    def test_getsizeof_list(self):
+        size = getsizeof([1, 2, 3])
+        self.assertIsInstance(size, int)
+        self.assertGreaterEqual(size, 0)
+        self.assertEqual(size, sys.getsizeof([1, 2, 3]))
+
+    def test_getsizeof_dict(self):
+        size = getsizeof({"a": 1})
+        self.assertIsInstance(size, int)
+        self.assertGreaterEqual(size, 0)
+        self.assertEqual(size, sys.getsizeof({"a": 1}))
+
+    def test_getsizeof_default_passed_through(self):
+        self.assertEqual(getsizeof(object(), default=-1), sys.getsizeof(object(), -1))
+        self.assertEqual(getsizeof(object(), default=0), sys.getsizeof(object(), 0))
+
+    def test_getsizeof_default_none(self):
+        size = getsizeof(42, default=None)
+        self.assertIsInstance(size, int)
+        self.assertGreaterEqual(size, 0)
+
+    def test_getsizeof_invalid_default_type(self):
+        with self.assertRaises(TypeError):
+            getsizeof(42, default="not an int")
+        with self.assertRaises(TypeError):
+            getsizeof(42, default=True)
+        with self.assertRaises(TypeError):
+            getsizeof(42, default=3.14)
 
 
 if __name__ == "__main__":

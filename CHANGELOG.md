@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `sys_utils.py`.** Added `getsizeof(obj, default=0)`, a validated wrapper around :func:`sys.getsizeof` that returns an object's memory footprint in bytes. It validates *default* (`TypeError` for a non-int/non-`None` value) and forwards *default* to :func:`sys.getsizeof` when the object lacks ``__sizeof__``. Listed in `__all__` with doctests.
+- **Functions added:** `getsizeof`.
+- **Tests:** `tests/test_sys_utils.py` — added `TestGetSizeof` covering int/str/list/dict sizing, stdlib equivalence, the `default` argument (including `None`), and the invalid-default `TypeError` path; imported the new helper.
+- **Documentation:** Updated `README.md` "Python runtime and system information utilities" prose for `sys_utils.py` to list `getsizeof`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_sys_utils` — passed; `python -m doctest sys_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `fractions_utils.py`.** Added a validated wrapper around :func:`round` for :class:`fractions.Fraction` objects:
   - `round(value, ndigits=None)` returns an ``int`` when *ndigits* is omitted or ``None`` (rounding to the nearest integer), or a ``Fraction`` when *ndigits* is provided (rounding to the specified number of decimal places using banker's rounding).
   The function validates its inputs, raising ``TypeError`` for invalid *ndigits* and ``ValueError`` for values that cannot be converted to a Fraction.
