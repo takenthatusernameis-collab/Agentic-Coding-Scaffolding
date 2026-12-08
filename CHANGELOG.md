@@ -1,5 +1,19 @@
 ## Unreleased
 
+- **Extension — `greeting_utils.py`.** Added four validated standardized message formatters to the existing greeting utilities:
+  - `format_warning(name, message="Warning")` returns `"{name}, {message}!"`.
+  - `format_error(name, message="Error")` returns `"{name}, {message}!"`.
+  - `format_info(name, message="Info")` returns `"{name}, {message}!"`.
+  - `format_success(name, message="Success")` returns `"{name}, {message}!"`.
+  Each validates its inputs (``TypeError`` for a non-``str`` name or message) and is listed in `__all__` with doctests.
+- **Functions added:** `format_warning`, `format_error`, `format_info`, `format_success`.
+- **Tests:** `tests/test_greeting_utils.py` — added `TestFormatWarning`, `TestFormatError`, `TestFormatInfo`, and `TestFormatSuccess` covering defaults, custom messages, empty names, and the ``TypeError`` paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "Greeting Utilities Module" prose for `greeting_utils.py` to list `format_error`/`format_info`/`format_success`/`format_warning`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_greeting_utils` — passed; `python -m doctest greeting_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `uuid_utils.py`.** Added two validated wrappers around standard library `:mod:uuid` functions:
   - `getnode()` returns the hardware address as a 48-bit positive integer (delegates to `:func:`uuid.getnode``).
   - `get_time(uuid_str)` extracts the 60-bit timestamp from a UUID1 string (delegates to `:func:`uuid.UUID.time`` on a parsed UUID; validates input is a string).

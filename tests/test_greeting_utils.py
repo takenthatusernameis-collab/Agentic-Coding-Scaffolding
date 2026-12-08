@@ -5,11 +5,15 @@ from greeting_utils import (
     format_birthday_wish,
     format_congrats,
     format_encouragement,
+    format_error,
     format_farewell,
     format_good_luck,
     format_greeting,
+    format_info,
     format_names,
+    format_success,
     format_thanks,
+    format_warning,
     format_welcome,
     multi_greet,
 )
@@ -185,6 +189,82 @@ class TestFormatGoodLuck(unittest.TestCase):
     def test_type_error_wish(self):
         with self.assertRaises(TypeError):
             format_good_luck("Alice", 5)  # type: ignore[arg-type]
+
+
+class TestFormatWarning(unittest.TestCase):
+    def test_default(self):
+        self.assertEqual(format_warning("Alice"), "Alice, Warning!")
+
+    def test_custom_message(self):
+        self.assertEqual(format_warning("Bob", "Disk full"), "Bob, Disk full!")
+
+    def test_empty_name(self):
+        self.assertEqual(format_warning(""), ", Warning!")
+
+    def test_type_error_name(self):
+        with self.assertRaises(TypeError):
+            format_warning(123)  # type: ignore[arg-type]
+
+    def test_type_error_message(self):
+        with self.assertRaises(TypeError):
+            format_warning("Alice", 5)  # type: ignore[arg-type]
+
+
+class TestFormatError(unittest.TestCase):
+    def test_default(self):
+        self.assertEqual(format_error("Alice"), "Alice, Error!")
+
+    def test_custom_message(self):
+        self.assertEqual(format_error("Bob", "Connection failed"), "Bob, Connection failed!")
+
+    def test_empty_name(self):
+        self.assertEqual(format_error(""), ", Error!")
+
+    def test_type_error_name(self):
+        with self.assertRaises(TypeError):
+            format_error(123)  # type: ignore[arg-type]
+
+    def test_type_error_message(self):
+        with self.assertRaises(TypeError):
+            format_error("Alice", 5)  # type: ignore[arg-type]
+
+
+class TestFormatInfo(unittest.TestCase):
+    def test_default(self):
+        self.assertEqual(format_info("Alice"), "Alice, Info!")
+
+    def test_custom_message(self):
+        self.assertEqual(format_info("Bob", "Deployment complete"), "Bob, Deployment complete!")
+
+    def test_empty_name(self):
+        self.assertEqual(format_info(""), ", Info!")
+
+    def test_type_error_name(self):
+        with self.assertRaises(TypeError):
+            format_info(123)  # type: ignore[arg-type]
+
+    def test_type_error_message(self):
+        with self.assertRaises(TypeError):
+            format_info("Alice", 5)  # type: ignore[arg-type]
+
+
+class TestFormatSuccess(unittest.TestCase):
+    def test_default(self):
+        self.assertEqual(format_success("Alice"), "Alice, Success!")
+
+    def test_custom_message(self):
+        self.assertEqual(format_success("Bob", "Build passed"), "Bob, Build passed!")
+
+    def test_empty_name(self):
+        self.assertEqual(format_success(""), ", Success!")
+
+    def test_type_error_name(self):
+        with self.assertRaises(TypeError):
+            format_success(123)  # type: ignore[arg-type]
+
+    def test_type_error_message(self):
+        with self.assertRaises(TypeError):
+            format_success("Alice", 5)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

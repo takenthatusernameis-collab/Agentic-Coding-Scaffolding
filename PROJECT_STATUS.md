@@ -1,5 +1,29 @@
 ## This session
 
+Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+
+- `greeting_utils.py`: added four validated standardized message formatters — `format_warning(name, message="Warning")`, `format_error(name, message="Error")`, `format_info(name, message="Info")`, and `format_success(name, message="Success")` — each returning `"{name}, {message}!"` and validating its inputs (`TypeError` for a non-`str` name or message). All four are listed in `__all__` with doctests.
+- `tests/test_greeting_utils.py`: added `TestFormatWarning`, `TestFormatError`, `TestFormatInfo`, and `TestFormatSuccess` covering defaults, custom messages, empty names, and the `TypeError` paths; imported the new helpers (63 tests total, all passing).
+- Updated `README.md` module index line and "Greeting Utilities Module" prose for `greeting_utils.py` to list `format_error`/`format_info`/`format_success`/`format_warning`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `greeting_utils.py`, `tests/test_greeting_utils.py`, `README.md`, and `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`tests.test_greeting_utils` — 63 passed; `python -m doctest greeting_utils.py` — OK; `make lint` clean; `make typecheck` clean (608 source files); `make audit-contracts` — 0 new issues (7 pre-existing notes in `os_utils.py`, `pathlib_utils.py`, `threading_utils.py` unrelated to this session); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `greeting_utils.py`, `tests/test_greeting_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):

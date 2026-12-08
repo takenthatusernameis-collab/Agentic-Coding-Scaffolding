@@ -76883,11 +76883,15 @@ __all__ = [
     "format_birthday_wish",
     "format_congrats",
     "format_encouragement",
+    "format_error",
     "format_farewell",
     "format_good_luck",
     "format_greeting",
+    "format_info",
     "format_names",
+    "format_success",
     "format_thanks",
+    "format_warning",
     "format_welcome",
     "multi_greet",
 ]
@@ -77131,6 +77135,110 @@ def format_good_luck(name: str, wish: str = "Good luck") -> str:
     if not isinstance(wish, str):
         raise TypeError("wish must be a str")
     return f"{wish}, {name}!"
+
+
+def format_warning(name: str, message: str = "Warning") -> str:
+    """Return a formatted warning string for the given name.
+
+    Args:
+        name: The name to address.
+        message: The warning message to use. Defaults to "Warning".
+
+    Returns:
+        A string of the form "{name}, {message}!".
+
+    Raises:
+        TypeError: If ``name`` or ``message`` is not a str.
+
+    Examples:
+        >>> format_warning("Alice")
+        'Alice, Warning!'
+        >>> format_warning("Bob", "Disk full")
+        'Bob, Disk full!'
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    if not isinstance(message, str):
+        raise TypeError("message must be a str")
+    return f"{name}, {message}!"
+
+
+def format_error(name: str, message: str = "Error") -> str:
+    """Return a formatted error string for the given name.
+
+    Args:
+        name: The name to address.
+        message: The error message to use. Defaults to "Error".
+
+    Returns:
+        A string of the form "{name}, {message}!".
+
+    Raises:
+        TypeError: If ``name`` or ``message`` is not a str.
+
+    Examples:
+        >>> format_error("Alice")
+        'Alice, Error!'
+        >>> format_error("Bob", "Connection failed")
+        'Bob, Connection failed!'
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    if not isinstance(message, str):
+        raise TypeError("message must be a str")
+    return f"{name}, {message}!"
+
+
+def format_info(name: str, message: str = "Info") -> str:
+    """Return a formatted info string for the given name.
+
+    Args:
+        name: The name to address.
+        message: The info message to use. Defaults to "Info".
+
+    Returns:
+        A string of the form "{name}, {message}!".
+
+    Raises:
+        TypeError: If ``name`` or ``message`` is not a str.
+
+    Examples:
+        >>> format_info("Alice")
+        'Alice, Info!'
+        >>> format_info("Bob", "Deployment complete")
+        'Bob, Deployment complete!'
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    if not isinstance(message, str):
+        raise TypeError("message must be a str")
+    return f"{name}, {message}!"
+
+
+def format_success(name: str, message: str = "Success") -> str:
+    """Return a formatted success string for the given name.
+
+    Args:
+        name: The name to address.
+        message: The success message to use. Defaults to "Success".
+
+    Returns:
+        A string of the form "{name}, {message}!".
+
+    Raises:
+        TypeError: If ``name`` or ``message`` is not a str.
+
+    Examples:
+        >>> format_success("Alice")
+        'Alice, Success!'
+        >>> format_success("Bob", "Build passed")
+        'Bob, Build passed!'
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    if not isinstance(message, str):
+        raise TypeError("message must be a str")
+    return f"{name}, {message}!"
 GREETING_UTILS
 
 # --- tests/test_greeting_utils.py ---
@@ -77142,11 +77250,15 @@ from greeting_utils import (
     format_birthday_wish,
     format_congrats,
     format_encouragement,
+    format_error,
     format_farewell,
     format_good_luck,
     format_greeting,
+    format_info,
     format_names,
+    format_success,
     format_thanks,
+    format_warning,
     format_welcome,
     multi_greet,
 )
@@ -77322,6 +77434,82 @@ class TestFormatGoodLuck(unittest.TestCase):
     def test_type_error_wish(self):
         with self.assertRaises(TypeError):
             format_good_luck("Alice", 5)  # type: ignore[arg-type]
+
+
+class TestFormatWarning(unittest.TestCase):
+    def test_default(self):
+        self.assertEqual(format_warning("Alice"), "Alice, Warning!")
+
+    def test_custom_message(self):
+        self.assertEqual(format_warning("Bob", "Disk full"), "Bob, Disk full!")
+
+    def test_empty_name(self):
+        self.assertEqual(format_warning(""), ", Warning!")
+
+    def test_type_error_name(self):
+        with self.assertRaises(TypeError):
+            format_warning(123)  # type: ignore[arg-type]
+
+    def test_type_error_message(self):
+        with self.assertRaises(TypeError):
+            format_warning("Alice", 5)  # type: ignore[arg-type]
+
+
+class TestFormatError(unittest.TestCase):
+    def test_default(self):
+        self.assertEqual(format_error("Alice"), "Alice, Error!")
+
+    def test_custom_message(self):
+        self.assertEqual(format_error("Bob", "Connection failed"), "Bob, Connection failed!")
+
+    def test_empty_name(self):
+        self.assertEqual(format_error(""), ", Error!")
+
+    def test_type_error_name(self):
+        with self.assertRaises(TypeError):
+            format_error(123)  # type: ignore[arg-type]
+
+    def test_type_error_message(self):
+        with self.assertRaises(TypeError):
+            format_error("Alice", 5)  # type: ignore[arg-type]
+
+
+class TestFormatInfo(unittest.TestCase):
+    def test_default(self):
+        self.assertEqual(format_info("Alice"), "Alice, Info!")
+
+    def test_custom_message(self):
+        self.assertEqual(format_info("Bob", "Deployment complete"), "Bob, Deployment complete!")
+
+    def test_empty_name(self):
+        self.assertEqual(format_info(""), ", Info!")
+
+    def test_type_error_name(self):
+        with self.assertRaises(TypeError):
+            format_info(123)  # type: ignore[arg-type]
+
+    def test_type_error_message(self):
+        with self.assertRaises(TypeError):
+            format_info("Alice", 5)  # type: ignore[arg-type]
+
+
+class TestFormatSuccess(unittest.TestCase):
+    def test_default(self):
+        self.assertEqual(format_success("Alice"), "Alice, Success!")
+
+    def test_custom_message(self):
+        self.assertEqual(format_success("Bob", "Build passed"), "Bob, Build passed!")
+
+    def test_empty_name(self):
+        self.assertEqual(format_success(""), ", Success!")
+
+    def test_type_error_name(self):
+        with self.assertRaises(TypeError):
+            format_success(123)  # type: ignore[arg-type]
+
+    def test_type_error_message(self):
+        with self.assertRaises(TypeError):
+            format_success("Alice", 5)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
@@ -95750,6 +95938,20 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `greeting_utils.py`.** Added four validated standardized message formatters to the existing greeting utilities:
+  - `format_warning(name, message="Warning")` returns `"{name}, {message}!"`.
+  - `format_error(name, message="Error")` returns `"{name}, {message}!"`.
+  - `format_info(name, message="Info")` returns `"{name}, {message}!"`.
+  - `format_success(name, message="Success")` returns `"{name}, {message}!"`.
+  Each validates its inputs (``TypeError`` for a non-``str`` name or message) and is listed in `__all__` with doctests.
+- **Functions added:** `format_warning`, `format_error`, `format_info`, `format_success`.
+- **Tests:** `tests/test_greeting_utils.py` — added `TestFormatWarning`, `TestFormatError`, `TestFormatInfo`, and `TestFormatSuccess` covering defaults, custom messages, empty names, and the ``TypeError`` paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "Greeting Utilities Module" prose for `greeting_utils.py` to list `format_error`/`format_info`/`format_success`/`format_warning`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_greeting_utils` — passed; `python -m doctest greeting_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `uuid_utils.py`.** Added two validated wrappers around standard library `:mod:uuid` functions:
   - `getnode()` returns the hardware address as a 48-bit positive integer (delegates to `:func:`uuid.getnode``).
   - `get_time(uuid_str)` extracts the 60-bit timestamp from a UUID1 string (delegates to `:func:`uuid.UUID.time`` on a parsed UUID; validates input is a string).
@@ -97290,7 +97492,7 @@ sunau_utils.py             # Sun AU format utilities wrapping stdlib sunau (open
 threading_utils.py         # Threading utilities wrapping the standard library threading module
 networking_utils.py         # Networking utilities for TCP ports, hostname resolution, reverse DNS, and local IP detection
 graphlib_utils.py          # Graph and dependency resolution utilities (topological sort, cycle detection)
-greeting_utils.py          # Greeting utilities (format_greeting, format_names, format_farewell, format_encouragement)
+greeting_utils.py          # Greeting utilities (format_greeting, format_names, format_farewell, format_encouragement, format_error, format_info, format_success, format_warning)
 glob_utils.py              # Utilities for pathname pattern expansion wrapping the standard library glob module
 keyword_utils.py            # Python keyword classification utilities wrapping the standard library keyword module
 version_utils.py           # Version utility functions (parse, compare, count_components, normalize, sort_versions, bump_version, decrement_version, is_version_at_least, is_version_at_most, is_version_between, is_dev_version, is_beta, has_prerelease, has_build_metadata, count_build_metadata_identifiers, has_build_metadata_identifiers, has_metadata, is_greater_equal, is_less_equal)
@@ -98615,7 +98817,7 @@ The project includes garbage collector utilities in `gc_utils.py` wrapping the s
 
 ## Greeting Utilities Module
 
-The project includes greeting utilities in `greeting_utils.py`: `format_greeting` renders a greeting for a person, `format_names` renders a greeting for a list of people, `format_farewell` renders a farewell for a person, and `format_encouragement` renders an encouragement message for a person. The module is tested in `tests/test_greeting_utils.py`.
+The project includes greeting utilities in `greeting_utils.py`: `format_greeting` renders a greeting for a person, `format_names` renders a greeting for a list of people, `format_farewell` renders a farewell for a person, `format_encouragement` renders an encouragement message for a person, and `format_error`, `format_info`, `format_success`, and `format_warning` render standardized error, info, success, and warning messages for a person. The module is tested in `tests/test_greeting_utils.py`.
 
 ## Importlib Utilities Module
 

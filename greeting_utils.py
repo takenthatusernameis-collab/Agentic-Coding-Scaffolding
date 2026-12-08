@@ -3,11 +3,15 @@ __all__ = [
     "format_birthday_wish",
     "format_congrats",
     "format_encouragement",
+    "format_error",
     "format_farewell",
     "format_good_luck",
     "format_greeting",
+    "format_info",
     "format_names",
+    "format_success",
     "format_thanks",
+    "format_warning",
     "format_welcome",
     "multi_greet",
 ]
@@ -251,3 +255,107 @@ def format_good_luck(name: str, wish: str = "Good luck") -> str:
     if not isinstance(wish, str):
         raise TypeError("wish must be a str")
     return f"{wish}, {name}!"
+
+
+def format_warning(name: str, message: str = "Warning") -> str:
+    """Return a formatted warning string for the given name.
+
+    Args:
+        name: The name to address.
+        message: The warning message to use. Defaults to "Warning".
+
+    Returns:
+        A string of the form "{name}, {message}!".
+
+    Raises:
+        TypeError: If ``name`` or ``message`` is not a str.
+
+    Examples:
+        >>> format_warning("Alice")
+        'Alice, Warning!'
+        >>> format_warning("Bob", "Disk full")
+        'Bob, Disk full!'
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    if not isinstance(message, str):
+        raise TypeError("message must be a str")
+    return f"{name}, {message}!"
+
+
+def format_error(name: str, message: str = "Error") -> str:
+    """Return a formatted error string for the given name.
+
+    Args:
+        name: The name to address.
+        message: The error message to use. Defaults to "Error".
+
+    Returns:
+        A string of the form "{name}, {message}!".
+
+    Raises:
+        TypeError: If ``name`` or ``message`` is not a str.
+
+    Examples:
+        >>> format_error("Alice")
+        'Alice, Error!'
+        >>> format_error("Bob", "Connection failed")
+        'Bob, Connection failed!'
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    if not isinstance(message, str):
+        raise TypeError("message must be a str")
+    return f"{name}, {message}!"
+
+
+def format_info(name: str, message: str = "Info") -> str:
+    """Return a formatted info string for the given name.
+
+    Args:
+        name: The name to address.
+        message: The info message to use. Defaults to "Info".
+
+    Returns:
+        A string of the form "{name}, {message}!".
+
+    Raises:
+        TypeError: If ``name`` or ``message`` is not a str.
+
+    Examples:
+        >>> format_info("Alice")
+        'Alice, Info!'
+        >>> format_info("Bob", "Deployment complete")
+        'Bob, Deployment complete!'
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    if not isinstance(message, str):
+        raise TypeError("message must be a str")
+    return f"{name}, {message}!"
+
+
+def format_success(name: str, message: str = "Success") -> str:
+    """Return a formatted success string for the given name.
+
+    Args:
+        name: The name to address.
+        message: The success message to use. Defaults to "Success".
+
+    Returns:
+        A string of the form "{name}, {message}!".
+
+    Raises:
+        TypeError: If ``name`` or ``message`` is not a str.
+
+    Examples:
+        >>> format_success("Alice")
+        'Alice, Success!'
+        >>> format_success("Bob", "Build passed")
+        'Bob, Build passed!'
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    if not isinstance(message, str):
+        raise TypeError("message must be a str")
+    return f"{name}, {message}!"
