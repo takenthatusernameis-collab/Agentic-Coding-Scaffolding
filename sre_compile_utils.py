@@ -17,6 +17,7 @@ from typing import Any
 
 __all__ = [
     "compile_pattern",
+    "dis",
     "is_available",
     "is_string",
 ]
@@ -47,6 +48,12 @@ def compile_pattern(pattern: Any, flags: int = 0) -> Any:
         raise TypeError(f"flags must be int, got {type(flags).__name__}")
     mod = _sre_compile_module()
     return mod.compile(pattern, flags)
+
+
+def dis(code: Any) -> None:
+    """Disassemble a compiled pattern using :func:`sre_compile.dis`."""
+    mod = _sre_compile_module()
+    mod.dis(code)
 
 
 def is_string(obj: Any) -> bool:

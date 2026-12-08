@@ -30,6 +30,11 @@ class TestSreCompileUtils(unittest.TestCase):
         assert sre_compile_utils.is_string(42) is False
 
 
+    @unittest.skipIf(not sre_compile_utils.is_available(), "sre_compile not available")
+    def test_dis(self)-> None:
+        assert callable(sre_compile_utils.dis)
+
+
     def test_degradation_without_module(self)-> None:
         original = sre_compile_utils._sre_compile
         try:

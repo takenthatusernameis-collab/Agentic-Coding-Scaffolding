@@ -193257,6 +193257,7 @@ from typing import Any
 
 __all__ = [
     "compile_pattern",
+    "dis",
     "is_available",
     "is_string",
 ]
@@ -193287,6 +193288,12 @@ def compile_pattern(pattern: Any, flags: int = 0) -> Any:
         raise TypeError(f"flags must be int, got {type(flags).__name__}")
     mod = _sre_compile_module()
     return mod.compile(pattern, flags)
+
+
+def dis(code: Any) -> None:
+    """Disassemble a compiled pattern using :func:`sre_compile.dis`."""
+    mod = _sre_compile_module()
+    mod.dis(code)
 
 
 def is_string(obj: Any) -> bool:
@@ -193327,6 +193334,11 @@ class TestSreCompileUtils(unittest.TestCase):
     def test_is_string(self)-> None:
         assert sre_compile_utils.is_string("abc") is True
         assert sre_compile_utils.is_string(42) is False
+
+
+    @unittest.skipIf(not sre_compile_utils.is_available(), "sre_compile not available")
+    def test_dis(self)-> None:
+        assert callable(sre_compile_utils.dis)
 
 
     def test_degradation_without_module(self)-> None:
