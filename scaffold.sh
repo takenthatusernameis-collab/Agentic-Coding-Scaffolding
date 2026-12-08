@@ -99139,6 +99139,7 @@ __all__ = [
     "add_positional",
     "add_subparsers",
     "float_range",
+    "int_nonnegative",
     "int_positive",
     "make_parser",
     "parse_args",
@@ -99220,6 +99221,14 @@ def int_positive(value: str) -> int:
     return iv
 
 
+def int_nonnegative(value: str) -> int:
+    """argparse type: non-negative integer."""
+    iv = int(value)
+    if iv < 0:
+        raise argparse.ArgumentTypeError("must be a non-negative integer")
+    return iv
+
+
 def float_range(minimum: float, maximum: float) -> Callable[[str], float]:
     """argparse type factory: float within [minimum, maximum].
 
@@ -99280,6 +99289,17 @@ def test_int_positive():
     assert au.int_positive("3") == 3
     try:
         au.int_positive("0")
+    except argparse.ArgumentTypeError:
+        pass
+    else:
+        raise AssertionError("expected error")
+
+
+def test_int_nonnegative():
+    assert au.int_nonnegative("0") == 0
+    assert au.int_nonnegative("3") == 3
+    try:
+        au.int_nonnegative("-1")
     except argparse.ArgumentTypeError:
         pass
     else:
@@ -134992,6 +135012,8 @@ __all__ = [
     "lstat",
     "samefile",
     "hardlink_to",
+    "as_posix",
+    "as_uri",
 ]
 
 
@@ -135845,6 +135867,18 @@ def hardlink_to(src: Union[str, Path], dst: Union[str, Path]) -> Path:
     link = Path(dst)
     link.hardlink_to(target)
     return link
+
+
+def as_posix(path: Union[str, Path]) -> str:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).as_posix()
+
+
+def as_uri(path: Union[str, Path]) -> str:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).as_uri()
 PATHLIB_UTILS
 
 # --- tests/test_pathlib_utils.py ---
@@ -135855,6 +135889,8 @@ from pathlib import Path
 
 from pathlib_utils import (
     absolute,
+    as_posix,
+    as_uri,
     chmod,
     cwd,
     ensure_dir,
@@ -136596,6 +136632,33 @@ def test_new_is_helpers(tmp_path):
     assert is_char_device(tmp_path) is False
     assert is_mount(tmp_path) is False
     assert is_reserved(tmp_path) is False
+
+
+def test_as_posix():
+    assert as_posix("a\\b") == "a/b" or as_posix("a/b") == "a/b"
+    assert as_posix(Path("x") / "y") == "x/y"
+
+
+def test_as_uri(tmp_path):
+    p = tmp_path / "f.txt"
+    p.write_text("hi")
+    assert as_uri(p).startswith("file://")
+
+
+def test_as_posix_type_error():
+    try:
+        as_posix(123)  # type: ignore[arg-type]
+        assert False
+    except TypeError:
+        pass
+
+
+def test_as_uri_type_error():
+    try:
+        as_uri(123)  # type: ignore[arg-type]
+        assert False
+    except TypeError:
+        pass
 TEST_PATHLIB_UTILS
 
 # --- pattern_utils.py ---

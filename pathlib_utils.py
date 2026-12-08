@@ -58,6 +58,8 @@ __all__ = [
     "lstat",
     "samefile",
     "hardlink_to",
+    "as_posix",
+    "as_uri",
 ]
 
 
@@ -911,3 +913,15 @@ def hardlink_to(src: Union[str, Path], dst: Union[str, Path]) -> Path:
     link = Path(dst)
     link.hardlink_to(target)
     return link
+
+
+def as_posix(path: Union[str, Path]) -> str:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).as_posix()
+
+
+def as_uri(path: Union[str, Path]) -> str:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).as_uri()

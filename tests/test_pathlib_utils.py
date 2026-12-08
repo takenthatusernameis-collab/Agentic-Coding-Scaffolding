@@ -4,6 +4,8 @@ from pathlib import Path
 
 from pathlib_utils import (
     absolute,
+    as_posix,
+    as_uri,
     chmod,
     cwd,
     ensure_dir,
@@ -745,3 +747,30 @@ def test_new_is_helpers(tmp_path):
     assert is_char_device(tmp_path) is False
     assert is_mount(tmp_path) is False
     assert is_reserved(tmp_path) is False
+
+
+def test_as_posix():
+    assert as_posix("a\\b") == "a/b" or as_posix("a/b") == "a/b"
+    assert as_posix(Path("x") / "y") == "x/y"
+
+
+def test_as_uri(tmp_path):
+    p = tmp_path / "f.txt"
+    p.write_text("hi")
+    assert as_uri(p).startswith("file://")
+
+
+def test_as_posix_type_error():
+    try:
+        as_posix(123)  # type: ignore[arg-type]
+        assert False
+    except TypeError:
+        pass
+
+
+def test_as_uri_type_error():
+    try:
+        as_uri(123)  # type: ignore[arg-type]
+        assert False
+    except TypeError:
+        pass
