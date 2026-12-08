@@ -12,6 +12,9 @@ import platform
 from typing import Any, Dict
 
 __all__: list[str] = [
+    "get_architecture",
+    "get_libc_ver",
+    "get_mac_ver",
     "get_machine",
     "get_node",
     "get_platform",
@@ -58,6 +61,63 @@ def get_processor() -> str:
 def get_node() -> str:
     """Return the network name of the machine."""
     return platform.node()
+
+
+def get_architecture() -> tuple[str, str]:
+    """Return the platform's architecture as ``(bitness, linkage)``.
+
+    Delegates to :func:`platform.architecture` and takes no arguments.
+
+    Returns:
+        A tuple ``(bitness, linkage)`` of two strings.
+
+    Examples:
+        >>> architecture = get_architecture()
+        >>> isinstance(architecture, tuple) and len(architecture) == 2
+        True
+        >>> all(isinstance(part, str) for part in architecture)
+        True
+    """
+    return platform.architecture()
+
+
+def get_libc_ver() -> tuple[str | None, str | None]:
+    """Return the libc version as ``(libc_name, version)``.
+
+    Delegates to :func:`platform.libc_ver` and takes no arguments.
+
+    Returns:
+        A tuple ``(libc_name, version)`` where either element may be
+        ``None`` when the libc cannot be determined.
+
+    Examples:
+        >>> libc = get_libc_ver()
+        >>> isinstance(libc, tuple) and len(libc) == 2
+        True
+        >>> libc[0] is None or isinstance(libc[0], str)
+        True
+    """
+    return platform.libc_ver()
+
+
+def get_mac_ver() -> tuple[str, tuple[str, str, str], str]:
+    """Return the macOS version as ``(release, versioninfo, machine)``.
+
+    Delegates to :func:`platform.mac_ver` and takes no arguments. On
+    non-macOS platforms the elements are empty strings or tuples.
+
+    Returns:
+        A tuple of the release string, the version-info tuple, and the
+        machine string.
+
+    Examples:
+        >>> mac = get_mac_ver()
+        >>> isinstance(mac, tuple) and len(mac) == 3
+        True
+        >>> isinstance(mac[0], str) and isinstance(mac[2], str)
+        True
+    """
+    return platform.mac_ver()
 
 
 def get_python_implementation() -> str:

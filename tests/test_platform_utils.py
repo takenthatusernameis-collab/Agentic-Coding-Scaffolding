@@ -3,6 +3,9 @@
 import unittest
 
 from platform_utils import (
+    get_architecture,
+    get_libc_ver,
+    get_mac_ver,
     get_machine,
     get_node,
     get_platform,
@@ -98,6 +101,35 @@ class TestPlatformUtils(unittest.TestCase):
         with self.assertRaises(TypeError):
             get_platform(terse="false")  # type: ignore
 
+
+class TestGetArchitecture(unittest.TestCase):
+    def test_get_architecture(self):
+        architecture = get_architecture()
+        self.assertIsInstance(architecture, tuple)
+        self.assertEqual(len(architecture), 2)
+        for part in architecture:
+            self.assertIsInstance(part, str)
+
+
+class TestGetLibcVer(unittest.TestCase):
+    def test_get_libc_ver(self):
+        libc = get_libc_ver()
+        self.assertIsInstance(libc, tuple)
+        self.assertEqual(len(libc), 2)
+        for part in libc:
+            self.assertTrue(part is None or isinstance(part, str))
+
+
+class TestGetMacVer(unittest.TestCase):
+    def test_get_mac_ver(self):
+        mac = get_mac_ver()
+        self.assertIsInstance(mac, tuple)
+        self.assertEqual(len(mac), 3)
+        self.assertIsInstance(mac[0], str)
+        self.assertIsInstance(mac[2], str)
+
+
+class TestPlatformInfo(unittest.TestCase):
     def test_platform_info(self):
         info = platform_info()
         self.assertIsInstance(info, dict)

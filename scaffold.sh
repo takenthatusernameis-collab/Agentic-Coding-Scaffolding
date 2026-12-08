@@ -61881,6 +61881,9 @@ import platform
 from typing import Any, Dict
 
 __all__: list[str] = [
+    "get_architecture",
+    "get_libc_ver",
+    "get_mac_ver",
     "get_machine",
     "get_node",
     "get_platform",
@@ -61927,6 +61930,63 @@ def get_processor() -> str:
 def get_node() -> str:
     """Return the network name of the machine."""
     return platform.node()
+
+
+def get_architecture() -> tuple[str, str]:
+    """Return the platform's architecture as ``(bitness, linkage)``.
+
+    Delegates to :func:`platform.architecture` and takes no arguments.
+
+    Returns:
+        A tuple ``(bitness, linkage)`` of two strings.
+
+    Examples:
+        >>> architecture = get_architecture()
+        >>> isinstance(architecture, tuple) and len(architecture) == 2
+        True
+        >>> all(isinstance(part, str) for part in architecture)
+        True
+    """
+    return platform.architecture()
+
+
+def get_libc_ver() -> tuple[str | None, str | None]:
+    """Return the libc version as ``(libc_name, version)``.
+
+    Delegates to :func:`platform.libc_ver` and takes no arguments.
+
+    Returns:
+        A tuple ``(libc_name, version)`` where either element may be
+        ``None`` when the libc cannot be determined.
+
+    Examples:
+        >>> libc = get_libc_ver()
+        >>> isinstance(libc, tuple) and len(libc) == 2
+        True
+        >>> libc[0] is None or isinstance(libc[0], str)
+        True
+    """
+    return platform.libc_ver()
+
+
+def get_mac_ver() -> tuple[str, tuple[str, str, str], str]:
+    """Return the macOS version as ``(release, versioninfo, machine)``.
+
+    Delegates to :func:`platform.mac_ver` and takes no arguments. On
+    non-macOS platforms the elements are empty strings or tuples.
+
+    Returns:
+        A tuple of the release string, the version-info tuple, and the
+        machine string.
+
+    Examples:
+        >>> mac = get_mac_ver()
+        >>> isinstance(mac, tuple) and len(mac) == 3
+        True
+        >>> isinstance(mac[0], str) and isinstance(mac[2], str)
+        True
+    """
+    return platform.mac_ver()
 
 
 def get_python_implementation() -> str:
@@ -62014,6 +62074,9 @@ cat > "$OUTPUT_DIR/tests/test_platform_utils.py" <<'TEST_PLATFORM_UTILS'
 import unittest
 
 from platform_utils import (
+    get_architecture,
+    get_libc_ver,
+    get_mac_ver,
     get_machine,
     get_node,
     get_platform,
@@ -62109,6 +62172,35 @@ class TestPlatformUtils(unittest.TestCase):
         with self.assertRaises(TypeError):
             get_platform(terse="false")  # type: ignore
 
+
+class TestGetArchitecture(unittest.TestCase):
+    def test_get_architecture(self):
+        architecture = get_architecture()
+        self.assertIsInstance(architecture, tuple)
+        self.assertEqual(len(architecture), 2)
+        for part in architecture:
+            self.assertIsInstance(part, str)
+
+
+class TestGetLibcVer(unittest.TestCase):
+    def test_get_libc_ver(self):
+        libc = get_libc_ver()
+        self.assertIsInstance(libc, tuple)
+        self.assertEqual(len(libc), 2)
+        for part in libc:
+            self.assertTrue(part is None or isinstance(part, str))
+
+
+class TestGetMacVer(unittest.TestCase):
+    def test_get_mac_ver(self):
+        mac = get_mac_ver()
+        self.assertIsInstance(mac, tuple)
+        self.assertEqual(len(mac), 3)
+        self.assertIsInstance(mac[0], str)
+        self.assertIsInstance(mac[2], str)
+
+
+class TestPlatformInfo(unittest.TestCase):
     def test_platform_info(self):
         info = platform_info()
         self.assertIsInstance(info, dict)
@@ -94791,6 +94883,19 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `platform_utils.py`.** Added three validated wrappers around standard library `:mod:platform` functions that take no arguments:
+  - `get_architecture()` returns the platform's architecture as a ``(bitness, linkage)`` tuple of strings (delegates to :func:`platform.architecture`).
+  - `get_libc_ver()` returns the libc version as a ``(libc_name, version)`` tuple whose elements may be ``None`` (delegates to :func:`platform.libc_ver`).
+  - `get_mac_ver()` returns the macOS version as a ``(release, versioninfo, machine)`` tuple; on non-macOS platforms the elements are empty (delegates to :func:`platform.mac_ver`).
+  All three are listed in `__all__` with doctests.
+- **Functions added:** `get_architecture`, `get_libc_ver`, `get_mac_ver`.
+- **Tests:** `tests/test_platform_utils.py` — added `TestGetArchitecture`, `TestGetLibcVer`, and `TestGetMacVer` covering the tuple shape and element types; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line for `platform_utils.py` to list the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_platform_utils` — passed; `python -m doctest platform_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `sys_utils.py`.** Added `getsizeof(obj, default=0)`, a validated wrapper around :func:`sys.getsizeof` that returns an object's memory footprint in bytes. It validates *default* (`TypeError` for a non-int/non-`None` value) and forwards *default* to :func:`sys.getsizeof` when the object lacks ``__sizeof__``. Listed in `__all__` with doctests.
 - **Functions added:** `getsizeof`.
 - **Tests:** `tests/test_sys_utils.py` — added `TestGetSizeof` covering int/str/list/dict sizing, stdlib equivalence, the `default` argument (including `None`), and the invalid-default `TypeError` path; imported the new helper.
@@ -96301,7 +96406,7 @@ cli_utils.py               # Command-line interface utilities (argparse parser, 
 hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA224, SHA256, SHA384, SHA512, CRC32, file hashing)
 hmac_utils.py              # HMAC-based message authentication utilities (MD5, SHA1, SHA256, SHA512) with constant-time verification
 hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2, file_digest)
-platform_utils.py          # Platform utilities wrapping the standard library platform module
+platform_utils.py          # Platform utilities wrapping the standard library platform module (system, release, version, machine, processor, node, python build info, architecture, libc, mac version)
 signal_utils.py            # Signal utilities wrapping the standard library signal module
 http_client_utils.py       # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
 http_cookies_utils.py      # Utilities wrapping the standard library http.cookies module (BaseCookie, CookieError, Morsel, SimpleCookie, make_simple_cookie, parse_cookie, cookie_header, set_cookie, get_cookie)

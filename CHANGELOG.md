@@ -1,5 +1,18 @@
 ## Unreleased
 
+- **Extension — `platform_utils.py`.** Added three validated wrappers around standard library `:mod:platform` functions that take no arguments:
+  - `get_architecture()` returns the platform's architecture as a ``(bitness, linkage)`` tuple of strings (delegates to :func:`platform.architecture`).
+  - `get_libc_ver()` returns the libc version as a ``(libc_name, version)`` tuple whose elements may be ``None`` (delegates to :func:`platform.libc_ver`).
+  - `get_mac_ver()` returns the macOS version as a ``(release, versioninfo, machine)`` tuple; on non-macOS platforms the elements are empty (delegates to :func:`platform.mac_ver`).
+  All three are listed in `__all__` with doctests.
+- **Functions added:** `get_architecture`, `get_libc_ver`, `get_mac_ver`.
+- **Tests:** `tests/test_platform_utils.py` — added `TestGetArchitecture`, `TestGetLibcVer`, and `TestGetMacVer` covering the tuple shape and element types; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line for `platform_utils.py` to list the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing helpers).
+- **Validation:** `python -m unittest tests.test_platform_utils` — passed; `python -m doctest platform_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `sys_utils.py`.** Added `getsizeof(obj, default=0)`, a validated wrapper around :func:`sys.getsizeof` that returns an object's memory footprint in bytes. It validates *default* (`TypeError` for a non-int/non-`None` value) and forwards *default* to :func:`sys.getsizeof` when the object lacks ``__sizeof__``. Listed in `__all__` with doctests.
 - **Functions added:** `getsizeof`.
 - **Tests:** `tests/test_sys_utils.py` — added `TestGetSizeof` covering int/str/list/dict sizing, stdlib equivalence, the `default` argument (including `None`), and the invalid-default `TypeError` path; imported the new helper.
