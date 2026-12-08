@@ -16,6 +16,8 @@ from sys_utils import (
     get_refcount,
     get_stderr_encoding,
     get_stdin_encoding,
+    getdefaultencoding,
+    get_int_max_str_digits,
     get_stdout_encoding,
     getfilesystemencodeerrors,
     getfilesystemencoding,
@@ -237,6 +239,21 @@ class TestGetFilesystemEncoding(unittest.TestCase):
         self.assertIsInstance(handler, str)
         self.assertGreater(len(handler), 0)
         self.assertEqual(handler, sys.getfilesystemencodeerrors())
+
+class TestGetDefaultEncoding(unittest.TestCase):
+    def test_getdefaultencoding(self):
+        encoding = getdefaultencoding()
+        self.assertIsInstance(encoding, str)
+        self.assertGreater(len(encoding), 0)
+        self.assertEqual(encoding, sys.getdefaultencoding())
+
+
+class TestGetIntMaxStrDigits(unittest.TestCase):
+    def test_get_int_max_str_digits(self):
+        limit = get_int_max_str_digits()
+        self.assertIsInstance(limit, int)
+        self.assertGreaterEqual(limit, 0)
+        self.assertEqual(limit, sys.get_int_max_str_digits())
 
 
 class TestExcInfo(unittest.TestCase):
