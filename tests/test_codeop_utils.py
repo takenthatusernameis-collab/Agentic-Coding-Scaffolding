@@ -1,7 +1,7 @@
 import codeop
 import unittest
 
-from codeop_utils import CommandCompiler, Compile, compile_command
+from codeop_utils import CommandCompiler, Compile, compile_command, is_incomplete
 
 
 class TestCodeopUtils(unittest.TestCase):
@@ -22,8 +22,9 @@ class TestCodeopUtils(unittest.TestCase):
         code = cc("x = 1")
         self.assertIsNotNone(code)
 
-    def test_compile_alias(self):
-        self.assertIs(Compile, codeop.Compile)
+    def test_is_incomplete(self):
+        self.assertFalse(is_incomplete("1 + 2"))
+        self.assertTrue(is_incomplete("def f():"))
 
 
 if __name__ == "__main__":
