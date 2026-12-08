@@ -4,6 +4,34 @@ Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --pro
 
 This session's work (genuine, additive):
 
+- `sys_utils.py`: added five validated wrappers around standard library `:mod:sys` introspection facilities:
+  - `exc_info()` returns the active exception's ``(type, value, traceback)`` tuple, or ``(None, None, None)`` when no exception is being handled (delegates to :func:`sys.exc_info`).
+  - `settrace(func)` installs a trace function (or ``None`` to disable tracing) and returns the previous one (delegates to :func:`sys.settrace`); `gettrace()` returns the current trace function (delegates to :func:`sys.gettrace`).
+  - `setprofile(func)` installs a profile function (or ``None`` to disable profiling) and returns the previous one (delegates to :func:`sys.setprofile`); `getprofile()` returns the current profile function (delegates to :func:`sys.getprofile`).
+  All validate *func* (`TypeError` for a non-callable, non-`None` value) and are listed in `__all__` with doctests.
+- `tests/test_sys_utils.py`: added `TestExcInfo`, `TestSettraceGettrace`, and `TestSetprofileGetprofile` covering exception-info capture, trace/profile install/read roundtrips, and the non-callable `TypeError` paths; imported the new helpers (32 tests total, all passing).
+- Updated `README.md` module index line and "Python runtime and system information utilities" prose for `sys_utils.py` to list `exc_info`, `settrace`/`gettrace`, and `setprofile`/`getprofile`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `sys_utils.py`, `tests/test_sys_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, and `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_sys_utils` — 32 passed; `python -m doctest sys_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK (26 tests). No `.github/workflows/**` changes.
+
+Modified files: `sys_utils.py`, `tests/test_sys_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
+Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
 - `sys_utils.py`: added `getsizeof(obj, default=0)`, a validated wrapper around :func:`sys.getsizeof` that returns an object's memory footprint in bytes. It validates *default* (`TypeError` for a non-int/non-`None` value including `bool`) and forwards *default* to :func:`sys.getsizeof` when the object lacks ``__sizeof__``. Listed in `__all__` with doctests.
 - `tests/test_sys_utils.py`: added `TestGetSizeof` covering int/str/list/dict sizing, stdlib equivalence, the `default` argument (including `None`), and the invalid-default `TypeError` path; imported the new helper.
 - Updated `README.md` module index line and prose for `sys_utils.py` to list `getsizeof`.

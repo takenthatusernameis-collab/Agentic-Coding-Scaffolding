@@ -9,9 +9,10 @@ information.
 from __future__ import annotations
 
 import sys
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 __all__: list[str] = [
+    "exc_info",
     "get_argv",
     "get_executable",
     "get_frame_info",
@@ -25,8 +26,12 @@ __all__: list[str] = [
     "get_stderr_encoding",
     "get_stdin_encoding",
     "get_stdout_encoding",
+    "gettrace",
+    "getprofile",
     "is_interactive",
     "set_recursion_limit",
+    "settrace",
+    "setprofile",
 ]
 
 
@@ -253,3 +258,117 @@ def getsizeof(obj: Any, default: Optional[int] = 0) -> int:
     if default is not None and (not isinstance(default, int) or isinstance(default, bool)):
         raise TypeError("default must be an int or None")
     return sys.getsizeof(obj, default)  # type: ignore[arg-type]
+
+
+def exc_info() -> Optional[tuple]:
+    """Return the exception information for the current exception.
+
+    Delegates to :func:`sys.exc_info`. When no exception is being handled,
+    returns ``(None, None, None)``.
+
+    Returns:
+        A tuple ``(type, value, traceback)`` describing the exception being
+        handled, or ``(None, None, None)`` when no exception is active.
+
+    Examples:
+        >>> exc_info() == (None, None, None)
+        True
+        >>> try:
+        ...     1 / 0
+        ... except ZeroDivisionError:
+        ...     exc_type, exc_value, _tb = exc_info()
+        ...     issubclass(exc_type, ZeroDivisionError)
+        True
+        >>> exc_info() == (None, None, None)
+        True
+    """
+    return sys.exc_info()
+
+
+def settrace(func: Optional[Callable[..., Any]]) -> Optional[Callable[..., Any]]:
+    """Set the system trace function and return the previous one.
+
+    Delegates to :func:`sys.settrace`. When *func* is ``None`` tracing is
+    disabled. The previously installed trace function is returned so callers
+    can restore it later.
+
+    Args:
+        func: The trace function to install, or ``None`` to disable tracing.
+            Must be callable or ``None``.
+
+    Returns:
+        The previous trace function, or ``None`` when none was installed.
+
+    Raises:
+        TypeError: If *func* is not callable and not ``None``.
+
+    Examples:
+        >>> def tracer(frame, event, arg):
+        ...     return tracer
+        >>> previous = settrace(tracer)
+        >>> gettrace() is tracer
+        True
+        >>> settrace(None) is tracer
+        True
+        >>> gettrace() is None
+        True
+    """
+    if func is not None and not callable(func):
+        raise TypeError("func must be callable or None")
+    previous = sys.gettrace()
+    sys.settrace(func)  # type: ignore[arg-type]
+    return previous
+
+
+def gettrace() -> Optional[Callable[..., Any]]:
+    """Return the current system trace function.
+
+    Delegates to :func:`sys.gettrace`.
+
+    Returns:
+        The installed trace function, or ``None`` when tracing is disabled.
+
+    Examples:
+        >>> gettrace() is None or callable(gettrace())
+        True
+    """
+    return sys.gettrace()  # type: ignore[return-value]
+
+
+def setprofile(func: Optional[Callable[..., Any]]) -> Optional[Callable[..., Any]]:
+    """Set the system profile function and return the previous one.
+
+    Delegates to :func:`sys.setprofile`. When *func* is ``None`` profiling is
+    disabled. The previously installed profile function is returned so callers
+    can restore it later.
+
+    Args:
+        func: The profile function to install, or ``None`` to disable
+            profiling. Must be callable or ``None``.
+
+    Returns:
+        The previous profile function, or ``None`` when none was installed.
+
+    Raises:
+        TypeError: If *func* is not callable and not ``None``.
+    """
+    if func is not None and not callable(func):
+        raise TypeError("func must be callable or None")
+    previous = sys.getprofile()
+    sys.setprofile(func)  # type: ignore[arg-type]
+    return previous
+
+
+def getprofile() -> Optional[Callable[..., Any]]:
+    """Return the current system profile function.
+
+    Delegates to :func:`sys.getprofile`.
+
+    Returns:
+        The installed profile function, or ``None`` when profiling is disabled.
+
+    Examples:
+        >>> getprofile() is None or callable(getprofile())
+        True
+    """
+    return sys.getprofile()  # type: ignore[return-value]

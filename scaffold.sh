@@ -94883,6 +94883,19 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `sys_utils.py`.** Added validated wrappers around standard library `:mod:sys` introspection facilities:
+  - `exc_info()` returns the active exception's ``(type, value, traceback)`` tuple, or ``(None, None, None)`` when no exception is being handled (delegates to :func:`sys.exc_info`).
+  - `settrace(func)` installs a trace function (or ``None`` to disable tracing) and returns the previous one (delegates to :func:`sys.settrace`); `gettrace()` returns the current trace function (delegates to :func:`sys.gettrace`).
+  - `setprofile(func)` installs a profile function (or ``None`` to disable profiling) and returns the previous one (delegates to :func:`sys.setprofile`); `getprofile()` returns the current profile function (delegates to :func:`sys.getprofile`).
+  All validate *func* (`TypeError` for a non-callable, non-`None` value) and are listed in `__all__` with doctests.
+- **Functions added:** `exc_info`, `settrace`, `gettrace`, `setprofile`, `getprofile`.
+- **Tests:** `tests/test_sys_utils.py` — added `TestExcInfo`, `TestSettraceGettrace`, and `TestSetprofileGetprofile` covering exception-info capture, trace/profile install/read roundtrips, and the non-callable `TypeError` paths; imported the new helpers (32 tests total, all passing).
+- **Documentation:** Updated `README.md` module index line and "Python runtime and system information utilities" prose for `sys_utils.py` to list `exc_info`, `settrace`/`gettrace`, and `setprofile`/`getprofile`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_sys_utils` — passed (32 tests); `python -m doctest sys_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `platform_utils.py`.** Added three validated wrappers around standard library `:mod:platform` functions that take no arguments:
   - `get_architecture()` returns the platform's architecture as a ``(bitness, linkage)`` tuple of strings (delegates to :func:`platform.architecture`).
   - `get_libc_ver()` returns the libc version as a ``(libc_name, version)`` tuple whose elements may be ``None`` (delegates to :func:`platform.libc_ver`).
@@ -96311,7 +96324,7 @@ seq_utils.py               # Sequence utilities (first, first_or_default, last, 
 number_utils.py            # Number utility functions (clamp, round_to, round_half_up, is_integer, format_number, percentage, lerp, map_range, remap, sign, is_even, is_odd, is_negative, is_positive, is_zero, is_non_negative, is_non_positive, is_between, is_close, in_range, is_finite, is_infinite, is_nan, safe_divide, is_perfect_cube, is_perfect_square, is_power_of, is_power_of_two, is_powerful_number, is_prime, is_mersenne_number, is_mersenne_prime, is_perfect_power, is_palindromic_number, gcd, lcm, ceil_div, is_divisible_by, is_multiple_of, divides,     is_coprime, aliquot_sum, digit_sum, digit_count, digit_product, digital_root, is_triangular_number, is_pentagonal_number, is_hexagonal_number, is_perfect_number, is_automorphic_number, is_happy_number, is_armstrong_number, is_harshad_number, is_kaprekar_number, is_neon_number, is_strong_number, is_fibonacci_number, is_lucas_number, is_pronic_number, is_abundant_number, is_deficient_number, is_disarium_number, is_spy_number, is_ugly_number, is_squarefree_number)
 os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup)
 sort_utils.py              # Sorting utility functions (is_sorted, bubble_sort, insertion_sort, merge_sort, selection_sort, nth_largest, top_n)
-sys_utils.py               # Python runtime and system information utilities (version, argv, executable, recursion limit, stream encodings)
+sys_utils.py               # Python runtime and system information utilities (version, argv, executable, recursion limit, stream encodings, exception info, trace/profile functions)
 wave_utils.py              # Wave audio utilities wrapping stdlib wave (open_read, open_write, wave_info, read_frames, write_frames, create_writer)
 ossaudiodev_utils.py      # OSS audio device utilities wrapping the standard library ossaudiodev module (open, openmixer, re-exports OSSAudioError, error, AFMT_S16_LE, SOUND_MIXER_PCM, is_available)
 sndhdr_utils.py            # Sound format detection utilities wrapping stdlib sndhdr (what, whathdr, tests, is_available) with input validation
@@ -97362,7 +97375,7 @@ The project includes operator utilities in `operator_utils.py` for common functi
 
 ## System Utilities Module
 
-The project includes Python runtime and system information utilities in `sys_utils.py` for inspecting the interpreter and runtime environment: `get_python_version` returns the version as a dictionary, `get_python_version_string` returns the full version string, `get_executable` returns the interpreter path, `get_argv` returns command-line arguments, `get_platform` returns the platform identifier, `get_path` returns the module search path, `get_recursion_limit`/`set_recursion_limit` read and set the recursion limit, `get_stdout_encoding`/`get_stderr_encoding`/`get_stdin_encoding` report stream encodings, `is_interactive` detects interactive sessions, `get_frame_info` inspects a stack frame, `get_refcount` returns an object's reference count, and `getsizeof` returns an object's memory footprint in bytes. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_sys_utils.py`.
+The project includes Python runtime and system information utilities in `sys_utils.py` for inspecting the interpreter and runtime environment: `get_python_version` returns the version as a dictionary, `get_python_version_string` returns the full version string, `get_executable` returns the interpreter path, `get_argv` returns command-line arguments, `get_platform` returns the platform identifier, `get_path` returns the module search path, `get_recursion_limit`/`set_recursion_limit` read and set the recursion limit, `get_stdout_encoding`/`get_stderr_encoding`/`get_stdin_encoding` report stream encodings, `is_interactive` detects interactive sessions, `get_frame_info` inspects a stack frame, `get_refcount` returns an object's reference count, `exc_info` returns the active exception info, `settrace`/`gettrace` install and read the system trace function, `setprofile`/`getprofile` install and read the system profile function, and `getsizeof` returns an object's memory footprint in bytes. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_sys_utils.py`.
 
 ## Context Utilities Module
 
@@ -156863,9 +156876,10 @@ information.
 from __future__ import annotations
 
 import sys
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 __all__: list[str] = [
+    "exc_info",
     "get_argv",
     "get_executable",
     "get_frame_info",
@@ -156879,8 +156893,12 @@ __all__: list[str] = [
     "get_stderr_encoding",
     "get_stdin_encoding",
     "get_stdout_encoding",
+    "gettrace",
+    "getprofile",
     "is_interactive",
     "set_recursion_limit",
+    "settrace",
+    "setprofile",
 ]
 
 
@@ -157107,6 +157125,120 @@ def getsizeof(obj: Any, default: Optional[int] = 0) -> int:
     if default is not None and (not isinstance(default, int) or isinstance(default, bool)):
         raise TypeError("default must be an int or None")
     return sys.getsizeof(obj, default)  # type: ignore[arg-type]
+
+
+def exc_info() -> Optional[tuple]:
+    """Return the exception information for the current exception.
+
+    Delegates to :func:`sys.exc_info`. When no exception is being handled,
+    returns ``(None, None, None)``.
+
+    Returns:
+        A tuple ``(type, value, traceback)`` describing the exception being
+        handled, or ``(None, None, None)`` when no exception is active.
+
+    Examples:
+        >>> exc_info() == (None, None, None)
+        True
+        >>> try:
+        ...     1 / 0
+        ... except ZeroDivisionError:
+        ...     exc_type, exc_value, _tb = exc_info()
+        ...     issubclass(exc_type, ZeroDivisionError)
+        True
+        >>> exc_info() == (None, None, None)
+        True
+    """
+    return sys.exc_info()
+
+
+def settrace(func: Optional[Callable[..., Any]]) -> Optional[Callable[..., Any]]:
+    """Set the system trace function and return the previous one.
+
+    Delegates to :func:`sys.settrace`. When *func* is ``None`` tracing is
+    disabled. The previously installed trace function is returned so callers
+    can restore it later.
+
+    Args:
+        func: The trace function to install, or ``None`` to disable tracing.
+            Must be callable or ``None``.
+
+    Returns:
+        The previous trace function, or ``None`` when none was installed.
+
+    Raises:
+        TypeError: If *func* is not callable and not ``None``.
+
+    Examples:
+        >>> def tracer(frame, event, arg):
+        ...     return tracer
+        >>> previous = settrace(tracer)
+        >>> gettrace() is tracer
+        True
+        >>> settrace(None) is tracer
+        True
+        >>> gettrace() is None
+        True
+    """
+    if func is not None and not callable(func):
+        raise TypeError("func must be callable or None")
+    previous = sys.gettrace()
+    sys.settrace(func)  # type: ignore[arg-type]
+    return previous
+
+
+def gettrace() -> Optional[Callable[..., Any]]:
+    """Return the current system trace function.
+
+    Delegates to :func:`sys.gettrace`.
+
+    Returns:
+        The installed trace function, or ``None`` when tracing is disabled.
+
+    Examples:
+        >>> gettrace() is None or callable(gettrace())
+        True
+    """
+    return sys.gettrace()  # type: ignore[return-value]
+
+
+def setprofile(func: Optional[Callable[..., Any]]) -> Optional[Callable[..., Any]]:
+    """Set the system profile function and return the previous one.
+
+    Delegates to :func:`sys.setprofile`. When *func* is ``None`` profiling is
+    disabled. The previously installed profile function is returned so callers
+    can restore it later.
+
+    Args:
+        func: The profile function to install, or ``None`` to disable
+            profiling. Must be callable or ``None``.
+
+    Returns:
+        The previous profile function, or ``None`` when none was installed.
+
+    Raises:
+        TypeError: If *func* is not callable and not ``None``.
+    """
+    if func is not None and not callable(func):
+        raise TypeError("func must be callable or None")
+    previous = sys.getprofile()
+    sys.setprofile(func)  # type: ignore[arg-type]
+    return previous
+
+
+def getprofile() -> Optional[Callable[..., Any]]:
+    """Return the current system profile function.
+
+    Delegates to :func:`sys.getprofile`.
+
+    Returns:
+        The installed profile function, or ``None`` when profiling is disabled.
+
+    Examples:
+        >>> getprofile() is None or callable(getprofile())
+        True
+    """
+    return sys.getprofile()  # type: ignore[return-value]
 SYS_UTILS
 
 # --- tests/test_sys_utils.py ---
@@ -157117,6 +157249,7 @@ import sys
 import unittest
 
 from sys_utils import (
+    exc_info,
     get_argv,
     get_executable,
     get_frame_info,
@@ -157129,9 +157262,13 @@ from sys_utils import (
     get_stderr_encoding,
     get_stdin_encoding,
     get_stdout_encoding,
+    getprofile,
     getsizeof,
+    gettrace,
     is_interactive,
     set_recursion_limit,
+    setprofile,
+    settrace,
 )
 
 
@@ -157326,6 +157463,76 @@ class TestGetSizeof(unittest.TestCase):
             getsizeof(42, default=True)
         with self.assertRaises(TypeError):
             getsizeof(42, default=3.14)
+
+
+class TestExcInfo(unittest.TestCase):
+    def test_exc_info_no_exception(self):
+        self.assertEqual(exc_info(), (None, None, None))
+
+    def test_exc_info_during_exception(self):
+        try:
+            1 / 0
+        except ZeroDivisionError:
+            exc_type, exc_value, tb = exc_info()
+            self.assertIs(exc_type, ZeroDivisionError)
+            self.assertIsInstance(exc_value, ZeroDivisionError)
+        self.assertEqual(exc_info(), (None, None, None))
+
+
+class TestSettraceGettrace(unittest.TestCase):
+    def setUp(self):
+        self.original = sys.gettrace()
+        sys.settrace(None)
+
+    def tearDown(self):
+        sys.settrace(self.original)
+
+    def test_settrace_and_gettrace(self):
+        def tracer(frame, event, arg):
+            return tracer
+
+        self.assertIs(settrace(tracer), None)
+        self.assertIs(gettrace(), tracer)
+        # Returning the previous trace function restores it.
+        self.assertIs(settrace(None), tracer)
+        self.assertIs(gettrace(), None)
+
+    def test_settrace_invalid_type(self):
+        with self.assertRaises(TypeError):
+            settrace("not callable")
+        with self.assertRaises(TypeError):
+            settrace(42)
+        with self.assertRaises(TypeError):
+            settrace(True)
+        # None and callables are accepted.
+        settrace(None)
+
+
+class TestSetprofileGetprofile(unittest.TestCase):
+    def setUp(self):
+        self.original = sys.getprofile()
+        sys.setprofile(None)
+
+    def tearDown(self):
+        sys.setprofile(self.original)
+
+    def test_setprofile_and_getprofile(self):
+        def profiler(frame, event, arg):
+            return profiler
+
+        self.assertIs(setprofile(profiler), None)
+        self.assertIs(getprofile(), profiler)
+        self.assertIs(setprofile(None), profiler)
+        self.assertIs(getprofile(), None)
+
+    def test_setprofile_invalid_type(self):
+        with self.assertRaises(TypeError):
+            setprofile("not callable")
+        with self.assertRaises(TypeError):
+            setprofile(3.14)
+        with self.assertRaises(TypeError):
+            setprofile(False)
+        setprofile(None)
 
 
 if __name__ == "__main__":

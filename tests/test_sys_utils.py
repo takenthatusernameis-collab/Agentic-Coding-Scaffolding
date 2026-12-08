@@ -4,6 +4,7 @@ import sys
 import unittest
 
 from sys_utils import (
+    exc_info,
     get_argv,
     get_executable,
     get_frame_info,
@@ -16,9 +17,13 @@ from sys_utils import (
     get_stderr_encoding,
     get_stdin_encoding,
     get_stdout_encoding,
+    getprofile,
     getsizeof,
+    gettrace,
     is_interactive,
     set_recursion_limit,
+    setprofile,
+    settrace,
 )
 
 
@@ -213,6 +218,76 @@ class TestGetSizeof(unittest.TestCase):
             getsizeof(42, default=True)
         with self.assertRaises(TypeError):
             getsizeof(42, default=3.14)
+
+
+class TestExcInfo(unittest.TestCase):
+    def test_exc_info_no_exception(self):
+        self.assertEqual(exc_info(), (None, None, None))
+
+    def test_exc_info_during_exception(self):
+        try:
+            1 / 0
+        except ZeroDivisionError:
+            exc_type, exc_value, tb = exc_info()
+            self.assertIs(exc_type, ZeroDivisionError)
+            self.assertIsInstance(exc_value, ZeroDivisionError)
+        self.assertEqual(exc_info(), (None, None, None))
+
+
+class TestSettraceGettrace(unittest.TestCase):
+    def setUp(self):
+        self.original = sys.gettrace()
+        sys.settrace(None)
+
+    def tearDown(self):
+        sys.settrace(self.original)
+
+    def test_settrace_and_gettrace(self):
+        def tracer(frame, event, arg):
+            return tracer
+
+        self.assertIs(settrace(tracer), None)
+        self.assertIs(gettrace(), tracer)
+        # Returning the previous trace function restores it.
+        self.assertIs(settrace(None), tracer)
+        self.assertIs(gettrace(), None)
+
+    def test_settrace_invalid_type(self):
+        with self.assertRaises(TypeError):
+            settrace("not callable")
+        with self.assertRaises(TypeError):
+            settrace(42)
+        with self.assertRaises(TypeError):
+            settrace(True)
+        # None and callables are accepted.
+        settrace(None)
+
+
+class TestSetprofileGetprofile(unittest.TestCase):
+    def setUp(self):
+        self.original = sys.getprofile()
+        sys.setprofile(None)
+
+    def tearDown(self):
+        sys.setprofile(self.original)
+
+    def test_setprofile_and_getprofile(self):
+        def profiler(frame, event, arg):
+            return profiler
+
+        self.assertIs(setprofile(profiler), None)
+        self.assertIs(getprofile(), profiler)
+        self.assertIs(setprofile(None), profiler)
+        self.assertIs(getprofile(), None)
+
+    def test_setprofile_invalid_type(self):
+        with self.assertRaises(TypeError):
+            setprofile("not callable")
+        with self.assertRaises(TypeError):
+            setprofile(3.14)
+        with self.assertRaises(TypeError):
+            setprofile(False)
+        setprofile(None)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,18 @@
 ## Unreleased
 
+- **Extension — `sys_utils.py`.** Added validated wrappers around standard library `:mod:sys` introspection facilities:
+  - `exc_info()` returns the active exception's ``(type, value, traceback)`` tuple, or ``(None, None, None)`` when no exception is being handled (delegates to :func:`sys.exc_info`).
+  - `settrace(func)` installs a trace function (or ``None`` to disable tracing) and returns the previous one (delegates to :func:`sys.settrace`); `gettrace()` returns the current trace function (delegates to :func:`sys.gettrace`).
+  - `setprofile(func)` installs a profile function (or ``None`` to disable profiling) and returns the previous one (delegates to :func:`sys.setprofile`); `getprofile()` returns the current profile function (delegates to :func:`sys.getprofile`).
+  All validate *func* (`TypeError` for a non-callable, non-`None` value) and are listed in `__all__` with doctests.
+- **Functions added:** `exc_info`, `settrace`, `gettrace`, `setprofile`, `getprofile`.
+- **Tests:** `tests/test_sys_utils.py` — added `TestExcInfo`, `TestSettraceGettrace`, and `TestSetprofileGetprofile` covering exception-info capture, trace/profile install/read roundtrips, and the non-callable `TypeError` paths; imported the new helpers (32 tests total, all passing).
+- **Documentation:** Updated `README.md` module index line and "Python runtime and system information utilities" prose for `sys_utils.py` to list `exc_info`, `settrace`/`gettrace`, and `setprofile`/`getprofile`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_sys_utils` — passed (32 tests); `python -m doctest sys_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `platform_utils.py`.** Added three validated wrappers around standard library `:mod:platform` functions that take no arguments:
   - `get_architecture()` returns the platform's architecture as a ``(bitness, linkage)`` tuple of strings (delegates to :func:`platform.architecture`).
   - `get_libc_ver()` returns the libc version as a ``(libc_name, version)`` tuple whose elements may be ``None`` (delegates to :func:`platform.libc_ver`).
