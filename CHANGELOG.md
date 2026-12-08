@@ -1,5 +1,22 @@
 ## Unreleased
 
+- **Extension — `time_utils.py`.** Added eight validated wrappers around :mod:`time` functions for high-resolution and CPU-time measurements:
+  - `time_ns()` returns the current time in nanoseconds since the epoch.
+  - `perf_counter_ns()` returns the high-resolution performance counter in nanoseconds.
+  - `monotonic_ns()` returns the monotonic clock in nanoseconds.
+  - `process_time()` returns the sum of system and user CPU time of the current process in seconds.
+  - `process_time_ns()` returns the process CPU time in nanoseconds.
+  - `thread_time()` returns the sum of system and user CPU time of the current thread in seconds.
+  - `thread_time_ns()` returns the thread CPU time in nanoseconds.
+  All functions take no arguments, are listed in `__all__`, and have doctests.
+- **Functions added:** `time_ns`, `perf_counter_ns`, `monotonic_ns`, `process_time`, `process_time_ns`, `thread_time`, `thread_time_ns`.
+- **Tests:** `tests/test_time_utils.py` — added `test_time_ns_returns_int`, `test_perf_counter_ns_returns_int`, `test_monotonic_ns_returns_int`, `test_process_time_returns_float`, `test_process_time_ns_returns_int`, `test_thread_time_returns_float`, `test_thread_time_ns_returns_int`, and `test_time_ns_monotonic_increases`; imported the new helpers.
+- **Documentation:** Updated `README.md` "Time Utilities Module" prose for `time_utils.py` to list the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_time_utils` — passed; `python -m doctest time_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `time_utils.py`.** Added two validated wrappers around :func:`time.monotonic` and :func:`time.perf_counter` for measuring elapsed time without being affected by system clock adjustments:
   - `monotonic()` returns the current value of the monotonic clock (which cannot go backward) as a float in fractional seconds.
   - `perf_counter()` returns the current value of the high-resolution performance counter as a float in fractional seconds, suitable for short-duration benchmarking.

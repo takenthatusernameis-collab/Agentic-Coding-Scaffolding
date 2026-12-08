@@ -94791,6 +94791,23 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `time_utils.py`.** Added eight validated wrappers around :mod:`time` functions for high-resolution and CPU-time measurements:
+  - `time_ns()` returns the current time in nanoseconds since the epoch.
+  - `perf_counter_ns()` returns the high-resolution performance counter in nanoseconds.
+  - `monotonic_ns()` returns the monotonic clock in nanoseconds.
+  - `process_time()` returns the sum of system and user CPU time of the current process in seconds.
+  - `process_time_ns()` returns the process CPU time in nanoseconds.
+  - `thread_time()` returns the sum of system and user CPU time of the current thread in seconds.
+  - `thread_time_ns()` returns the thread CPU time in nanoseconds.
+  All functions take no arguments, are listed in `__all__`, and have doctests.
+- **Functions added:** `time_ns`, `perf_counter_ns`, `monotonic_ns`, `process_time`, `process_time_ns`, `thread_time`, `thread_time_ns`.
+- **Tests:** `tests/test_time_utils.py` — added `test_time_ns_returns_int`, `test_perf_counter_ns_returns_int`, `test_monotonic_ns_returns_int`, `test_process_time_returns_float`, `test_process_time_ns_returns_int`, `test_thread_time_returns_float`, `test_thread_time_ns_returns_int`, and `test_time_ns_monotonic_increases`; imported the new helpers.
+- **Documentation:** Updated `README.md` "Time Utilities Module" prose for `time_utils.py` to list the new helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_time_utils` — passed; `python -m doctest time_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `time_utils.py`.** Added two validated wrappers around :func:`time.monotonic` and :func:`time.perf_counter` for measuring elapsed time without being affected by system clock adjustments:
   - `monotonic()` returns the current value of the monotonic clock (which cannot go backward) as a float in fractional seconds.
   - `perf_counter()` returns the current value of the high-resolution performance counter as a float in fractional seconds, suitable for short-duration benchmarking.
@@ -97236,7 +97253,7 @@ The project includes Markdown utility functions in `markdown_utils.py` for worki
 
 ## Time Utilities Module
 
-The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string and `parse_duration` parses such a string back into seconds; `monotonic` and `perf_counter` return the current value of the monotonic and high-resolution performance clocks as floats, suitable for measuring elapsed time without being affected by system clock adjustments. The module is tested in `tests/test_time_utils.py`.
+The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string and `parse_duration` parses such a string back into seconds; `monotonic` and `perf_counter` return the current value of the monotonic and high-resolution performance clocks as floats, suitable for measuring elapsed time without being affected by system clock adjustments; `time_ns`, `perf_counter_ns`, and `monotonic_ns` provide nanosecond-resolution equivalents; `process_time` and `process_time_ns` measure process CPU time; `thread_time` and `thread_time_ns` measure thread CPU time. The module is tested in `tests/test_time_utils.py`.
 
 ## Timezone Utilities Module
 
@@ -161475,6 +161492,13 @@ __all__ = [
     "parse_duration",
     "monotonic",
     "perf_counter",
+    "time_ns",
+    "perf_counter_ns",
+    "monotonic_ns",
+    "process_time",
+    "process_time_ns",
+    "thread_time",
+    "thread_time_ns",
 ]
 
 
@@ -161606,6 +161630,126 @@ def perf_counter() -> float:
         True
     """
     return time.perf_counter()
+
+
+def time_ns() -> int:
+    """Return the current time in nanoseconds since the epoch.
+
+    This is the nanosecond-resolution equivalent of :func:`time.time_ns`.
+
+    Returns:
+        The current time as an integer number of nanoseconds.
+
+    Examples:
+        >>> isinstance(time_ns(), int)
+        True
+        >>> time_ns() > 0
+        True
+    """
+    return time.time_ns()
+
+
+def perf_counter_ns() -> int:
+    """Return the current value of the performance counter in nanoseconds.
+
+    This is the nanosecond-resolution equivalent of :func:`time.perf_counter_ns`.
+    Suitable for high-precision short-duration benchmarking.
+
+    Returns:
+        The current performance counter value as an integer (nanoseconds).
+
+    Examples:
+        >>> isinstance(perf_counter_ns(), int)
+        True
+    """
+    return time.perf_counter_ns()
+
+
+def monotonic_ns() -> int:
+    """Return the current value of the monotonic clock in nanoseconds.
+
+    This is the nanosecond-resolution equivalent of :func:`time.monotonic_ns`.
+    The monotonic clock cannot go backward and is not affected by system clock
+    updates, making it suitable for measuring elapsed time.
+
+    Returns:
+        The current monotonic clock value as an integer (nanoseconds).
+
+    Examples:
+        >>> isinstance(monotonic_ns(), int)
+        True
+    """
+    return time.monotonic_ns()
+
+
+def process_time() -> float:
+    """Return the sum of the system and user CPU time of the current process.
+
+    This mirrors :func:`time.process_time`. The result is in fractional seconds
+    and does not include time elapsed during sleep.
+
+    Returns:
+        The process CPU time as a float (seconds).
+
+    Examples:
+        >>> isinstance(process_time(), float)
+        True
+        >>> process_time() >= 0
+        True
+    """
+    return time.process_time()
+
+
+def process_time_ns() -> int:
+    """Return the process CPU time in nanoseconds.
+
+    This is the nanosecond-resolution equivalent of :func:`time.process_time_ns`.
+
+    Returns:
+        The process CPU time as an integer (nanoseconds).
+
+    Examples:
+        >>> isinstance(process_time_ns(), int)
+        True
+        >>> process_time_ns() >= 0
+        True
+    """
+    return time.process_time_ns()
+
+
+def thread_time() -> float:
+    """Return the sum of the system and user CPU time of the current thread.
+
+    This mirrors :func:`time.thread_time`. The result is in fractional seconds
+    and does not include time elapsed during sleep.
+
+    Returns:
+        The thread CPU time as a float (seconds).
+
+    Examples:
+        >>> isinstance(thread_time(), float)
+        True
+        >>> thread_time() >= 0
+        True
+    """
+    return time.thread_time()
+
+
+def thread_time_ns() -> int:
+    """Return the thread CPU time in nanoseconds.
+
+    This is the nanosecond-resolution equivalent of :func:`time.thread_time_ns`.
+
+    Returns:
+        The thread CPU time as an integer (nanoseconds).
+
+    Examples:
+        >>> isinstance(thread_time_ns(), int)
+        True
+        >>> thread_time_ns() >= 0
+        True
+    """
+    return time.thread_time_ns()
 TIME_UTILS
 
 # --- tests/test_time_utils.py ---
@@ -161714,6 +161858,51 @@ def test_monotonic_returns_float():
 
 def test_perf_counter_returns_float():
     assert isinstance(time_utils.perf_counter(), float)
+
+
+def test_time_ns_returns_int():
+    assert isinstance(time_utils.time_ns(), int)
+    assert time_utils.time_ns() > 0
+
+
+def test_perf_counter_ns_returns_int():
+    assert isinstance(time_utils.perf_counter_ns(), int)
+    assert time_utils.perf_counter_ns() > 0
+
+
+def test_monotonic_ns_returns_int():
+    assert isinstance(time_utils.monotonic_ns(), int)
+    assert time_utils.monotonic_ns() > 0
+
+
+def test_process_time_returns_float():
+    assert isinstance(time_utils.process_time(), float)
+    assert time_utils.process_time() >= 0
+
+
+def test_process_time_ns_returns_int():
+    assert isinstance(time_utils.process_time_ns(), int)
+    assert time_utils.process_time_ns() >= 0
+
+
+def test_thread_time_returns_float():
+    assert isinstance(time_utils.thread_time(), float)
+    assert time_utils.thread_time() >= 0
+
+
+def test_thread_time_ns_returns_int():
+    assert isinstance(time_utils.thread_time_ns(), int)
+    assert time_utils.thread_time_ns() >= 0
+
+
+def test_time_ns_monotonic_increases():
+    """Test that time_ns and monotonic_ns increase between calls."""
+    t1 = time_utils.time_ns()
+    t2 = time_utils.time_ns()
+    assert t2 >= t1
+    m1 = time_utils.monotonic_ns()
+    m2 = time_utils.monotonic_ns()
+    assert m2 >= m1
 TEST_TIME_UTILS
 
 # --- timeit_utils.py ---

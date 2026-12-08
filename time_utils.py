@@ -15,6 +15,13 @@ __all__ = [
     "parse_duration",
     "monotonic",
     "perf_counter",
+    "time_ns",
+    "perf_counter_ns",
+    "monotonic_ns",
+    "process_time",
+    "process_time_ns",
+    "thread_time",
+    "thread_time_ns",
 ]
 
 
@@ -146,3 +153,123 @@ def perf_counter() -> float:
         True
     """
     return time.perf_counter()
+
+
+def time_ns() -> int:
+    """Return the current time in nanoseconds since the epoch.
+
+    This is the nanosecond-resolution equivalent of :func:`time.time_ns`.
+
+    Returns:
+        The current time as an integer number of nanoseconds.
+
+    Examples:
+        >>> isinstance(time_ns(), int)
+        True
+        >>> time_ns() > 0
+        True
+    """
+    return time.time_ns()
+
+
+def perf_counter_ns() -> int:
+    """Return the current value of the performance counter in nanoseconds.
+
+    This is the nanosecond-resolution equivalent of :func:`time.perf_counter_ns`.
+    Suitable for high-precision short-duration benchmarking.
+
+    Returns:
+        The current performance counter value as an integer (nanoseconds).
+
+    Examples:
+        >>> isinstance(perf_counter_ns(), int)
+        True
+    """
+    return time.perf_counter_ns()
+
+
+def monotonic_ns() -> int:
+    """Return the current value of the monotonic clock in nanoseconds.
+
+    This is the nanosecond-resolution equivalent of :func:`time.monotonic_ns`.
+    The monotonic clock cannot go backward and is not affected by system clock
+    updates, making it suitable for measuring elapsed time.
+
+    Returns:
+        The current monotonic clock value as an integer (nanoseconds).
+
+    Examples:
+        >>> isinstance(monotonic_ns(), int)
+        True
+    """
+    return time.monotonic_ns()
+
+
+def process_time() -> float:
+    """Return the sum of the system and user CPU time of the current process.
+
+    This mirrors :func:`time.process_time`. The result is in fractional seconds
+    and does not include time elapsed during sleep.
+
+    Returns:
+        The process CPU time as a float (seconds).
+
+    Examples:
+        >>> isinstance(process_time(), float)
+        True
+        >>> process_time() >= 0
+        True
+    """
+    return time.process_time()
+
+
+def process_time_ns() -> int:
+    """Return the process CPU time in nanoseconds.
+
+    This is the nanosecond-resolution equivalent of :func:`time.process_time_ns`.
+
+    Returns:
+        The process CPU time as an integer (nanoseconds).
+
+    Examples:
+        >>> isinstance(process_time_ns(), int)
+        True
+        >>> process_time_ns() >= 0
+        True
+    """
+    return time.process_time_ns()
+
+
+def thread_time() -> float:
+    """Return the sum of the system and user CPU time of the current thread.
+
+    This mirrors :func:`time.thread_time`. The result is in fractional seconds
+    and does not include time elapsed during sleep.
+
+    Returns:
+        The thread CPU time as a float (seconds).
+
+    Examples:
+        >>> isinstance(thread_time(), float)
+        True
+        >>> thread_time() >= 0
+        True
+    """
+    return time.thread_time()
+
+
+def thread_time_ns() -> int:
+    """Return the thread CPU time in nanoseconds.
+
+    This is the nanosecond-resolution equivalent of :func:`time.thread_time_ns`.
+
+    Returns:
+        The thread CPU time as an integer (nanoseconds).
+
+    Examples:
+        >>> isinstance(thread_time_ns(), int)
+        True
+        >>> thread_time_ns() >= 0
+        True
+    """
+    return time.thread_time_ns()

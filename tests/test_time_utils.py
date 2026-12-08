@@ -102,3 +102,48 @@ def test_monotonic_returns_float():
 
 def test_perf_counter_returns_float():
     assert isinstance(time_utils.perf_counter(), float)
+
+
+def test_time_ns_returns_int():
+    assert isinstance(time_utils.time_ns(), int)
+    assert time_utils.time_ns() > 0
+
+
+def test_perf_counter_ns_returns_int():
+    assert isinstance(time_utils.perf_counter_ns(), int)
+    assert time_utils.perf_counter_ns() > 0
+
+
+def test_monotonic_ns_returns_int():
+    assert isinstance(time_utils.monotonic_ns(), int)
+    assert time_utils.monotonic_ns() > 0
+
+
+def test_process_time_returns_float():
+    assert isinstance(time_utils.process_time(), float)
+    assert time_utils.process_time() >= 0
+
+
+def test_process_time_ns_returns_int():
+    assert isinstance(time_utils.process_time_ns(), int)
+    assert time_utils.process_time_ns() >= 0
+
+
+def test_thread_time_returns_float():
+    assert isinstance(time_utils.thread_time(), float)
+    assert time_utils.thread_time() >= 0
+
+
+def test_thread_time_ns_returns_int():
+    assert isinstance(time_utils.thread_time_ns(), int)
+    assert time_utils.thread_time_ns() >= 0
+
+
+def test_time_ns_monotonic_increases():
+    """Test that time_ns and monotonic_ns increase between calls."""
+    t1 = time_utils.time_ns()
+    t2 = time_utils.time_ns()
+    assert t2 >= t1
+    m1 = time_utils.monotonic_ns()
+    m2 = time_utils.monotonic_ns()
+    assert m2 >= m1
