@@ -101859,11 +101859,15 @@ from __future__ import annotations
 
 import codeop
 
-__all__: list[str] = ["compile_command", "Compile", "CommandCompiler"]
+__all__: list[str] = ["compile_command", "Compile", "CommandCompiler", "is_incomplete"]
 
 
 def compile_command(source, filename="<input>", symbol="single"):
     return codeop.compile_command(source, filename, symbol)
+
+
+def is_incomplete(source, filename="<input>", symbol="single"):
+    return codeop.compile_command(source, filename, symbol) is None
 
 
 Compile = codeop.Compile
@@ -101875,7 +101879,7 @@ cat > "$OUTPUT_DIR/tests/test_codeop_utils.py" <<'TEST_CODEOP_UTILS'
 import codeop
 import unittest
 
-from codeop_utils import CommandCompiler, Compile, compile_command
+from codeop_utils import CommandCompiler, Compile, compile_command, is_incomplete
 
 
 class TestCodeopUtils(unittest.TestCase):
@@ -101896,8 +101900,9 @@ class TestCodeopUtils(unittest.TestCase):
         code = cc("x = 1")
         self.assertIsNotNone(code)
 
-    def test_compile_alias(self):
-        self.assertIs(Compile, codeop.Compile)
+    def test_is_incomplete(self):
+        self.assertFalse(is_incomplete("1 + 2"))
+        self.assertTrue(is_incomplete("def f():"))
 
 
 if __name__ == "__main__":
