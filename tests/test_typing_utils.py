@@ -3,15 +3,20 @@ import unittest
 from typing import List, Optional, TypedDict
 
 from typing_utils import (
+    Annotated,
     ClassVar,
+    Concatenate,
     Final,
+    Generic,
     Literal,
     LiteralString,
     Never,
+    NewType,
     NotRequired,
     ParamSpec,
     ParamSpecArgs,
     ParamSpecKwargs,
+    Protocol,
     Required,
     Self,
     TypeAlias,
@@ -294,6 +299,88 @@ class TestTypingUtils(unittest.TestCase):
 
         with self.assertRaises(Exception):
             never_returns()
+
+    def test_annotated_reexport(self):
+        self.assertIs(Annotated, typing.Annotated)
+
+    def test_concatenate_reexport(self):
+        self.assertIs(Concatenate, typing.Concatenate)
+
+    def test_generic_reexport(self):
+        self.assertIs(Generic, typing.Generic)
+
+    def test_newtype_reexport(self):
+        self.assertIs(NewType, typing.NewType)
+
+    def test_protocol_reexport(self):
+        self.assertIs(Protocol, typing.Protocol)
+
+    def test_annotated_usage(self):
+        from typing import Annotated
+        # Annotated allows adding metadata to types
+        MyInt = Annotated[int, "some metadata", 42]
+        self.assertTrue(hasattr(MyInt, "__metadata__"))
+        self.assertEqual(MyInt.__metadata__, ("some metadata", 42))
+
+    def test_newtype_usage(self):
+        UserId = NewType("UserId", int)
+        uid = UserId(42)
+        self.assertEqual(uid, 42)
+        self.assertIsInstance(uid, int)
+        # NewType creates a distinct type at static check time
+        self.assertTrue(hasattr(UserId, "__supertype__"))
+        self.assertEqual(UserId.__supertype__, int)
+
+    def test_protocol_usage(self):
+        from typing import Protocol
+
+        @runtime_checkable
+        class Drawable(Protocol):
+            def draw(self) -> str: ...
+
+        class Circle:
+            def draw(self) -> str:
+                return "circle"
+
+        class Square:
+            def draw(self) -> str:
+                return "square"
+
+        self.assertIsInstance(Circle(), Drawable)
+        self.assertIsInstance(Square(), Drawable)
+        self.assertNotIsInstance(object(), Drawable)
+
+    def test_generic_usage(self):
+        from typing import Generic, TypeVar
+
+        T = TypeVar("T")
+
+        class Container(Generic[T]):
+            def __init__(self, value: T) -> None:
+                self.value = value
+
+            def get(self) -> T:
+                return self.value
+
+        c = Container(42)
+        self.assertEqual(c.get(), 42)
+        self.assertIsInstance(c, Container)
+
+    def test_concatenate_usage(self):
+        from typing import Callable, Concatenate, ParamSpec
+
+        P = ParamSpec("P")
+
+        def decorator(func: Callable[Concatenate[int, P], str]) -> Callable[P, str]:
+            def wrapper(*args: P.args, **kwargs: P.kwargs) -> str:
+                return func(42, *args, **kwargs)
+            return wrapper
+
+        @decorator
+        def greet(prefix: int, name: str) -> str:
+            return f"{prefix}: Hello {name}"
+
+        self.assertEqual(greet("world"), "42: Hello world")
 
 if __name__ == "__main__":
     unittest.main()

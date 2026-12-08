@@ -95331,6 +95331,21 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `typing_utils.py`.** Added re-exports of five core typing constructs from the standard library `typing` module:
+  - `Annotated` — attaches metadata to type hints (e.g., `Annotated[int, "description", 42]`).
+  - `Concatenate` — combines a fixed leading parameter with a `ParamSpec` for decorator typing.
+  - `Generic` — base class for generic type parameterization (e.g., `class Container(Generic[T])`).
+  - `NewType` — creates distinct types at static check time with zero runtime cost (e.g., `UserId = NewType("UserId", int)`).
+  - `Protocol` — defines structural subtyping interfaces supporting `isinstance` checks when decorated with `runtime_checkable`.
+  All five are listed in `__all__` with type identity tests and usage examples in `tests/test_typing_utils.py`.
+- **Functions/constructs added:** `Annotated`, `Concatenate`, `Generic`, `NewType`, `Protocol`.
+- **Tests:** `tests/test_typing_utils.py` — added `test_annotated_reexport`, `test_concatenate_reexport`, `test_generic_reexport`, `test_newtype_reexport`, `test_protocol_reexport` for identity verification, plus `test_annotated_usage`, `test_newtype_usage`, `test_protocol_usage`, `test_generic_usage`, `test_concatenate_usage` for behavioral examples; imported the new helpers.
+- **Documentation:** Updated `README.md` "Typing Utilities Module" prose for `typing_utils.py` to list the new re-exports.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_typing_utils` — 38 passed; `python -m doctest typing_utils.py` — OK; `make lint` — clean (pre-existing issues in unrelated files); `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `sys_utils.py`.** Added a validated wrapper around standard library `:func:`sys.set_int_max_str_digits`` as the setter companion to the existing `:func:`get_int_max_str_digits``:
   - `set_int_max_str_digits(maxdigits)` sets the maximum number of digits allowed in int-to-str conversion (delegates to :func:`sys.set_int_max_str_digits`); ``0`` means unlimited. It validates its input (``TypeError`` for a non-integer, ``ValueError`` for a negative value) and is listed in `__all__` with a doctest.
 - **Functions added:** `set_int_max_str_digits`.
@@ -97966,7 +97981,7 @@ The project includes contextlib utility functions in `contextlib_utils.py` for w
 
 ## Typing Utilities Module
 
-The project includes typing utilities in `typing_utils.py` wrapping the standard library `typing` module: `get_type_hints` returns the type hints of a callable or object, `get_origin` returns the unsubscripted generic type, `get_args` returns the type arguments, `is_typeddict` reports whether a type is a `TypedDict`, `assert_never` raises an `AssertionError` for exhaustive type narrowing, `final` marks classes or methods as final (no subclassing/overriding), `runtime_checkable` makes protocols support `isinstance`/`issubclass` checks, `clear_overloads` clears the overload registry, and `no_type_check` disables type checking for a function or class. The module also re-exports `overload`, `Final`, `Literal`, `ClassVar`, and `Self` for convenience. All functions forward their keyword arguments to the standard library. The module is tested in `tests/test_typing_utils.py`.
+The project includes typing utilities in `typing_utils.py` wrapping the standard library `typing` module: `get_type_hints` returns the type hints of a callable or object, `get_origin` returns the unsubscripted generic type, `get_args` returns the type arguments, `is_typeddict` reports whether a type is a `TypedDict`, `assert_never` raises an `AssertionError` for exhaustive type narrowing, `final` marks classes or methods as final (no subclassing/overriding), `runtime_checkable` makes protocols support `isinstance`/`issubclass` checks, `clear_overloads` clears the overload registry, and `no_type_check` disables type checking for a function or class. The module also re-exports `overload`, `Final`, `Literal`, `ClassVar`, `Self`, `Annotated`, `Concatenate`, `Generic`, `NewType`, and `Protocol` for convenience. All functions forward their keyword arguments to the standard library. The module is tested in `tests/test_typing_utils.py`.
 
 ## Traceback Utilities Module
 
@@ -165338,8 +165353,8 @@ __all__ = [
     "assert_never",
     "clear_overloads",
     "dataclass_transform",
-    "get_overloads",
     "final",
+    "get_overloads",
     "get_args",
     "get_origin",
     "get_type_hints",
@@ -165351,15 +165366,20 @@ __all__ = [
     "override",
     "reveal_type",
     "runtime_checkable",
+    "Annotated",
+    "Concatenate",
     "Final",
+    "Generic",
     "Literal",
     "LiteralString",
     "Never",
-    "Required",
+    "NewType",
     "NotRequired",
     "ParamSpec",
     "ParamSpecArgs",
     "ParamSpecKwargs",
+    "Protocol",
+    "Required",
     "TypeAlias",
     "TypeAliasType",
     "TypeGuard",
@@ -165638,6 +165658,13 @@ NotRequired = _typing.NotRequired
 Unpack = _typing.Unpack
 TypeAliasType = _typing.TypeAliasType  # type: ignore[attr-defined]
 override = _typing.override  # type: ignore[attr-defined]
+
+# Additional core typing constructs
+Annotated = _typing.Annotated
+Concatenate = _typing.Concatenate
+Generic = _typing.Generic
+NewType = _typing.NewType
+Protocol = _typing.Protocol
 TYPING_UTILS
 
 # --- tests/test_typing_utils.py ---
@@ -165647,15 +165674,20 @@ import unittest
 from typing import List, Optional, TypedDict
 
 from typing_utils import (
+    Annotated,
     ClassVar,
+    Concatenate,
     Final,
+    Generic,
     Literal,
     LiteralString,
     Never,
+    NewType,
     NotRequired,
     ParamSpec,
     ParamSpecArgs,
     ParamSpecKwargs,
+    Protocol,
     Required,
     Self,
     TypeAlias,
@@ -165938,6 +165970,88 @@ class TestTypingUtils(unittest.TestCase):
 
         with self.assertRaises(Exception):
             never_returns()
+
+    def test_annotated_reexport(self):
+        self.assertIs(Annotated, typing.Annotated)
+
+    def test_concatenate_reexport(self):
+        self.assertIs(Concatenate, typing.Concatenate)
+
+    def test_generic_reexport(self):
+        self.assertIs(Generic, typing.Generic)
+
+    def test_newtype_reexport(self):
+        self.assertIs(NewType, typing.NewType)
+
+    def test_protocol_reexport(self):
+        self.assertIs(Protocol, typing.Protocol)
+
+    def test_annotated_usage(self):
+        from typing import Annotated
+        # Annotated allows adding metadata to types
+        MyInt = Annotated[int, "some metadata", 42]
+        self.assertTrue(hasattr(MyInt, "__metadata__"))
+        self.assertEqual(MyInt.__metadata__, ("some metadata", 42))
+
+    def test_newtype_usage(self):
+        UserId = NewType("UserId", int)
+        uid = UserId(42)
+        self.assertEqual(uid, 42)
+        self.assertIsInstance(uid, int)
+        # NewType creates a distinct type at static check time
+        self.assertTrue(hasattr(UserId, "__supertype__"))
+        self.assertEqual(UserId.__supertype__, int)
+
+    def test_protocol_usage(self):
+        from typing import Protocol
+
+        @runtime_checkable
+        class Drawable(Protocol):
+            def draw(self) -> str: ...
+
+        class Circle:
+            def draw(self) -> str:
+                return "circle"
+
+        class Square:
+            def draw(self) -> str:
+                return "square"
+
+        self.assertIsInstance(Circle(), Drawable)
+        self.assertIsInstance(Square(), Drawable)
+        self.assertNotIsInstance(object(), Drawable)
+
+    def test_generic_usage(self):
+        from typing import Generic, TypeVar
+
+        T = TypeVar("T")
+
+        class Container(Generic[T]):
+            def __init__(self, value: T) -> None:
+                self.value = value
+
+            def get(self) -> T:
+                return self.value
+
+        c = Container(42)
+        self.assertEqual(c.get(), 42)
+        self.assertIsInstance(c, Container)
+
+    def test_concatenate_usage(self):
+        from typing import Callable, Concatenate, ParamSpec
+
+        P = ParamSpec("P")
+
+        def decorator(func: Callable[Concatenate[int, P], str]) -> Callable[P, str]:
+            def wrapper(*args: P.args, **kwargs: P.kwargs) -> str:
+                return func(42, *args, **kwargs)
+            return wrapper
+
+        @decorator
+        def greet(prefix: int, name: str) -> str:
+            return f"{prefix}: Hello {name}"
+
+        self.assertEqual(greet("world"), "42: Hello world")
 
 if __name__ == "__main__":
     unittest.main()

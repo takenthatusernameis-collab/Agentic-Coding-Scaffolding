@@ -9,8 +9,8 @@ __all__ = [
     "assert_never",
     "clear_overloads",
     "dataclass_transform",
-    "get_overloads",
     "final",
+    "get_overloads",
     "get_args",
     "get_origin",
     "get_type_hints",
@@ -22,15 +22,20 @@ __all__ = [
     "override",
     "reveal_type",
     "runtime_checkable",
+    "Annotated",
+    "Concatenate",
     "Final",
+    "Generic",
     "Literal",
     "LiteralString",
     "Never",
-    "Required",
+    "NewType",
     "NotRequired",
     "ParamSpec",
     "ParamSpecArgs",
     "ParamSpecKwargs",
+    "Protocol",
+    "Required",
     "TypeAlias",
     "TypeAliasType",
     "TypeGuard",
@@ -309,3 +314,10 @@ NotRequired = _typing.NotRequired
 Unpack = _typing.Unpack
 TypeAliasType = _typing.TypeAliasType  # type: ignore[attr-defined]
 override = _typing.override  # type: ignore[attr-defined]
+
+# Additional core typing constructs
+Annotated = _typing.Annotated
+Concatenate = _typing.Concatenate
+Generic = _typing.Generic
+NewType = _typing.NewType
+Protocol = _typing.Protocol

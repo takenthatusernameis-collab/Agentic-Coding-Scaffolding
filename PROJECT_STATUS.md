@@ -4,18 +4,23 @@ Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --pro
 
 This session's work (genuine, additive):
 
-- `sys_utils.py`: added a validated wrapper around standard library `:func:`sys.set_int_max_str_digits`` as the setter companion to the existing `:func:`get_int_max_str_digits``:
-  - `set_int_max_str_digits(maxdigits)` sets the maximum number of digits allowed in int-to-str conversion (delegates to :func:`sys.set_int_max_str_digits`); ``0`` means unlimited. It validates its input (``TypeError`` for a non-integer, ``ValueError`` for a negative value) and is listed in `__all__` with a doctest.
-- `tests/test_sys_utils.py`: added `TestSetIntMaxStrDigits` covering delegation to the stdlib, round-trip get/set, and the type/value validation error paths; imported the new helper.
-- Updated `README.md` module index line and "Python runtime and system information utilities" prose for `sys_utils.py`.
+- `typing_utils.py`: added re-exports of five core typing constructs from the standard library `typing` module:
+  - `Annotated` — attaches metadata to type hints (e.g., `Annotated[int, "description", 42]`).
+  - `Concatenate` — combines a fixed leading parameter with a `ParamSpec` for decorator typing.
+  - `Generic` — base class for generic type parameterization (e.g., `class Container(Generic[T])`).
+  - `NewType` — creates distinct types at static check time with zero runtime cost (e.g., `UserId = NewType("UserId", int)`).
+  - `Protocol` — defines structural subtyping interfaces supporting `isinstance` checks when decorated with `runtime_checkable`.
+  All five are listed in `__all__` with type identity tests and usage examples in `tests/test_typing_utils.py`.
+- `tests/test_typing_utils.py`: added `test_annotated_reexport`, `test_concatenate_reexport`, `test_generic_reexport`, `test_newtype_reexport`, `test_protocol_reexport` for identity verification, plus `test_annotated_usage`, `test_newtype_usage`, `test_protocol_usage`, `test_generic_usage`, `test_concatenate_usage` for behavioral examples; imported the new helpers (38 tests total, all passing).
+- Updated `README.md` "Typing Utilities Module" prose for `typing_utils.py` to list the new re-exports.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `sys_utils.py`, `tests/test_sys_utils.py`, `README.md`, `CHANGELOG.md`, and `scaffold.sh`.
+- Ran `make refresh-scaffold` to re-embed `typing_utils.py`, `tests/test_typing_utils.py`, `README.md`, `CHANGELOG.md`, and `scaffold.sh`.
 
 ## Verification
 
-`python -m unittest tests.test_sys_utils` — passed; `python -m doctest sys_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+`python -m unittest tests.test_typing_utils` — 38 passed; `python -m doctest typing_utils.py` — OK; `make lint` — clean (pre-existing issues in unrelated files); `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
 
-Modified files: `sys_utils.py`, `tests/test_sys_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`, `.kilo/next_task.md`.
+Modified files: `typing_utils.py`, `tests/test_typing_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`, `.kilo/next_task.md`.
 
 ## Next task (for following agent)
 
