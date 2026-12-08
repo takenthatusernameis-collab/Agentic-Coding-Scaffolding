@@ -27,6 +27,7 @@ __all__: list[str] = [
     "get_stdin_encoding",
     "get_stdout_encoding",
     "getdefaultencoding",
+    "getallocatedblocks",
     "get_int_max_str_digits",
     "getfilesystemencoding",
     "getfilesystemencodeerrors",
@@ -224,6 +225,24 @@ def getdefaultencoding() -> str:
         True
     """
     return sys.getdefaultencoding()
+
+
+def getallocatedblocks() -> int:
+    """Return the number of currently allocated memory blocks.
+
+    Delegates to :func:`sys.getallocatedblocks`.
+
+    Returns:
+        The number of currently allocated memory blocks.
+
+    Examples:
+        >>> blocks = getallocatedblocks()
+        >>> isinstance(blocks, int)
+        True
+        >>> blocks >= 0
+        True
+    """
+    return sys.getallocatedblocks()
 
 
 def get_int_max_str_digits() -> int:

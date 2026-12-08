@@ -16,6 +16,7 @@ from sys_utils import (
     get_refcount,
     get_stderr_encoding,
     get_stdin_encoding,
+    getallocatedblocks,
     getdefaultencoding,
     get_int_max_str_digits,
     get_stdout_encoding,
@@ -246,6 +247,13 @@ class TestGetDefaultEncoding(unittest.TestCase):
         self.assertIsInstance(encoding, str)
         self.assertGreater(len(encoding), 0)
         self.assertEqual(encoding, sys.getdefaultencoding())
+
+
+class TestGetAllocatedBlocks(unittest.TestCase):
+    def test_getallocatedblocks(self):
+        blocks = getallocatedblocks()
+        self.assertIsInstance(blocks, int)
+        self.assertGreaterEqual(blocks, 0)
 
 
 class TestGetIntMaxStrDigits(unittest.TestCase):

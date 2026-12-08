@@ -157378,6 +157378,7 @@ __all__: list[str] = [
     "get_stdin_encoding",
     "get_stdout_encoding",
     "getdefaultencoding",
+    "getallocatedblocks",
     "get_int_max_str_digits",
     "getfilesystemencoding",
     "getfilesystemencodeerrors",
@@ -157575,6 +157576,24 @@ def getdefaultencoding() -> str:
         True
     """
     return sys.getdefaultencoding()
+
+
+def getallocatedblocks() -> int:
+    """Return the number of currently allocated memory blocks.
+
+    Delegates to :func:`sys.getallocatedblocks`.
+
+    Returns:
+        The number of currently allocated memory blocks.
+
+    Examples:
+        >>> blocks = getallocatedblocks()
+        >>> isinstance(blocks, int)
+        True
+        >>> blocks >= 0
+        True
+    """
+    return sys.getallocatedblocks()
 
 
 def get_int_max_str_digits() -> int:
@@ -157894,6 +157913,7 @@ from sys_utils import (
     get_refcount,
     get_stderr_encoding,
     get_stdin_encoding,
+    getallocatedblocks,
     getdefaultencoding,
     get_int_max_str_digits,
     get_stdout_encoding,
@@ -158124,6 +158144,13 @@ class TestGetDefaultEncoding(unittest.TestCase):
         self.assertIsInstance(encoding, str)
         self.assertGreater(len(encoding), 0)
         self.assertEqual(encoding, sys.getdefaultencoding())
+
+
+class TestGetAllocatedBlocks(unittest.TestCase):
+    def test_getallocatedblocks(self):
+        blocks = getallocatedblocks()
+        self.assertIsInstance(blocks, int)
+        self.assertGreaterEqual(blocks, 0)
 
 
 class TestGetIntMaxStrDigits(unittest.TestCase):
