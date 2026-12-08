@@ -18,6 +18,7 @@ from typing import Any
 __all__ = [
     "compile_pattern",
     "is_available",
+    "is_string",
 ]
 
 try:
@@ -46,3 +47,9 @@ def compile_pattern(pattern: Any, flags: int = 0) -> Any:
         raise TypeError(f"flags must be int, got {type(flags).__name__}")
     mod = _sre_compile_module()
     return mod.compile(pattern, flags)
+
+
+def is_string(obj: Any) -> bool:
+    """Report whether *obj* is a string-like pattern using :func:`sre_compile.isstring`."""
+    mod = _sre_compile_module()
+    return bool(mod.isstring(obj))
