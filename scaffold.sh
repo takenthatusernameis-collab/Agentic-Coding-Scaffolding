@@ -94791,6 +94791,18 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `time_utils.py`.** Added two validated wrappers around :func:`time.monotonic` and :func:`time.perf_counter` for measuring elapsed time without being affected by system clock adjustments:
+  - `monotonic()` returns the current value of the monotonic clock (which cannot go backward) as a float in fractional seconds.
+  - `perf_counter()` returns the current value of the high-resolution performance counter as a float in fractional seconds, suitable for short-duration benchmarking.
+  Both functions take no arguments, are listed in `__all__`, and have doctests.
+- **Functions added:** `monotonic`, `perf_counter`.
+- **Tests:** `tests/test_time_utils.py` — added `test_monotonic_returns_float` and `test_perf_counter_returns_float`; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and prose for `time_utils.py` to list `monotonic`, `perf_counter`, and `parse_duration`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_time_utils` — passed; `python -m doctest time_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `string_utils.py`.** Added two validated wrappers around :meth:`str.removeprefix` and :meth:`str.removesuffix` (Python 3.9+) for removing prefixes and suffixes from strings:
   - `removeprefix(text, prefix)` — removes *prefix* from *text* if present, otherwise returns *text* unchanged.
   - `removesuffix(text, suffix)` — removes *suffix* from *text* if present, otherwise returns *text* unchanged.
@@ -96246,7 +96258,7 @@ difflib_utils.py           # Difflib utility functions for sequence comparison a
 fractions_utils.py         # Fraction arithmetic utilities (to_fraction, add, subtract, multiply, divide, power, compare, abs_value, negate, is_positive, is_negative, is_zero, is_integer, numerator, denominator, to_float, from_float)
 heapq_utils.py             # Heap queue utilities wrapping stdlib heapq (heapify, heappush, heappop, heapreplace, heappushpop, merge, nlargest, nsmallest)
 markdown_utils.py          # Markdown utility functions (extract/count/has fenced code blocks, strip formatting, count/has words, count/has headings, heading detection)
-time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, format_duration)
+time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, format_duration, parse_duration, monotonic, perf_counter)
 timezone_utils.py          # Time zone utilities (IANA lookups, conversion, formatting, DST) wrapping stdlib zoneinfo
 cli_utils.py               # Command-line interface utilities (argparse parser, argument parsing, exit-code wrapping)
 hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA224, SHA256, SHA384, SHA512, CRC32, file hashing)
@@ -97224,7 +97236,7 @@ The project includes Markdown utility functions in `markdown_utils.py` for worki
 
 ## Time Utilities Module
 
-The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string. The module is tested in `tests/test_time_utils.py`.
+The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string and `parse_duration` parses such a string back into seconds; `monotonic` and `perf_counter` return the current value of the monotonic and high-resolution performance clocks as floats, suitable for measuring elapsed time without being affected by system clock adjustments. The module is tested in `tests/test_time_utils.py`.
 
 ## Timezone Utilities Module
 
@@ -161461,6 +161473,8 @@ __all__ = [
     "iso_to_epoch",
     "format_duration",
     "parse_duration",
+    "monotonic",
+    "perf_counter",
 ]
 
 
@@ -161560,6 +161574,38 @@ def parse_duration(text: str) -> int:
     if text[pos:].strip() or not found:
         raise ValueError(f"invalid duration string: {text!r}")
     return total
+
+
+def monotonic() -> float:
+    """Return the current value of the monotonic clock in fractional seconds.
+
+    The monotonic clock cannot go backward and is not affected by system clock
+    updates, making it suitable for measuring elapsed time.
+
+    Returns:
+        The current monotonic clock value as a float (seconds).
+
+    Examples:
+        >>> isinstance(monotonic(), float)
+        True
+    """
+    return time.monotonic()
+
+
+def perf_counter() -> float:
+    """Return the current value of the performance counter in fractional seconds.
+
+    The performance counter measures time with the highest available
+    resolution and is suitable for short-duration benchmarking.
+
+    Returns:
+        The current performance counter value as a float (seconds).
+
+    Examples:
+        >>> isinstance(perf_counter(), float)
+        True
+    """
+    return time.perf_counter()
 TIME_UTILS
 
 # --- tests/test_time_utils.py ---
@@ -161660,6 +161706,14 @@ def test_format_duration_value_error():
     except ValueError:
         return
     raise AssertionError("expected ValueError")
+
+
+def test_monotonic_returns_float():
+    assert isinstance(time_utils.monotonic(), float)
+
+
+def test_perf_counter_returns_float():
+    assert isinstance(time_utils.perf_counter(), float)
 TEST_TIME_UTILS
 
 # --- timeit_utils.py ---

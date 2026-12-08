@@ -94,3 +94,11 @@ def test_format_duration_value_error():
     except ValueError:
         return
     raise AssertionError("expected ValueError")
+
+
+def test_monotonic_returns_float():
+    assert isinstance(time_utils.monotonic(), float)
+
+
+def test_perf_counter_returns_float():
+    assert isinstance(time_utils.perf_counter(), float)

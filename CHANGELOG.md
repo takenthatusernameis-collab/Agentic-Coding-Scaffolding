@@ -1,5 +1,17 @@
 ## Unreleased
 
+- **Extension — `time_utils.py`.** Added two validated wrappers around :func:`time.monotonic` and :func:`time.perf_counter` for measuring elapsed time without being affected by system clock adjustments:
+  - `monotonic()` returns the current value of the monotonic clock (which cannot go backward) as a float in fractional seconds.
+  - `perf_counter()` returns the current value of the high-resolution performance counter as a float in fractional seconds, suitable for short-duration benchmarking.
+  Both functions take no arguments, are listed in `__all__`, and have doctests.
+- **Functions added:** `monotonic`, `perf_counter`.
+- **Tests:** `tests/test_time_utils.py` — added `test_monotonic_returns_float` and `test_perf_counter_returns_float`; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and prose for `time_utils.py` to list `monotonic`, `perf_counter`, and `parse_duration`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_time_utils` — passed; `python -m doctest time_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `string_utils.py`.** Added two validated wrappers around :meth:`str.removeprefix` and :meth:`str.removesuffix` (Python 3.9+) for removing prefixes and suffixes from strings:
   - `removeprefix(text, prefix)` — removes *prefix* from *text* if present, otherwise returns *text* unchanged.
   - `removesuffix(text, suffix)` — removes *suffix* from *text* if present, otherwise returns *text* unchanged.

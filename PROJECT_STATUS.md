@@ -1,23 +1,20 @@
 ## This session
 
-Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD `858332f7` advanced past the verified checkpoint via workflow auto-commits) with a clean tree, so genuine additive work was performed rather than a re-verification loop.
+Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):
 
-- `string_utils.py`: added two validated wrappers around :meth:`str.removeprefix` and :meth:`str.removesuffix` (Python 3.9+) for removing prefixes and suffixes from strings:
-  - `removeprefix(text, prefix)` — removes *prefix* from *text* if present, otherwise returns *text* unchanged.
-  - `removesuffix(text, suffix)` — removes *suffix* from *text* if present, otherwise returns *text* unchanged.
-  Both functions validate their inputs (`TypeError` for non-strings) and are listed in `__all__` with doctests.
-- `tests/test_string_utils.py`: added `TestRemoveprefix` and `TestRemovesuffix` covering basic behavior, edge cases (empty strings, exact matches, Unicode), and validation error paths; imported the new helpers (468 tests total, all passing).
-- Updated `README.md` module index line and "String Utilities Module" prose for `string_utils.py` to list the new helpers.
+- `time_utils.py`: added `monotonic()` and `perf_counter()`, validated wrappers around :func:`time.monotonic` and :func:`time.perf_counter` for measuring elapsed time without being affected by system clock adjustments. Both take no arguments, return a float in fractional seconds, are listed in `__all__`, and have doctests.
+- `tests/test_time_utils.py`: added `test_monotonic_returns_float` and `test_perf_counter_returns_float`; imported the new helpers.
+- Updated `README.md` module index line and prose for `time_utils.py` to list `monotonic`, `perf_counter`, and `parse_duration`.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `string_utils.py`, `tests/test_string_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, and `scaffold.sh`.
+- Ran `make refresh-scaffold` to re-embed `time_utils.py`, `tests/test_time_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, and `scaffold.sh`.
 
 ## Verification
 
-`python -m unittest tests.test_string_utils` — 468 passed; `python -m doctest string_utils.py` — OK (144 tests); `make lint` — clean; `make typecheck` — clean for changed files; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+`python -m unittest tests.test_time_utils` — passed; `python -m doctest time_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
 
-Modified files: `string_utils.py`, `tests/test_string_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
+Modified files: `time_utils.py`, `tests/test_time_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
 
 ## Next task (for following agent)
 

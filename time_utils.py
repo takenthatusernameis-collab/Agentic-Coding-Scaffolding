@@ -13,6 +13,8 @@ __all__ = [
     "iso_to_epoch",
     "format_duration",
     "parse_duration",
+    "monotonic",
+    "perf_counter",
 ]
 
 
@@ -112,3 +114,35 @@ def parse_duration(text: str) -> int:
     if text[pos:].strip() or not found:
         raise ValueError(f"invalid duration string: {text!r}")
     return total
+
+
+def monotonic() -> float:
+    """Return the current value of the monotonic clock in fractional seconds.
+
+    The monotonic clock cannot go backward and is not affected by system clock
+    updates, making it suitable for measuring elapsed time.
+
+    Returns:
+        The current monotonic clock value as a float (seconds).
+
+    Examples:
+        >>> isinstance(monotonic(), float)
+        True
+    """
+    return time.monotonic()
+
+
+def perf_counter() -> float:
+    """Return the current value of the performance counter in fractional seconds.
+
+    The performance counter measures time with the highest available
+    resolution and is suitable for short-duration benchmarking.
+
+    Returns:
+        The current performance counter value as a float (seconds).
+
+    Examples:
+        >>> isinstance(perf_counter(), float)
+        True
+    """
+    return time.perf_counter()
