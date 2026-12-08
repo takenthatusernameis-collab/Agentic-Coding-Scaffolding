@@ -4,29 +4,28 @@ Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --pro
 
 This session's work (genuine, additive):
 
-- `typing_utils.py`: added re-exports of five core typing constructs from the standard library `typing` module:
-  - `Annotated` — attaches metadata to type hints (e.g., `Annotated[int, "description", 42]`).
-  - `Concatenate` — combines a fixed leading parameter with a `ParamSpec` for decorator typing.
-  - `Generic` — base class for generic type parameterization (e.g., `class Container(Generic[T])`).
-  - `NewType` — creates distinct types at static check time with zero runtime cost (e.g., `UserId = NewType("UserId", int)`).
-  - `Protocol` — defines structural subtyping interfaces supporting `isinstance` checks when decorated with `runtime_checkable`.
-  All five are listed in `__all__` with type identity tests and usage examples in `tests/test_typing_utils.py`.
-- `tests/test_typing_utils.py`: added `test_annotated_reexport`, `test_concatenate_reexport`, `test_generic_reexport`, `test_newtype_reexport`, `test_protocol_reexport` for identity verification, plus `test_annotated_usage`, `test_newtype_usage`, `test_protocol_usage`, `test_generic_usage`, `test_concatenate_usage` for behavioral examples; imported the new helpers (38 tests total, all passing).
-- Updated `README.md` "Typing Utilities Module" prose for `typing_utils.py` to list the new re-exports.
+- `math_utils.py`: added three validated wrappers around standard library `:func:`math.prod``, `:func:`math.comb``, and `:func:`math.perm``:
+  - `prod(values, *, start=1)` returns the product of an iterable of real numbers, defaulting the empty-product to *start* (validates iterability and each element, raising ``TypeError``/``ValueError`` on bad input).
+  - `comb(n, k)` returns the number of ways to choose *k* items from *n* without repetition (validates non-negative ints with *k* <= *n*).
+  - `perm(n, k=None)` returns the number of ordered choices of *k* items from *n* (defaults *k* to *n*, i.e. ``n!``).
+  All three validate their inputs (``TypeError`` for non-ints including ``bool``; ``ValueError`` for negative values or *k* > *n*), are listed in `__all__`, and have doctests.
+- `tests/test_math_utils.py`: added `TestProd`, `TestComb`, and `TestPerm` covering known values, stdlib equivalence, edge cases (empty iterable, *k* = 0, *k* = n), and the type/value error paths; imported the new helpers (383 tests total, all passing).
+- Updated `README.md` module index line and "Mathematical Utilities Module" prose for `math_utils.py` to list `comb`/`perm`/`prod`.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `typing_utils.py`, `tests/test_typing_utils.py`, `README.md`, `CHANGELOG.md`, and `scaffold.sh`.
+- Ran `make refresh-scaffold` to re-embed `math_utils.py`, `tests/test_math_utils.py`, `README.md`, `CHANGELOG.md`, and `scaffold.sh` (also re-synced the stale `os_utils.py` and `tests/test_os_utils.py` embedded copies).
 
 ## Verification
 
-`python -m unittest tests.test_typing_utils` — 38 passed; `python -m doctest typing_utils.py` — OK; `make lint` — clean (pre-existing issues in unrelated files); `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+`python -m unittest tests.test_math_utils` — 383 passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`os_utils.py:strerror`/`fspath`, `pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
 
-Modified files: `typing_utils.py`, `tests/test_typing_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`, `.kilo/next_task.md`.
+Modified files: `math_utils.py`, `tests/test_math_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
 
 ## Next task (for following agent)
 
 Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
 
 ---
+
 
 ## This session
 

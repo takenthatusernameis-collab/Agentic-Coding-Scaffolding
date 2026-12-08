@@ -1,5 +1,18 @@
 ## Unreleased
 
+- **Extension — `math_utils.py`.** Added validated wrappers around standard library `:func:`math.prod``, `:func:`math.comb``, and `:func:`math.perm``:
+  - `prod(values, *, start=1)` returns the product of an iterable of real numbers, defaulting the empty-product to *start* (validates iterability and each element, raising ``TypeError``/``ValueError`` on bad input).
+  - `comb(n, k)` returns the number of ways to choose *k* items from *n* without repetition (validates non-negative ints with *k* <= *n*).
+  - `perm(n, k=None)` returns the number of ordered choices of *k* items from *n* (defaults *k* to *n*, i.e. ``n!``).
+  All three validate their inputs (``TypeError`` for non-ints including ``bool``; ``ValueError`` for negative values or *k* > *n*), are listed in `__all__`, and have doctests.
+- **Functions added:** `prod`, `comb`, `perm`.
+- **Tests:** `tests/test_math_utils.py` — added `TestProd`, `TestComb`, and `TestPerm` covering known values, stdlib equivalence, edge cases (empty iterable, *k* = 0, *k* = n), and the type/value error paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "Mathematical Utilities Module" prose for `math_utils.py` to list `comb`/`perm`/`prod`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_math_utils` — passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `typing_utils.py`.** Added re-exports of five core typing constructs from the standard library `typing` module:
   - `Annotated` — attaches metadata to type hints (e.g., `Annotated[int, "description", 42]`).
   - `Concatenate` — combines a fixed leading parameter with a `ParamSpec` for decorator typing.

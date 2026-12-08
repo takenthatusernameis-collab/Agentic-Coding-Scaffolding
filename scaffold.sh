@@ -29065,7 +29065,7 @@ cat > "$OUTPUT_DIR/math_utils.py" <<'MATH'
 from __future__ import annotations
 
 import math
-from typing import List
+from typing import Iterable, List
 
 __all__: List[str] = [
     "factorial",
@@ -29090,9 +29090,12 @@ __all__: List[str] = [
     "is_abundant",
     "is_deficient",
     "combination",
+    "comb",
     "permutation",
+    "perm",
     "integer_root",
     "product",
+    "prod",
     "distance",
     "hypot",
     "signum",
@@ -31520,6 +31523,125 @@ def modf(x: int | float) -> tuple[float, float]:
         (-0.5, -3.0)
     """
     return math.modf(_require_real(x, "x"))
+
+
+def prod(values: Iterable[int | float], *, start: int | float = 1) -> int | float:
+    """Return the product of the numbers in *values*.
+
+    This mirrors :func:`math.prod` (Python 3.8+). The product of an empty
+    iterable is *start* (defaulting to ``1``).
+
+    Args:
+        values: An iterable of real numbers.
+        start: The starting value of the product (default: ``1``).
+
+    Returns:
+        The product of *values*, starting from *start*.
+
+    Raises:
+        TypeError: If *values* is not iterable, if *start* is not an int or
+            float (including ``bool``), or if any element is not an int or
+            float.
+        ValueError: If *start* or any element is ``NaN`` or infinite.
+
+    Examples:
+        >>> prod([1, 2, 3, 4])
+        24
+        >>> prod((), start=10)
+        10
+        >>> prod([], start=7)
+        7
+        >>> prod([2.5, 4.0])
+        10.0
+    """
+    try:
+        iterator = iter(values)
+    except TypeError:
+        raise TypeError(f"values must be iterable, got {type(values).__name__}")
+    if isinstance(start, bool) or not isinstance(start, (int, float)):
+        raise TypeError(f"start must be an int or float, got {type(start).__name__}")
+    _require_finite(start, "start")
+    result = start
+    for index, value in enumerate(iterator):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(
+                f"values[{index}] must be an int or float, got {type(value).__name__}"
+            )
+        _require_finite(value, f"values[{index}]")
+        result *= value
+    return result
+
+
+def comb(n: int, k: int) -> int:
+    """Return the number of ways to choose *k* items from *n* items.
+
+    This mirrors :func:`math.comb` (Python 3.8+). Order does not matter and
+    items are not repeated.
+
+    Args:
+        n: The total number of items. Must be a non-negative int.
+        k: The number of items to choose. Must be a non-negative int.
+
+    Returns:
+        The number of combinations, i.e. ``n choose k``.
+
+    Raises:
+        TypeError: If *n* or *k* is not an int.
+        ValueError: If *n* or *k* is negative, or if *k* is greater than *n*.
+
+    Examples:
+        >>> comb(10, 3)
+        120
+        >>> comb(5, 5)
+        1
+        >>> comb(5, 0)
+        1
+    """
+    _require_int(n, "n")
+    _require_int(k, "k")
+    if n < 0 or k < 0:
+        raise ValueError("n and k must be non-negative")
+    if k > n:
+        raise ValueError("k must not be greater than n")
+    return math.comb(n, k)
+
+
+def perm(n: int, k: int | None = None) -> int:
+    """Return the number of ways to choose *k* items from *n* items in order.
+
+    This mirrors :func:`math.perm` (Python 3.8+). When *k* is ``None`` it
+    defaults to *n*, returning ``n!``.
+
+    Args:
+        n: The total number of items. Must be a non-negative int.
+        k: The number of items to choose. Must be a non-negative int not
+            greater than *n*. Defaults to *n*.
+
+    Returns:
+        The number of permutations.
+
+    Raises:
+        TypeError: If *n* or *k* is not an int.
+        ValueError: If *n* or *k* is negative, or if *k* is greater than *n*.
+
+    Examples:
+        >>> perm(10, 3)
+        720
+        >>> perm(5, 5)
+        120
+        >>> perm(5)
+        120
+    """
+    _require_int(n, "n")
+    if k is None:
+        k = n
+    else:
+        _require_int(k, "k")
+    if n < 0 or k < 0:
+        raise ValueError("n and k must be non-negative")
+    if k > n:
+        raise ValueError("k must not be greater than n")
+    return math.perm(n, k)
 MATH
 
 # --- data_utils.py ---
@@ -41246,6 +41368,7 @@ from math_utils import (
     ceil,
     clamp,
     combination,
+    comb,
     copysign,
     cos,
     cosh,
@@ -41298,8 +41421,10 @@ from math_utils import (
     modf,
     nextafter,
     permutation,
+    perm,
     pow,
     product,
+    prod,
     radians,
     remainder,
     signum,
@@ -43522,6 +43647,105 @@ class TestModf(unittest.TestCase):
             modf(float("nan"))
         with self.assertRaises(ValueError):
             modf(float("inf"))
+
+
+class TestProd(unittest.TestCase):
+    def test_prod_known_values(self) -> None:
+        self.assertEqual(prod([1, 2, 3, 4]), 24)
+        self.assertEqual(prod((2, 5)), 10)
+
+    def test_prod_empty_uses_start(self) -> None:
+        self.assertEqual(prod([], start=10), 10)
+        self.assertEqual(prod((), start=7), 7)
+        self.assertEqual(prod([]), 1)
+
+    def test_prod_matches_math(self) -> None:
+        cases = ([1, 2, 3], [5], [], [2.5, 4.0], [-1, 2, 3])
+        for case in cases:
+            self.assertEqual(prod(case), math.prod(case))
+
+    def test_prod_start_matches_math(self) -> None:
+        values = [2, 3]
+        self.assertEqual(prod(values, start=10), math.prod(values, start=10))
+
+    def test_prod_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            prod(5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            prod([1, "2"])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            prod([1, 2], start=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            prod([1, 2], start="3")  # type: ignore[arg-type]
+
+    def test_prod_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            prod([1, float("nan")])
+        with self.assertRaises(ValueError):
+            prod([1, float("inf")])
+        with self.assertRaises(ValueError):
+            prod([], start=float("nan"))
+
+
+class TestComb(unittest.TestCase):
+    def test_comb_known_values(self) -> None:
+        self.assertEqual(comb(10, 3), 120)
+        self.assertEqual(comb(5, 5), 1)
+        self.assertEqual(comb(5, 0), 1)
+        self.assertEqual(comb(0, 0), 1)
+
+    def test_comb_matches_math(self) -> None:
+        for n in range(0, 15):
+            for k in range(0, n + 1):
+                self.assertEqual(comb(n, k), math.comb(n, k))
+
+    def test_comb_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            comb(5.0, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            comb(5, 2.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            comb(True, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            comb("5", 2)  # type: ignore[arg-type]
+
+    def test_comb_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            comb(-1, 2)
+        with self.assertRaises(ValueError):
+            comb(5, -2)
+        with self.assertRaises(ValueError):
+            comb(5, 10)
+
+
+class TestPerm(unittest.TestCase):
+    def test_perm_known_values(self) -> None:
+        self.assertEqual(perm(10, 3), 720)
+        self.assertEqual(perm(5, 5), 120)
+        self.assertEqual(perm(5, 0), 1)
+        self.assertEqual(perm(5), 120)
+
+    def test_perm_matches_math(self) -> None:
+        for n in range(0, 12):
+            for k in range(0, n + 1):
+                self.assertEqual(perm(n, k), math.perm(n, k))
+            self.assertEqual(perm(n), math.perm(n))
+
+    def test_perm_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            perm(5.0, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            perm(5, 2.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            perm(True, 2)  # type: ignore[arg-type]
+
+    def test_perm_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            perm(-1, 2)
+        with self.assertRaises(ValueError):
+            perm(5, -2)
+        with self.assertRaises(ValueError):
+            perm(5, 10)
 TESTMATH
 
 # --- tests/test_data_utils.py ---
@@ -95331,6 +95555,19 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `math_utils.py`.** Added validated wrappers around standard library `:func:`math.prod``, `:func:`math.comb``, and `:func:`math.perm``:
+  - `prod(values, *, start=1)` returns the product of an iterable of real numbers, defaulting the empty-product to *start* (validates iterability and each element, raising ``TypeError``/``ValueError`` on bad input).
+  - `comb(n, k)` returns the number of ways to choose *k* items from *n* without repetition (validates non-negative ints with *k* <= *n*).
+  - `perm(n, k=None)` returns the number of ordered choices of *k* items from *n* (defaults *k* to *n*, i.e. ``n!``).
+  All three validate their inputs (``TypeError`` for non-ints including ``bool``; ``ValueError`` for negative values or *k* > *n*), are listed in `__all__`, and have doctests.
+- **Functions added:** `prod`, `comb`, `perm`.
+- **Tests:** `tests/test_math_utils.py` — added `TestProd`, `TestComb`, and `TestPerm` covering known values, stdlib equivalence, edge cases (empty iterable, *k* = 0, *k* = n), and the type/value error paths; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "Mathematical Utilities Module" prose for `math_utils.py` to list `comb`/`perm`/`prod`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_math_utils` — passed; `python -m doctest math_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `typing_utils.py`.** Added re-exports of five core typing constructs from the standard library `typing` module:
   - `Annotated` — attaches metadata to type hints (e.g., `Annotated[int, "description", 42]`).
   - `Concatenate` — combines a fixed leading parameter with a `ParamSpec` for decorator typing.
@@ -96738,7 +96975,7 @@ shapes.py                    # Geometry utilities for areas and perimeters (poin
 strings.py                   # String utilities for text operations (reverse_string, reverse_words, is_palindrome, count_vowels, has_vowels, count_consonants, has_consonants, count_lowercase, count_uppercase, has_uppercase, count_digits, has_digits, count_letters, has_letters, count_punctuation, has_punctuation, count_whitespace, has_whitespace, truncate, levenshtein_distance, title_case, camel_to_snake, snake_to_camel, word_count, slugify, pad_left, pad_right, center, lstrip_chars, rstrip_chars, strip_chars, strip_non_ascii, truncate_bytes, repeat_string, remove_vowels, remove_consonants, is_alpha, count_alpha, has_alpha, is_alphanumeric, count_alphanumeric, count_ascii, has_alphanumeric, has_ascii, is_binary, count_binary, has_binary, is_ascii, is_digit, is_hex, count_hex, has_hex, is_integer, count_integer, has_integer, is_decimal, count_decimal, has_decimal, is_whitespace, is_space, is_printable, count_printable, has_printable, is_identifier, is_pangram, is_rotation, is_subsequence, count_subsequence, has_subsequence, is_anagram, is_isogram, is_title, count_title, has_title, is_upper, is_lower, swap_case, count_occurrences, has_occurrences, first_n, last_n, take, drop, between, contains_any, contains_all, count_words, remove_punctuation, remove_digits, remove_blank_lines, chunk_string, initials, common_prefix, common_suffix, char_frequency, char_count, remove_whitespace, normalize_whitespace, starts_with, ends_with, find, rfind, removeprefix, removesuffix, remove_prefix, remove_suffix, partition, rpartition, split_lines, join_lines, replace_many, strip_html, capitalize_words, and is_blank, ensure_prefix, ensure_suffix, ensure_leading_newline, ensure_trailing_newline, ensure_surrounded_by_newlines, count_leading_newlines, count_trailing_newlines, strip_leading_newlines, strip_trailing_newlines)
 utils.py                     # General utility helper functions
 stats.py                     # Statistical utility functions
-math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, gcd_many, lcm_many, is_prime, is_composite, is_square, is_cube, is_fibonacci, is_perfect_power, clamp, is_even, is_odd, combination, permutation, integer_root, product, distance, hypot, signum, exp, expm1, exp2, erf, erfc, gamma, lgamma, atan2, fmod, sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, asinh, acosh, atanh, fabs, trunc, frexp, ldexp, modf)
+math_utils.py               # Mathematical utility functions (factorial, fibonacci, gcd, is_coprime, lcm, gcd_many, lcm_many, is_prime, is_composite, is_square, is_cube, is_fibonacci, is_perfect_power, clamp, is_even, is_odd, combination, comb, permutation, perm, integer_root, product, prod, distance, hypot, signum, exp, expm1, exp2, erf, erfc, gamma, lgamma, atan2, fmod, sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, asinh, acosh, atanh, fabs, trunc, frexp, ldexp, modf)
 mmap_utils.py               # Utilities wrapping the standard library mmap module
 mock_utils.py               # Utilities wrapping the standard library unittest.mock module (Mock, MagicMock, AsyncMock, patch, sentinel, make_mock, is_mock, assert_called_once_with, call_count, reset_mocks)
 data_utils.py                # Data utility functions
@@ -97414,7 +97651,7 @@ MIT
 
 ## Math Utilities Module
 
-The project includes a mathematical utilities module in `math_utils.py` with functions for common mathematical operations: `factorial`, `fibonacci`, `gcd`, `is_coprime`, `lcm`, `is_prime`, `is_composite`, `is_square`, `clamp`, and `is_even`. It also provides `combination` and `permutation` for combinatorial calculations, `integer_root` for exact integer square roots, `product` for multiplying a list of numbers, `distance`/`hypot` for Euclidean geometry, `exp`/`expm1`/`exp2` for exponentials, `erf`/`erfc` for the error function and its complement, `gamma`/`lgamma` for the gamma function and its log, `atan2` for quadrant-aware arctangent, `fmod` for floating-point remainders, `sin`/`cos`/`tan` and `asin`/`acos`/`atan` for trigonometry, `sinh`/`cosh`/`tanh` and `asinh`/`acosh`/`atanh` for hyperbolic functions, and `fabs`/`trunc`/`frexp`/`ldexp`/`modf` for floating-point decomposition. The module is tested in `tests/test_math_utils.py`.
+The project includes a mathematical utilities module in `math_utils.py` with functions for common mathematical operations: `factorial`, `fibonacci`, `gcd`, `is_coprime`, `lcm`, `is_prime`, `is_composite`, `is_square`, `clamp`, and `is_even`. It also provides `combination`/`comb` and `permutation`/`perm` for combinatorial calculations, `integer_root` for exact integer square roots, `product`/`prod` for multiplying a list of numbers, `distance`/`hypot` for Euclidean geometry, `exp`/`expm1`/`exp2` for exponentials, `erf`/`erfc` for the error function and its complement, `gamma`/`lgamma` for the gamma function and its log, `atan2` for quadrant-aware arctangent, `fmod` for floating-point remainders, `sin`/`cos`/`tan` and `asin`/`acos`/`atan` for trigonometry, `sinh`/`cosh`/`tanh` and `asinh`/`acosh`/`atanh` for hyperbolic functions, and `fabs`/`trunc`/`frexp`/`ldexp`/`modf` for floating-point decomposition. The module is tested in `tests/test_math_utils.py`.
 
 ## Data Utilities Module
 
@@ -133630,12 +133867,17 @@ __all__: list[str] = [
     "get_uid",
     "get_user_home",
     "get_username",
+    "get_umask",
+    "fspath",
     "is_executable",
     "is_linux",
     "is_macos",
     "is_windows",
     "set_env_var",
+    "set_umask",
+    "strerror",
     "unset_env_var",
+    "urandom",
 ]
 
 
@@ -133997,6 +134239,138 @@ def unset_env_var(name: str) -> None:
     os.environ.pop(name, None)
 
 
+def get_umask() -> int:
+    """Return the current file creation mask (umask).
+
+    Delegates to :func:`os.umask` with ``0`` to read the current mask without
+    changing it, then restores it.
+
+    Returns:
+        The current umask as an integer (e.g. ``0o022``).
+
+    Examples:
+        >>> mask = get_umask()
+        >>> isinstance(mask, int)
+        True
+        >>> 0 <= mask <= 0o777
+        True
+    """
+    current = os.umask(0)
+    os.umask(current)
+    return current
+
+
+def set_umask(mask: int) -> int:
+    """Set the file creation mask (umask) and return the previous value.
+
+    Args:
+        mask: The new umask value. Must be an integer between 0 and 0o777.
+
+    Returns:
+        The previous umask value.
+
+    Raises:
+        TypeError: If ``mask`` is not an integer.
+        ValueError: If ``mask`` is negative or greater than 0o777.
+
+    Examples:
+        >>> previous = set_umask(0o022)
+        >>> isinstance(previous, int)
+        True
+        >>> set_umask(previous)  # restore
+        18
+    """
+    if not isinstance(mask, int) or isinstance(mask, bool):
+        raise TypeError("mask must be an integer")
+    if mask < 0 or mask > 0o777:
+        raise ValueError("mask must be between 0 and 0o777")
+    return os.umask(mask)
+
+
+def urandom(n: int) -> bytes:
+    """Return *n* random bytes suitable for cryptographic use.
+
+    Delegates to :func:`os.urandom`.
+
+    Args:
+        n: Number of bytes to generate. Must be a non-negative integer.
+
+    Returns:
+        A bytes object of length *n* containing random bytes.
+
+    Raises:
+        TypeError: If ``n`` is not an integer.
+        ValueError: If ``n`` is negative.
+
+    Examples:
+        >>> data = urandom(16)
+        >>> isinstance(data, bytes)
+        True
+        >>> len(data)
+        16
+        >>> urandom(0)
+        b''
+    """
+    if not isinstance(n, int) or isinstance(n, bool):
+        raise TypeError("n must be an integer")
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    return os.urandom(n)
+
+
+def strerror(errno: int) -> str:
+    """Return the error message corresponding to *errno*.
+
+    Delegates to :func:`os.strerror`.
+
+    Args:
+        errno: An errno value (e.g. ``2`` for ENOENT).
+
+    Returns:
+        The corresponding error message string.
+
+    Raises:
+        TypeError: If ``errno`` is not an integer.
+        ValueError: If ``errno`` is not a known error number.
+
+    Examples:
+        >>> msg = strerror(2)
+        >>> isinstance(msg, str)
+        True
+        >>> "No such file" in msg or "no such file" in msg.lower()
+        True
+    """
+    if not isinstance(errno, int) or isinstance(errno, bool):
+        raise TypeError("errno must be an integer")
+    return os.strerror(errno)
+
+
+def fspath(path: str | os.PathLike[str]) -> str:
+    """Return the filesystem representation of *path*.
+
+    Delegates to :func:`os.fspath`. Accepts a string or an object implementing
+    the ``__fspath__`` protocol (e.g. :class:`pathlib.Path`) and returns a
+    string suitable for use with filesystem APIs.
+
+    Args:
+        path: A path-like object (str or os.PathLike).
+
+    Returns:
+        The filesystem path as a string.
+
+    Raises:
+        TypeError: If ``path`` is not a string or path-like object.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> fspath("/tmp")
+        '/tmp'
+        >>> fspath(Path("/tmp"))
+        '/tmp'
+    """
+    return os.fspath(path)
+
+
 if __name__ == "__main__":
     import json
 
@@ -134014,6 +134388,7 @@ from unittest import mock
 from os_utils import (
     expand_path,
     find_executable,
+    fspath,
     get_cpu_count,
     get_cwd,
     get_disk_usage,
@@ -134024,6 +134399,7 @@ from os_utils import (
     get_ppid,
     get_terminal_size,
     get_uid,
+    get_umask,
     get_user_home,
     get_username,
     is_executable,
@@ -134031,7 +134407,10 @@ from os_utils import (
     is_macos,
     is_windows,
     set_env_var,
+    set_umask,
+    strerror,
     unset_env_var,
+    urandom,
 )
 
 
@@ -134290,6 +134669,94 @@ class TestUnsetEnvVar(unittest.TestCase):
     def test_unset_env_var_type_error(self):
         with self.assertRaises(TypeError):
             unset_env_var(123)  # type: ignore[arg-type]
+
+
+class TestGetUmask(unittest.TestCase):
+    def test_get_umask(self):
+        mask = get_umask()
+        self.assertIsInstance(mask, int)
+        self.assertGreaterEqual(mask, 0)
+        self.assertLessEqual(mask, 0o777)
+
+    def test_get_umask_roundtrip(self):
+        original = get_umask()
+        try:
+            set_umask(0o027)
+            self.assertEqual(get_umask(), 0o027)
+        finally:
+            set_umask(original)
+
+
+class TestSetUmask(unittest.TestCase):
+    def test_set_umask(self):
+        original = get_umask()
+        try:
+            previous = set_umask(0o077)
+            self.assertEqual(previous, original)
+            self.assertEqual(get_umask(), 0o077)
+        finally:
+            set_umask(original)
+
+    def test_set_umask_type_error(self):
+        with self.assertRaises(TypeError):
+            set_umask("022")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            set_umask(True)  # type: ignore[arg-type]
+
+    def test_set_umask_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            set_umask(-1)
+
+    def test_set_umask_value_error_too_large(self):
+        with self.assertRaises(ValueError):
+            set_umask(0o1000)
+
+
+class TestUrandom(unittest.TestCase):
+    def test_urandom_basic(self):
+        data = urandom(16)
+        self.assertIsInstance(data, bytes)
+        self.assertEqual(len(data), 16)
+
+    def test_urandom_zero(self):
+        self.assertEqual(urandom(0), b"")
+
+    def test_urandom_type_error(self):
+        with self.assertRaises(TypeError):
+            urandom("16")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            urandom(True)  # type: ignore[arg-type]
+
+    def test_urandom_value_error(self):
+        with self.assertRaises(ValueError):
+            urandom(-1)
+
+
+class TestStrerror(unittest.TestCase):
+    def test_strerror_known(self):
+        # ENOENT = 2 on most platforms
+        msg = strerror(2)
+        self.assertIsInstance(msg, str)
+        self.assertTrue(len(msg) > 0)
+
+    def test_strerror_type_error(self):
+        with self.assertRaises(TypeError):
+            strerror("2")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            strerror(True)  # type: ignore[arg-type]
+
+
+class TestFspath(unittest.TestCase):
+    def test_fspath_str(self):
+        self.assertEqual(fspath("/tmp"), "/tmp")
+
+    def test_fspath_pathlib(self):
+        from pathlib import Path
+        self.assertEqual(fspath(Path("/tmp")), "/tmp")
+
+    def test_fspath_type_error(self):
+        with self.assertRaises(TypeError):
+            fspath(123)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

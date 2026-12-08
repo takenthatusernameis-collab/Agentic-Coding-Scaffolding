@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import List
+from typing import Iterable, List
 
 __all__: List[str] = [
     "factorial",
@@ -28,9 +28,12 @@ __all__: List[str] = [
     "is_abundant",
     "is_deficient",
     "combination",
+    "comb",
     "permutation",
+    "perm",
     "integer_root",
     "product",
+    "prod",
     "distance",
     "hypot",
     "signum",
@@ -2458,3 +2461,122 @@ def modf(x: int | float) -> tuple[float, float]:
         (-0.5, -3.0)
     """
     return math.modf(_require_real(x, "x"))
+
+
+def prod(values: Iterable[int | float], *, start: int | float = 1) -> int | float:
+    """Return the product of the numbers in *values*.
+
+    This mirrors :func:`math.prod` (Python 3.8+). The product of an empty
+    iterable is *start* (defaulting to ``1``).
+
+    Args:
+        values: An iterable of real numbers.
+        start: The starting value of the product (default: ``1``).
+
+    Returns:
+        The product of *values*, starting from *start*.
+
+    Raises:
+        TypeError: If *values* is not iterable, if *start* is not an int or
+            float (including ``bool``), or if any element is not an int or
+            float.
+        ValueError: If *start* or any element is ``NaN`` or infinite.
+
+    Examples:
+        >>> prod([1, 2, 3, 4])
+        24
+        >>> prod((), start=10)
+        10
+        >>> prod([], start=7)
+        7
+        >>> prod([2.5, 4.0])
+        10.0
+    """
+    try:
+        iterator = iter(values)
+    except TypeError:
+        raise TypeError(f"values must be iterable, got {type(values).__name__}")
+    if isinstance(start, bool) or not isinstance(start, (int, float)):
+        raise TypeError(f"start must be an int or float, got {type(start).__name__}")
+    _require_finite(start, "start")
+    result = start
+    for index, value in enumerate(iterator):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(
+                f"values[{index}] must be an int or float, got {type(value).__name__}"
+            )
+        _require_finite(value, f"values[{index}]")
+        result *= value
+    return result
+
+
+def comb(n: int, k: int) -> int:
+    """Return the number of ways to choose *k* items from *n* items.
+
+    This mirrors :func:`math.comb` (Python 3.8+). Order does not matter and
+    items are not repeated.
+
+    Args:
+        n: The total number of items. Must be a non-negative int.
+        k: The number of items to choose. Must be a non-negative int.
+
+    Returns:
+        The number of combinations, i.e. ``n choose k``.
+
+    Raises:
+        TypeError: If *n* or *k* is not an int.
+        ValueError: If *n* or *k* is negative, or if *k* is greater than *n*.
+
+    Examples:
+        >>> comb(10, 3)
+        120
+        >>> comb(5, 5)
+        1
+        >>> comb(5, 0)
+        1
+    """
+    _require_int(n, "n")
+    _require_int(k, "k")
+    if n < 0 or k < 0:
+        raise ValueError("n and k must be non-negative")
+    if k > n:
+        raise ValueError("k must not be greater than n")
+    return math.comb(n, k)
+
+
+def perm(n: int, k: int | None = None) -> int:
+    """Return the number of ways to choose *k* items from *n* items in order.
+
+    This mirrors :func:`math.perm` (Python 3.8+). When *k* is ``None`` it
+    defaults to *n*, returning ``n!``.
+
+    Args:
+        n: The total number of items. Must be a non-negative int.
+        k: The number of items to choose. Must be a non-negative int not
+            greater than *n*. Defaults to *n*.
+
+    Returns:
+        The number of permutations.
+
+    Raises:
+        TypeError: If *n* or *k* is not an int.
+        ValueError: If *n* or *k* is negative, or if *k* is greater than *n*.
+
+    Examples:
+        >>> perm(10, 3)
+        720
+        >>> perm(5, 5)
+        120
+        >>> perm(5)
+        120
+    """
+    _require_int(n, "n")
+    if k is None:
+        k = n
+    else:
+        _require_int(k, "k")
+    if n < 0 or k < 0:
+        raise ValueError("n and k must be non-negative")
+    if k > n:
+        raise ValueError("k must not be greater than n")
+    return math.perm(n, k)

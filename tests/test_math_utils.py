@@ -14,6 +14,7 @@ from math_utils import (
     cbrt,
     ceil,
     clamp,
+    comb,
     combination,
     copysign,
     cos,
@@ -66,8 +67,10 @@ from math_utils import (
     log10,
     modf,
     nextafter,
+    perm,
     permutation,
     pow,
+    prod,
     product,
     radians,
     remainder,
@@ -2291,3 +2294,102 @@ class TestModf(unittest.TestCase):
             modf(float("nan"))
         with self.assertRaises(ValueError):
             modf(float("inf"))
+
+
+class TestProd(unittest.TestCase):
+    def test_prod_known_values(self) -> None:
+        self.assertEqual(prod([1, 2, 3, 4]), 24)
+        self.assertEqual(prod((2, 5)), 10)
+
+    def test_prod_empty_uses_start(self) -> None:
+        self.assertEqual(prod([], start=10), 10)
+        self.assertEqual(prod((), start=7), 7)
+        self.assertEqual(prod([]), 1)
+
+    def test_prod_matches_math(self) -> None:
+        cases: tuple[list[int | float], ...] = ([1, 2, 3], [5], [], [2.5, 4.0], [-1, 2, 3])
+        for case in cases:
+            self.assertEqual(prod(case), math.prod(case))
+
+    def test_prod_start_matches_math(self) -> None:
+        values = [2, 3]
+        self.assertEqual(prod(values, start=10), math.prod(values, start=10))
+
+    def test_prod_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            prod(5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            prod([1, "2"])  # type: ignore[list-item]
+        with self.assertRaises(TypeError):
+            prod([1, 2], start=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            prod([1, 2], start="3")  # type: ignore[arg-type]
+
+    def test_prod_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            prod([1, float("nan")])
+        with self.assertRaises(ValueError):
+            prod([1, float("inf")])
+        with self.assertRaises(ValueError):
+            prod([], start=float("nan"))
+
+
+class TestComb(unittest.TestCase):
+    def test_comb_known_values(self) -> None:
+        self.assertEqual(comb(10, 3), 120)
+        self.assertEqual(comb(5, 5), 1)
+        self.assertEqual(comb(5, 0), 1)
+        self.assertEqual(comb(0, 0), 1)
+
+    def test_comb_matches_math(self) -> None:
+        for n in range(0, 15):
+            for k in range(0, n + 1):
+                self.assertEqual(comb(n, k), math.comb(n, k))
+
+    def test_comb_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            comb(5.0, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            comb(5, 2.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            comb(True, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            comb("5", 2)  # type: ignore[arg-type]
+
+    def test_comb_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            comb(-1, 2)
+        with self.assertRaises(ValueError):
+            comb(5, -2)
+        with self.assertRaises(ValueError):
+            comb(5, 10)
+
+
+class TestPerm(unittest.TestCase):
+    def test_perm_known_values(self) -> None:
+        self.assertEqual(perm(10, 3), 720)
+        self.assertEqual(perm(5, 5), 120)
+        self.assertEqual(perm(5, 0), 1)
+        self.assertEqual(perm(5), 120)
+
+    def test_perm_matches_math(self) -> None:
+        for n in range(0, 12):
+            for k in range(0, n + 1):
+                self.assertEqual(perm(n, k), math.perm(n, k))
+            self.assertEqual(perm(n), math.perm(n))
+
+    def test_perm_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            perm(5.0, 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            perm(5, 2.0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            perm(True, 2)  # type: ignore[arg-type]
+
+    def test_perm_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            perm(-1, 2)
+        with self.assertRaises(ValueError):
+            perm(5, -2)
+        with self.assertRaises(ValueError):
+            perm(5, 10)
