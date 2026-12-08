@@ -13,6 +13,7 @@ __all__: List[str] = [
     "generate_uuid5",
     "getnode",
     "get_time",
+    "get_version",
     "is_valid_uuid",
     "parse_uuid",
 ]
@@ -254,3 +255,28 @@ def get_time(uuid_str: str) -> int:
     if not isinstance(uuid_str, str):
         raise TypeError(f"uuid_str must be a str, got {type(uuid_str).__name__}")
     return uuid.UUID(uuid_str).time
+
+
+def get_version(uuid_str: str) -> int:
+    """Return the version number of a UUID string.
+
+    Args:
+        uuid_str: A UUID string in standard format.
+
+    Returns:
+        The UUID version (1-5), or 0 for the nil UUID.
+
+    Raises:
+        ValueError: If *uuid_str* is not a valid UUID string.  # audit-ignore: ValueError
+        TypeError: If *uuid_str* is not a string.
+
+    Examples:
+        >>> get_version("f47ac10b-58cc-4372-a567-0e02b2c3d479")
+        4
+        >>> get_version(generate_uuid1())
+        1
+    """
+    if not isinstance(uuid_str, str):
+        raise TypeError(f"uuid_str must be a str, got {type(uuid_str).__name__}")
+    version = uuid.UUID(uuid_str).version
+    return 0 if version is None else version

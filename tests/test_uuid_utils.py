@@ -10,6 +10,7 @@ from uuid_utils import (
     generate_uuid4,
     generate_uuid5,
     get_time,
+    get_version,
     getnode,
     is_valid_uuid,
     parse_uuid,
@@ -203,6 +204,21 @@ class TestGetTime(unittest.TestCase):
     def test_get_time_rejects_invalid_uuid(self):
         with self.assertRaises(ValueError):
             get_time("not-a-uuid")
+
+
+    def test_get_version_valid_uuid4(self):
+        self.assertEqual(get_version("f47ac10b-58cc-4372-a567-0e02b2c3d479"), 4)
+
+    def test_get_version_generated(self):
+        self.assertEqual(get_version(generate_uuid1()), 1)
+
+    def test_get_version_rejects_non_string(self):
+        with self.assertRaises(TypeError):
+            get_version(123)  # type: ignore[arg-type]
+
+    def test_get_version_rejects_invalid_uuid(self):
+        with self.assertRaises(ValueError):
+            get_version("not-a-uuid")
 
 
 if __name__ == "__main__":

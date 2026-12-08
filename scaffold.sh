@@ -37735,6 +37735,7 @@ from uuid_utils import (
     generate_uuid4,
     generate_uuid5,
     get_time,
+    get_version,
     getnode,
     is_valid_uuid,
     parse_uuid,
@@ -37928,6 +37929,21 @@ class TestGetTime(unittest.TestCase):
     def test_get_time_rejects_invalid_uuid(self):
         with self.assertRaises(ValueError):
             get_time("not-a-uuid")
+
+
+    def test_get_version_valid_uuid4(self):
+        self.assertEqual(get_version("f47ac10b-58cc-4372-a567-0e02b2c3d479"), 4)
+
+    def test_get_version_generated(self):
+        self.assertEqual(get_version(generate_uuid1()), 1)
+
+    def test_get_version_rejects_non_string(self):
+        with self.assertRaises(TypeError):
+            get_version(123)  # type: ignore[arg-type]
+
+    def test_get_version_rejects_invalid_uuid(self):
+        with self.assertRaises(ValueError):
+            get_version("not-a-uuid")
 
 
 if __name__ == "__main__":
@@ -62942,6 +62958,7 @@ __all__: List[str] = [
     "generate_uuid5",
     "getnode",
     "get_time",
+    "get_version",
     "is_valid_uuid",
     "parse_uuid",
 ]
@@ -63183,6 +63200,31 @@ def get_time(uuid_str: str) -> int:
     if not isinstance(uuid_str, str):
         raise TypeError(f"uuid_str must be a str, got {type(uuid_str).__name__}")
     return uuid.UUID(uuid_str).time
+
+
+def get_version(uuid_str: str) -> int:
+    """Return the version number of a UUID string.
+
+    Args:
+        uuid_str: A UUID string in standard format.
+
+    Returns:
+        The UUID version (1-5), or 0 for the nil UUID.
+
+    Raises:
+        ValueError: If *uuid_str* is not a valid UUID string.  # audit-ignore: ValueError
+        TypeError: If *uuid_str* is not a string.
+
+    Examples:
+        >>> get_version("f47ac10b-58cc-4372-a567-0e02b2c3d479")
+        4
+        >>> get_version(generate_uuid1())
+        1
+    """
+    if not isinstance(uuid_str, str):
+        raise TypeError(f"uuid_str must be a str, got {type(uuid_str).__name__}")
+    version = uuid.UUID(uuid_str).version
+    return 0 if version is None else version
 UUIDUTILS
 
 # --- prompt_utils.py ---
@@ -98067,7 +98109,7 @@ The project includes tree and nested structure utilities in `tree_utils.py` for 
 
 ## UUID Utilities Module
 
-The project includes UUID utility functions in `uuid_utils.py` for generating and validating UUIDs: `generate_uuid`, `generate_uuid4`, `generate_uuid1`, `generate_uuid3`, `generate_uuid5`, `getnode`, `get_time`, `is_valid_uuid`, and `parse_uuid`. The module is tested in `tests/test_uuid_utils.py`.
+The project includes UUID utility functions in `uuid_utils.py` for generating and validating UUIDs: `generate_uuid`, `generate_uuid4`, `generate_uuid1`, `generate_uuid3`, `generate_uuid5`, `getnode`, `get_time`, `get_version`, `is_valid_uuid`, and `parse_uuid`. The module is tested in `tests/test_uuid_utils.py`.
 
 ## Utils Module
 
