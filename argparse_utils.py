@@ -10,6 +10,7 @@ __all__ = [
     "add_positional",
     "add_subparsers",
     "float_range",
+    "int_nonnegative",
     "int_positive",
     "make_parser",
     "parse_args",
@@ -88,6 +89,14 @@ def int_positive(value: str) -> int:
     iv = int(value)
     if iv <= 0:
         raise argparse.ArgumentTypeError("must be a positive integer")
+    return iv
+
+
+def int_nonnegative(value: str) -> int:
+    """argparse type: non-negative integer."""
+    iv = int(value)
+    if iv < 0:
+        raise argparse.ArgumentTypeError("must be a non-negative integer")
     return iv
 
 

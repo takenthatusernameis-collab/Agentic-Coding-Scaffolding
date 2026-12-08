@@ -42,6 +42,17 @@ def test_int_positive():
         raise AssertionError("expected error")
 
 
+def test_int_nonnegative():
+    assert au.int_nonnegative("0") == 0
+    assert au.int_nonnegative("3") == 3
+    try:
+        au.int_nonnegative("-1")
+    except argparse.ArgumentTypeError:
+        pass
+    else:
+        raise AssertionError("expected error")
+
+
 def test_float_range():
     conv = au.float_range(0.0, 1.0)
     assert conv("0.5") == 0.5
