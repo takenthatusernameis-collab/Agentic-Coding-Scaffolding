@@ -93,7 +93,7 @@ sre_parse_utils.py          # Regex parse utilities wrapping the standard librar
 spwd_utils.py               # Shadow password database utilities wrapping the standard library spwd module (getspnam, getspall, is_available) with input validation
 sre_compile_utils.py        # Regular expression compile utilities wrapping the standard library sre_compile module (compile, isstring, compile_pattern, dis, is_available) with input validation
 list_utils.py              # Advanced list manipulation utilities (partition, group_by, safe_get, find, find_index, find_all, find_all_indices, find_last, find_last_index, index_of, last_index_of, indices_of, drop, take, intersperse, chunks, flatten, unique_preserve_order, contains, count_duplicates, count_unique, has_all_unique, has_duplicates, count_occurrences, count_where, has_where, all_where, none_where, has_occurrences, first_or_default, last_or_default)
-locale_utils.py           # Locale utility functions for working with locale identifiers and language tags
+locale_utils.py           # Locale utility functions for working with locale identifiers and language tags and wrappers around the standard library locale module (getdefaultlocale, normalize, strcoll, strxfrm, format_string, currency, atof, atoi, delocalize)
 env_utils.py               # Environment variable handling utilities
 logging_utils.py          # Logging configuration and helper utilities
 logging_config_utils.py   # Utilities wrapping the standard library logging.config module (dictConfig, fileConfig, listen, stopListening, DictConfigurator, BaseConfigurator, ConvertingDict, ConvertingList, ConvertingTuple, ConvertingMixin, DEFAULT_LOGGING_CONFIG_PORT, valid_ident, configure_from_dict, configure_from_file, is_valid_identifier, stop_config_listener)
@@ -804,7 +804,7 @@ The project includes an advanced list manipulation utilities module in `list_uti
 
 ## Locale Utilities Module
 
-The project includes a locale utility functions module in `locale_utils.py` with helpers for working with locale identifiers and language tags: `normalize_locale` normalizes a locale string to `language_REGION` form, `language_code` extracts the language code, `region_code` extracts the region code, and `is_valid_locale` checks whether a string looks like a valid locale identifier. All functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_locale_utils.py`.
+The project includes a locale utility functions module in `locale_utils.py` with helpers for working with locale identifiers and language tags: `normalize_locale` normalizes a locale string to `language_REGION` form, `language_code` extracts the language code, `region_code` extracts the region code, and `is_valid_locale` checks whether a string looks like a valid locale identifier. The module also wraps the standard library :mod:`locale` module: `getdefaultlocale` returns the current ``(language_code, encoding)`` tuple, `normalize`, `strcoll`, `strxfrm`, `format_string`, `currency`, `atof`, `atoi`, and `delocalize` delegate to their :mod:`locale` counterparts, and all functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_locale_utils.py`.
 
 ## Environment Utilities Module
 

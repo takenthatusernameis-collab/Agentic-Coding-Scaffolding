@@ -4,6 +4,40 @@ Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --pro
 
 This session's work (genuine, additive):
 
+- `locale_utils.py`: extended the existing locale-identifier helpers with nine validated wrappers around standard library `:mod:locale` functions:
+  - `getdefaultlocale()` returns the current ``(language_code, encoding)`` tuple (delegates to :func:`locale.getdefaultlocale`).
+  - `normalize(locale_name)` returns a normalized locale code (delegates to :func:`locale.normalize`).
+  - `strcoll(string1, string2)` compares two strings according to the current locale (delegates to :func:`locale.strcoll`).
+  - `strxfrm(string)` returns a locale-transformed string (delegates to :func:`locale.strxfrm`).
+  - `format_string(format_spec, val, grouping=False, monetary=False)` formats a number (delegates to :func:`locale.format_string`).
+  - `currency(val, symbol=True, grouping=False, international=False)` formats a currency string (delegates to :func:`locale.currency`).
+  - `atof(string)` parses a localized string into a float (delegates to :func:`locale.atof`).
+  - `atoi(string)` parses a localized string into an int (delegates to :func:`locale.atoi`).
+  - `delocalize(string)` removes locale-specific formatting from a number string (delegates to :func:`locale.delocalize`).
+  All functions validate their inputs (``TypeError`` for invalid arguments) and are listed in `__all__` with doctests.
+- `tests/test_locale_utils.py`: added tests covering delegation to the stdlib (via mocking), input validation, and the type-error paths for every new helper; imported the new helpers.
+- Updated `README.md` module index line and "Locale Utilities Module" prose for `locale_utils.py`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `locale_utils.py`, `tests/test_locale_utils.py`, `README.md`, `CHANGELOG.md`, `sys_utils.py`, and `tests/test_sys_utils.py` (the latter two were stale and are now back in sync).
+
+## Verification
+
+`python -m unittest tests.test_locale_utils` — passed; `python -m doctest locale_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `locale_utils.py`, `tests/test_locale_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`, `.kilo/next_task.md`.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
+Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
 - `sys_utils.py`: added two validated wrappers around standard library `:mod:sys` filesystem-encoding introspection:
   - `getfilesystemencoding()` returns the encoding Python uses to convert Unicode filenames to and from bytes (delegates to :func:`sys.getfilesystemencoding`).
   - `getfilesystemencodeerrors()` returns the error handler applied when a filename cannot be decoded or encoded using the filesystem encoding (delegates to :func:`sys.getfilesystemencodeerrors`).

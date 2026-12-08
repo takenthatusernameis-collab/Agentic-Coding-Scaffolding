@@ -52173,15 +52173,31 @@ TESTLISTUTILS
 
 # --- locale_utils.py ---
 cat > "$OUTPUT_DIR/locale_utils.py" <<'LOCALE_UTILS'
-"""Locale utility functions for working with locale identifiers and language tags."""
+"""Locale utility functions for working with locale identifiers and language tags.
+
+This module wraps the standard library :mod:`locale` module and complements it
+with helpers for working with locale identifiers and language tags.
+"""
 
 from __future__ import annotations
+
+import locale
+from typing import Optional
 
 __all__ = [
     "normalize_locale",
     "language_code",
     "region_code",
     "is_valid_locale",
+    "getdefaultlocale",
+    "normalize",
+    "strcoll",
+    "strxfrm",
+    "format_string",
+    "currency",
+    "atof",
+    "atoi",
+    "delocalize",
 ]
 
 
@@ -52226,11 +52242,239 @@ def is_valid_locale(value: str) -> bool:
     if len(raw_parts) > 1 and (not raw_parts[1].isalpha() or len(raw_parts[1]) not in (2, 3)):
         return False
     return True
+
+
+def getdefaultlocale() -> Optional[tuple[str, Optional[str]]]:
+    """Return the current locale setting as a ``(language_code, encoding)`` tuple.
+
+    Delegates to :func:`locale.getdefaultlocale`. Returns ``(None, None)`` when
+    the locale cannot be determined.
+
+    Returns:
+        A tuple of the language code and the encoding, or ``(None, None)``.
+
+    Examples:
+        >>> result = getdefaultlocale()
+        >>> isinstance(result, tuple) and len(result) == 2
+        True
+    """
+    return locale.getdefaultlocale()  # type: ignore[return-value]
+
+
+def normalize(locale_name: str) -> str:
+    """Return a normalized locale code for *locale_name*.
+
+    Delegates to :func:`locale.normalize`. The result is formatted for use with
+    :func:`locale.setlocale` and is returned unchanged when normalization fails.
+
+    Args:
+        locale_name: The locale name to normalize. Must be a string.
+
+    Returns:
+        The normalized locale code.
+
+    Raises:
+        TypeError: If ``locale_name`` is not a string.
+
+    Examples:
+        >>> isinstance(normalize("en_US"), str)
+        True
+    """
+    if not isinstance(locale_name, str):
+        raise TypeError("locale_name must be a str")
+    return locale.normalize(locale_name)
+
+
+def strcoll(string1: str, string2: str) -> int:
+    """Compare two strings according to the current locale.
+
+    Delegates to :func:`locale.strcoll`. Returns a negative value when
+    ``string1`` sorts before ``string2``, zero when they are equal, and a
+    positive value otherwise.
+
+    Args:
+        string1: The first string to compare.
+        string2: The second string to compare.
+
+    Returns:
+        An integer indicating the collation order.
+
+    Raises:
+        TypeError: If either argument is not a string.
+
+    Examples:
+        >>> isinstance(strcoll("abc", "abd"), int)
+        True
+    """
+    if not isinstance(string1, str) or not isinstance(string2, str):
+        raise TypeError("string1 and string2 must be strings")
+    return locale.strcoll(string1, string2)
+
+
+def strxfrm(string: str) -> str:
+    """Return a string that sorts according to the current locale.
+
+    Delegates to :func:`locale.strxfrm`. The transformed string can be used for
+    locale-aware comparisons with ordinary string comparison.
+
+    Args:
+        string: The string to transform. Must be a string.
+
+    Returns:
+        The locale-transformed string.
+
+    Raises:
+        TypeError: If ``string`` is not a string.
+
+    Examples:
+        >>> isinstance(strxfrm("abc"), str)
+        True
+    """
+    if not isinstance(string, str):
+        raise TypeError("string must be a str")
+    return locale.strxfrm(string)
+
+
+def format_string(format_spec: str, val, grouping: bool = False, monetary: bool = False) -> str:
+    """Format a number according to the current locale.
+
+    Delegates to :func:`locale.format_string`. See :func:`locale.format_string`
+    for the meaning of *format_spec*, *val*, *grouping*, and *monetary*.
+
+    Args:
+        format_spec: The format specification.
+        val: The value to format.
+        grouping: Whether to use grouping (thousands separators).
+        monetary: Whether to use monetary formatting.
+
+    Returns:
+        The formatted string.
+
+    Raises:
+        TypeError: If ``format_spec`` is not a string.
+
+    Examples:
+        >>> isinstance(format_string("%d", 42), str)
+        True
+    """
+    if not isinstance(format_spec, str):
+        raise TypeError("format_spec must be a str")
+    return locale.format_string(format_spec, val, grouping=grouping, monetary=monetary)
+
+
+def currency(val, symbol: bool = True, grouping: bool = False, international: bool = False) -> str:
+    """Format a number as a currency string according to the current locale.
+
+    Delegates to :func:`locale.currency`.
+
+    Args:
+        val: The numeric value to format.
+        symbol: Whether to include the currency symbol.
+        grouping: Whether to use grouping (thousands separators).
+        international: Whether to use the international currency symbol.
+
+    Returns:
+        The formatted currency string.
+
+    Raises:
+        TypeError: If ``symbol``, ``grouping``, or ``international`` is not a bool.
+
+    Examples:
+        >>> callable(currency)
+        True
+        >>> try:
+        ...     currency(1.0, symbol="yes")
+        ... except TypeError:
+        ...     pass
+    """
+    for name, value in (
+        ("symbol", symbol),
+        ("grouping", grouping),
+        ("international", international),
+    ):
+        if not isinstance(value, bool):
+            raise TypeError(f"{name} must be a bool")
+    return locale.currency(val, symbol=symbol, grouping=grouping, international=international)
+
+
+def atof(string: str) -> float:
+    """Parse a localized string into a floating-point number.
+
+    Delegates to :func:`locale.atof`.
+
+    Args:
+        string: The localized number string to parse. Must be a string.
+
+    Returns:
+        The parsed floating-point number.
+
+    Raises:
+        TypeError: If ``string`` is not a string.
+        ValueError: If ``string`` cannot be parsed as a number.  # audit-ignore: ValueError
+
+    Examples:
+        >>> isinstance(atof("1234.56"), float)
+        True
+    """
+    if not isinstance(string, str):
+        raise TypeError("string must be a str")
+    return locale.atof(string)
+
+
+def atoi(string: str) -> int:
+    """Parse a localized string into an integer.
+
+    Delegates to :func:`locale.atoi`.
+
+    Args:
+        string: The localized integer string to parse. Must be a string.
+
+    Returns:
+        The parsed integer.
+
+    Raises:
+        TypeError: If ``string`` is not a string.
+        ValueError: If ``string`` cannot be parsed as an integer.  # audit-ignore: ValueError
+
+    Examples:
+        >>> isinstance(atoi("1234"), int)
+        True
+    """
+    if not isinstance(string, str):
+        raise TypeError("string must be a str")
+    return locale.atoi(string)
+
+
+def delocalize(string: str) -> str:
+    """Remove locale-specific formatting from a number string.
+
+    Delegates to :func:`locale.delocalize`. This reverses the effect of
+    :func:`format_string` by stripping grouping separators and converting the
+    decimal point to a period.
+
+    Args:
+        string: The localized number string. Must be a string.
+
+    Returns:
+        The delocalized string.
+
+    Raises:
+        TypeError: If ``string`` is not a string.
+
+    Examples:
+        >>> isinstance(delocalize("1,234.56"), str)
+        True
+    """
+    if not isinstance(string, str):
+        raise TypeError("string must be a str")
+    return locale.delocalize(string)
 LOCALE_UTILS
 
 # --- tests/test_locale_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_locale_utils.py" <<'TESTLOCALEUTILS'
 """Tests for locale_utils module."""
+
+from unittest import mock
 
 import locale_utils
 
@@ -52274,6 +52518,134 @@ def test_type_errors():
         else:
             raise AssertionError("expected TypeError")
     assert locale_utils.is_valid_locale(123) is False
+
+
+def test_getdefaultlocale_delegates():
+    with mock.patch.object(
+        locale_utils.locale, "getdefaultlocale", return_value=("en_US", "UTF-8")
+    ):
+        assert locale_utils.getdefaultlocale() == ("en_US", "UTF-8")
+
+
+def test_getdefaultlocale_none():
+    with mock.patch.object(
+        locale_utils.locale, "getdefaultlocale", return_value=(None, None)
+    ):
+        assert locale_utils.getdefaultlocale() == (None, None)
+
+
+def test_normalize_delegates():
+    with mock.patch.object(locale_utils.locale, "normalize", return_value="en_US.UTF-8"):
+        assert locale_utils.normalize("en_US") == "en_US.UTF-8"
+
+
+def test_normalize_type_error():
+    try:
+        locale_utils.normalize(123)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_strcoll_delegates():
+    with mock.patch.object(locale_utils.locale, "strcoll", return_value=-1):
+        assert locale_utils.strcoll("abc", "abd") == -1
+
+
+def test_strcoll_type_error():
+    for args in ((123, "abc"), ("abc", 123)):
+        try:
+            locale_utils.strcoll(*args)
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("expected TypeError")
+
+
+def test_strxfrm_delegates():
+    with mock.patch.object(locale_utils.locale, "strxfrm", return_value="ABC"):
+        assert locale_utils.strxfrm("abc") == "ABC"
+
+
+def test_strxfrm_type_error():
+    try:
+        locale_utils.strxfrm(123)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_format_string_delegates():
+    with mock.patch.object(locale_utils.locale, "format_string", return_value="1,234.56"):
+        assert locale_utils.format_string("%f", 1234.56, grouping=True) == "1,234.56"
+
+
+def test_format_string_type_error():
+    try:
+        locale_utils.format_string(123, 1.0)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_currency_delegates():
+    with mock.patch.object(locale_utils.locale, "currency", return_value="$1,234.56"):
+        assert locale_utils.currency(1234.56) == "$1,234.56"
+
+
+def test_currency_symbol_grouping_international_type_error():
+    for name in ("symbol", "grouping", "international"):
+        try:
+            locale_utils.currency(1.0, **{name: "yes"})
+        except TypeError:
+            pass
+        else:
+            raise AssertionError(f"expected TypeError for {name}")
+
+
+def test_atof_delegates():
+    with mock.patch.object(locale_utils.locale, "atof", return_value=1234.56):
+        assert locale_utils.atof("1,234.56") == 1234.56
+
+
+def test_atof_type_error():
+    try:
+        locale_utils.atof(123)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_atoi_delegates():
+    with mock.patch.object(locale_utils.locale, "atoi", return_value=1234):
+        assert locale_utils.atoi("1,234") == 1234
+
+
+def test_atoi_type_error():
+    try:
+        locale_utils.atoi(123)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_delocalize_delegates():
+    with mock.patch.object(locale_utils.locale, "delocalize", return_value="1234.56"):
+        assert locale_utils.delocalize("1,234.56") == "1234.56"
+
+
+def test_delocalize_type_error():
+    try:
+        locale_utils.delocalize(123)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
 TESTLOCALEUTILS
 
 # --- linecache_utils.py ---
@@ -94883,6 +95255,25 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `locale_utils.py`.** Added validated wrappers around standard library `:mod:locale` functions on top of the existing locale-identifier helpers:
+  - `getdefaultlocale()` returns the current locale setting as a ``(language_code, encoding)`` tuple (delegates to :func:`locale.getdefaultlocale`).
+  - `normalize(locale_name)` returns a normalized locale code (delegates to :func:`locale.normalize`).
+  - `strcoll(string1, string2)` compares two strings according to the current locale (delegates to :func:`locale.strcoll`).
+  - `strxfrm(string)` returns a string that sorts according to the current locale (delegates to :func:`locale.strxfrm`).
+  - `format_string(format_spec, val, grouping=False, monetary=False)` formats a number (delegates to :func:`locale.format_string`).
+  - `currency(val, symbol=True, grouping=False, international=False)` formats a number as a currency string (delegates to :func:`locale.currency`).
+  - `atof(string)` parses a localized string into a float (delegates to :func:`locale.atof`).
+  - `atoi(string)` parses a localized string into an int (delegates to :func:`locale.atoi`).
+  - `delocalize(string)` removes locale-specific formatting from a number string (delegates to :func:`locale.delocalize`).
+  All functions validate their inputs and raise ``TypeError`` on invalid arguments, and are listed in `__all__` with doctests.
+- **Functions added:** `getdefaultlocale`, `normalize`, `strcoll`, `strxfrm`, `format_string`, `currency`, `atof`, `atoi`, `delocalize`.
+- **Tests:** `tests/test_locale_utils.py` — added tests covering delegation to the stdlib (via mocking), input validation, and the type-error paths for every new helper; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "Locale Utilities Module" prose for `locale_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_locale_utils` — passed; `python -m doctest locale_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `sys_utils.py`.** Added two validated wrappers around standard library `:mod:sys` filesystem-encoding introspection:
   - `getfilesystemencoding()` returns the encoding Python uses to convert Unicode filenames to and from bytes (delegates to :func:`sys.getfilesystemencoding`).
   - `getfilesystemencodeerrors()` returns the error handler applied when a filename cannot be decoded or encoded using the filesystem encoding (delegates to :func:`sys.getfilesystemencodeerrors`).
@@ -96279,7 +96670,7 @@ sre_parse_utils.py          # Regex parse utilities wrapping the standard librar
 spwd_utils.py               # Shadow password database utilities wrapping the standard library spwd module (getspnam, getspall, is_available) with input validation
 sre_compile_utils.py        # Regular expression compile utilities wrapping the standard library sre_compile module (compile, isstring, compile_pattern, dis, is_available) with input validation
 list_utils.py              # Advanced list manipulation utilities (partition, group_by, safe_get, find, find_index, find_all, find_all_indices, find_last, find_last_index, index_of, last_index_of, indices_of, drop, take, intersperse, chunks, flatten, unique_preserve_order, contains, count_duplicates, count_unique, has_all_unique, has_duplicates, count_occurrences, count_where, has_where, all_where, none_where, has_occurrences, first_or_default, last_or_default)
-locale_utils.py           # Locale utility functions for working with locale identifiers and language tags
+locale_utils.py           # Locale utility functions for working with locale identifiers and language tags and wrappers around the standard library locale module (getdefaultlocale, normalize, strcoll, strxfrm, format_string, currency, atof, atoi, delocalize)
 env_utils.py               # Environment variable handling utilities
 logging_utils.py          # Logging configuration and helper utilities
 logging_config_utils.py   # Utilities wrapping the standard library logging.config module (dictConfig, fileConfig, listen, stopListening, DictConfigurator, BaseConfigurator, ConvertingDict, ConvertingList, ConvertingTuple, ConvertingMixin, DEFAULT_LOGGING_CONFIG_PORT, valid_ident, configure_from_dict, configure_from_file, is_valid_identifier, stop_config_listener)
@@ -96990,7 +97381,7 @@ The project includes an advanced list manipulation utilities module in `list_uti
 
 ## Locale Utilities Module
 
-The project includes a locale utility functions module in `locale_utils.py` with helpers for working with locale identifiers and language tags: `normalize_locale` normalizes a locale string to `language_REGION` form, `language_code` extracts the language code, `region_code` extracts the region code, and `is_valid_locale` checks whether a string looks like a valid locale identifier. All functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_locale_utils.py`.
+The project includes a locale utility functions module in `locale_utils.py` with helpers for working with locale identifiers and language tags: `normalize_locale` normalizes a locale string to `language_REGION` form, `language_code` extracts the language code, `region_code` extracts the region code, and `is_valid_locale` checks whether a string looks like a valid locale identifier. The module also wraps the standard library :mod:`locale` module: `getdefaultlocale` returns the current ``(language_code, encoding)`` tuple, `normalize`, `strcoll`, `strxfrm`, `format_string`, `currency`, `atof`, `atoi`, and `delocalize` delegate to their :mod:`locale` counterparts, and all functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_locale_utils.py`.
 
 ## Environment Utilities Module
 
@@ -156907,10 +157298,13 @@ __all__: list[str] = [
     "get_stdout_encoding",
     "getfilesystemencoding",
     "getfilesystemencodeerrors",
-    "gettrace",
     "getprofile",
+    "gettrace",
+    "getswitchinterval",
+    "is_finalizing",
     "is_interactive",
     "set_recursion_limit",
+    "setswitchinterval",
     "settrace",
     "setprofile",
 ]
@@ -157293,6 +157687,72 @@ def getprofile() -> Optional[Callable[..., Any]]:
         True
     """
     return sys.getprofile()  # type: ignore[return-value]
+
+
+def getswitchinterval() -> float:
+    """Return the thread switch interval in seconds.
+
+    Delegates to :func:`sys.getswitchinterval`. This is the ideal time slice
+    allocated to each thread before the interpreter switches to another thread.
+
+    Returns:
+        The switch interval in seconds (typically 0.005, i.e. 5 ms).
+
+    Examples:
+        >>> interval = getswitchinterval()
+        >>> isinstance(interval, float)
+        True
+        >>> interval > 0
+        True
+    """
+    return sys.getswitchinterval()
+
+
+def setswitchinterval(interval: float) -> None:
+    """Set the thread switch interval in seconds.
+
+    Delegates to :func:`sys.setswitchinterval`. The new interval applies to
+    subsequent thread scheduling decisions.
+
+    Args:
+        interval: The desired switch interval in seconds. Must be a
+            positive number (int or float).
+
+    Raises:
+        TypeError: If *interval* is not a number.
+        ValueError: If *interval* is less than or equal to 0.
+
+    Examples:
+        >>> original = getswitchinterval()
+        >>> setswitchinterval(0.01)
+        >>> getswitchinterval() == 0.01
+        True
+        >>> setswitchinterval(original)
+    """
+    if not isinstance(interval, (int, float)) or isinstance(interval, bool):
+        raise TypeError("interval must be a number")
+    if interval <= 0:
+        raise ValueError("interval must be greater than 0")
+    sys.setswitchinterval(interval)
+
+
+def is_finalizing() -> bool:
+    """Return whether the Python interpreter is shutting down.
+
+    Delegates to :func:`sys.is_finalizing`. This is useful for code in
+    ``__del__`` methods or ``atexit`` handlers to detect if they are running
+    during interpreter finalization, where some modules may already be
+    unavailable.
+
+    Returns:
+        ``True`` if the interpreter is in the finalization phase, ``False``
+        otherwise.
+
+    Examples:
+        >>> is_finalizing() in (True, False)
+        True
+    """
+    return sys.is_finalizing()
 SYS_UTILS
 
 # --- tests/test_sys_utils.py ---
@@ -157320,10 +157780,13 @@ from sys_utils import (
     getfilesystemencoding,
     getprofile,
     getsizeof,
+    getswitchinterval,
     gettrace,
+    is_finalizing,
     is_interactive,
     set_recursion_limit,
     setprofile,
+    setswitchinterval,
     settrace,
 )
 
@@ -157603,6 +158066,46 @@ class TestSetprofileGetprofile(unittest.TestCase):
         with self.assertRaises(TypeError):
             setprofile(False)
         setprofile(None)
+
+
+class TestGetSwitchInterval(unittest.TestCase):
+    def test_getswitchinterval(self):
+        interval = getswitchinterval()
+        self.assertIsInstance(interval, float)
+        self.assertGreater(interval, 0)
+        self.assertEqual(interval, sys.getswitchinterval())
+
+
+class TestSetSwitchInterval(unittest.TestCase):
+    def setUp(self):
+        self.original = sys.getswitchinterval()
+
+    def tearDown(self):
+        sys.setswitchinterval(self.original)
+
+    def test_setswitchinterval(self):
+        setswitchinterval(0.01)
+        self.assertEqual(getswitchinterval(), 0.01)
+        self.assertEqual(sys.getswitchinterval(), 0.01)
+
+    def test_setswitchinterval_invalid_type(self):
+        with self.assertRaises(TypeError):
+            setswitchinterval("0.01")
+        with self.assertRaises(TypeError):
+            setswitchinterval(True)
+
+    def test_setswitchinterval_invalid_value(self):
+        with self.assertRaises(ValueError):
+            setswitchinterval(0)
+        with self.assertRaises(ValueError):
+            setswitchinterval(-0.01)
+
+
+class TestIsFinalizing(unittest.TestCase):
+    def test_is_finalizing(self):
+        result = is_finalizing()
+        self.assertIsInstance(result, bool)
+        self.assertEqual(result, sys.is_finalizing())
 
 
 if __name__ == "__main__":

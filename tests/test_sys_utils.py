@@ -27,8 +27,8 @@ from sys_utils import (
     is_interactive,
     set_recursion_limit,
     setprofile,
-    settrace,
     setswitchinterval,
+    settrace,
 )
 
 
