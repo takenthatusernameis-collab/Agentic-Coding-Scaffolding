@@ -29,6 +29,7 @@ __all__: list[str] = [
     "getdefaultencoding",
     "getallocatedblocks",
     "get_int_max_str_digits",
+    "set_int_max_str_digits",
     "getfilesystemencoding",
     "getfilesystemencodeerrors",
     "getprofile",
@@ -261,6 +262,37 @@ def get_int_max_str_digits() -> int:
         True
     """
     return sys.get_int_max_str_digits()
+
+
+def set_int_max_str_digits(maxdigits: int) -> None:
+    """Set the maximum number of digits allowed in int-to-str conversion.
+
+    Delegates to :func:`sys.set_int_max_str_digits`. A value of ``0`` means
+    unlimited. This is the inverse of :func:`get_int_max_str_digits`.
+
+    Args:
+        maxdigits: The new limit. Must be a non-negative integer (``0`` means
+            unlimited).
+
+    Returns:
+        None.
+
+    Raises:
+        TypeError: If *maxdigits* is not an integer.
+        ValueError: If *maxdigits* is negative.
+
+    Examples:
+        >>> original = get_int_max_str_digits()
+        >>> set_int_max_str_digits(1000)
+        >>> get_int_max_str_digits() == 1000
+        True
+        >>> set_int_max_str_digits(original)
+    """
+    if not isinstance(maxdigits, int) or isinstance(maxdigits, bool):
+        raise TypeError("maxdigits must be an integer")
+    if maxdigits < 0:
+        raise ValueError("maxdigits must be non-negative")
+    sys.set_int_max_str_digits(maxdigits)
 
 
 def is_interactive() -> bool:

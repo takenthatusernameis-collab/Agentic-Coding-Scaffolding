@@ -4,6 +4,31 @@ Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --pro
 
 This session's work (genuine, additive):
 
+- `sys_utils.py`: added a validated wrapper around standard library `:func:`sys.set_int_max_str_digits`` as the setter companion to the existing `:func:`get_int_max_str_digits``:
+  - `set_int_max_str_digits(maxdigits)` sets the maximum number of digits allowed in int-to-str conversion (delegates to :func:`sys.set_int_max_str_digits`); ``0`` means unlimited. It validates its input (``TypeError`` for a non-integer, ``ValueError`` for a negative value) and is listed in `__all__` with a doctest.
+- `tests/test_sys_utils.py`: added `TestSetIntMaxStrDigits` covering delegation to the stdlib, round-trip get/set, and the type/value validation error paths; imported the new helper.
+- Updated `README.md` module index line and "Python runtime and system information utilities" prose for `sys_utils.py`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `sys_utils.py`, `tests/test_sys_utils.py`, `README.md`, `CHANGELOG.md`, and `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_sys_utils` — passed; `python -m doctest sys_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `sys_utils.py`, `tests/test_sys_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`, `.kilo/next_task.md`.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
+Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
 - `locale_utils.py`: extended the existing locale-identifier helpers with nine validated wrappers around standard library `:mod:locale` functions:
   - `getdefaultlocale()` returns the current ``(language_code, encoding)`` tuple (delegates to :func:`locale.getdefaultlocale`).
   - `normalize(locale_name)` returns a normalized locale code (delegates to :func:`locale.normalize`).

@@ -1,5 +1,15 @@
 ## Unreleased
 
+- **Extension — `sys_utils.py`.** Added a validated wrapper around standard library `:func:`sys.set_int_max_str_digits`` as the setter companion to the existing `:func:`get_int_max_str_digits``:
+  - `set_int_max_str_digits(maxdigits)` sets the maximum number of digits allowed in int-to-str conversion (delegates to :func:`sys.set_int_max_str_digits`); ``0`` means unlimited. It validates its input (``TypeError`` for a non-integer, ``ValueError`` for a negative value) and is listed in `__all__` with a doctest.
+- **Functions added:** `set_int_max_str_digits`.
+- **Tests:** `tests/test_sys_utils.py` — added `TestSetIntMaxStrDigits` covering delegation to the stdlib, round-trip get/set, and the type/value validation error paths; imported the new helper.
+- **Documentation:** Updated `README.md` module index line and "Python runtime and system information utilities" prose for `sys_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_sys_utils` — passed; `python -m doctest sys_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `locale_utils.py`.** Added validated wrappers around standard library `:mod:locale` functions on top of the existing locale-identifier helpers:
   - `getdefaultlocale()` returns the current locale setting as a ``(language_code, encoding)`` tuple (delegates to :func:`locale.getdefaultlocale`).
   - `normalize(locale_name)` returns a normalized locale code (delegates to :func:`locale.normalize`).

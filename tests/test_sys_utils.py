@@ -8,6 +8,7 @@ from sys_utils import (
     get_argv,
     get_executable,
     get_frame_info,
+    get_int_max_str_digits,
     get_path,
     get_platform,
     get_python_version,
@@ -16,10 +17,9 @@ from sys_utils import (
     get_refcount,
     get_stderr_encoding,
     get_stdin_encoding,
+    get_stdout_encoding,
     getallocatedblocks,
     getdefaultencoding,
-    get_int_max_str_digits,
-    get_stdout_encoding,
     getfilesystemencodeerrors,
     getfilesystemencoding,
     getprofile,
@@ -28,6 +28,7 @@ from sys_utils import (
     gettrace,
     is_finalizing,
     is_interactive,
+    set_int_max_str_digits,
     set_recursion_limit,
     setprofile,
     setswitchinterval,
@@ -262,6 +263,23 @@ class TestGetIntMaxStrDigits(unittest.TestCase):
         self.assertIsInstance(limit, int)
         self.assertGreaterEqual(limit, 0)
         self.assertEqual(limit, sys.get_int_max_str_digits())
+
+
+class TestSetIntMaxStrDigits(unittest.TestCase):
+    def test_set_int_max_str_digits(self):
+        original = get_int_max_str_digits()
+        try:
+            set_int_max_str_digits(1000)
+            self.assertEqual(get_int_max_str_digits(), 1000)
+            self.assertEqual(get_int_max_str_digits(), sys.get_int_max_str_digits())
+        finally:
+            set_int_max_str_digits(original)
+
+    def test_set_int_max_str_digits_validation(self):
+        with self.assertRaises(TypeError):
+            set_int_max_str_digits("1000")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            set_int_max_str_digits(-1)
 
 
 class TestExcInfo(unittest.TestCase):

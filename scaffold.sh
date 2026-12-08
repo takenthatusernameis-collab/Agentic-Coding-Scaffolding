@@ -95331,6 +95331,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `sys_utils.py`.** Added a validated wrapper around standard library `:func:`sys.set_int_max_str_digits`` as the setter companion to the existing `:func:`get_int_max_str_digits``:
+  - `set_int_max_str_digits(maxdigits)` sets the maximum number of digits allowed in int-to-str conversion (delegates to :func:`sys.set_int_max_str_digits`); ``0`` means unlimited. It validates its input (``TypeError`` for a non-integer, ``ValueError`` for a negative value) and is listed in `__all__` with a doctest.
+- **Functions added:** `set_int_max_str_digits`.
+- **Tests:** `tests/test_sys_utils.py` — added `TestSetIntMaxStrDigits` covering delegation to the stdlib, round-trip get/set, and the type/value validation error paths; imported the new helper.
+- **Documentation:** Updated `README.md` module index line and "Python runtime and system information utilities" prose for `sys_utils.py`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_sys_utils` — passed; `python -m doctest sys_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `locale_utils.py`.** Added validated wrappers around standard library `:mod:locale` functions on top of the existing locale-identifier helpers:
   - `getdefaultlocale()` returns the current locale setting as a ``(language_code, encoding)`` tuple (delegates to :func:`locale.getdefaultlocale`).
   - `normalize(locale_name)` returns a normalized locale code (delegates to :func:`locale.normalize`).
@@ -96803,7 +96813,7 @@ seq_utils.py               # Sequence utilities (first, first_or_default, last, 
 number_utils.py            # Number utility functions (clamp, round_to, round_half_up, is_integer, format_number, percentage, lerp, map_range, remap, sign, is_even, is_odd, is_negative, is_positive, is_zero, is_non_negative, is_non_positive, is_between, is_close, in_range, is_finite, is_infinite, is_nan, safe_divide, is_perfect_cube, is_perfect_square, is_power_of, is_power_of_two, is_powerful_number, is_prime, is_mersenne_number, is_mersenne_prime, is_perfect_power, is_palindromic_number, gcd, lcm, ceil_div, is_divisible_by, is_multiple_of, divides,     is_coprime, aliquot_sum, digit_sum, digit_count, digit_product, digital_root, is_triangular_number, is_pentagonal_number, is_hexagonal_number, is_perfect_number, is_automorphic_number, is_happy_number, is_armstrong_number, is_harshad_number, is_kaprekar_number, is_neon_number, is_strong_number, is_fibonacci_number, is_lucas_number, is_pronic_number, is_abundant_number, is_deficient_number, is_disarium_number, is_spy_number, is_ugly_number, is_squarefree_number)
 os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup)
 sort_utils.py              # Sorting utility functions (is_sorted, bubble_sort, insertion_sort, merge_sort, selection_sort, nth_largest, top_n)
-sys_utils.py               # Python runtime and system information utilities (version, argv, executable, recursion limit, stream and filesystem encodings, exception info, trace/profile functions)
+sys_utils.py               # Python runtime and system information utilities (version, argv, executable, recursion limit, stream and filesystem encodings, exception info, trace/profile functions, int max str digits)
 wave_utils.py              # Wave audio utilities wrapping stdlib wave (open_read, open_write, wave_info, read_frames, write_frames, create_writer)
 ossaudiodev_utils.py      # OSS audio device utilities wrapping the standard library ossaudiodev module (open, openmixer, re-exports OSSAudioError, error, AFMT_S16_LE, SOUND_MIXER_PCM, is_available)
 sndhdr_utils.py            # Sound format detection utilities wrapping stdlib sndhdr (what, whathdr, tests, is_available) with input validation
@@ -97854,7 +97864,7 @@ The project includes operator utilities in `operator_utils.py` for common functi
 
 ## System Utilities Module
 
-The project includes Python runtime and system information utilities in `sys_utils.py` for inspecting the interpreter and runtime environment: `get_python_version` returns the version as a dictionary, `get_python_version_string` returns the full version string, `get_executable` returns the interpreter path, `get_argv` returns command-line arguments, `get_platform` returns the platform identifier, `get_path` returns the module search path, `get_recursion_limit`/`set_recursion_limit` read and set the recursion limit, `get_stdout_encoding`/`get_stderr_encoding`/`get_stdin_encoding` report stream encodings, `getfilesystemencoding`/`getfilesystemencodeerrors` report the filesystem encoding and error handler, `is_interactive` detects interactive sessions, `get_frame_info` inspects a stack frame, `get_refcount` returns an object's reference count, `exc_info` returns the active exception info, `settrace`/`gettrace` install and read the system trace function, `setprofile`/`getprofile` install and read the system profile function, and `getsizeof` returns an object's memory footprint in bytes. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_sys_utils.py`.
+The project includes Python runtime and system information utilities in `sys_utils.py` for inspecting the interpreter and runtime environment: `get_python_version` returns the version as a dictionary, `get_python_version_string` returns the full version string, `get_executable` returns the interpreter path, `get_argv` returns command-line arguments, `get_platform` returns the platform identifier, `get_path` returns the module search path, `get_recursion_limit`/`set_recursion_limit` read and set the recursion limit, `get_stdout_encoding`/`get_stderr_encoding`/`get_stdin_encoding` report stream encodings, `getfilesystemencoding`/`getfilesystemencodeerrors` report the filesystem encoding and error handler, `get_int_max_str_digits`/`set_int_max_str_digits` read and set the int-to-str digit limit, `is_interactive` detects interactive sessions, `get_frame_info` inspects a stack frame, `get_refcount` returns an object's reference count, `exc_info` returns the active exception info, `settrace`/`gettrace` install and read the system trace function, `setprofile`/`getprofile` install and read the system profile function, and `getsizeof` returns an object's memory footprint in bytes. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_sys_utils.py`.
 
 ## Context Utilities Module
 
@@ -157380,6 +157390,7 @@ __all__: list[str] = [
     "getdefaultencoding",
     "getallocatedblocks",
     "get_int_max_str_digits",
+    "set_int_max_str_digits",
     "getfilesystemencoding",
     "getfilesystemencodeerrors",
     "getprofile",
@@ -157612,6 +157623,37 @@ def get_int_max_str_digits() -> int:
         True
     """
     return sys.get_int_max_str_digits()
+
+
+def set_int_max_str_digits(maxdigits: int) -> None:
+    """Set the maximum number of digits allowed in int-to-str conversion.
+
+    Delegates to :func:`sys.set_int_max_str_digits`. A value of ``0`` means
+    unlimited. This is the inverse of :func:`get_int_max_str_digits`.
+
+    Args:
+        maxdigits: The new limit. Must be a non-negative integer (``0`` means
+            unlimited).
+
+    Returns:
+        None.
+
+    Raises:
+        TypeError: If *maxdigits* is not an integer.
+        ValueError: If *maxdigits* is negative.
+
+    Examples:
+        >>> original = get_int_max_str_digits()
+        >>> set_int_max_str_digits(1000)
+        >>> get_int_max_str_digits() == 1000
+        True
+        >>> set_int_max_str_digits(original)
+    """
+    if not isinstance(maxdigits, int) or isinstance(maxdigits, bool):
+        raise TypeError("maxdigits must be an integer")
+    if maxdigits < 0:
+        raise ValueError("maxdigits must be non-negative")
+    sys.set_int_max_str_digits(maxdigits)
 
 
 def is_interactive() -> bool:
@@ -157905,6 +157947,7 @@ from sys_utils import (
     get_argv,
     get_executable,
     get_frame_info,
+    get_int_max_str_digits,
     get_path,
     get_platform,
     get_python_version,
@@ -157913,10 +157956,9 @@ from sys_utils import (
     get_refcount,
     get_stderr_encoding,
     get_stdin_encoding,
+    get_stdout_encoding,
     getallocatedblocks,
     getdefaultencoding,
-    get_int_max_str_digits,
-    get_stdout_encoding,
     getfilesystemencodeerrors,
     getfilesystemencoding,
     getprofile,
@@ -157925,6 +157967,7 @@ from sys_utils import (
     gettrace,
     is_finalizing,
     is_interactive,
+    set_int_max_str_digits,
     set_recursion_limit,
     setprofile,
     setswitchinterval,
@@ -158159,6 +158202,23 @@ class TestGetIntMaxStrDigits(unittest.TestCase):
         self.assertIsInstance(limit, int)
         self.assertGreaterEqual(limit, 0)
         self.assertEqual(limit, sys.get_int_max_str_digits())
+
+
+class TestSetIntMaxStrDigits(unittest.TestCase):
+    def test_set_int_max_str_digits(self):
+        original = get_int_max_str_digits()
+        try:
+            set_int_max_str_digits(1000)
+            self.assertEqual(get_int_max_str_digits(), 1000)
+            self.assertEqual(get_int_max_str_digits(), sys.get_int_max_str_digits())
+        finally:
+            set_int_max_str_digits(original)
+
+    def test_set_int_max_str_digits_validation(self):
+        with self.assertRaises(TypeError):
+            set_int_max_str_digits("1000")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            set_int_max_str_digits(-1)
 
 
 class TestExcInfo(unittest.TestCase):
