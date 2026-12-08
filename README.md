@@ -1026,7 +1026,7 @@ The project includes tree and nested structure utilities in `tree_utils.py` for 
 
 ## UUID Utilities Module
 
-The project includes UUID utility functions in `uuid_utils.py` for generating and validating UUIDs: `generate_uuid`, `generate_uuid4`, `generate_uuid1`, `is_valid_uuid`, and `parse_uuid`. The module is tested in `tests/test_uuid_utils.py`.
+The project includes UUID utility functions in `uuid_utils.py` for generating and validating UUIDs: `generate_uuid`, `generate_uuid4`, `generate_uuid1`, `generate_uuid3`, `generate_uuid5`, `getnode`, `get_time`, `is_valid_uuid`, and `parse_uuid`. The module is tested in `tests/test_uuid_utils.py`.
 
 ## Utils Module
 

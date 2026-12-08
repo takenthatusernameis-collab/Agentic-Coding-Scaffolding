@@ -11,6 +11,8 @@ __all__: List[str] = [
     "generate_uuid3",
     "generate_uuid4",
     "generate_uuid5",
+    "getnode",
+    "get_time",
     "is_valid_uuid",
     "parse_uuid",
 ]
@@ -203,3 +205,52 @@ def parse_uuid(uuid_str: str) -> uuid.UUID:
         4
     """
     return uuid.UUID(uuid_str)
+
+
+def getnode() -> int:
+    """Get the hardware address as a 48-bit positive integer.
+
+    This wraps :func:`uuid.getnode`. The first time this runs, it may launch a
+    separate process to obtain the hardware address.
+
+    Returns:
+        The hardware address as a 48-bit positive integer.
+
+    Examples:
+        >>> node = getnode()
+        >>> isinstance(node, int)
+        True
+        >>> node >= 0
+        True
+    """
+    return uuid.getnode()
+
+
+def get_time(uuid_str: str) -> int:
+    """Extract the 60-bit timestamp from a UUID1 string.
+
+    The timestamp is the number of 100-nanosecond intervals since 00:00:00.00,
+    15 October 1582 (the Gregorian calendar epoch). This wraps
+    :func:`uuid.UUID.time` on a parsed UUID.
+
+    Args:
+        uuid_str: A UUID1 string in standard format.
+
+    Returns:
+        The 60-bit timestamp as an integer.
+
+    Raises:
+        ValueError: If *uuid_str* is not a valid UUID string.  # audit-ignore: ValueError
+        TypeError: If *uuid_str* is not a string.
+
+    Examples:
+        >>> u = "f47ac10b-58cc-11d4-a567-0e02b2c3d479"  # UUID1 example
+        >>> ts = get_time(u)
+        >>> isinstance(ts, int)
+        True
+        >>> ts > 0
+        True
+    """
+    if not isinstance(uuid_str, str):
+        raise TypeError(f"uuid_str must be a str, got {type(uuid_str).__name__}")
+    return uuid.UUID(uuid_str).time

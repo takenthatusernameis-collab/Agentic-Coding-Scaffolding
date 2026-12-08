@@ -9,6 +9,8 @@ from uuid_utils import (
     generate_uuid3,
     generate_uuid4,
     generate_uuid5,
+    get_time,
+    getnode,
     is_valid_uuid,
     parse_uuid,
 )
@@ -171,6 +173,36 @@ class TestParseUUID(unittest.TestCase):
     def test_parse_invalid_uuid(self):
         with self.assertRaises(ValueError):
             parse_uuid("not-a-uuid")
+
+
+class TestGetnode(unittest.TestCase):
+    def test_getnode_returns_int(self):
+        result = getnode()
+        self.assertIsInstance(result, int)
+        self.assertGreaterEqual(result, 0)
+
+    def test_getnode_consistent(self):
+        # Multiple calls should return the same value
+        self.assertEqual(getnode(), getnode())
+
+
+class TestGetTime(unittest.TestCase):
+    def test_get_time_valid_uuid1(self):
+        # Use a known UUID1 string
+        uuid1_str = "f47ac10b-58cc-11d4-a567-0e02b2c3d479"
+        result = get_time(uuid1_str)
+        self.assertIsInstance(result, int)
+        self.assertGreater(result, 0)
+
+    def test_get_time_rejects_non_string(self):
+        with self.assertRaises(TypeError):
+            get_time(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_time(None)  # type: ignore[arg-type]
+
+    def test_get_time_rejects_invalid_uuid(self):
+        with self.assertRaises(ValueError):
+            get_time("not-a-uuid")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,17 @@
 ## Unreleased
 
+- **Extension — `uuid_utils.py`.** Added two validated wrappers around standard library `:mod:uuid` functions:
+  - `getnode()` returns the hardware address as a 48-bit positive integer (delegates to `:func:`uuid.getnode``).
+  - `get_time(uuid_str)` extracts the 60-bit timestamp from a UUID1 string (delegates to `:func:`uuid.UUID.time`` on a parsed UUID; validates input is a string).
+  Both are listed in `__all__` with doctests.
+- **Functions added:** `getnode`, `get_time`.
+- **Tests:** `tests/test_uuid_utils.py` — added `TestGetnode` and `TestGetTime` covering return types, values, consistency, and error paths (TypeError for non-string input, ValueError for invalid UUID); imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "UUID Utilities Module" prose for `uuid_utils.py` to list `generate_uuid3`/`generate_uuid5`/`getnode`/`get_time`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_uuid_utils` — passed; `python -m doctest uuid_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `math_utils.py`.** Added validated wrappers around standard library `:func:`math.prod``, `:func:`math.comb``, and `:func:`math.perm``:
   - `prod(values, *, start=1)` returns the product of an iterable of real numbers, defaulting the empty-product to *start* (validates iterability and each element, raising ``TypeError``/``ValueError`` on bad input).
   - `comb(n, k)` returns the number of ways to choose *k* items from *n* without repetition (validates non-negative ints with *k* <= *n*).

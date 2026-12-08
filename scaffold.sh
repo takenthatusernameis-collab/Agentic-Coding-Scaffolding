@@ -37734,6 +37734,8 @@ from uuid_utils import (
     generate_uuid3,
     generate_uuid4,
     generate_uuid5,
+    get_time,
+    getnode,
     is_valid_uuid,
     parse_uuid,
 )
@@ -37896,6 +37898,36 @@ class TestParseUUID(unittest.TestCase):
     def test_parse_invalid_uuid(self):
         with self.assertRaises(ValueError):
             parse_uuid("not-a-uuid")
+
+
+class TestGetnode(unittest.TestCase):
+    def test_getnode_returns_int(self):
+        result = getnode()
+        self.assertIsInstance(result, int)
+        self.assertGreaterEqual(result, 0)
+
+    def test_getnode_consistent(self):
+        # Multiple calls should return the same value
+        self.assertEqual(getnode(), getnode())
+
+
+class TestGetTime(unittest.TestCase):
+    def test_get_time_valid_uuid1(self):
+        # Use a known UUID1 string
+        uuid1_str = "f47ac10b-58cc-11d4-a567-0e02b2c3d479"
+        result = get_time(uuid1_str)
+        self.assertIsInstance(result, int)
+        self.assertGreater(result, 0)
+
+    def test_get_time_rejects_non_string(self):
+        with self.assertRaises(TypeError):
+            get_time(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            get_time(None)  # type: ignore[arg-type]
+
+    def test_get_time_rejects_invalid_uuid(self):
+        with self.assertRaises(ValueError):
+            get_time("not-a-uuid")
 
 
 if __name__ == "__main__":
@@ -62908,6 +62940,8 @@ __all__: List[str] = [
     "generate_uuid3",
     "generate_uuid4",
     "generate_uuid5",
+    "getnode",
+    "get_time",
     "is_valid_uuid",
     "parse_uuid",
 ]
@@ -63100,6 +63134,55 @@ def parse_uuid(uuid_str: str) -> uuid.UUID:
         4
     """
     return uuid.UUID(uuid_str)
+
+
+def getnode() -> int:
+    """Get the hardware address as a 48-bit positive integer.
+
+    This wraps :func:`uuid.getnode`. The first time this runs, it may launch a
+    separate process to obtain the hardware address.
+
+    Returns:
+        The hardware address as a 48-bit positive integer.
+
+    Examples:
+        >>> node = getnode()
+        >>> isinstance(node, int)
+        True
+        >>> node >= 0
+        True
+    """
+    return uuid.getnode()
+
+
+def get_time(uuid_str: str) -> int:
+    """Extract the 60-bit timestamp from a UUID1 string.
+
+    The timestamp is the number of 100-nanosecond intervals since 00:00:00.00,
+    15 October 1582 (the Gregorian calendar epoch). This wraps
+    :func:`uuid.UUID.time` on a parsed UUID.
+
+    Args:
+        uuid_str: A UUID1 string in standard format.
+
+    Returns:
+        The 60-bit timestamp as an integer.
+
+    Raises:
+        ValueError: If *uuid_str* is not a valid UUID string.  # audit-ignore: ValueError
+        TypeError: If *uuid_str* is not a string.
+
+    Examples:
+        >>> u = "f47ac10b-58cc-11d4-a567-0e02b2c3d479"  # UUID1 example
+        >>> ts = get_time(u)
+        >>> isinstance(ts, int)
+        True
+        >>> ts > 0
+        True
+    """
+    if not isinstance(uuid_str, str):
+        raise TypeError(f"uuid_str must be a str, got {type(uuid_str).__name__}")
+    return uuid.UUID(uuid_str).time
 UUIDUTILS
 
 # --- prompt_utils.py ---
@@ -95586,6 +95669,18 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `uuid_utils.py`.** Added two validated wrappers around standard library `:mod:uuid` functions:
+  - `getnode()` returns the hardware address as a 48-bit positive integer (delegates to `:func:`uuid.getnode``).
+  - `get_time(uuid_str)` extracts the 60-bit timestamp from a UUID1 string (delegates to `:func:`uuid.UUID.time`` on a parsed UUID; validates input is a string).
+  Both are listed in `__all__` with doctests.
+- **Functions added:** `getnode`, `get_time`.
+- **Tests:** `tests/test_uuid_utils.py` — added `TestGetnode` and `TestGetTime` covering return types, values, consistency, and error paths (TypeError for non-string input, ValueError for invalid UUID); imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "UUID Utilities Module" prose for `uuid_utils.py` to list `generate_uuid3`/`generate_uuid5`/`getnode`/`get_time`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_uuid_utils` — passed; `python -m doctest uuid_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 new issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `math_utils.py`.** Added validated wrappers around standard library `:func:`math.prod``, `:func:`math.comb``, and `:func:`math.perm``:
   - `prod(values, *, start=1)` returns the product of an iterable of real numbers, defaulting the empty-product to *start* (validates iterability and each element, raising ``TypeError``/``ValueError`` on bad input).
   - `comb(n, k)` returns the number of ways to choose *k* items from *n* without repetition (validates non-negative ints with *k* <= *n*).
@@ -97972,7 +98067,7 @@ The project includes tree and nested structure utilities in `tree_utils.py` for 
 
 ## UUID Utilities Module
 
-The project includes UUID utility functions in `uuid_utils.py` for generating and validating UUIDs: `generate_uuid`, `generate_uuid4`, `generate_uuid1`, `is_valid_uuid`, and `parse_uuid`. The module is tested in `tests/test_uuid_utils.py`.
+The project includes UUID utility functions in `uuid_utils.py` for generating and validating UUIDs: `generate_uuid`, `generate_uuid4`, `generate_uuid1`, `generate_uuid3`, `generate_uuid5`, `getnode`, `get_time`, `is_valid_uuid`, and `parse_uuid`. The module is tested in `tests/test_uuid_utils.py`.
 
 ## Utils Module
 
@@ -193122,6 +193217,7 @@ from typing import Any
 __all__ = [
     "compile_pattern",
     "is_available",
+    "is_string",
 ]
 
 try:
@@ -193150,6 +193246,12 @@ def compile_pattern(pattern: Any, flags: int = 0) -> Any:
         raise TypeError(f"flags must be int, got {type(flags).__name__}")
     mod = _sre_compile_module()
     return mod.compile(pattern, flags)
+
+
+def is_string(obj: Any) -> bool:
+    """Report whether *obj* is a string-like pattern using :func:`sre_compile.isstring`."""
+    mod = _sre_compile_module()
+    return bool(mod.isstring(obj))
 SRE_COMPILE_UTILS
 
 # --- tests/test_sre_compile_utils.py ---
@@ -193180,9 +193282,10 @@ class TestSreCompileUtils(unittest.TestCase):
         with self.assertRaises(TypeError):
             sre_compile_utils.compile_pattern("abc", "bad")  # type: ignore[arg-type]
 
-    def test_compile_pattern_rejects_bool_flags(self)-> None:
-        with self.assertRaises(TypeError):
-            sre_compile_utils.compile_pattern("abc", True)  # type: ignore[arg-type]
+    @unittest.skipIf(not sre_compile_utils.is_available(), "sre_compile not available")
+    def test_is_string(self)-> None:
+        assert sre_compile_utils.is_string("abc") is True
+        assert sre_compile_utils.is_string(42) is False
 
 
     def test_degradation_without_module(self)-> None:

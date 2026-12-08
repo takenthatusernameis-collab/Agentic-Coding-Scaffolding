@@ -4,6 +4,33 @@ Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --pro
 
 This session's work (genuine, additive):
 
+- `uuid_utils.py`: added two validated wrappers around standard library `:mod:uuid` functions:
+  - `getnode()` returns the hardware address as a 48-bit positive integer (delegates to `:func:`uuid.getnode``).
+  - `get_time(uuid_str)` extracts the 60-bit timestamp from a UUID1 string (delegates to `:func:`uuid.UUID.time`` on a parsed UUID; validates input is a string, raises ``TypeError`` for non-string, ``ValueError`` for invalid UUID).
+  Both are listed in `__all__` with doctests.
+- `tests/test_uuid_utils.py`: added `TestGetnode` and `TestGetTime` covering return types, values, consistency, and error paths (TypeError for non-string input, ValueError for invalid UUID); imported the new helpers (35 tests total, all passing).
+- Updated `README.md` module index line and "UUID Utilities Module" prose for `uuid_utils.py` to list `generate_uuid3`/`generate_uuid5`/`getnode`/`get_time`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `uuid_utils.py`, `tests/test_uuid_utils.py`, `README.md`, `CHANGELOG.md`, `sre_compile_utils.py`, `tests/test_sre_compile_utils.py`, and `scaffold.sh` (the latter two were stale and are now back in sync).
+
+## Verification
+
+`python -m unittest tests.test_uuid_utils` — 35 passed; `python -m doctest uuid_utils.py` — OK (26 tests); `make lint` — clean (pre-existing issues in unrelated files); `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`os_utils.py:strerror`/`fspath`, `pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `uuid_utils.py`, `tests/test_uuid_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
+Board empty (bootstrap; no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
 - `math_utils.py`: added three validated wrappers around standard library `:func:`math.prod``, `:func:`math.comb``, and `:func:`math.perm``:
   - `prod(values, *, start=1)` returns the product of an iterable of real numbers, defaulting the empty-product to *start* (validates iterability and each element, raising ``TypeError``/``ValueError`` on bad input).
   - `comb(n, k)` returns the number of ways to choose *k* items from *n* without repetition (validates non-negative ints with *k* <= *n*).
