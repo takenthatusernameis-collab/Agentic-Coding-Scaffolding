@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import time
 from datetime import datetime, timezone
 from typing import Optional
@@ -11,6 +12,7 @@ __all__ = [
     "now_iso",
     "epoch_to_iso",
     "iso_to_epoch",
+    "gmtime",
     "format_duration",
     "parse_duration",
     "monotonic",
@@ -49,6 +51,38 @@ def iso_to_epoch(value: str) -> Optional[int]:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return int(dt.timestamp())
+
+
+def gmtime(timestamp: float) -> time.struct_time:
+    """Convert a POSIX timestamp to a UTC ``struct_time``.
+
+    This mirrors :func:`time.gmtime`. The result is a :class:`time.struct_time`
+    whose fields (``tm_year``, ``tm_mon``, ``tm_mday``, ...) represent the
+    corresponding UTC calendar date and time.
+
+    Args:
+        timestamp: POSIX timestamp in seconds.
+
+    Returns:
+        The UTC time as a :class:`time.struct_time`.
+
+    Raises:
+        TypeError: If *timestamp* is not a real number.
+        ValueError: If *timestamp* is not finite (NaN or infinite).
+
+    Examples:
+        >>> gmtime(0).tm_year
+        1970
+        >>> gmtime(0).tm_mon
+        1
+        >>> gmtime(0).tm_mday
+        1
+    """
+    if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)):
+        raise TypeError("timestamp must be a real number")
+    if not math.isfinite(timestamp):
+        raise ValueError("timestamp must be finite")
+    return time.gmtime(timestamp)
 
 
 def format_duration(seconds: int) -> str:

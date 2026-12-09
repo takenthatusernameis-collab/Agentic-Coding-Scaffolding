@@ -10373,9 +10373,11 @@ __all__ = [
     "disable",
     "enable",
     "freeze",
+    "get_callbacks",
     "get_count",
     "get_debug",
     "get_freeze_count",
+    "get_garbage",
     "get_objects",
     "get_referents",
     "get_referrers",
@@ -96044,6 +96046,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `time_utils.py`.** Added `gmtime(timestamp)`, a validated wrapper around :func:`time.gmtime` that converts a POSIX timestamp to a UTC :class:`time.struct_time`. It validates *timestamp* (``TypeError`` for a non-real number including ``bool``; ``ValueError`` for non-finite values) and is listed in `__all__` with doctests.
+- **Functions added:** `gmtime`.
+- **Tests:** `tests/test_time_utils.py` — added `test_gmtime_returns_struct_time`, `test_gmtime_matches_stdlib`, `test_gmtime_type_error`, `test_gmtime_rejects_bool`, and `test_gmtime_rejects_non_finite` covering the struct-time result and fields, stdlib equivalence, and the type/value validation paths; imported the new helper.
+- **Documentation:** Updated `README.md` module index line and "Time Utility Functions" prose for `time_utils.py` to list `gmtime`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_time_utils` — passed; `python -m doctest time_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `gc_utils.py`.** Added `freeze()`, `unfreeze()`, and `get_freeze_count()`, validated wrappers around :func:`gc.freeze`, :func:`gc.unfreeze`, and :func:`gc.get_freeze_count` for moving tracked objects into a permanent (uncollected) generation. All are listed in `__all__` with doctests.
 - **Functions added:** `freeze`, `unfreeze`, `get_freeze_count`.
 - **Tests:** `tests/test_gc_utils.py` — added `test_freeze_unfreeze_get_freeze_count` covering freeze/unfreeze round-trip and count consistency; imported the new helpers.
@@ -97717,7 +97728,7 @@ difflib_utils.py           # Difflib utility functions for sequence comparison a
 fractions_utils.py         # Fraction arithmetic utilities (to_fraction, add, subtract, multiply, divide, power, compare, abs_value, negate, is_positive, is_negative, is_zero, is_integer, numerator, denominator, to_float, from_float, round)
 heapq_utils.py             # Heap queue utilities wrapping stdlib heapq (heapify, heappush, heappop, heapreplace, heappushpop, merge, nlargest, nsmallest)
 markdown_utils.py          # Markdown utility functions (extract/count/has fenced code blocks, strip formatting, count/has words, count/has headings, heading detection)
-time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, format_duration, parse_duration, monotonic, perf_counter)
+time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, gmtime, format_duration, parse_duration, monotonic, perf_counter)
 timezone_utils.py          # Time zone utilities (IANA lookups, conversion, formatting, DST) wrapping stdlib zoneinfo
 cli_utils.py               # Command-line interface utilities (argparse parser, argument parsing, exit-code wrapping)
 hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA224, SHA256, SHA384, SHA512, CRC32, file hashing)
@@ -98695,7 +98706,7 @@ The project includes Markdown utility functions in `markdown_utils.py` for worki
 
 ## Time Utilities Module
 
-The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string and `parse_duration` parses such a string back into seconds; `monotonic` and `perf_counter` return the current value of the monotonic and high-resolution performance clocks as floats, suitable for measuring elapsed time without being affected by system clock adjustments; `time_ns`, `perf_counter_ns`, and `monotonic_ns` provide nanosecond-resolution equivalents; `process_time` and `process_time_ns` measure process CPU time; `thread_time` and `thread_time_ns` measure thread CPU time. The module is tested in `tests/test_time_utils.py`.
+The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `gmtime` converts a POSIX timestamp to a UTC :class:`time.struct_time`; `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string and `parse_duration` parses such a string back into seconds; `monotonic` and `perf_counter` return the current value of the monotonic and high-resolution performance clocks as floats, suitable for measuring elapsed time without being affected by system clock adjustments; `time_ns`, `perf_counter_ns`, and `monotonic_ns` provide nanosecond-resolution equivalents; `process_time` and `process_time_ns` measure process CPU time; `thread_time` and `thread_time_ns` measure thread CPU time. The module is tested in `tests/test_time_utils.py`.
 
 ## Timezone Utilities Module
 
@@ -164858,6 +164869,7 @@ cat > "$OUTPUT_DIR/time_utils.py" <<'TIME_UTILS'
 
 from __future__ import annotations
 
+import math
 import time
 from datetime import datetime, timezone
 from typing import Optional
@@ -164867,6 +164879,7 @@ __all__ = [
     "now_iso",
     "epoch_to_iso",
     "iso_to_epoch",
+    "gmtime",
     "format_duration",
     "parse_duration",
     "monotonic",
@@ -164905,6 +164918,38 @@ def iso_to_epoch(value: str) -> Optional[int]:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return int(dt.timestamp())
+
+
+def gmtime(timestamp: float) -> time.struct_time:
+    """Convert a POSIX timestamp to a UTC ``struct_time``.
+
+    This mirrors :func:`time.gmtime`. The result is a :class:`time.struct_time`
+    whose fields (``tm_year``, ``tm_mon``, ``tm_mday``, ...) represent the
+    corresponding UTC calendar date and time.
+
+    Args:
+        timestamp: POSIX timestamp in seconds.
+
+    Returns:
+        The UTC time as a :class:`time.struct_time`.
+
+    Raises:
+        TypeError: If *timestamp* is not a real number.
+        ValueError: If *timestamp* is not finite (NaN or infinite).
+
+    Examples:
+        >>> gmtime(0).tm_year
+        1970
+        >>> gmtime(0).tm_mon
+        1
+        >>> gmtime(0).tm_mday
+        1
+    """
+    if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)):
+        raise TypeError("timestamp must be a real number")
+    if not math.isfinite(timestamp):
+        raise ValueError("timestamp must be finite")
+    return time.gmtime(timestamp)
 
 
 def format_duration(seconds: int) -> str:
@@ -165135,6 +165180,7 @@ TIME_UTILS
 cat > "$OUTPUT_DIR/tests/test_time_utils.py" <<'TEST_TIME_UTILS'
 """Tests for time_utils module."""
 
+import time
 from datetime import datetime
 
 import time_utils
@@ -165282,6 +165328,47 @@ def test_time_ns_monotonic_increases():
     m1 = time_utils.monotonic_ns()
     m2 = time_utils.monotonic_ns()
     assert m2 >= m1
+
+
+def test_gmtime_returns_struct_time():
+    result = time_utils.gmtime(0)
+    assert isinstance(result, time.struct_time)
+    assert result.tm_year == 1970
+    assert result.tm_mon == 1
+    assert result.tm_mday == 1
+
+
+def test_gmtime_matches_stdlib():
+    ts = 1700000000
+    assert time_utils.gmtime(ts) == time.gmtime(ts)
+
+
+def test_gmtime_type_error():
+    try:
+        time_utils.gmtime("not a number")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_gmtime_rejects_bool():
+    try:
+        time_utils.gmtime(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_gmtime_rejects_non_finite():
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        try:
+            time_utils.gmtime(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"expected ValueError for {bad!r}")
 TEST_TIME_UTILS
 
 # --- timeit_utils.py ---

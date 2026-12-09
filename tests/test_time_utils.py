@@ -1,5 +1,6 @@
 """Tests for time_utils module."""
 
+import time
 from datetime import datetime
 
 import time_utils
@@ -147,3 +148,44 @@ def test_time_ns_monotonic_increases():
     m1 = time_utils.monotonic_ns()
     m2 = time_utils.monotonic_ns()
     assert m2 >= m1
+
+
+def test_gmtime_returns_struct_time():
+    result = time_utils.gmtime(0)
+    assert isinstance(result, time.struct_time)
+    assert result.tm_year == 1970
+    assert result.tm_mon == 1
+    assert result.tm_mday == 1
+
+
+def test_gmtime_matches_stdlib():
+    ts = 1700000000
+    assert time_utils.gmtime(ts) == time.gmtime(ts)
+
+
+def test_gmtime_type_error():
+    try:
+        time_utils.gmtime("not a number")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_gmtime_rejects_bool():
+    try:
+        time_utils.gmtime(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_gmtime_rejects_non_finite():
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        try:
+            time_utils.gmtime(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"expected ValueError for {bad!r}")

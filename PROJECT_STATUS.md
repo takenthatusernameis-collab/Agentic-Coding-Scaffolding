@@ -1,5 +1,30 @@
 ## This session
 
+Bootstrap: board empty (no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
+- `time_utils.py`: added `gmtime(timestamp)`, a validated wrapper around :func:`time.gmtime` that converts a POSIX timestamp to a UTC :class:`time.struct_time`. It validates *timestamp* (``TypeError`` for a non-real number including ``bool``; ``ValueError`` for non-finite values), is listed in `__all__`, and has doctests.
+- `tests/test_time_utils.py`: added `test_gmtime_returns_struct_time`, `test_gmtime_matches_stdlib`, `test_gmtime_type_error`, `test_gmtime_rejects_bool`, and `test_gmtime_rejects_non_finite` covering the struct-time result and fields, stdlib equivalence, and the type/value validation paths; imported the new helper (30 tests total, all passing).
+- `gc_utils.py`: fixed a pre-existing public-API contract defect — `get_callbacks()` and `get_garbage()` were defined and tested but missing from `__all__`; added both to `__all__` so `tests.test_public_api` passes.
+- Updated `README.md` module index line and "Time Utility Functions" prose for `time_utils.py` to list `gmtime`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `time_utils.py`, `tests/test_time_utils.py`, `gc_utils.py`, `README.md`, and `CHANGELOG.md`.
+
+## Verification
+
+`python -m pytest tests/test_time_utils.py` — 30 passed; `python -m doctest time_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing notes (`os_utils.py`, `pathlib_utils.py`, `threading_utils.py`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `time_utils.py`, `tests/test_time_utils.py`, `gc_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG.md entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Bootstrap: board empty (no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD `582fb9da` had advanced past the verified checkpoint `89850bd2` via workflow auto-commits) with a clean tree at HEAD, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):

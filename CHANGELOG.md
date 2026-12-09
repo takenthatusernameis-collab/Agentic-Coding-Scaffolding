@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `time_utils.py`.** Added `gmtime(timestamp)`, a validated wrapper around :func:`time.gmtime` that converts a POSIX timestamp to a UTC :class:`time.struct_time`. It validates *timestamp* (``TypeError`` for a non-real number including ``bool``; ``ValueError`` for non-finite values) and is listed in `__all__` with doctests.
+- **Functions added:** `gmtime`.
+- **Tests:** `tests/test_time_utils.py` — added `test_gmtime_returns_struct_time`, `test_gmtime_matches_stdlib`, `test_gmtime_type_error`, `test_gmtime_rejects_bool`, and `test_gmtime_rejects_non_finite` covering the struct-time result and fields, stdlib equivalence, and the type/value validation paths; imported the new helper.
+- **Documentation:** Updated `README.md` module index line and "Time Utility Functions" prose for `time_utils.py` to list `gmtime`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_time_utils` — passed; `python -m doctest time_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `gc_utils.py`.** Added `freeze()`, `unfreeze()`, and `get_freeze_count()`, validated wrappers around :func:`gc.freeze`, :func:`gc.unfreeze`, and :func:`gc.get_freeze_count` for moving tracked objects into a permanent (uncollected) generation. All are listed in `__all__` with doctests.
 - **Functions added:** `freeze`, `unfreeze`, `get_freeze_count`.
 - **Tests:** `tests/test_gc_utils.py` — added `test_freeze_unfreeze_get_freeze_count` covering freeze/unfreeze round-trip and count consistency; imported the new helpers.
