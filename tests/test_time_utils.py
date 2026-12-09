@@ -189,3 +189,41 @@ def test_gmtime_rejects_non_finite():
             pass
         else:
             raise AssertionError(f"expected ValueError for {bad!r}")
+
+
+def test_localtime_returns_struct_time():
+    result = time_utils.localtime(0)
+    assert isinstance(result, time.struct_time)
+
+
+def test_localtime_matches_stdlib():
+    ts = 1700000000
+    assert time_utils.localtime(ts) == time.localtime(ts)
+
+
+def test_localtime_type_error():
+    try:
+        time_utils.localtime("not a number")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_localtime_rejects_bool():
+    try:
+        time_utils.localtime(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_localtime_rejects_non_finite():
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        try:
+            time_utils.localtime(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"expected ValueError for {bad!r}")

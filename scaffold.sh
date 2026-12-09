@@ -164880,6 +164880,7 @@ __all__ = [
     "epoch_to_iso",
     "iso_to_epoch",
     "gmtime",
+    "localtime",
     "format_duration",
     "parse_duration",
     "monotonic",
@@ -164950,6 +164951,34 @@ def gmtime(timestamp: float) -> time.struct_time:
     if not math.isfinite(timestamp):
         raise ValueError("timestamp must be finite")
     return time.gmtime(timestamp)
+
+
+def localtime(timestamp: float) -> time.struct_time:
+    """Convert a POSIX timestamp to a local ``struct_time``.
+
+    This mirrors :func:`time.localtime`. The result is a :class:`time.struct_time`
+    whose fields (``tm_year``, ``tm_mon``, ``tm_mday``, ...) represent the
+    corresponding local calendar date and time.
+
+    Args:
+        timestamp: POSIX timestamp in seconds.
+
+    Returns:
+        The local time as a :class:`time.struct_time`.
+
+    Raises:
+        TypeError: If *timestamp* is not a real number.
+        ValueError: If *timestamp* is not finite (NaN or infinite).
+
+    Examples:
+        >>> localtime(0).tm_year in (1969, 1970)
+        True
+    """
+    if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)):
+        raise TypeError("timestamp must be a real number")
+    if not math.isfinite(timestamp):
+        raise ValueError("timestamp must be finite")
+    return time.localtime(timestamp)
 
 
 def format_duration(seconds: int) -> str:
@@ -165365,6 +165394,44 @@ def test_gmtime_rejects_non_finite():
     for bad in (float("nan"), float("inf"), float("-inf")):
         try:
             time_utils.gmtime(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"expected ValueError for {bad!r}")
+
+
+def test_localtime_returns_struct_time():
+    result = time_utils.localtime(0)
+    assert isinstance(result, time.struct_time)
+
+
+def test_localtime_matches_stdlib():
+    ts = 1700000000
+    assert time_utils.localtime(ts) == time.localtime(ts)
+
+
+def test_localtime_type_error():
+    try:
+        time_utils.localtime("not a number")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_localtime_rejects_bool():
+    try:
+        time_utils.localtime(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_localtime_rejects_non_finite():
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        try:
+            time_utils.localtime(bad)
         except ValueError:
             pass
         else:

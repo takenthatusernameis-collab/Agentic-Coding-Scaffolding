@@ -13,6 +13,7 @@ __all__ = [
     "epoch_to_iso",
     "iso_to_epoch",
     "gmtime",
+    "localtime",
     "format_duration",
     "parse_duration",
     "monotonic",
@@ -83,6 +84,34 @@ def gmtime(timestamp: float) -> time.struct_time:
     if not math.isfinite(timestamp):
         raise ValueError("timestamp must be finite")
     return time.gmtime(timestamp)
+
+
+def localtime(timestamp: float) -> time.struct_time:
+    """Convert a POSIX timestamp to a local ``struct_time``.
+
+    This mirrors :func:`time.localtime`. The result is a :class:`time.struct_time`
+    whose fields (``tm_year``, ``tm_mon``, ``tm_mday``, ...) represent the
+    corresponding local calendar date and time.
+
+    Args:
+        timestamp: POSIX timestamp in seconds.
+
+    Returns:
+        The local time as a :class:`time.struct_time`.
+
+    Raises:
+        TypeError: If *timestamp* is not a real number.
+        ValueError: If *timestamp* is not finite (NaN or infinite).
+
+    Examples:
+        >>> localtime(0).tm_year in (1969, 1970)
+        True
+    """
+    if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)):
+        raise TypeError("timestamp must be a real number")
+    if not math.isfinite(timestamp):
+        raise ValueError("timestamp must be finite")
+    return time.localtime(timestamp)
 
 
 def format_duration(seconds: int) -> str:
