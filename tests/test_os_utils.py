@@ -5,6 +5,7 @@ import unittest
 from unittest import mock
 
 from os_utils import (
+    chdir,
     expand_path,
     find_executable,
     fspath,
@@ -21,13 +22,22 @@ from os_utils import (
     get_umask,
     get_user_home,
     get_username,
+    getloadavg,
+    getlogin,
     is_executable,
     is_linux,
     is_macos,
     is_windows,
+    listdir,
+    makedirs,
+    mkdir,
+    remove,
+    rename,
     set_env_var,
     set_umask,
+    stat,
     strerror,
+    sync,
     unset_env_var,
     urandom,
 )
@@ -376,6 +386,226 @@ class TestFspath(unittest.TestCase):
     def test_fspath_type_error(self):
         with self.assertRaises(TypeError):
             fspath(123)  # type: ignore[arg-type]
+
+
+class TestChdir(unittest.TestCase):
+    def test_chdir(self):
+        import tempfile
+        original = get_cwd()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                chdir(tmp)
+                self.assertEqual(get_cwd(), os.path.abspath(tmp))
+        finally:
+            chdir(original)
+
+    def test_chdir_type_error(self):
+        with self.assertRaises(TypeError):
+            chdir(123)  # type: ignore[arg-type]
+
+    def test_chdir_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            chdir("/nonexistent/os_utils/path/xyz")
+
+
+class TestListdir(unittest.TestCase):
+    def test_listdir(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "subdir"))
+            with open(os.path.join(tmp, "file.txt"), "w") as f:
+                f.write("data")
+            entries = listdir(tmp)
+            self.assertIn("subdir", entries)
+            self.assertIn("file.txt", entries)
+
+    def test_listdir_default(self):
+        entries = listdir(".")
+        self.assertIsInstance(entries, list)
+        self.assertTrue(all(isinstance(e, str) for e in entries))
+
+    def test_listdir_type_error(self):
+        with self.assertRaises(TypeError):
+            listdir(123)  # type: ignore[arg-type]
+
+    def test_listdir_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            listdir("/nonexistent/os_utils/path/xyz")
+
+
+class TestMkdir(unittest.TestCase):
+    def test_mkdir(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            new_dir = os.path.join(tmp, "new")
+            mkdir(new_dir)
+            self.assertTrue(os.path.isdir(new_dir))
+
+    def test_mkdir_exist_ok_true(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            mkdir(tmp, exist_ok=True)  # does not raise
+
+    def test_mkdir_exist_ok_false_raises(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(FileExistsError):
+                mkdir(tmp, exist_ok=False)
+
+    def test_mkdir_type_error_path(self):
+        with self.assertRaises(TypeError):
+            mkdir(123)  # type: ignore[arg-type]
+
+    def test_mkdir_type_error_mode(self):
+        with self.assertRaises(TypeError):
+            mkdir("/tmp", mode="0777")  # type: ignore[arg-type]
+
+    def test_mkdir_type_error_exist_ok(self):
+        with self.assertRaises(TypeError):
+            mkdir("/tmp", exist_ok="true")  # type: ignore[arg-type]
+
+    def test_mkdir_value_error_mode_negative(self):
+        with self.assertRaises(ValueError):
+            mkdir("/tmp", mode=-1)
+
+    def test_mkdir_value_error_mode_too_large(self):
+        with self.assertRaises(ValueError):
+            mkdir("/tmp", mode=0o1000)
+
+
+class TestMakedirs(unittest.TestCase):
+    def test_makedirs(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            new_dir = os.path.join(tmp, "a", "b", "c")
+            makedirs(new_dir)
+            self.assertTrue(os.path.isdir(new_dir))
+
+    def test_makedirs_exist_ok(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            new_dir = os.path.join(tmp, "a", "b")
+            makedirs(new_dir)
+            makedirs(new_dir, exist_ok=True)  # does not raise
+
+    def test_makedirs_type_error_path(self):
+        with self.assertRaises(TypeError):
+            makedirs(123)  # type: ignore[arg-type]
+
+    def test_makedirs_type_error_mode(self):
+        with self.assertRaises(TypeError):
+            makedirs("/tmp", mode="0777")  # type: ignore[arg-type]
+
+    def test_makedirs_type_error_exist_ok(self):
+        with self.assertRaises(TypeError):
+            makedirs("/tmp", exist_ok="true")  # type: ignore[arg-type]
+
+    def test_makedirs_value_error_mode_negative(self):
+        with self.assertRaises(ValueError):
+            makedirs("/tmp", mode=-1)
+
+    def test_makedirs_value_error_mode_too_large(self):
+        with self.assertRaises(ValueError):
+            makedirs("/tmp", mode=0o1000)
+
+
+class TestRemove(unittest.TestCase):
+    def test_remove(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                fp.write("data")
+            remove(f)
+            self.assertFalse(os.path.exists(f))
+
+    def test_remove_type_error(self):
+        with self.assertRaises(TypeError):
+            remove(123)  # type: ignore[arg-type]
+
+    def test_remove_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            remove("/nonexistent/os_utils/path/xyz")
+
+    def test_remove_is_directory(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(IsADirectoryError):
+                remove(tmp)
+
+
+class TestRename(unittest.TestCase):
+    def test_rename(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "old.txt")
+            dst = os.path.join(tmp, "new.txt")
+            with open(src, "w") as fp:
+                fp.write("data")
+            rename(src, dst)
+            self.assertTrue(os.path.exists(dst))
+            self.assertFalse(os.path.exists(src))
+
+    def test_rename_type_error_src(self):
+        with self.assertRaises(TypeError):
+            rename(123, "dst")  # type: ignore[arg-type]
+
+    def test_rename_type_error_dst(self):
+        with self.assertRaises(TypeError):
+            rename("src", 123)  # type: ignore[arg-type]
+
+    def test_rename_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            rename("/nonexistent/os_utils/path/xyz", "/tmp/dst")
+
+
+class TestStat(unittest.TestCase):
+    def test_stat(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                fp.write("hello")
+            st = stat(f)
+            self.assertEqual(st.st_size, 5)
+            self.assertTrue(st.st_mode > 0)
+
+    def test_stat_type_error(self):
+        with self.assertRaises(TypeError):
+            stat(123)  # type: ignore[arg-type]
+
+    def test_stat_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            stat("/nonexistent/os_utils/path/xyz")
+
+
+class TestGetloadavg(unittest.TestCase):
+    def test_getloadavg(self):
+        if not hasattr(os, "getloadavg"):
+            self.skipTest("getloadavg not available on this platform")
+        avg = getloadavg()
+        self.assertIsInstance(avg, tuple)
+        self.assertEqual(len(avg), 3)
+        self.assertTrue(all(isinstance(x, float) for x in avg))
+
+
+class TestGetlogin(unittest.TestCase):
+    def test_getlogin(self):
+        if not hasattr(os, "getlogin"):
+            self.skipTest("getlogin not available on this platform")
+        try:
+            name = getlogin()
+            self.assertIsInstance(name, str)
+        except OSError:
+            # In some environments (e.g., CI), getlogin may fail
+            self.skipTest("getlogin failed in this environment")
+
+
+class TestSync(unittest.TestCase):
+    def test_sync(self):
+        if not hasattr(os, "sync"):
+            self.skipTest("sync not available on this platform")
+        sync()  # does not raise
 
 
 if __name__ == "__main__":

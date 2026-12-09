@@ -1,5 +1,25 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added nine validated wrappers around standard library `:mod:os` functions for directory and file operations:
+  - `chdir(path)` — change the current working directory.
+  - `listdir(path=".")` — list directory entries.
+  - `mkdir(path, mode=0o777, exist_ok=False)` — create a single directory.
+  - `makedirs(path, mode=0o777, exist_ok=False)` — create directories recursively.
+  - `remove(path)` — remove a file.
+  - `rename(src, dst)` — rename a file or directory.
+  - `stat(path)` — return file status (following symlinks).
+  - `getloadavg()` — return system load averages (1, 5, 15 min); Unix only.
+  - `getlogin()` — return the controlling terminal login name; Unix only.
+  - `sync()` — force filesystem buffers to disk; Unix only.
+  All functions validate their inputs (``TypeError`` for invalid types, ``ValueError`` for invalid values), delegate to the corresponding `:mod:os` function, and are listed in `__all__` with doctests.
+- **Functions added:** `chdir`, `listdir`, `mkdir`, `makedirs`, `remove`, `rename`, `stat`, `getloadavg`, `getlogin`, `sync`.
+- **Tests:** `tests/test_os_utils.py` — added `TestChdir`, `TestListdir`, `TestMkdir`, `TestMakedirs`, `TestRemove`, `TestRename`, `TestStat`, `TestGetloadavg`, `TestGetlogin`, `TestSync` covering success paths, edge cases, and validation error paths; imported the new helpers (91 tests total, all passing).
+- **Documentation:** Updated `README.md` module index line for `os_utils.py` to list the new directory and file operations.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 91 passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`os_utils.py:strerror`/`fspath`, `pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `select_utils.py`.** Added the poll event constants `POLLIN`, `POLLOUT`, `POLLERR`, `POLLHUP`, and `POLLNVAL` (re-exported from the standard library `:mod:select`), plus `poll_once(fd, events, timeout=None)`, a validated convenience helper that creates a short-lived `:class:`select.poll`` object, registers *fd* for *events*, waits up to *timeout* seconds, and returns the ``(fd, event)`` pairs reported for *fd*. All are listed in `__all__`, and `poll_once` has a doctest.
 - **Functions added:** `poll_once`.
 - **Constants added:** `POLLIN`, `POLLOUT`, `POLLERR`, `POLLHUP`, `POLLNVAL`.

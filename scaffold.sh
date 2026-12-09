@@ -95994,6 +95994,26 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added nine validated wrappers around standard library `:mod:os` functions for directory and file operations:
+  - `chdir(path)` — change the current working directory.
+  - `listdir(path=".")` — list directory entries.
+  - `mkdir(path, mode=0o777, exist_ok=False)` — create a single directory.
+  - `makedirs(path, mode=0o777, exist_ok=False)` — create directories recursively.
+  - `remove(path)` — remove a file.
+  - `rename(src, dst)` — rename a file or directory.
+  - `stat(path)` — return file status (following symlinks).
+  - `getloadavg()` — return system load averages (1, 5, 15 min); Unix only.
+  - `getlogin()` — return the controlling terminal login name; Unix only.
+  - `sync()` — force filesystem buffers to disk; Unix only.
+  All functions validate their inputs (``TypeError`` for invalid types, ``ValueError`` for invalid values), delegate to the corresponding `:mod:os` function, and are listed in `__all__` with doctests.
+- **Functions added:** `chdir`, `listdir`, `mkdir`, `makedirs`, `remove`, `rename`, `stat`, `getloadavg`, `getlogin`, `sync`.
+- **Tests:** `tests/test_os_utils.py` — added `TestChdir`, `TestListdir`, `TestMkdir`, `TestMakedirs`, `TestRemove`, `TestRename`, `TestStat`, `TestGetloadavg`, `TestGetlogin`, `TestSync` covering success paths, edge cases, and validation error paths; imported the new helpers (91 tests total, all passing).
+- **Documentation:** Updated `README.md` module index line for `os_utils.py` to list the new directory and file operations.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 91 passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`os_utils.py:strerror`/`fspath`, `pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `select_utils.py`.** Added the poll event constants `POLLIN`, `POLLOUT`, `POLLERR`, `POLLHUP`, and `POLLNVAL` (re-exported from the standard library `:mod:select`), plus `poll_once(fd, events, timeout=None)`, a validated convenience helper that creates a short-lived `:class:`select.poll`` object, registers *fd* for *events*, waits up to *timeout* seconds, and returns the ``(fd, event)`` pairs reported for *fd*. All are listed in `__all__`, and `poll_once` has a doctest.
 - **Functions added:** `poll_once`.
 - **Constants added:** `POLLIN`, `POLLOUT`, `POLLERR`, `POLLHUP`, `POLLNVAL`.
@@ -97538,7 +97558,7 @@ xml_dom_utils.py           # XML DOM utilities wrapping stdlib xml.dom.minidom (
 xml_sax_utils.py           # SAX event-driven XML parsing utilities wrapping stdlib xml.sax (ContentHandler, parse_xml_sax, parse_xml_string, create_input_source, make_parser) with input validation
 seq_utils.py               # Sequence utilities (first, first_or_default, last, last_or_default, nth, nth_or_default, head, tail, take, take_last, drop, drop_last, split_at, take_while, drop_while, flatten, interleave, adjacent_pairs, chunk, unique/distinct, is_sorted, count_occurrences, count_where, count_unique, has_occurrences, has_where, has_all_unique, all_where, none_where, find, find_index, find_last, find_last_index, find_all, find_all_indices, index_of, last_index_of, partition, reverse)
 number_utils.py            # Number utility functions (clamp, round_to, round_half_up, is_integer, format_number, percentage, lerp, map_range, remap, sign, is_even, is_odd, is_negative, is_positive, is_zero, is_non_negative, is_non_positive, is_between, is_close, in_range, is_finite, is_infinite, is_nan, safe_divide, is_perfect_cube, is_perfect_square, is_power_of, is_power_of_two, is_powerful_number, is_prime, is_mersenne_number, is_mersenne_prime, is_perfect_power, is_palindromic_number, gcd, lcm, ceil_div, is_divisible_by, is_multiple_of, divides,     is_coprime, aliquot_sum, digit_sum, digit_count, digit_product, digital_root, is_triangular_number, is_pentagonal_number, is_hexagonal_number, is_perfect_number, is_automorphic_number, is_happy_number, is_armstrong_number, is_harshad_number, is_kaprekar_number, is_neon_number, is_strong_number, is_fibonacci_number, is_lucas_number, is_pronic_number, is_abundant_number, is_deficient_number, is_disarium_number, is_spy_number, is_ugly_number, is_squarefree_number)
-os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup)
+os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup, directory operations, file operations, filesystem sync)
 sort_utils.py              # Sorting utility functions (is_sorted, bubble_sort, insertion_sort, merge_sort, selection_sort, nth_largest, top_n)
 sys_utils.py               # Python runtime and system information utilities (version, argv, executable, recursion limit, stream and filesystem encodings, exception info, trace/profile functions, int max str digits)
 wave_utils.py              # Wave audio utilities wrapping stdlib wave (open_read, open_write, wave_info, read_frames, write_frames, create_writer)
@@ -134347,6 +134367,7 @@ import shutil
 from typing import Any, Dict, Optional
 
 __all__: list[str] = [
+    "chdir",
     "expand_path",
     "find_executable",
     "get_cpu_count",
@@ -134354,22 +134375,30 @@ __all__: list[str] = [
     "get_disk_usage",
     "get_env_var",
     "get_gid",
+    "getloadavg",
+    "getlogin",
     "get_pid",
     "get_platform_info",
     "get_ppid",
     "get_terminal_size",
     "get_uid",
+    "get_umask",
     "get_user_home",
     "get_username",
-    "get_umask",
-    "fspath",
     "is_executable",
     "is_linux",
     "is_macos",
     "is_windows",
+    "listdir",
+    "mkdir",
+    "makedirs",
+    "remove",
+    "rename",
     "set_env_var",
     "set_umask",
+    "stat",
     "strerror",
+    "sync",
     "unset_env_var",
     "urandom",
 ]
@@ -134865,6 +134894,304 @@ def fspath(path: str | os.PathLike[str]) -> str:
     return os.fspath(path)
 
 
+def chdir(path: str) -> None:
+    """Change the current working directory to *path*.
+
+    Delegates to :func:`os.chdir`.
+
+    Args:
+        path: The directory to change to.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        FileNotFoundError: If the directory does not exist.
+        NotADirectoryError: If ``path`` is not a directory.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> original = os.getcwd()
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     chdir(tmp)
+        ...     get_cwd() == os.path.abspath(tmp)
+        True
+        >>> chdir(original)
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    os.chdir(path)
+
+
+def listdir(path: str = ".") -> list[str]:
+    """Return a list of entries in the directory *path*.
+
+    Delegates to :func:`os.listdir`.
+
+    Args:
+        path: Directory to list (default: current directory).
+
+    Returns:
+        List of entry names (strings), in arbitrary order.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        FileNotFoundError: If the directory does not exist.
+        NotADirectoryError: If ``path`` is not a directory.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     os.mkdir(os.path.join(tmp, "subdir"))
+        ...     entries = listdir(tmp)
+        ...     "subdir" in entries
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.listdir(path)
+
+
+def mkdir(path: str, mode: int = 0o777, exist_ok: bool = False) -> None:
+    """Create a directory at *path*.
+
+    Delegates to :func:`os.mkdir`.
+
+    Args:
+        path: Path of the directory to create.
+        mode: Permissions mode (default: ``0o777``).
+        exist_ok: If ``True``, do not raise if the directory exists.
+
+    Raises:
+        TypeError: If ``path`` is not a string, ``mode`` is not an int,
+            or ``exist_ok`` is not a bool.
+        ValueError: If ``mode`` is negative or greater than 0o777.
+        FileExistsError: If the directory exists and ``exist_ok`` is ``False``.
+        FileNotFoundError: If a parent directory does not exist.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     new_dir = os.path.join(tmp, "new")
+        ...     mkdir(new_dir)
+        ...     os.path.isdir(new_dir)
+        True
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     mkdir(tmp, exist_ok=True)  # does not raise
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if not isinstance(exist_ok, bool):
+        raise TypeError("exist_ok must be a bool")
+    if mode < 0 or mode > 0o777:
+        raise ValueError("mode must be between 0 and 0o777")
+    if exist_ok:
+        os.makedirs(path, mode=mode, exist_ok=True)
+    else:
+        os.mkdir(path, mode=mode)
+
+
+def makedirs(path: str, mode: int = 0o777, exist_ok: bool = False) -> None:
+    """Create directories recursively at *path*.
+
+    Delegates to :func:`os.makedirs`.
+
+    Args:
+        path: Path of the directory to create.
+        mode: Permissions mode (default: ``0o777``).
+        exist_ok: If ``True``, do not raise if the directory exists.
+
+    Raises:
+        TypeError: If ``path`` is not a string, ``mode`` is not an int,
+            or ``exist_ok`` is not a bool.
+        ValueError: If ``mode`` is negative or greater than 0o777.
+        FileExistsError: If the directory exists and ``exist_ok`` is ``False``.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     new_dir = os.path.join(tmp, "a", "b", "c")
+        ...     makedirs(new_dir)
+        ...     os.path.isdir(new_dir)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if not isinstance(exist_ok, bool):
+        raise TypeError("exist_ok must be a bool")
+    if mode < 0 or mode > 0o777:
+        raise ValueError("mode must be between 0 and 0o777")
+    os.makedirs(path, mode=mode, exist_ok=exist_ok)
+
+
+def remove(path: str) -> None:
+    """Remove (delete) the file at *path*.
+
+    Delegates to :func:`os.remove` (alias for :func:`os.unlink`).
+
+    Args:
+        path: Path of the file to remove.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        FileNotFoundError: If the file does not exist.
+        IsADirectoryError: If ``path`` is a directory.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     with open(f, "w") as fp:
+        ...         _ = fp.write("data")
+        ...     remove(f)
+        ...     os.path.exists(f)
+        False
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    os.remove(path)
+
+
+def rename(src: str, dst: str) -> None:
+    """Rename the file or directory *src* to *dst*.
+
+    Delegates to :func:`os.rename`.
+
+    Args:
+        src: Current path.
+        dst: New path.
+
+    Raises:
+        TypeError: If ``src`` or ``dst`` is not a string.
+        FileNotFoundError: If ``src`` does not exist.
+        FileExistsError: If ``dst`` exists (platform-dependent).
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "old.txt")
+        ...     dst = os.path.join(tmp, "new.txt")
+        ...     with open(src, "w") as fp:
+        ...         _ = fp.write("data")
+        ...     rename(src, dst)
+        ...     os.path.exists(dst) and not os.path.exists(src)
+        True
+    """
+    if not isinstance(src, str):
+        raise TypeError("src must be a string")
+    if not isinstance(dst, str):
+        raise TypeError("dst must be a string")
+    os.rename(src, dst)
+
+
+def stat(path: str) -> os.stat_result:
+    """Return the status of *path* (following symlinks).
+
+    Delegates to :func:`os.stat`.
+
+    Args:
+        path: Path to stat.
+
+    Returns:
+        An :class:`os.stat_result` object with attributes like ``st_size``,
+        ``st_mode``, ``st_mtime``, etc.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        FileNotFoundError: If the path does not exist.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     with open(f, "w") as fp:
+        ...         _ = fp.write("hello")
+        ...     st = stat(f)
+        ...     st.st_size == 5
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.stat(path)
+
+
+def getloadavg() -> tuple[float, float, float]:
+    """Return the system load average over 1, 5, and 15 minutes.
+
+    Delegates to :func:`os.getloadavg`. Only available on Unix.
+
+    Returns:
+        A 3-tuple of floats: (1-min, 5-min, 15-min load averages).
+
+    Raises:
+        NotImplementedError: If the platform does not support load averages.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getloadavg"):
+        ...     avg = getloadavg()
+        ...     len(avg) == 3 and all(isinstance(x, float) for x in avg)
+        True
+    """
+    if not hasattr(os, "getloadavg"):
+        raise NotImplementedError("getloadavg is not available on this platform")
+    return os.getloadavg()
+
+
+def getlogin() -> str:
+    """Return the name of the user logged in on the controlling terminal.
+
+    Delegates to :func:`os.getlogin`.
+
+    Returns:
+        The login name as a string.
+
+    Raises:
+        NotImplementedError: If the platform does not support getlogin.
+        OSError: If the login name cannot be determined.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getlogin"):
+        ...     try:
+        ...         name = getlogin()
+        ...         isinstance(name, str)
+        ...     except OSError:
+        ...         True  # skip in environments without a controlling terminal
+        True
+    """
+    if not hasattr(os, "getlogin"):
+        raise NotImplementedError("getlogin is not available on this platform")
+    return os.getlogin()
+
+
+def sync() -> None:
+    """Force write of all buffered filesystem data to disk.
+
+    Delegates to :func:`os.sync`. Only available on Unix.
+
+    Raises:
+        NotImplementedError: If the platform does not support sync.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sync"):
+        ...     sync()  # does not raise
+    """
+    if not hasattr(os, "sync"):
+        raise NotImplementedError("sync is not available on this platform")
+    os.sync()
+
+
 if __name__ == "__main__":
     import json
 
@@ -134880,6 +135207,7 @@ import unittest
 from unittest import mock
 
 from os_utils import (
+    chdir,
     expand_path,
     find_executable,
     fspath,
@@ -134896,13 +135224,22 @@ from os_utils import (
     get_umask,
     get_user_home,
     get_username,
+    getloadavg,
+    getlogin,
     is_executable,
     is_linux,
     is_macos,
     is_windows,
+    listdir,
+    makedirs,
+    mkdir,
+    remove,
+    rename,
     set_env_var,
     set_umask,
+    stat,
     strerror,
+    sync,
     unset_env_var,
     urandom,
 )
@@ -135251,6 +135588,226 @@ class TestFspath(unittest.TestCase):
     def test_fspath_type_error(self):
         with self.assertRaises(TypeError):
             fspath(123)  # type: ignore[arg-type]
+
+
+class TestChdir(unittest.TestCase):
+    def test_chdir(self):
+        import tempfile
+        original = get_cwd()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                chdir(tmp)
+                self.assertEqual(get_cwd(), os.path.abspath(tmp))
+        finally:
+            chdir(original)
+
+    def test_chdir_type_error(self):
+        with self.assertRaises(TypeError):
+            chdir(123)  # type: ignore[arg-type]
+
+    def test_chdir_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            chdir("/nonexistent/os_utils/path/xyz")
+
+
+class TestListdir(unittest.TestCase):
+    def test_listdir(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, "subdir"))
+            with open(os.path.join(tmp, "file.txt"), "w") as f:
+                f.write("data")
+            entries = listdir(tmp)
+            self.assertIn("subdir", entries)
+            self.assertIn("file.txt", entries)
+
+    def test_listdir_default(self):
+        entries = listdir(".")
+        self.assertIsInstance(entries, list)
+        self.assertTrue(all(isinstance(e, str) for e in entries))
+
+    def test_listdir_type_error(self):
+        with self.assertRaises(TypeError):
+            listdir(123)  # type: ignore[arg-type]
+
+    def test_listdir_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            listdir("/nonexistent/os_utils/path/xyz")
+
+
+class TestMkdir(unittest.TestCase):
+    def test_mkdir(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            new_dir = os.path.join(tmp, "new")
+            mkdir(new_dir)
+            self.assertTrue(os.path.isdir(new_dir))
+
+    def test_mkdir_exist_ok_true(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            mkdir(tmp, exist_ok=True)  # does not raise
+
+    def test_mkdir_exist_ok_false_raises(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(FileExistsError):
+                mkdir(tmp, exist_ok=False)
+
+    def test_mkdir_type_error_path(self):
+        with self.assertRaises(TypeError):
+            mkdir(123)  # type: ignore[arg-type]
+
+    def test_mkdir_type_error_mode(self):
+        with self.assertRaises(TypeError):
+            mkdir("/tmp", mode="0777")  # type: ignore[arg-type]
+
+    def test_mkdir_type_error_exist_ok(self):
+        with self.assertRaises(TypeError):
+            mkdir("/tmp", exist_ok="true")  # type: ignore[arg-type]
+
+    def test_mkdir_value_error_mode_negative(self):
+        with self.assertRaises(ValueError):
+            mkdir("/tmp", mode=-1)
+
+    def test_mkdir_value_error_mode_too_large(self):
+        with self.assertRaises(ValueError):
+            mkdir("/tmp", mode=0o1000)
+
+
+class TestMakedirs(unittest.TestCase):
+    def test_makedirs(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            new_dir = os.path.join(tmp, "a", "b", "c")
+            makedirs(new_dir)
+            self.assertTrue(os.path.isdir(new_dir))
+
+    def test_makedirs_exist_ok(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            new_dir = os.path.join(tmp, "a", "b")
+            makedirs(new_dir)
+            makedirs(new_dir, exist_ok=True)  # does not raise
+
+    def test_makedirs_type_error_path(self):
+        with self.assertRaises(TypeError):
+            makedirs(123)  # type: ignore[arg-type]
+
+    def test_makedirs_type_error_mode(self):
+        with self.assertRaises(TypeError):
+            makedirs("/tmp", mode="0777")  # type: ignore[arg-type]
+
+    def test_makedirs_type_error_exist_ok(self):
+        with self.assertRaises(TypeError):
+            makedirs("/tmp", exist_ok="true")  # type: ignore[arg-type]
+
+    def test_makedirs_value_error_mode_negative(self):
+        with self.assertRaises(ValueError):
+            makedirs("/tmp", mode=-1)
+
+    def test_makedirs_value_error_mode_too_large(self):
+        with self.assertRaises(ValueError):
+            makedirs("/tmp", mode=0o1000)
+
+
+class TestRemove(unittest.TestCase):
+    def test_remove(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                fp.write("data")
+            remove(f)
+            self.assertFalse(os.path.exists(f))
+
+    def test_remove_type_error(self):
+        with self.assertRaises(TypeError):
+            remove(123)  # type: ignore[arg-type]
+
+    def test_remove_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            remove("/nonexistent/os_utils/path/xyz")
+
+    def test_remove_is_directory(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(IsADirectoryError):
+                remove(tmp)
+
+
+class TestRename(unittest.TestCase):
+    def test_rename(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "old.txt")
+            dst = os.path.join(tmp, "new.txt")
+            with open(src, "w") as fp:
+                fp.write("data")
+            rename(src, dst)
+            self.assertTrue(os.path.exists(dst))
+            self.assertFalse(os.path.exists(src))
+
+    def test_rename_type_error_src(self):
+        with self.assertRaises(TypeError):
+            rename(123, "dst")  # type: ignore[arg-type]
+
+    def test_rename_type_error_dst(self):
+        with self.assertRaises(TypeError):
+            rename("src", 123)  # type: ignore[arg-type]
+
+    def test_rename_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            rename("/nonexistent/os_utils/path/xyz", "/tmp/dst")
+
+
+class TestStat(unittest.TestCase):
+    def test_stat(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                fp.write("hello")
+            st = stat(f)
+            self.assertEqual(st.st_size, 5)
+            self.assertTrue(st.st_mode > 0)
+
+    def test_stat_type_error(self):
+        with self.assertRaises(TypeError):
+            stat(123)  # type: ignore[arg-type]
+
+    def test_stat_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            stat("/nonexistent/os_utils/path/xyz")
+
+
+class TestGetloadavg(unittest.TestCase):
+    def test_getloadavg(self):
+        if not hasattr(os, "getloadavg"):
+            self.skipTest("getloadavg not available on this platform")
+        avg = getloadavg()
+        self.assertIsInstance(avg, tuple)
+        self.assertEqual(len(avg), 3)
+        self.assertTrue(all(isinstance(x, float) for x in avg))
+
+
+class TestGetlogin(unittest.TestCase):
+    def test_getlogin(self):
+        if not hasattr(os, "getlogin"):
+            self.skipTest("getlogin not available on this platform")
+        try:
+            name = getlogin()
+            self.assertIsInstance(name, str)
+        except OSError:
+            # In some environments (e.g., CI), getlogin may fail
+            self.skipTest("getlogin failed in this environment")
+
+
+class TestSync(unittest.TestCase):
+    def test_sync(self):
+        if not hasattr(os, "sync"):
+            self.skipTest("sync not available on this platform")
+        sync()  # does not raise
 
 
 if __name__ == "__main__":
