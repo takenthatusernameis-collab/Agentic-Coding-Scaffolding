@@ -22,6 +22,7 @@ __all__ = [
     "month_calendar",
     "month_name",
     "quarter",
+    "timegm",
     "weekday",
     "weekdays_between",
     "weekdays_in_month",
@@ -516,3 +517,43 @@ def quarter(month: int) -> int:
     if month < 1 or month > 12:
         raise ValueError("month must be between 1 and 12")
     return (month - 1) // 3 + 1
+
+
+def timegm(time_tuple) -> int:
+    """Return the POSIX timestamp for *time_tuple* (in UTC).
+
+    This is a validated wrapper around :func:`calendar.timegm`, the inverse of
+    :func:`time.gmtime`: it takes a time tuple such as
+    ``(year, month, day, hour, minute, second)`` and returns the corresponding
+    Unix timestamp.
+
+    Args:
+        time_tuple: A time tuple with at least six elements
+            ``(year, month, day, hour, minute, second)``. All elements must be
+            integers.
+
+    Returns:
+        The POSIX timestamp as an integer.
+
+    Raises:
+        TypeError: If *time_tuple* is not a tuple or list, has fewer than six
+            elements, or any element is not an integer.
+
+    Examples:
+        >>> timegm((1970, 1, 1, 0, 0, 0))
+        0
+        >>> import time
+        >>> ts = timegm(time.gmtime())
+        >>> isinstance(ts, int)
+        True
+        >>> time.gmtime(ts)[:6] == time.gmtime()[:6]
+        True
+    """
+    if not isinstance(time_tuple, (tuple, list)):
+        raise TypeError("time_tuple must be a tuple or list")
+    if len(time_tuple) < 6:
+        raise TypeError("time_tuple must have at least six elements")
+    for i, value in enumerate(time_tuple[:6]):
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise TypeError(f"time_tuple element {i} must be an integer")
+    return calendar.timegm(time_tuple)
