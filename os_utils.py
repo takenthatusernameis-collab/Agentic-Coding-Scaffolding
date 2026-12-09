@@ -12,6 +12,7 @@ import shutil
 from typing import Any, Dict, Optional
 
 __all__: list[str] = [
+    "access",
     "chdir",
     "chmod",
     "chown",
@@ -53,6 +54,54 @@ __all__: list[str] = [
     "unset_env_var",
     "urandom",
 ]
+
+
+def access(path: str, mode: int) -> bool:
+    """Return ``True`` if the real uid/gid can access *path* in *mode*.
+
+    Delegates to :func:`os.access`, which checks the real user/group id's
+    permission to access *path* using the access bits in *mode* (one of
+    :data:`os.F_OK`, :data:`os.R_OK`, :data:`os.W_OK`, :data:`os.X_OK`,
+    or a bitwise combination thereof).
+
+    Args:
+        path: Path to check.
+        mode: Access bits to check (a non-negative int; use :data:`os.F_OK`
+            to check existence, :data:`os.R_OK`/`:data:`os.W_OK`/`:data:`os.X_OK`
+            to check readability/writability/executability).
+
+    Returns:
+        ``True`` if the access is permitted, ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``path`` is not a string, or ``mode`` is not an int
+            (including ``bool``).
+        ValueError: If ``mode`` is negative.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     access(f, os.F_OK)
+        True
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     access(f, os.R_OK | os.W_OK)
+        True
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     missing = os.path.join(tmp, "missing.txt")
+        ...     access(missing, os.F_OK)
+        False
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if mode < 0:
+        raise ValueError("mode must be non-negative")
+    return os.access(path, mode)
 
 
 def get_platform_info() -> Dict[str, Any]:

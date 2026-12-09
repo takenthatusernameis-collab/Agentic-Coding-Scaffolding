@@ -96046,6 +96046,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `access(path, mode)`, a validated wrapper around :func:`os.access` that checks whether the real uid/gid can access *path* in *mode* (one of :data:`os.F_OK`, :data:`os.R_OK`, :data:`os.W_OK`, :data:`os.X_OK`, or a bitwise combination). It validates *path* (``TypeError`` for a non-string) and *mode* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for negative values) and returns a bool, listed in `__all__` with a doctest.
+- **Functions added:** `access`.
+- **Tests:** `tests/test_os_utils.py` — added `TestAccess` covering existence/read/write/execute checks, missing-file returning ``False``, per-argument non-string/non-int ``TypeError`` paths, and negative-mode ``ValueError``; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `access`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils.TestAccess` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `chown(path, uid, gid)`, a validated wrapper around :func:`os.chown` that changes the owner and group of a file. It validates *path* (``TypeError`` for a non-string) and *uid*/*gid* (``TypeError`` for a non-int including ``bool``) and is listed in `__all__` with a doctest.
 - **Functions added:** `chown`.
 - **Tests:** `tests/test_os_utils.py` — added `TestChown` covering unchanged-ownership, per-argument non-int/bool ``TypeError`` paths, and missing-file ``FileNotFoundError``; imported the new helper.
@@ -98717,7 +98726,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, and `is_executable` checks whether a path exists and is executable. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, and `is_executable` checks whether a path exists and is executable. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134656,6 +134665,7 @@ import shutil
 from typing import Any, Dict, Optional
 
 __all__: list[str] = [
+    "access",
     "chdir",
     "chmod",
     "chown",
@@ -134697,6 +134707,54 @@ __all__: list[str] = [
     "unset_env_var",
     "urandom",
 ]
+
+
+def access(path: str, mode: int) -> bool:
+    """Return ``True`` if the real uid/gid can access *path* in *mode*.
+
+    Delegates to :func:`os.access`, which checks the real user/group id's
+    permission to access *path* using the access bits in *mode* (one of
+    :data:`os.F_OK`, :data:`os.R_OK`, :data:`os.W_OK`, :data:`os.X_OK`,
+    or a bitwise combination thereof).
+
+    Args:
+        path: Path to check.
+        mode: Access bits to check (a non-negative int; use :data:`os.F_OK`
+            to check existence, :data:`os.R_OK`/`:data:`os.W_OK`/`:data:`os.X_OK`
+            to check readability/writability/executability).
+
+    Returns:
+        ``True`` if the access is permitted, ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``path`` is not a string, or ``mode`` is not an int
+            (including ``bool``).
+        ValueError: If ``mode`` is negative.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     access(f, os.F_OK)
+        True
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     access(f, os.R_OK | os.W_OK)
+        True
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     missing = os.path.join(tmp, "missing.txt")
+        ...     access(missing, os.F_OK)
+        False
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if mode < 0:
+        raise ValueError("mode must be non-negative")
+    return os.access(path, mode)
 
 
 def get_platform_info() -> Dict[str, Any]:
@@ -135675,6 +135733,7 @@ from pathlib import Path
 from unittest import mock
 
 from os_utils import (
+    access,
     chdir,
     chmod,
     chown,
@@ -135716,6 +135775,52 @@ from os_utils import (
     unset_env_var,
     urandom,
 )
+
+
+class TestAccess(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.mkdtemp()
+        self.path = Path(self.temp_dir) / "file.txt"
+        self.path.write_text("data")
+
+    def tearDown(self) -> None:
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_access_exists(self) -> None:
+        self.assertTrue(access(str(self.path), os.F_OK))
+
+    def test_access_read_write(self) -> None:
+        self.assertTrue(access(str(self.path), os.R_OK | os.W_OK))
+
+    def test_access_executable(self) -> None:
+        os.chmod(str(self.path), 0o755)
+        self.assertTrue(access(str(self.path), os.X_OK))
+
+    def test_access_missing_returns_false(self) -> None:
+        missing = Path(self.temp_dir) / "does_not_exist.txt"
+        self.assertFalse(access(str(missing), os.F_OK))
+
+    def test_access_type_error_path(self) -> None:
+        with self.assertRaises(TypeError):
+            access(123, os.F_OK)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            access(True, os.F_OK)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            access(None, os.F_OK)  # type: ignore[arg-type]
+
+    def test_access_type_error_mode(self) -> None:
+        with self.assertRaises(TypeError):
+            access(str(self.path), "F_OK")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            access(str(self.path), True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            access(str(self.path), 4.0)  # type: ignore[arg-type]
+
+    def test_access_value_error_mode(self) -> None:
+        with self.assertRaises(ValueError):
+            access(str(self.path), -1)
 
 
 class TestGetPlatformInfo(unittest.TestCase):

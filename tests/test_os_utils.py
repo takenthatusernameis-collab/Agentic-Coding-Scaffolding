@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from os_utils import (
+    access,
     chdir,
     chmod,
     chown,
@@ -48,6 +49,52 @@ from os_utils import (
     unset_env_var,
     urandom,
 )
+
+
+class TestAccess(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.mkdtemp()
+        self.path = Path(self.temp_dir) / "file.txt"
+        self.path.write_text("data")
+
+    def tearDown(self) -> None:
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_access_exists(self) -> None:
+        self.assertTrue(access(str(self.path), os.F_OK))
+
+    def test_access_read_write(self) -> None:
+        self.assertTrue(access(str(self.path), os.R_OK | os.W_OK))
+
+    def test_access_executable(self) -> None:
+        os.chmod(str(self.path), 0o755)
+        self.assertTrue(access(str(self.path), os.X_OK))
+
+    def test_access_missing_returns_false(self) -> None:
+        missing = Path(self.temp_dir) / "does_not_exist.txt"
+        self.assertFalse(access(str(missing), os.F_OK))
+
+    def test_access_type_error_path(self) -> None:
+        with self.assertRaises(TypeError):
+            access(123, os.F_OK)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            access(True, os.F_OK)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            access(None, os.F_OK)  # type: ignore[arg-type]
+
+    def test_access_type_error_mode(self) -> None:
+        with self.assertRaises(TypeError):
+            access(str(self.path), "F_OK")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            access(str(self.path), True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            access(str(self.path), 4.0)  # type: ignore[arg-type]
+
+    def test_access_value_error_mode(self) -> None:
+        with self.assertRaises(ValueError):
+            access(str(self.path), -1)
 
 
 class TestGetPlatformInfo(unittest.TestCase):
