@@ -15,6 +15,7 @@ __all__: list[str] = [
     "chdir",
     "expand_path",
     "find_executable",
+    "fspath",
     "get_cpu_count",
     "get_cwd",
     "get_disk_usage",
