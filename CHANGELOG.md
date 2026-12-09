@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `time_utils.py`.** Added `strptime(string, format)`, a validated wrapper around :func:`time.strptime` that parses a time string according to *format* and returns a :class:`time.struct_time`. It validates *string* and *format* (``TypeError`` for a non-``str`` including ``bool``; ``ValueError`` when *string* does not match *format*) and is listed in `__all__` with doctests.
+- **Functions added:** `strptime`.
+- **Tests:** `tests/test_time_utils.py` — added `test_strptime_returns_struct_time`, `test_strptime_matches_stdlib`, `test_strptime_string_type_error`, `test_strptime_string_rejects_bool`, `test_strptime_format_type_error`, `test_strptime_format_rejects_bool`, and `test_strptime_value_error` covering the struct-time result and fields, stdlib equivalence, and the type/value validation paths; imported the new helper.
+- **Documentation:** Updated `README.md` module index line and "Time Utility Functions" prose for `time_utils.py` to list `strptime`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_time_utils` — passed; `python -m doctest time_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `pstats_utils.py`.** Added `print_callers(stats, *restrictions)` and `print_callees(stats, *restrictions)`, validated wrappers around :meth:`pstats.Stats.print_callers` and :meth:`pstats.Stats.print_callees` that print the callers and callees of each profiled function. Both validate *stats* (``TypeError`` for a non-:class:`pstats.Stats`), return *stats*, and are listed in `__all__`.
 - **Functions added:** `print_callers`, `print_callees`.
 - **Tests:** `tests/test_pstats_utils.py` — added `TestPrintCallers` and `TestPrintCallees` covering the stats-object return, the no-output path for a non-matching restriction, and the non-stats ``TypeError`` path; imported the new helpers.

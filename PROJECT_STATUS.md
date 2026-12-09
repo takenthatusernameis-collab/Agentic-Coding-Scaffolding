@@ -2541,6 +2541,28 @@ Repository green. Suggested follow-up: another genuinely additive improvement. D
 
 ## This session
 
+Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+
+- `time_utils.py`: added `strptime(string, format)`, a validated wrapper around :func:`time.strptime` that parses a time string according to *format* and returns a :class:`time.struct_time`. It validates *string* and *format* (`TypeError` for a non-`str` including `bool`; `ValueError` for a non-matching string, triaged with `# audit-ignore: ValueError`) and is listed in `__all__` with doctests.
+- `tests/test_time_utils.py`: added tests covering the struct-time result and fields, stdlib equivalence, and the type/value validation paths; imported the new helper (44 tests total, all passing).
+- Updated `README.md` module index line and prose for `time_utils.py` to list `strptime`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `time_utils.py`, `tests/test_time_utils.py`, `README.md`, and `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`tests.test_time_utils` — 44 passed; `python -m doctest time_utils.py` — OK (29 tests); `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues for `time_utils.py` (pre-existing notes elsewhere); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Bootstrap: board empty. Added `localtime` helper to `time_utils.py` mirroring `time.localtime`, with validation and tests. Refreshed scaffold.
 
 ## Verification

@@ -15,6 +15,7 @@ __all__ = [
     "gmtime",
     "localtime",
     "strftime",
+    "strptime",
     "format_duration",
     "parse_duration",
     "monotonic",
@@ -140,6 +141,39 @@ def strftime(format: str, t: Optional[time.struct_time] = None) -> str:
     if t is None:
         return time.strftime(format)
     return time.strftime(format, t)
+
+
+def strptime(string: str, format: str) -> time.struct_time:
+    """Parse a string representing a time according to *format*.
+
+    This mirrors :func:`time.strptime`. The result is a :class:`time.struct_time`
+    whose fields (``tm_year``, ``tm_mon``, ``tm_mday``, ...) represent the parsed
+    calendar date and time.
+
+    Args:
+        string: The time string to parse.
+        format: A format string accepted by :func:`time.strptime`.
+
+    Returns:
+        The parsed time as a :class:`time.struct_time`.
+
+    Raises:
+        TypeError: If *string* or *format* is not a ``str``.
+        ValueError: If *string* does not match *format*.  # audit-ignore: ValueError
+
+    Examples:
+        >>> strptime("2020-01-01", "%Y-%m-%d").tm_year
+        2020
+        >>> strptime("2020-01-01", "%Y-%m-%d").tm_mon
+        1
+        >>> strptime("2020-01-01", "%Y-%m-%d").tm_mday
+        1
+    """
+    if isinstance(string, bool) or not isinstance(string, str):
+        raise TypeError("string must be a str")
+    if isinstance(format, bool) or not isinstance(format, str):
+        raise TypeError("format must be a str")
+    return time.strptime(string, format)
 
 
 def format_duration(seconds: int) -> str:

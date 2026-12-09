@@ -241,3 +241,61 @@ def test_strftime_type_error():
         pass
     else:
         raise AssertionError("expected TypeError")
+
+
+def test_strptime_returns_struct_time():
+    result = time_utils.strptime("2020-01-01", "%Y-%m-%d")
+    assert isinstance(result, time.struct_time)
+    assert result.tm_year == 2020
+    assert result.tm_mon == 1
+    assert result.tm_mday == 1
+
+
+def test_strptime_matches_stdlib():
+    value = "17:45:30"
+    assert time_utils.strptime(value, "%H:%M:%S") == time.strptime(value, "%H:%M:%S")
+
+
+def test_strptime_string_type_error():
+    try:
+        time_utils.strptime(123, "%Y-%m-%d")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_strptime_string_rejects_bool():
+    try:
+        time_utils.strptime(True, "%Y-%m-%d")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_strptime_format_type_error():
+    try:
+        time_utils.strptime("2020-01-01", 123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_strptime_format_rejects_bool():
+    try:
+        time_utils.strptime("2020-01-01", True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_strptime_value_error():
+    try:
+        time_utils.strptime("not-a-date", "%Y-%m-%d")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")

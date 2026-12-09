@@ -96046,6 +96046,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `time_utils.py`.** Added `strptime(string, format)`, a validated wrapper around :func:`time.strptime` that parses a time string according to *format* and returns a :class:`time.struct_time`. It validates *string* and *format* (``TypeError`` for a non-``str`` including ``bool``; ``ValueError`` when *string* does not match *format*) and is listed in `__all__` with doctests.
+- **Functions added:** `strptime`.
+- **Tests:** `tests/test_time_utils.py` — added `test_strptime_returns_struct_time`, `test_strptime_matches_stdlib`, `test_strptime_string_type_error`, `test_strptime_string_rejects_bool`, `test_strptime_format_type_error`, `test_strptime_format_rejects_bool`, and `test_strptime_value_error` covering the struct-time result and fields, stdlib equivalence, and the type/value validation paths; imported the new helper.
+- **Documentation:** Updated `README.md` module index line and "Time Utility Functions" prose for `time_utils.py` to list `strptime`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_time_utils` — passed; `python -m doctest time_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `pstats_utils.py`.** Added `print_callers(stats, *restrictions)` and `print_callees(stats, *restrictions)`, validated wrappers around :meth:`pstats.Stats.print_callers` and :meth:`pstats.Stats.print_callees` that print the callers and callees of each profiled function. Both validate *stats* (``TypeError`` for a non-:class:`pstats.Stats`), return *stats*, and are listed in `__all__`.
 - **Functions added:** `print_callers`, `print_callees`.
 - **Tests:** `tests/test_pstats_utils.py` — added `TestPrintCallers` and `TestPrintCallees` covering the stats-object return, the no-output path for a non-matching restriction, and the non-stats ``TypeError`` path; imported the new helpers.
@@ -97746,7 +97755,7 @@ difflib_utils.py           # Difflib utility functions for sequence comparison a
 fractions_utils.py         # Fraction arithmetic utilities (to_fraction, add, subtract, multiply, divide, power, compare, abs_value, negate, is_positive, is_negative, is_zero, is_integer, numerator, denominator, to_float, from_float, round)
 heapq_utils.py             # Heap queue utilities wrapping stdlib heapq (heapify, heappush, heappop, heapreplace, heappushpop, merge, nlargest, nsmallest)
 markdown_utils.py          # Markdown utility functions (extract/count/has fenced code blocks, strip formatting, count/has words, count/has headings, heading detection)
-time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, gmtime, format_duration, parse_duration, monotonic, perf_counter)
+time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, gmtime, strptime, format_duration, parse_duration, monotonic, perf_counter)
 timezone_utils.py          # Time zone utilities (IANA lookups, conversion, formatting, DST) wrapping stdlib zoneinfo
 cli_utils.py               # Command-line interface utilities (argparse parser, argument parsing, exit-code wrapping)
 hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA224, SHA256, SHA384, SHA512, CRC32, file hashing)
@@ -98724,7 +98733,7 @@ The project includes Markdown utility functions in `markdown_utils.py` for worki
 
 ## Time Utilities Module
 
-The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `gmtime` converts a POSIX timestamp to a UTC :class:`time.struct_time`; `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string and `parse_duration` parses such a string back into seconds; `monotonic` and `perf_counter` return the current value of the monotonic and high-resolution performance clocks as floats, suitable for measuring elapsed time without being affected by system clock adjustments; `time_ns`, `perf_counter_ns`, and `monotonic_ns` provide nanosecond-resolution equivalents; `process_time` and `process_time_ns` measure process CPU time; `thread_time` and `thread_time_ns` measure thread CPU time. The module is tested in `tests/test_time_utils.py`.
+The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `gmtime` converts a POSIX timestamp to a UTC :class:`time.struct_time`; `strptime` parses a time string into a :class:`time.struct_time` according to a format; `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string and `parse_duration` parses such a string back into seconds; `monotonic` and `perf_counter` return the current value of the monotonic and high-resolution performance clocks as floats, suitable for measuring elapsed time without being affected by system clock adjustments; `time_ns`, `perf_counter_ns`, and `monotonic_ns` provide nanosecond-resolution equivalents; `process_time` and `process_time_ns` measure process CPU time; `thread_time` and `thread_time_ns` measure thread CPU time. The module is tested in `tests/test_time_utils.py`.
 
 ## Timezone Utilities Module
 
@@ -165069,6 +165078,7 @@ __all__ = [
     "gmtime",
     "localtime",
     "strftime",
+    "strptime",
     "format_duration",
     "parse_duration",
     "monotonic",
@@ -165194,6 +165204,39 @@ def strftime(format: str, t: Optional[time.struct_time] = None) -> str:
     if t is None:
         return time.strftime(format)
     return time.strftime(format, t)
+
+
+def strptime(string: str, format: str) -> time.struct_time:
+    """Parse a string representing a time according to *format*.
+
+    This mirrors :func:`time.strptime`. The result is a :class:`time.struct_time`
+    whose fields (``tm_year``, ``tm_mon``, ``tm_mday``, ...) represent the parsed
+    calendar date and time.
+
+    Args:
+        string: The time string to parse.
+        format: A format string accepted by :func:`time.strptime`.
+
+    Returns:
+        The parsed time as a :class:`time.struct_time`.
+
+    Raises:
+        TypeError: If *string* or *format* is not a ``str``.
+        ValueError: If *string* does not match *format*.  # audit-ignore: ValueError
+
+    Examples:
+        >>> strptime("2020-01-01", "%Y-%m-%d").tm_year
+        2020
+        >>> strptime("2020-01-01", "%Y-%m-%d").tm_mon
+        1
+        >>> strptime("2020-01-01", "%Y-%m-%d").tm_mday
+        1
+    """
+    if isinstance(string, bool) or not isinstance(string, str):
+        raise TypeError("string must be a str")
+    if isinstance(format, bool) or not isinstance(format, str):
+        raise TypeError("format must be a str")
+    return time.strptime(string, format)
 
 
 def format_duration(seconds: int) -> str:
@@ -165665,6 +165708,64 @@ def test_strftime_type_error():
         pass
     else:
         raise AssertionError("expected TypeError")
+
+
+def test_strptime_returns_struct_time():
+    result = time_utils.strptime("2020-01-01", "%Y-%m-%d")
+    assert isinstance(result, time.struct_time)
+    assert result.tm_year == 2020
+    assert result.tm_mon == 1
+    assert result.tm_mday == 1
+
+
+def test_strptime_matches_stdlib():
+    value = "17:45:30"
+    assert time_utils.strptime(value, "%H:%M:%S") == time.strptime(value, "%H:%M:%S")
+
+
+def test_strptime_string_type_error():
+    try:
+        time_utils.strptime(123, "%Y-%m-%d")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_strptime_string_rejects_bool():
+    try:
+        time_utils.strptime(True, "%Y-%m-%d")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_strptime_format_type_error():
+    try:
+        time_utils.strptime("2020-01-01", 123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_strptime_format_rejects_bool():
+    try:
+        time_utils.strptime("2020-01-01", True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_strptime_value_error():
+    try:
+        time_utils.strptime("not-a-date", "%Y-%m-%d")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
 TEST_TIME_UTILS
 
 # --- timeit_utils.py ---
