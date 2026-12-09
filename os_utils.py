@@ -42,6 +42,7 @@ __all__: list[str] = [
     "realpath",
     "remove",
     "rename",
+    "replace",
     "set_env_var",
     "set_umask",
     "stat",
@@ -738,6 +739,39 @@ def rename(src: str, dst: str) -> None:
     if not isinstance(dst, str):
         raise TypeError("dst must be a string")
     os.rename(src, dst)
+
+
+def replace(src: str, dst: str) -> None:
+    """Atomically replace the file or directory *src* with *dst*.
+
+    Delegates to :func:`os.replace`. Unlike :func:`rename`, this always
+    overwrites *dst* atomically (the :func:`os.replace` equivalent).
+
+    Args:
+        src: Current path.
+        dst: New path.
+
+    Raises:
+        TypeError: If ``src`` or ``dst`` is not a string.
+        FileNotFoundError: If ``src`` does not exist.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "old.txt")
+        ...     dst = os.path.join(tmp, "new.txt")
+        ...     with open(src, "w") as fp:
+        ...         _ = fp.write("data")
+        ...     replace(src, dst)
+        ...     os.path.exists(dst) and not os.path.exists(src)
+        True
+    """
+    if not isinstance(src, str):
+        raise TypeError("src must be a string")
+    if not isinstance(dst, str):
+        raise TypeError("dst must be a string")
+    os.replace(src, dst)
 
 
 def stat(path: str) -> os.stat_result:

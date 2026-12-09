@@ -35,6 +35,7 @@ from os_utils import (
     realpath,
     remove,
     rename,
+    replace,
     set_env_var,
     set_umask,
     stat,
@@ -624,6 +625,48 @@ class TestReadlink(unittest.TestCase):
             readlink(True)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             readlink(None)  # type: ignore[arg-type]
+
+
+class TestReplace(unittest.TestCase):
+    def test_replace(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "old.txt")
+            dst = os.path.join(tmp, "new.txt")
+            with open(src, "w") as fp:
+                fp.write("data")
+            replace(src, dst)
+            self.assertTrue(os.path.exists(dst))
+            self.assertFalse(os.path.exists(src))
+            with open(dst, "r") as fp:
+                self.assertEqual(fp.read(), "data")
+
+    def test_replace_overwrites_destination(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "old.txt")
+            dst = os.path.join(tmp, "new.txt")
+            with open(src, "w") as fp:
+                fp.write("new_data")
+            with open(dst, "w") as fp:
+                fp.write("old_data")
+            replace(src, dst)
+            self.assertTrue(os.path.exists(dst))
+            self.assertFalse(os.path.exists(src))
+            with open(dst, "r") as fp:
+                self.assertEqual(fp.read(), "new_data")
+
+    def test_replace_type_error_src(self):
+        with self.assertRaises(TypeError):
+            replace(123, "dst")  # type: ignore[arg-type]
+
+    def test_replace_type_error_dst(self):
+        with self.assertRaises(TypeError):
+            replace("src", 123)  # type: ignore[arg-type]
+
+    def test_replace_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            replace("/nonexistent/os_utils/path/xyz", "/tmp/dst")
 
 
 class TestStat(unittest.TestCase):

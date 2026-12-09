@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `replace(src, dst)`, a validated wrapper around :func:`os.replace` that atomically replaces the file or directory *src* with *dst*. It validates *src* and *dst* (``TypeError`` for a non-string; ``FileNotFoundError`` if *src* does not exist) and is listed in `__all__` with a doctest.
+- **Functions added:** `replace`.
+- **Tests:** `tests/test_os_utils.py` — added `TestReplace` covering atomic replacement, destination overwrite, non-string ``TypeError`` paths for both arguments, and missing-source ``FileNotFoundError``; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `replace` alongside `rename` and `realpath`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `readlink(path)`, a validated wrapper around :func:`os.readlink` that returns the target of the symbolic link at *path* without resolving it recursively. It validates *path* (``TypeError`` for a non-string; ``OSError`` if *path* is not a symbolic link or does not exist) and is listed in `__all__` with a doctest.
 - **Functions added:** `readlink`.
 - **Tests:** `tests/test_os_utils.py` — added `TestReadlink` covering symlink target retrieval, non-symlink paths raising `OSError`, missing paths raising `FileNotFoundError`, and the non-string ``TypeError`` path; imported the new helper.
