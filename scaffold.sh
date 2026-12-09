@@ -95994,6 +95994,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `realpath(path)`, a validated wrapper around :func:`os.path.realpath` that returns the canonical absolute path of *path*, eliminating symbolic links and ``.``/``..`` components. It validates *path* (``TypeError`` for a non-string), is listed in `__all__`, and has a doctest.
+- **Functions added:** `realpath`.
+- **Tests:** `tests/test_os_utils.py` — added `TestRealpath` covering symlink resolution, absolute-path return, string return type, and the non-string ``TypeError`` path; imported the new helper.
+- **Documentation:** Updated `README.md` module index line and "Operating System Utilities Module" prose for `os_utils.py` to list `realpath`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — passing; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`os_utils.py:strerror`/`fspath`, `pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added nine validated wrappers around standard library `:mod:os` functions for directory and file operations:
   - `chdir(path)` — change the current working directory.
   - `listdir(path=".")` — list directory entries.
@@ -97558,7 +97567,7 @@ xml_dom_utils.py           # XML DOM utilities wrapping stdlib xml.dom.minidom (
 xml_sax_utils.py           # SAX event-driven XML parsing utilities wrapping stdlib xml.sax (ContentHandler, parse_xml_sax, parse_xml_string, create_input_source, make_parser) with input validation
 seq_utils.py               # Sequence utilities (first, first_or_default, last, last_or_default, nth, nth_or_default, head, tail, take, take_last, drop, drop_last, split_at, take_while, drop_while, flatten, interleave, adjacent_pairs, chunk, unique/distinct, is_sorted, count_occurrences, count_where, count_unique, has_occurrences, has_where, has_all_unique, all_where, none_where, find, find_index, find_last, find_last_index, find_all, find_all_indices, index_of, last_index_of, partition, reverse)
 number_utils.py            # Number utility functions (clamp, round_to, round_half_up, is_integer, format_number, percentage, lerp, map_range, remap, sign, is_even, is_odd, is_negative, is_positive, is_zero, is_non_negative, is_non_positive, is_between, is_close, in_range, is_finite, is_infinite, is_nan, safe_divide, is_perfect_cube, is_perfect_square, is_power_of, is_power_of_two, is_powerful_number, is_prime, is_mersenne_number, is_mersenne_prime, is_perfect_power, is_palindromic_number, gcd, lcm, ceil_div, is_divisible_by, is_multiple_of, divides,     is_coprime, aliquot_sum, digit_sum, digit_count, digit_product, digital_root, is_triangular_number, is_pentagonal_number, is_hexagonal_number, is_perfect_number, is_automorphic_number, is_happy_number, is_armstrong_number, is_harshad_number, is_kaprekar_number, is_neon_number, is_strong_number, is_fibonacci_number, is_lucas_number, is_pronic_number, is_abundant_number, is_deficient_number, is_disarium_number, is_spy_number, is_ugly_number, is_squarefree_number)
-os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup, directory operations, file operations, filesystem sync)
+os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup, directory operations, file operations, filesystem sync, symlink resolution)
 sort_utils.py              # Sorting utility functions (is_sorted, bubble_sort, insertion_sort, merge_sort, selection_sort, nth_largest, top_n)
 sys_utils.py               # Python runtime and system information utilities (version, argv, executable, recursion limit, stream and filesystem encodings, exception info, trace/profile functions, int max str digits)
 wave_utils.py              # Wave audio utilities wrapping stdlib wave (open_read, open_write, wave_info, read_frames, write_frames, create_writer)
@@ -98568,7 +98577,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, and `is_executable` checks whether a path exists and is executable. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, and `is_executable` checks whether a path exists and is executable. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134390,6 +134399,7 @@ __all__: list[str] = [
     "is_linux",
     "is_macos",
     "is_windows",
+    "realpath",
     "listdir",
     "mkdir",
     "makedirs",
@@ -135193,6 +135203,36 @@ def sync() -> None:
     os.sync()
 
 
+def realpath(path: str) -> str:
+    """Return the canonical absolute path of *path*, eliminating symlinks.
+
+    Delegates to :func:`os.path.realpath`, resolving symbolic links and
+    returning the absolute path with no ``.`` or ``..`` components.
+
+    Args:
+        path: The path to resolve.
+
+    Returns:
+        The canonical absolute path with symbolic links resolved.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = os.path.join(tmp, "target.txt")
+        ...     _ = open(target, "w").write("x")
+        ...     link = os.path.join(tmp, "link.txt")
+        ...     os.symlink(target, link)
+        ...     realpath(link) == realpath(target)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.realpath(path)
+
+
 if __name__ == "__main__":
     import json
 
@@ -135234,6 +135274,7 @@ from os_utils import (
     listdir,
     makedirs,
     mkdir,
+    realpath,
     remove,
     rename,
     set_env_var,
@@ -135760,6 +135801,30 @@ class TestRename(unittest.TestCase):
     def test_rename_not_found(self):
         with self.assertRaises(FileNotFoundError):
             rename("/nonexistent/os_utils/path/xyz", "/tmp/dst")
+
+
+class TestRealpath(unittest.TestCase):
+    def test_realpath_resolves_symlink(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("x")
+            link = os.path.join(tmp, "link.txt")
+            os.symlink(target, link)
+            self.assertEqual(realpath(link), realpath(target))
+            self.assertTrue(os.path.isabs(realpath(link)))
+
+    def test_realpath_returns_string(self):
+        result = realpath(__file__)
+        self.assertIsInstance(result, str)
+        self.assertTrue(os.path.isabs(result))
+
+    def test_realpath_type_error(self):
+        with self.assertRaises(TypeError):
+            realpath(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            realpath(True)  # type: ignore[arg-type]
 
 
 class TestStat(unittest.TestCase):

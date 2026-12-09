@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `realpath(path)`, a validated wrapper around :func:`os.path.realpath` that returns the canonical absolute path of *path*, eliminating symbolic links and ``.``/``..`` components. It validates *path* (``TypeError`` for a non-string), is listed in `__all__`, and has a doctest.
+- **Functions added:** `realpath`.
+- **Tests:** `tests/test_os_utils.py` — added `TestRealpath` covering symlink resolution, absolute-path return, string return type, and the non-string ``TypeError`` path; imported the new helper.
+- **Documentation:** Updated `README.md` module index line and "Operating System Utilities Module" prose for `os_utils.py` to list `realpath`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — passing; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`os_utils.py:strerror`/`fspath`, `pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added nine validated wrappers around standard library `:mod:os` functions for directory and file operations:
   - `chdir(path)` — change the current working directory.
   - `listdir(path=".")` — list directory entries.

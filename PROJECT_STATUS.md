@@ -1,5 +1,29 @@
 ## This session
 
+Bootstrap: board empty (no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD `582fb9da` had advanced past the verified checkpoint `89850bd2` via workflow auto-commits) with a clean tree at HEAD, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `realpath(path)`, a validated wrapper around :func:`os.path.realpath` that returns the canonical absolute path of *path*, eliminating symbolic links and ``.``/``..`` components. It validates *path* (``TypeError`` for a non-string), is listed in `__all__`, and has a doctest.
+- `tests/test_os_utils.py`: added `TestRealpath` covering symlink resolution, absolute-path return, string return type, and the non-string ``TypeError`` path; imported the new helper (94 tests total, all passing).
+- Updated `README.md` module index line and "Operating System Utilities Module" prose for `os_utils.py` to list `realpath`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, and `CHANGELOG.md`.
+
+## Verification
+
+`python -m unittest tests.test_os_utils` — 94 passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing notes (`os_utils.py:strerror`/`fspath`, `pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK (26 tests). No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG.md entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Bootstrap: board empty. Tree green at HEAD with all embedded copies in sync, `scan_untested.py` clean. Genuine additive work was performed.
 
 This session's work (genuine, additive):

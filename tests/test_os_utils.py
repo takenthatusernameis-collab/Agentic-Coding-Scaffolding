@@ -31,6 +31,7 @@ from os_utils import (
     listdir,
     makedirs,
     mkdir,
+    realpath,
     remove,
     rename,
     set_env_var,
@@ -557,6 +558,30 @@ class TestRename(unittest.TestCase):
     def test_rename_not_found(self):
         with self.assertRaises(FileNotFoundError):
             rename("/nonexistent/os_utils/path/xyz", "/tmp/dst")
+
+
+class TestRealpath(unittest.TestCase):
+    def test_realpath_resolves_symlink(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("x")
+            link = os.path.join(tmp, "link.txt")
+            os.symlink(target, link)
+            self.assertEqual(realpath(link), realpath(target))
+            self.assertTrue(os.path.isabs(realpath(link)))
+
+    def test_realpath_returns_string(self):
+        result = realpath(__file__)
+        self.assertIsInstance(result, str)
+        self.assertTrue(os.path.isabs(result))
+
+    def test_realpath_type_error(self):
+        with self.assertRaises(TypeError):
+            realpath(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            realpath(True)  # type: ignore[arg-type]
 
 
 class TestStat(unittest.TestCase):

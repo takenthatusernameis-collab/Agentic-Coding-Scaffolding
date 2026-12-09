@@ -35,6 +35,7 @@ __all__: list[str] = [
     "is_linux",
     "is_macos",
     "is_windows",
+    "realpath",
     "listdir",
     "mkdir",
     "makedirs",
@@ -836,6 +837,36 @@ def sync() -> None:
     if not hasattr(os, "sync"):
         raise NotImplementedError("sync is not available on this platform")
     os.sync()
+
+
+def realpath(path: str) -> str:
+    """Return the canonical absolute path of *path*, eliminating symlinks.
+
+    Delegates to :func:`os.path.realpath`, resolving symbolic links and
+    returning the absolute path with no ``.`` or ``..`` components.
+
+    Args:
+        path: The path to resolve.
+
+    Returns:
+        The canonical absolute path with symbolic links resolved.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = os.path.join(tmp, "target.txt")
+        ...     _ = open(target, "w").write("x")
+        ...     link = os.path.join(tmp, "link.txt")
+        ...     os.symlink(target, link)
+        ...     realpath(link) == realpath(target)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.realpath(path)
 
 
 if __name__ == "__main__":
