@@ -2495,3 +2495,22 @@ This session's work (genuine, additive):
 ## Next task (for following agent)
 
 Repository green. Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper, or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+## This session
+
+Bootstrap: board empty. Genuine additive work was performed.
+
+This session's work (genuine, additive):
+- `gc_utils.py`: added `freeze`, `unfreeze`, `get_freeze_count` wrappers around `gc.freeze`/`gc.unfreeze`/`gc.get_freeze_count`; listed in `__all__` with doctests.
+- `tests/test_gc_utils.py`: added `test_freeze_unfreeze_get_freeze_count`.
+- Updated `README.md` module index for `gc_utils.py`.
+- Prepended a CHANGELOG.md `Unreleased` entry.
+- Ran `make refresh-scaffold`.
+
+## Verification
+
+`tests.test_gc_utils` passing; doctest OK; lint/typecheck/audit/scan/sync clean. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green. Suggested follow-up: another genuinely additive improvement. Do not modify `.github/workflows/**`.

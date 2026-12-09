@@ -6,8 +6,10 @@ __all__ = [
     "collect",
     "disable",
     "enable",
+    "freeze",
     "get_count",
     "get_debug",
+    "get_freeze_count",
     "get_objects",
     "get_referents",
     "get_referrers",
@@ -18,6 +20,7 @@ __all__ = [
     "isenabled",
     "set_debug",
     "set_threshold",
+    "unfreeze",
 ]
 
 
@@ -132,3 +135,22 @@ def is_finalized(obj: object) -> bool:
         False
     """
     return gc.is_finalized(obj)
+
+
+def freeze() -> None:
+    """Freeze all objects currently tracked by the GC.
+
+    Frozen objects are moved to a permanent generation that is not collected,
+    which is useful for reducing GC overhead in long-running processes.
+    """
+    gc.freeze()
+
+
+def unfreeze() -> None:
+    """Unfreeze objects frozen by :func:`freeze`."""
+    gc.unfreeze()
+
+
+def get_freeze_count() -> int:
+    """Return the number of objects frozen by :func:`freeze`."""
+    return gc.get_freeze_count()

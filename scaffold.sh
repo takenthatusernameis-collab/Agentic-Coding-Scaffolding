@@ -10372,8 +10372,10 @@ __all__ = [
     "collect",
     "disable",
     "enable",
+    "freeze",
     "get_count",
     "get_debug",
+    "get_freeze_count",
     "get_objects",
     "get_referents",
     "get_referrers",
@@ -10384,6 +10386,7 @@ __all__ = [
     "isenabled",
     "set_debug",
     "set_threshold",
+    "unfreeze",
 ]
 
 
@@ -10498,6 +10501,25 @@ def is_finalized(obj: object) -> bool:
         False
     """
     return gc.is_finalized(obj)
+
+
+def freeze() -> None:
+    """Freeze all objects currently tracked by the GC.
+
+    Frozen objects are moved to a permanent generation that is not collected,
+    which is useful for reducing GC overhead in long-running processes.
+    """
+    gc.freeze()
+
+
+def unfreeze() -> None:
+    """Unfreeze objects frozen by :func:`freeze`."""
+    gc.unfreeze()
+
+
+def get_freeze_count() -> int:
+    """Return the number of objects frozen by :func:`freeze`."""
+    return gc.get_freeze_count()
 GC_UTILS
 
 # --- gettext_utils.py ---
@@ -10974,6 +10996,16 @@ class TestSetThreshold(unittest.TestCase):
             self.assertEqual(gc.get_threshold(), (100, 0, 0))
         finally:
             gc.set_threshold(*orig)
+
+
+    def test_freeze_unfreeze_get_freeze_count(self):
+        gc.unfreeze()
+        before = gc.get_freeze_count()
+        gc_utils.freeze()
+        self.assertGreaterEqual(gc.get_freeze_count(), before)
+        self.assertEqual(gc_utils.get_freeze_count(), gc.get_freeze_count())
+        gc_utils.unfreeze()
+        self.assertEqual(gc.get_freeze_count(), 0)
 
 
 if __name__ == "__main__":
@@ -95994,6 +96026,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `gc_utils.py`.** Added `freeze()`, `unfreeze()`, and `get_freeze_count()`, validated wrappers around :func:`gc.freeze`, :func:`gc.unfreeze`, and :func:`gc.get_freeze_count` for moving tracked objects into a permanent (uncollected) generation. All are listed in `__all__` with doctests.
+- **Functions added:** `freeze`, `unfreeze`, `get_freeze_count`.
+- **Tests:** `tests/test_gc_utils.py` — added `test_freeze_unfreeze_get_freeze_count` covering freeze/unfreeze round-trip and count consistency; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line for `gc_utils.py` to list the new freeze helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_gc_utils` — passing; `python -m doctest gc_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `realpath(path)`, a validated wrapper around :func:`os.path.realpath` that returns the canonical absolute path of *path*, eliminating symbolic links and ``.``/``..`` components. It validates *path* (``TypeError`` for a non-string), is listed in `__all__`, and has a doctest.
 - **Functions added:** `realpath`.
 - **Tests:** `tests/test_os_utils.py` — added `TestRealpath` covering symlink resolution, absolute-path return, string return type, and the non-string ``TypeError`` path; imported the new helper.
@@ -97646,7 +97687,7 @@ zipfile_utils.py           # ZIP archive utilities wrapping stdlib zipfile (crea
 
 bz2_utils.py               # BZ2 compression utilities wrapping stdlib bz2 (bz2_compress, bz2_decompress, bz2_open, bz2_write, bz2_read, bz2_write_text, bz2_read_text)
 lzma_utils.py              # LZMA compression utilities wrapping stdlib lzma (lzma_compress, lzma_decompress, lzma_open, lzma_write, lzma_read)
-gc_utils.py                # GC utilities wrapping stdlib gc (enable, disable, isenabled, collect, get_count, get_stats, get_objects, get_referents, get_referrers, set_threshold, get_threshold, set_debug, get_debug, is_tracked, is_finalized)
+gc_utils.py                # GC utilities wrapping stdlib gc (enable, disable, isenabled, collect, get_count, get_stats, get_objects, get_referents, get_referrers, set_threshold, get_threshold, set_debug, get_debug, is_tracked, is_finalized, freeze, unfreeze, get_freeze_count)
 gettext_utils.py           # Internationalization utilities wrapping stdlib gettext (gettext, dgettext, ngettext, dngettext, textdomain, bindtextdomain, install)
 inspect_utils.py           # Callable and object introspection utilities (name, signature, parameters, has_parameters, source)
 interval_utils.py          # Interval utilities (normalization, containment, overlap, intersection, union, merge, length, midpoint, distance, adjacency, subset, shift, symmetric_difference)

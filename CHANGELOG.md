@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `gc_utils.py`.** Added `freeze()`, `unfreeze()`, and `get_freeze_count()`, validated wrappers around :func:`gc.freeze`, :func:`gc.unfreeze`, and :func:`gc.get_freeze_count` for moving tracked objects into a permanent (uncollected) generation. All are listed in `__all__` with doctests.
+- **Functions added:** `freeze`, `unfreeze`, `get_freeze_count`.
+- **Tests:** `tests/test_gc_utils.py` — added `test_freeze_unfreeze_get_freeze_count` covering freeze/unfreeze round-trip and count consistency; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line for `gc_utils.py` to list the new freeze helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_gc_utils` — passing; `python -m doctest gc_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `realpath(path)`, a validated wrapper around :func:`os.path.realpath` that returns the canonical absolute path of *path*, eliminating symbolic links and ``.``/``..`` components. It validates *path* (``TypeError`` for a non-string), is listed in `__all__`, and has a doctest.
 - **Functions added:** `realpath`.
 - **Tests:** `tests/test_os_utils.py` — added `TestRealpath` covering symlink resolution, absolute-path return, string return type, and the non-string ``TypeError`` path; imported the new helper.

@@ -140,5 +140,15 @@ class TestSetThreshold(unittest.TestCase):
             gc.set_threshold(*orig)
 
 
+    def test_freeze_unfreeze_get_freeze_count(self):
+        gc.unfreeze()
+        before = gc.get_freeze_count()
+        gc_utils.freeze()
+        self.assertGreaterEqual(gc.get_freeze_count(), before)
+        self.assertEqual(gc_utils.get_freeze_count(), gc.get_freeze_count())
+        gc_utils.unfreeze()
+        self.assertEqual(gc.get_freeze_count(), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
