@@ -13,6 +13,7 @@ from typing import Any, Dict, Optional
 
 __all__: list[str] = [
     "chdir",
+    "chmod",
     "expand_path",
     "find_executable",
     "fspath",
@@ -569,6 +570,41 @@ def chdir(path: str) -> None:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     os.chdir(path)
+
+
+def chmod(path: str, mode: int) -> None:
+    """Change the permission bits (mode) of the file at *path*.
+
+    Delegates to :func:`os.chmod`.
+
+    Args:
+        path: Path of the file whose mode is changed.
+        mode: The new permission bits (e.g. ``0o644``). Must be an integer
+            between ``0`` and ``0o777``.
+
+    Raises:
+        TypeError: If ``path`` is not a string, or ``mode`` is not an int
+            (including ``bool``).
+        ValueError: If ``mode`` is negative or greater than ``0o777``.
+        FileNotFoundError: If the file does not exist.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, stat, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     chmod(f, 0o600)
+        ...     stat.S_IMODE(os.stat(f).st_mode) == 0o600
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if mode < 0 or mode > 0o777:
+        raise ValueError("mode must be between 0 and 0o777")
+    os.chmod(path, mode)
 
 
 def listdir(path: str = ".") -> list[str]:

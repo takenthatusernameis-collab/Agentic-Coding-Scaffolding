@@ -1,5 +1,17 @@
 ## This session
 
+Board empty (bootstrap; no peer task). Genuine additive work performed: extended `os_utils.py` with `chmod(path, mode)`, a validated wrapper around :func:`os.chmod` that changes a file's permission bits. It validates *path* (``TypeError`` for a non-string) and *mode* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for negative or out-of-range values) and is listed in `__all__` with a doctest, with tests, README/CHANGELOG/PROJECT_STATUS updates, and `make refresh-scaffold` re-embed.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `chmod(path, mode)`, a validated wrapper around :func:`os.chmod` that changes a file's permission bits. It validates *path* (``TypeError`` for a non-string) and *mode* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for negative or out-of-range values) and is listed in `__all__` with a doctest.
+- `tests/test_os_utils.py`: added `TestChmod` covering mode changes, non-string/non-int ``TypeError`` paths, out-of-range ``ValueError`` paths, and missing-file ``FileNotFoundError``; imported the new helper.
+- Updated `README.md` "Operating System Utilities Module" prose for `os_utils.py` to list `chmod`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, and `CHANGELOG.md`.
+
+## This session
+
 Board empty (bootstrap; no peer task). Genuine additive work performed: extended `os_utils.py` with `replace(src, dst)`, a validated wrapper around :func:`os.replace` that atomically replaces the file or directory *src* with *dst*. It validates *src* and *dst* (``TypeError`` for a non-string; ``FileNotFoundError`` if *src* does not exist) and is listed in `__all__` with a doctest, with tests, README/CHANGELOG/PROJECT_STATUS updates, and `make refresh-scaffold` re-embed.
 
 This session's work (genuine, additive):

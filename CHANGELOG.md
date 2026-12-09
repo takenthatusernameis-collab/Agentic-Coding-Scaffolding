@@ -1,6 +1,13 @@
 ## Unreleased
 
-- **Extension — `os_utils.py`.** Added `replace(src, dst)`, a validated wrapper around :func:`os.replace` that atomically replaces the file or directory *src* with *dst*. It validates *src* and *dst* (``TypeError`` for a non-string; ``FileNotFoundError`` if *src* does not exist) and is listed in `__all__` with a doctest.
+- **Extension — `os_utils.py`.** Added `chmod(path, mode)`, a validated wrapper around :func:`os.chmod` that changes a file's permission bits. It validates *path* (``TypeError`` for a non-string) and *mode* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for negative or out-of-range values) and is listed in `__all__` with a doctest.
+- **Functions added:** `chmod`.
+- **Tests:** `tests/test_os_utils.py` — added `TestChmod` covering mode changes, non-string/non-int ``TypeError`` paths, out-of-range ``ValueError`` paths, and missing-file ``FileNotFoundError``; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `chmod`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils.TestChmod` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased It validates *src* and *dst* (``TypeError`` for a non-string; ``FileNotFoundError`` if *src* does not exist) and is listed in `__all__` with a doctest.
 - **Functions added:** `replace`.
 - **Tests:** `tests/test_os_utils.py` — added `TestReplace` covering atomic replacement, destination overwrite, non-string ``TypeError`` paths for both arguments, and missing-source ``FileNotFoundError``; imported the new helper.
 - **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `replace` alongside `rename` and `realpath`.

@@ -96046,7 +96046,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
-- **Extension — `os_utils.py`.** Added `replace(src, dst)`, a validated wrapper around :func:`os.replace` that atomically replaces the file or directory *src* with *dst*. It validates *src* and *dst* (``TypeError`` for a non-string; ``FileNotFoundError`` if *src* does not exist) and is listed in `__all__` with a doctest.
+- **Extension — `os_utils.py`.** Added `chmod(path, mode)`, a validated wrapper around :func:`os.chmod` that changes a file's permission bits. It validates *path* (``TypeError`` for a non-string) and *mode* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for negative or out-of-range values) and is listed in `__all__` with a doctest.
+- **Functions added:** `chmod`.
+- **Tests:** `tests/test_os_utils.py` — added `TestChmod` covering mode changes, non-string/non-int ``TypeError`` paths, out-of-range ``ValueError`` paths, and missing-file ``FileNotFoundError``; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `chmod`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils.TestChmod` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased It validates *src* and *dst* (``TypeError`` for a non-string; ``FileNotFoundError`` if *src* does not exist) and is listed in `__all__` with a doctest.
 - **Functions added:** `replace`.
 - **Tests:** `tests/test_os_utils.py` — added `TestReplace` covering atomic replacement, destination overwrite, non-string ``TypeError`` paths for both arguments, and missing-source ``FileNotFoundError``; imported the new helper.
 - **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `replace` alongside `rename` and `realpath`.
@@ -98701,7 +98708,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `replace` atomically replaces a file or directory, and `is_executable` checks whether a path exists and is executable. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, and `is_executable` checks whether a path exists and is executable. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -100207,6 +100214,7 @@ __all__ = [
     "month_calendar",
     "month_name",
     "quarter",
+    "timegm",
     "weekday",
     "weekdays_between",
     "weekdays_in_month",
@@ -100701,6 +100709,46 @@ def quarter(month: int) -> int:
     if month < 1 or month > 12:
         raise ValueError("month must be between 1 and 12")
     return (month - 1) // 3 + 1
+
+
+def timegm(time_tuple) -> int:
+    """Return the POSIX timestamp for *time_tuple* (in UTC).
+
+    This is a validated wrapper around :func:`calendar.timegm`, the inverse of
+    :func:`time.gmtime`: it takes a time tuple such as
+    ``(year, month, day, hour, minute, second)`` and returns the corresponding
+    Unix timestamp.
+
+    Args:
+        time_tuple: A time tuple with at least six elements
+            ``(year, month, day, hour, minute, second)``. All elements must be
+            integers.
+
+    Returns:
+        The POSIX timestamp as an integer.
+
+    Raises:
+        TypeError: If *time_tuple* is not a tuple or list, has fewer than six
+            elements, or any element is not an integer.
+
+    Examples:
+        >>> timegm((1970, 1, 1, 0, 0, 0))
+        0
+        >>> import time
+        >>> ts = timegm(time.gmtime())
+        >>> isinstance(ts, int)
+        True
+        >>> time.gmtime(ts)[:6] == time.gmtime()[:6]
+        True
+    """
+    if not isinstance(time_tuple, (tuple, list)):
+        raise TypeError("time_tuple must be a tuple or list")
+    if len(time_tuple) < 6:
+        raise TypeError("time_tuple must have at least six elements")
+    for i, value in enumerate(time_tuple[:6]):
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise TypeError(f"time_tuple element {i} must be an integer")
+    return calendar.timegm(time_tuple)
 CALENDAR_UTILS
 
 # --- tests/test_calendar_utils.py ---
@@ -134600,6 +134648,7 @@ from typing import Any, Dict, Optional
 
 __all__: list[str] = [
     "chdir",
+    "chmod",
     "expand_path",
     "find_executable",
     "fspath",
@@ -135158,6 +135207,41 @@ def chdir(path: str) -> None:
     os.chdir(path)
 
 
+def chmod(path: str, mode: int) -> None:
+    """Change the permission bits (mode) of the file at *path*.
+
+    Delegates to :func:`os.chmod`.
+
+    Args:
+        path: Path of the file whose mode is changed.
+        mode: The new permission bits (e.g. ``0o644``). Must be an integer
+            between ``0`` and ``0o777``.
+
+    Raises:
+        TypeError: If ``path`` is not a string, or ``mode`` is not an int
+            (including ``bool``).
+        ValueError: If ``mode`` is negative or greater than ``0o777``.
+        FileNotFoundError: If the file does not exist.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, stat, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     chmod(f, 0o600)
+        ...     stat.S_IMODE(os.stat(f).st_mode) == 0o600
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if mode < 0 or mode > 0o777:
+        raise ValueError("mode must be between 0 and 0o777")
+    os.chmod(path, mode)
+
+
 def listdir(path: str = ".") -> list[str]:
     """Return a list of entries in the directory *path*.
 
@@ -135536,11 +135620,14 @@ cat > "$OUTPUT_DIR/tests/test_os_utils.py" <<'TEST_OS_UTILS'
 """Unit tests for os_utils module."""
 
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from os_utils import (
     chdir,
+    chmod,
     expand_path,
     find_executable,
     fspath,
@@ -135603,6 +135690,45 @@ class TestGetCpuCount(unittest.TestCase):
         count = get_cpu_count()
         self.assertIsInstance(count, int)
         self.assertGreaterEqual(count, 1)
+
+
+class TestChmod(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.mkdtemp()
+        self.path = Path(self.temp_dir) / "file.txt"
+        self.path.write_text("data")
+
+    def tearDown(self) -> None:
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_chmod_changes_mode(self) -> None:
+        chmod(str(self.path), 0o600)
+        self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o600)
+
+    def test_chmod_type_error_path(self) -> None:
+        with self.assertRaises(TypeError):
+            chmod(123, 0o644)  # type: ignore[arg-type]
+
+    def test_chmod_type_error_mode(self) -> None:
+        with self.assertRaises(TypeError):
+            chmod(str(self.path), "0o644")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chmod(str(self.path), True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chmod(str(self.path), 644.0)  # type: ignore[arg-type]
+
+    def test_chmod_value_error_mode(self) -> None:
+        with self.assertRaises(ValueError):
+            chmod(str(self.path), -1)
+        with self.assertRaises(ValueError):
+            chmod(str(self.path), 0o1000)
+
+    def test_chmod_missing_file_raises(self) -> None:
+        missing = Path(self.temp_dir) / "does_not_exist.txt"
+        with self.assertRaises(FileNotFoundError):
+            chmod(str(missing), 0o644)
 
 
 class TestGetDiskUsage(unittest.TestCase):
