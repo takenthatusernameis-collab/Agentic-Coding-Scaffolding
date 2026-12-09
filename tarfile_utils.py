@@ -66,8 +66,15 @@ def is_tarfile(path: Union[str, Path]) -> bool:
         ...     is_tarfile(archive)
         True
     """
+    if isinstance(path, Path) and len(path.parts) == 0:
+        raise ValueError("path must not be empty")
+    if isinstance(path, str) and path == "":
+        raise ValueError("path must not be empty")
     path_str = _as_path_str(path, "path")
-    return tarfile.is_tarfile(path_str)
+    try:
+        return tarfile.is_tarfile(path_str)
+    except (OSError, ValueError):
+        return False
 
 
 def tarfile_open(name: Union[str, Path], mode: str = "r:*") -> tarfile.TarFile:
