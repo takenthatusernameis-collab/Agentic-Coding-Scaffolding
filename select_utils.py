@@ -15,7 +15,13 @@ from typing import List, Optional, Sequence, Tuple
 
 __all__ = [
     "PIPE_BUF",
+    "POLLERR",
+    "POLLHUP",
+    "POLLIN",
+    "POLLOUT",
+    "POLLNVAL",
     "create_poller",
+    "poll_once",
     "poll_poll",
     "poll_register",
     "select",
@@ -157,3 +163,61 @@ def poll_poll(poller: _select.poll, timeout: Optional[float] = None) -> List[Tup
 
 
 PIPE_BUF = _select.PIPE_BUF
+
+#: Readability event: data is available to read without blocking.
+POLLIN = _select.POLLIN
+#: Writability event: data can be written without blocking.
+POLLOUT = _select.POLLOUT
+#: Error event: an error condition is pending on the descriptor.
+POLLERR = _select.POLLERR
+#: Hang-up event: the connection or descriptor was disconnected.
+POLLHUP = _select.POLLHUP
+#: Invalid event: the descriptor is not valid for polling.
+POLLNVAL = _select.POLLNVAL
+
+
+def poll_once(
+    fd: int,
+    events: int,
+    timeout: Optional[float] = None,
+) -> List[Tuple[int, int]]:
+    """Poll a single file descriptor once and return its pending events.
+
+    Creates a short-lived :class:`select.poll` object, registers *fd* for
+    *events*, waits up to *timeout* seconds, and returns the ``(fd, event)``
+    pairs reported for *fd*. The poll object is discarded when the call
+    returns.
+
+    Args:
+        fd: The file descriptor to poll.
+        events: The event mask to wait for, a combination of :data:`POLLIN`,
+            :data:`POLLOUT`, :data:`POLLERR`, :data:`POLLHUP`, and
+            :data:`POLLNVAL`.
+        timeout: Maximum time to wait in seconds, or ``None`` to block
+            indefinitely.
+
+    Returns:
+        A list of ``(fd, event)`` pairs for *fd*. Empty when no requested
+        event occurs before the timeout.
+
+    Raises:
+        TypeError: If *fd* or *events* is not an int, or *timeout* is not a
+            number or None.
+        ValueError: If *timeout* is negative.
+        AttributeError: If the platform lacks ``select.poll``.  # audit-ignore: AttributeError
+        OSError: If the underlying descriptor is invalid or the call fails.  # audit-ignore: OSError
+
+    Examples:
+        >>> import os
+        >>> read_fd, write_fd = os.pipe()
+        >>> poll_once(read_fd, POLLIN, 0)
+        []
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    file_descriptor = _require_int(fd, "fd")
+    event_mask = _require_int(events, "events")
+    timeout_value = _require_optional_number(timeout, "timeout")
+    poller = create_poller()
+    poll_register(poller, file_descriptor, event_mask)
+    return poll_poll(poller, timeout_value)

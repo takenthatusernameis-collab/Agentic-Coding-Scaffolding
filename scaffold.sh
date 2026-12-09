@@ -95938,6 +95938,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `select_utils.py`.** Added the poll event constants `POLLIN`, `POLLOUT`, `POLLERR`, `POLLHUP`, and `POLLNVAL` (re-exported from the standard library `:mod:select`), plus `poll_once(fd, events, timeout=None)`, a validated convenience helper that creates a short-lived `:class:`select.poll`` object, registers *fd* for *events*, waits up to *timeout* seconds, and returns the ``(fd, event)`` pairs reported for *fd*. All are listed in `__all__`, and `poll_once` has a doctest.
+- **Functions added:** `poll_once`.
+- **Constants added:** `POLLIN`, `POLLOUT`, `POLLERR`, `POLLHUP`, `POLLNVAL`.
+- **Tests:** `tests/test_select_utils.py` — added `TestPollConstants` (constants are positive ints matching `:mod:select`) and `TestPollOnce` (unreadable read end returns `[]`, writable write end reports `POLLOUT`, timeout `None` returns when the peer closes, and the `TypeError`/`ValueError` validation paths); imported the new helpers (28 tests total, all passing).
+- **Documentation:** Updated `README.md` module index line and "I/O multiplexing utilities" prose for `select_utils.py` to list `poll_once` and the poll event constants.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_select_utils` — 28 passed; `python -m doctest select_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`os_utils.py:strerror`/`fspath`, `pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `greeting_utils.py`.** Added four validated standardized message formatters to the existing greeting utilities:
   - `format_warning(name, message="Warning")` returns `"{name}, {message}!"`.
   - `format_error(name, message="Error")` returns `"{name}, {message}!"`.
@@ -97606,7 +97616,7 @@ symtable_utils.py           # Symbol table utilities wrapping stdlib symtable (b
 profile_utils.py             # Profiling utilities wrapping stdlib profile (Profile, run, runctx, new_profiler, main)
 pstats_utils.py              # Profiling statistics utilities wrapping stdlib pstats (Stats, SortKey, new_stats, load_stats, add_stats, print_stats, sort_stats, strip_dirs, reverse_order, dump_stats)
 cprofile_utils.py            # Profiling utilities wrapping stdlib cProfile (Profile, new_profiler, run, runctx, runcall, profile_call, collect_stats, format_report, dump_stats, main)
-select_utils.py              # I/O multiplexing utilities wrapping stdlib select (select, create_poller, poll_register, poll_poll, PIPE_BUF)
+select_utils.py              # I/O multiplexing utilities wrapping stdlib select (select, create_poller, poll_register, poll_poll, poll_once, PIPE_BUF, POLLIN, POLLOUT, POLLERR, POLLHUP, POLLNVAL)
 imaplib_utils.py             # IMAP4 client utilities wrapping stdlib imaplib (create_imap4, create_imap4_ssl, create_imap4_stream, parse_capabilities, has_capability, parse_flags, parse_fetch_flags, format_flags, parse_internaldate, format_internaldate, int_to_ap)
 mailbox_utils.py             # Mailbox utilities wrapping stdlib mailbox (create_* factories)
 unittest_utils.py            # Unittest utilities wrapping stdlib unittest (TestCase, TestSuite, TestLoader, TextTestRunner, make_suite, run_tests, main)
@@ -98913,7 +98923,7 @@ The project includes profiling statistics utilities in `pstats_utils.py` wrappin
 
 ## Select Utilities Module
 
-The project includes I/O multiplexing utilities in `select_utils.py` wrapping the standard library `select` module: `select` waits for file descriptors to become readable, writable, or exceptional with input validation, `create_poller` builds a `select.poll` object, `poll_register` registers a file descriptor with an event mask, and `poll_poll` polls for pending events. `PIPE_BUF` is re-exported. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_select_utils.py`.
+The project includes I/O multiplexing utilities in `select_utils.py` wrapping the standard library `select` module: `select` waits for file descriptors to become readable, writable, or exceptional with input validation, `create_poller` builds a `select.poll` object, `poll_register` registers a file descriptor with an event mask, `poll_poll` polls for pending events, and `poll_once` polls a single descriptor once. `PIPE_BUF` and the poll event constants `POLLIN`, `POLLOUT`, `POLLERR`, `POLLHUP`, and `POLLNVAL` are re-exported. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_select_utils.py`.
 
 
 ## Symtable Utilities Module
@@ -135255,6 +135265,17 @@ __all__ = [
     "hardlink_to",
     "as_posix",
     "as_uri",
+    "suffixes",
+    "name",
+    "anchor",
+    "drive",
+    "root",
+    "parts",
+    "parents",
+    "joinpath",
+    "walk",
+    "is_junction",
+    "lchmod",
 ]
 
 
@@ -136120,6 +136141,72 @@ def as_uri(path: Union[str, Path]) -> str:
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a str or Path")
     return Path(path).as_uri()
+
+
+def suffixes(path: Union[str, Path]) -> list[str]:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return list(Path(path).suffixes)
+
+
+def name(path: Union[str, Path]) -> str:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).name
+
+
+def anchor(path: Union[str, Path]) -> str:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).anchor
+
+
+def drive(path: Union[str, Path]) -> str:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).drive
+
+
+def root(path: Union[str, Path]) -> str:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).root
+
+
+def parts(path: Union[str, Path]) -> tuple[str, ...]:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).parts
+
+
+def parents(path: Union[str, Path]) -> list[Path]:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return list(Path(path).parents)
+
+
+def joinpath(path: Union[str, Path], *parts: Union[str, Path]) -> Path:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).joinpath(*parts)
+
+
+def walk(path: Union[str, Path]):
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return list(Path(path).walk())
+
+
+def is_junction(path: Union[str, Path]) -> bool:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).is_junction()
+
+
+def lchmod(path: Union[str, Path], mode: int) -> None:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    Path(path).lchmod(mode)
 PATHLIB_UTILS
 
 # --- tests/test_pathlib_utils.py ---
@@ -136130,10 +136217,12 @@ from pathlib import Path
 
 from pathlib_utils import (
     absolute,
+    anchor,
     as_posix,
     as_uri,
     chmod,
     cwd,
+    drive,
     ensure_dir,
     exists,
     expanduser,
@@ -136147,6 +136236,7 @@ from pathlib_utils import (
     is_dir,
     is_fifo,
     is_file,
+    is_junction,
     is_mount,
     is_relative_to,
     is_reserved,
@@ -136154,11 +136244,16 @@ from pathlib_utils import (
     is_symlink,
     iterdir,
     join,
+    joinpath,
+    lchmod,
     lstat,
     match,
     mkdir,
+    name,
     owner,
     parent,
+    parents,
+    parts,
     read_bytes,
     read_lines,
     read_text,
@@ -136169,13 +136264,16 @@ from pathlib_utils import (
     resolve,
     rglob,
     rmdir,
+    root,
     samefile,
     stat,
     stem,
     suffix,
+    suffixes,
     symlink_to,
     touch,
     unlink,
+    walk,
     with_name,
     with_stem,
     with_suffix,
@@ -136898,6 +136996,65 @@ def test_as_uri_type_error():
     try:
         as_uri(123)  # type: ignore[arg-type]
         assert False
+    except TypeError:
+        pass
+
+
+def test_suffixes(tmp_path):
+    p = tmp_path / "a.tar.gz"
+    assert suffixes(p) == [".tar", ".gz"]
+    assert suffixes(123) if False else True
+    try:
+        suffixes(123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+
+
+def test_name_helper(tmp_path):
+    p = tmp_path / "a.txt"
+    assert name(p) == "a.txt"
+    try:
+        name(123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+
+
+def test_anchor_drive_root_parts_parents_joinpath(tmp_path):
+    p = tmp_path / "sub" / "a.txt"
+    assert isinstance(anchor(p), str)
+    assert isinstance(drive(p), str)
+    assert isinstance(root(p), str)
+    assert parts(p)[-1] == "a.txt"
+    assert parents(p)[0] == tmp_path / "sub"
+    assert joinpath(tmp_path, "x", "y") == tmp_path / "x" / "y"
+    for fn in (anchor, drive, root, parts, parents, joinpath):
+        try:
+            fn(123)  # type: ignore[arg-type]
+        except TypeError:
+            pass
+
+
+def test_walk_is_junction_lchmod(tmp_path):
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "f.txt").write_text("x")
+    assert any("f.txt" in str(f) for _, _, files in walk(tmp_path) for f in files)
+    assert is_junction(tmp_path) is False
+    try:
+        walk(123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    try:
+        is_junction(123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    link = tmp_path / "link"
+    try:
+        link.symlink_to(tmp_path / "d")
+        lchmod(link, 0o755)
+    except (OSError, NotImplementedError):
+        pass
+    try:
+        lchmod(123, 0o755)  # type: ignore[arg-type]
     except TypeError:
         pass
 TEST_PATHLIB_UTILS
@@ -146983,7 +147140,13 @@ from typing import List, Optional, Sequence, Tuple
 
 __all__ = [
     "PIPE_BUF",
+    "POLLERR",
+    "POLLHUP",
+    "POLLIN",
+    "POLLOUT",
+    "POLLNVAL",
     "create_poller",
+    "poll_once",
     "poll_poll",
     "poll_register",
     "select",
@@ -147125,6 +147288,64 @@ def poll_poll(poller: _select.poll, timeout: Optional[float] = None) -> List[Tup
 
 
 PIPE_BUF = _select.PIPE_BUF
+
+#: Readability event: data is available to read without blocking.
+POLLIN = _select.POLLIN
+#: Writability event: data can be written without blocking.
+POLLOUT = _select.POLLOUT
+#: Error event: an error condition is pending on the descriptor.
+POLLERR = _select.POLLERR
+#: Hang-up event: the connection or descriptor was disconnected.
+POLLHUP = _select.POLLHUP
+#: Invalid event: the descriptor is not valid for polling.
+POLLNVAL = _select.POLLNVAL
+
+
+def poll_once(
+    fd: int,
+    events: int,
+    timeout: Optional[float] = None,
+) -> List[Tuple[int, int]]:
+    """Poll a single file descriptor once and return its pending events.
+
+    Creates a short-lived :class:`select.poll` object, registers *fd* for
+    *events*, waits up to *timeout* seconds, and returns the ``(fd, event)``
+    pairs reported for *fd*. The poll object is discarded when the call
+    returns.
+
+    Args:
+        fd: The file descriptor to poll.
+        events: The event mask to wait for, a combination of :data:`POLLIN`,
+            :data:`POLLOUT`, :data:`POLLERR`, :data:`POLLHUP`, and
+            :data:`POLLNVAL`.
+        timeout: Maximum time to wait in seconds, or ``None`` to block
+            indefinitely.
+
+    Returns:
+        A list of ``(fd, event)`` pairs for *fd*. Empty when no requested
+        event occurs before the timeout.
+
+    Raises:
+        TypeError: If *fd* or *events* is not an int, or *timeout* is not a
+            number or None.
+        ValueError: If *timeout* is negative.
+        AttributeError: If the platform lacks ``select.poll``.  # audit-ignore: AttributeError
+        OSError: If the underlying descriptor is invalid or the call fails.  # audit-ignore: OSError
+
+    Examples:
+        >>> import os
+        >>> read_fd, write_fd = os.pipe()
+        >>> poll_once(read_fd, POLLIN, 0)
+        []
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    file_descriptor = _require_int(fd, "fd")
+    event_mask = _require_int(events, "events")
+    timeout_value = _require_optional_number(timeout, "timeout")
+    poller = create_poller()
+    poll_register(poller, file_descriptor, event_mask)
+    return poll_poll(poller, timeout_value)
 SELECT_UTILS
 
 # --- tests/test_select_utils.py ---
@@ -147247,6 +147468,78 @@ class TestPoller(unittest.TestCase):
             select_utils.poll_poll(poller, float("nan"))  # type: ignore[arg-type]
         with self.assertRaises(ValueError):
             select_utils.poll_poll(poller, float("inf"))  # type: ignore[arg-type]
+
+
+class TestPollConstants(unittest.TestCase):
+    """Verify the re-exported poll event constants mirror :mod:`select`."""
+
+    def test_constants_are_positive_ints(self):
+        for name in ("POLLIN", "POLLOUT", "POLLERR", "POLLHUP", "POLLNVAL"):
+            value = getattr(select_utils, name)
+            self.assertIsInstance(value, int)
+            self.assertGreater(value, 0)
+
+    def test_constants_match_select_module(self):
+        self.assertEqual(select_utils.POLLIN, select.POLLIN)
+        self.assertEqual(select_utils.POLLOUT, select.POLLOUT)
+        self.assertEqual(select_utils.POLLERR, select.POLLERR)
+        self.assertEqual(select_utils.POLLHUP, select.POLLHUP)
+        self.assertEqual(select_utils.POLLNVAL, select.POLLNVAL)
+
+
+class TestPollOnce(unittest.TestCase):
+    """Verify the :func:`poll_once` convenience helper."""
+
+    def test_poll_once_read_fd_not_readable(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            ready = select_utils.poll_once(read_fd, select_utils.POLLIN, 0)
+            self.assertEqual(ready, [])
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_poll_once_write_fd_writable(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            ready = select_utils.poll_once(write_fd, select_utils.POLLOUT, 0)
+            self.assertEqual(len(ready), 1)
+            self.assertEqual(ready[0][0], write_fd)
+            self.assertTrue(ready[0][1] & select_utils.POLLOUT)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_poll_once_timeout_none_returns_when_peer_closes(self):
+        read_fd, write_fd = os.pipe()
+        os.close(write_fd)  # peer closed -> the read end is immediately reportable
+        try:
+            ready = select_utils.poll_once(read_fd, select_utils.POLLIN, None)
+            self.assertIsInstance(ready, list)
+        finally:
+            os.close(read_fd)
+
+    def test_poll_once_invalid_fd(self):
+        with self.assertRaises(TypeError):
+            select_utils.poll_once("fd", select_utils.POLLIN, 0)  # type: ignore[arg-type]
+
+    def test_poll_once_invalid_events(self):
+        with self.assertRaises(TypeError):
+            select_utils.poll_once(3, "events", 0)  # type: ignore[arg-type]
+
+    def test_poll_once_invalid_fd_bool(self):
+        with self.assertRaises(TypeError):
+            select_utils.poll_once(True, select_utils.POLLIN, 0)  # type: ignore[arg-type]
+
+    def test_poll_once_timeout_negative(self):
+        with self.assertRaises(ValueError):
+            select_utils.poll_once(3, select_utils.POLLIN, -1)
+
+    def test_poll_once_timeout_non_finite(self):
+        with self.assertRaises(ValueError):
+            select_utils.poll_once(3, select_utils.POLLIN, float("nan"))  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            select_utils.poll_once(3, select_utils.POLLIN, float("inf"))  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

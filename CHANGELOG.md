@@ -1,5 +1,15 @@
 ## Unreleased
 
+- **Extension — `select_utils.py`.** Added the poll event constants `POLLIN`, `POLLOUT`, `POLLERR`, `POLLHUP`, and `POLLNVAL` (re-exported from the standard library `:mod:select`), plus `poll_once(fd, events, timeout=None)`, a validated convenience helper that creates a short-lived `:class:`select.poll`` object, registers *fd* for *events*, waits up to *timeout* seconds, and returns the ``(fd, event)`` pairs reported for *fd*. All are listed in `__all__`, and `poll_once` has a doctest.
+- **Functions added:** `poll_once`.
+- **Constants added:** `POLLIN`, `POLLOUT`, `POLLERR`, `POLLHUP`, `POLLNVAL`.
+- **Tests:** `tests/test_select_utils.py` — added `TestPollConstants` (constants are positive ints matching `:mod:select`) and `TestPollOnce` (unreadable read end returns `[]`, writable write end reports `POLLOUT`, timeout `None` returns when the peer closes, and the `TypeError`/`ValueError` validation paths); imported the new helpers (28 tests total, all passing).
+- **Documentation:** Updated `README.md` module index line and "I/O multiplexing utilities" prose for `select_utils.py` to list `poll_once` and the poll event constants.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_select_utils` — 28 passed; `python -m doctest select_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes (`os_utils.py:strerror`/`fspath`, `pathlib_utils.py:owner`/`group`, `threading_utils.py:get_native_id`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `greeting_utils.py`.** Added four validated standardized message formatters to the existing greeting utilities:
   - `format_warning(name, message="Warning")` returns `"{name}, {message}!"`.
   - `format_error(name, message="Error")` returns `"{name}, {message}!"`.
