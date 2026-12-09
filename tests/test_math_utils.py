@@ -30,6 +30,7 @@ from math_utils import (
     factorial,
     fibonacci,
     floor,
+    fma,
     fmod,
     frexp,
     fsum,
@@ -2012,6 +2013,29 @@ class TestFmod(unittest.TestCase):
             fmod(float("nan"), 2)
         with self.assertRaises(ValueError):
             fmod(5, float("inf"))
+
+
+class TestFma(unittest.TestCase):
+    def test_fma_known_values(self) -> None:
+        self.assertEqual(fma(2, 3, 4), 10.0)
+        self.assertEqual(fma(1, 2, 3), 5.0)
+
+    def test_fma_matches_math(self) -> None:
+        self.assertEqual(fma(1.5, 2.5, 3.5), 1.5 * 2.5 + 3.5)
+
+    def test_fma_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            fma(True, 2, 3)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fma(1, "2", 3)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fma(1, 2, None)  # type: ignore[arg-type]
+
+    def test_fma_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            fma(float("nan"), 2, 3)
+        with self.assertRaises(ValueError):
+            fma(1, float("inf"), 3)
 
 
 class TestTrigonometric(unittest.TestCase):

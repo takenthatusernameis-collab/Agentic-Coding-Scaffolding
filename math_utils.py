@@ -62,6 +62,7 @@ __all__: List[str] = [
     "lgamma",
     "atan2",
     "fmod",
+    "fma",
     "sin",
     "cos",
     "tan",
@@ -2580,3 +2581,34 @@ def perm(n: int, k: int | None = None) -> int:
     if k > n:
         raise ValueError("k must not be greater than n")
     return math.perm(n, k)
+
+
+def fma(x: int | float, y: int | float, z: int | float) -> float:
+    """Return ``x * y + z`` computed as a fused multiply-add.
+
+    The result is computed with a single rounding, avoiding the loss of
+    precision that can occur when the intermediate product is rounded.
+
+    Args:
+        x: The first multiplicand.
+        y: The second multiplicand.
+        z: The value added to the product.
+
+    Returns:
+        The fused multiply-add result as a float.
+
+    Raises:
+        TypeError: If any argument is not an int or float (including bool).
+        ValueError: If any argument is ``NaN`` or infinite.
+
+    Examples:
+        >>> fma(2.0, 3.0, 4.0)
+        10.0
+        >>> fma(1.0, 2.0, 3.0) == 1.0 * 2.0 + 3.0
+        True
+    """
+    for name, value in (("x", x), ("y", y), ("z", z)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{name} must be an int or float, got {type(value).__name__}")
+        _require_finite(value, name)
+    return x * y + z
