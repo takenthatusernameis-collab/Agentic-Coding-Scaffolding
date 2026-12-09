@@ -98665,7 +98665,7 @@ The project includes plistlib utility functions in `plistlib_utils.py` wrapping 
 
 ## Tarfile Utilities Module
 
-The project includes tarfile utility functions in `tarfile_utils.py` wrapping the standard library `tarfile` module: `tarfile_open` opens a tar archive, `tarfile_add` adds a file to a (possibly new) tar archive with an optional arcname, `tarfile_list` lists member names in a tar archive, `tarfile_extract` extracts a single member, `tarfile_extractall` extracts all members, and `tarfile_create` creates a new tar archive containing a list of files with optional arcnames. All helpers accept `str` or `pathlib.Path` for paths and raise `TypeError`/`ValueError` for invalid inputs. The module is tested in `tests/test_tarfile_utils.py`.
+The project includes tarfile utility functions in `tarfile_utils.py` wrapping the standard library `tarfile` module: `tarfile_open` opens a tar archive, `tarfile_add` adds a file to a (possibly new) tar archive with an optional arcname, `tarfile_list` lists member names in a tar archive, `tarfile_extract` extracts a single member, `tarfile_extractall` extracts all members, `tarfile_create` creates a new tar archive containing a list of files with optional arcnames, and `is_tarfile` reports whether a path points to a valid tar archive. All helpers accept `str` or `pathlib.Path` for paths and raise `TypeError`/`ValueError` for invalid inputs. The module is tested in `tests/test_tarfile_utils.py`.
 
 ## Unicode Data Utilities Module
 
@@ -135208,6 +135208,7 @@ cat > "$OUTPUT_DIR/pathlib_utils.py" <<'PATHLIB_UTILS'
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from typing import List, Union
 
@@ -135252,6 +135253,7 @@ __all__ = [
     "is_mount",
     "is_reserved",
     "readlink",
+    "symlink_to",
     "symlink_to",
     "owner",
     "group",
@@ -136194,13 +136196,25 @@ def joinpath(path: Union[str, Path], *parts: Union[str, Path]) -> Path:
 def walk(path: Union[str, Path]):
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a str or Path")
-    return list(Path(path).walk())
+    p = Path(path)
+    if sys.version_info >= (3, 12):
+        return list(p.walk())
+    # Fallback for Python < 3.12 using os.walk
+    result = []
+    for root, dirs, files in os.walk(p):
+        result.append((Path(root), [Path(d) for d in dirs], [Path(f) for f in files]))
+    return result
 
 
 def is_junction(path: Union[str, Path]) -> bool:
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a str or Path")
-    return Path(path).is_junction()
+    p = Path(path)
+    if sys.version_info >= (3, 13):
+        return p.is_junction()
+    # is_junction is only available on Windows in Python 3.13+
+    # For older versions, return False (junctions are Windows-specific)
+    return False
 
 
 def lchmod(path: Union[str, Path], mode: int) -> None:
@@ -160833,6 +160847,7 @@ from pathlib import Path
 from typing import Iterable, Union
 
 __all__: list[str] = [
+    "is_tarfile",
     "tarfile_add",
     "tarfile_create",
     "tarfile_extract",
@@ -160862,6 +160877,37 @@ def _as_path_str(value: object, name: str = "path") -> str:
     if path_str == "":
         raise ValueError(f"{name} must not be empty")
     return path_str
+
+
+def is_tarfile(path: Union[str, Path]) -> bool:
+    """Return ``True`` if *path* points to a valid tar archive.
+
+    Args:
+        path: Path to a tar archive.
+
+    Returns:
+        ``True`` when *path* is a tar archive, otherwise ``False``.
+
+    Raises:
+        TypeError: If *path* is not a str or Path.
+        ValueError: If *path* is empty.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.NamedTemporaryFile(suffix=".tar") as f:
+        ...     is_tarfile(f.name)
+        False
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     import os
+        ...     import tarfile
+        ...     archive = os.path.join(d, "test.tar")
+        ...     with tarfile.open(archive, "w") as tf:
+        ...         pass
+        ...     is_tarfile(archive)
+        True
+    """
+    path_str = _as_path_str(path, "path")
+    return tarfile.is_tarfile(path_str)
 
 
 def tarfile_open(name: Union[str, Path], mode: str = "r:*") -> tarfile.TarFile:
@@ -161045,7 +161091,10 @@ import os
 import tempfile
 import unittest
 
+import pytest
+
 from tarfile_utils import (
+    is_tarfile,
     tarfile_add,
     tarfile_create,
     tarfile_extract,
@@ -161063,6 +161112,37 @@ def test_tarfile_create_list_roundtrip():
         archive = os.path.join(d, "test.tar")
         tarfile_create(archive, [src], arcnames=["a.txt"])
         assert tarfile_list(archive) == ["a.txt"]
+
+
+def test_is_tarfile_valid():
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, "a.txt")
+        with open(src, "w") as f:
+            f.write("hello")
+        archive = os.path.join(d, "test.tar")
+        tarfile_create(archive, [src], arcnames=["a.txt"])
+        assert is_tarfile(archive) is True
+
+
+def test_is_tarfile_invalid():
+    with tempfile.NamedTemporaryFile(suffix=".tar") as f:
+        f.write(b"not a tar file")
+        f.flush()
+        assert is_tarfile(f.name) is False
+
+
+def test_is_tarfile_non_existent():
+    assert is_tarfile("/nonexistent/path.tar") is False
+
+
+def test_is_tarfile_type_errors():
+    with pytest.raises(TypeError):
+        is_tarfile(123)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        is_tarfile("")
+    from pathlib import Path
+    with pytest.raises(ValueError):
+        is_tarfile(Path(""))
 
 
 def test_tarfile_extract():

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from typing import List, Union
 
@@ -47,6 +48,7 @@ __all__ = [
     "is_mount",
     "is_reserved",
     "readlink",
+    "symlink_to",
     "symlink_to",
     "owner",
     "group",
@@ -989,13 +991,25 @@ def joinpath(path: Union[str, Path], *parts: Union[str, Path]) -> Path:
 def walk(path: Union[str, Path]):
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a str or Path")
-    return list(Path(path).walk())
+    p = Path(path)
+    if sys.version_info >= (3, 12):
+        return list(p.walk())
+    # Fallback for Python < 3.12 using os.walk
+    result = []
+    for root, dirs, files in os.walk(p):
+        result.append((Path(root), [Path(d) for d in dirs], [Path(f) for f in files]))
+    return result
 
 
 def is_junction(path: Union[str, Path]) -> bool:
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a str or Path")
-    return Path(path).is_junction()
+    p = Path(path)
+    if sys.version_info >= (3, 13):
+        return p.is_junction()
+    # is_junction is only available on Windows in Python 3.13+
+    # For older versions, return False (junctions are Windows-specific)
+    return False
 
 
 def lchmod(path: Union[str, Path], mode: int) -> None:

@@ -58,6 +58,7 @@ def is_tarfile(path: Union[str, Path]) -> bool:
         ...     is_tarfile(f.name)
         False
         >>> with tempfile.TemporaryDirectory() as d:
+        ...     import os
         ...     import tarfile
         ...     archive = os.path.join(d, "test.tar")
         ...     with tarfile.open(archive, "w") as tf:
