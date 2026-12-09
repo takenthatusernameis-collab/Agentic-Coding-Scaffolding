@@ -14,6 +14,7 @@ __all__ = [
     "iso_to_epoch",
     "gmtime",
     "localtime",
+    "strftime",
     "format_duration",
     "parse_duration",
     "monotonic",
@@ -112,6 +113,33 @@ def localtime(timestamp: float) -> time.struct_time:
     if not math.isfinite(timestamp):
         raise ValueError("timestamp must be finite")
     return time.localtime(timestamp)
+
+
+def strftime(format: str, t: Optional[time.struct_time] = None) -> str:
+    """Format a time value according to *format*.
+
+    This mirrors :func:`time.strftime`.
+
+    Args:
+        format: A format string accepted by :func:`time.strftime`.
+        t: Optional :class:`time.struct_time`. When omitted the current
+            local time is used.
+
+    Returns:
+        The formatted time string.
+
+    Raises:
+        TypeError: If *format* is not a ``str``.
+
+    Examples:
+        >>> strftime("%Y", time.struct_time((2020, 1, 1, 0, 0, 0, 0, 0, 0)))
+        '2020'
+    """
+    if not isinstance(format, str):
+        raise TypeError("format must be a str")
+    if t is None:
+        return time.strftime(format)
+    return time.strftime(format, t)
 
 
 def format_duration(seconds: int) -> str:

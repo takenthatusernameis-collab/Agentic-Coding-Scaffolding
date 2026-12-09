@@ -227,3 +227,17 @@ def test_localtime_rejects_non_finite():
             pass
         else:
             raise AssertionError(f"expected ValueError for {bad!r}")
+
+
+def test_strftime_returns_str():
+    result = time_utils.strftime("%Y", time.struct_time((2020, 1, 1, 0, 0, 0, 0, 0, 0)))
+    assert result == "2020"
+
+
+def test_strftime_type_error():
+    try:
+        time_utils.strftime(123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
