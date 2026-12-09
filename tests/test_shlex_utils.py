@@ -1,6 +1,6 @@
 import unittest
 
-from shlex_utils import join, quote, split
+from shlex_utils import Shlex, join, quote, split
 
 
 class TestShlexUtils(unittest.TestCase):
@@ -27,5 +27,8 @@ class TestShlexUtils(unittest.TestCase):
             join(["foo", 1])
 
 
-if __name__ == "__main__":
-    unittest.main()
+class TestShlexClass(unittest.TestCase):
+    def test_shlex_is_class(self):
+        self.assertTrue(callable(Shlex))
+        lexer = Shlex("echo hello")
+        self.assertEqual(lexer.get_token(), "echo")

@@ -3,6 +3,7 @@
 import shlex as _shlex
 
 __all__ = [
+    "Shlex",
     "join",
     "quote",
     "split",
@@ -19,6 +20,9 @@ def quote(s):
     if not isinstance(s, str):
         raise TypeError("s must be a str")
     return _shlex.quote(s)
+
+
+Shlex = _shlex.shlex
 
 
 def join(split_command):

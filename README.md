@@ -198,7 +198,7 @@ zlib_utils.py             # Zlib compression and checksum utilities wrapping std
 deprecation_utils.py      # Deprecation utilities (deprecated decorator) with optional version, replacement, and message
 linecache_utils.py        # Line cache utilities (getline, getlines, updatecache, clearcache) wrapping stdlib linecache
 plistlib_utils.py         # Property list utilities wrapping stdlib plistlib (plist_load, plist_loads, plist_dump, plist_dumps)
-shlex_utils.py            # Simple lexical analysis utilities wrapping stdlib shlex (split, quote, join)
+shlex_utils.py            # Simple lexical analysis utilities wrapping stdlib shlex (split, quote, join, Shlex)
 slugify_utils.py          # Slug utilities converting strings into URL-friendly slugs (slugify, is_slug, deslugify, truncate_slug)
 cmd_utils.py              # Command interpreter utilities wrapping stdlib cmd (identchars, prompt_default, main)
 this_utils.py             # Zen of Python utilities wrapping stdlib this (zen_of_python, translation_table, cipher_index, this, print_zen)

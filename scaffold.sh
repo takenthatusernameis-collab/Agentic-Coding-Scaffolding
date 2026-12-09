@@ -97532,7 +97532,7 @@ zlib_utils.py             # Zlib compression and checksum utilities wrapping std
 deprecation_utils.py      # Deprecation utilities (deprecated decorator) with optional version, replacement, and message
 linecache_utils.py        # Line cache utilities (getline, getlines, updatecache, clearcache) wrapping stdlib linecache
 plistlib_utils.py         # Property list utilities wrapping stdlib plistlib (plist_load, plist_loads, plist_dump, plist_dumps)
-shlex_utils.py            # Simple lexical analysis utilities wrapping stdlib shlex (split, quote, join)
+shlex_utils.py            # Simple lexical analysis utilities wrapping stdlib shlex (split, quote, join, Shlex)
 slugify_utils.py          # Slug utilities converting strings into URL-friendly slugs (slugify, is_slug, deslugify, truncate_slug)
 cmd_utils.py              # Command interpreter utilities wrapping stdlib cmd (identchars, prompt_default, main)
 this_utils.py             # Zen of Python utilities wrapping stdlib this (zen_of_python, translation_table, cipher_index, this, print_zen)
@@ -151172,6 +151172,7 @@ cat > "$OUTPUT_DIR/shlex_utils.py" <<'SHLEX_UTILS'
 import shlex as _shlex
 
 __all__ = [
+    "Shlex",
     "join",
     "quote",
     "split",
@@ -151190,6 +151191,9 @@ def quote(s):
     return _shlex.quote(s)
 
 
+Shlex = _shlex.shlex
+
+
 def join(split_command):
     if not isinstance(split_command, (list, tuple)):
         raise TypeError("split_command must be a list or tuple")
@@ -151202,7 +151206,7 @@ SHLEX_UTILS
 cat > "$OUTPUT_DIR/tests/test_shlex_utils.py" <<'TEST_SHLEX_UTILS'
 import unittest
 
-from shlex_utils import join, quote, split
+from shlex_utils import Shlex, join, quote, split
 
 
 class TestShlexUtils(unittest.TestCase):
@@ -151229,8 +151233,11 @@ class TestShlexUtils(unittest.TestCase):
             join(["foo", 1])
 
 
-if __name__ == "__main__":
-    unittest.main()
+class TestShlexClass(unittest.TestCase):
+    def test_shlex_is_class(self):
+        self.assertTrue(callable(Shlex))
+        lexer = Shlex("echo hello")
+        self.assertEqual(lexer.get_token(), "echo")
 TEST_SHLEX_UTILS
 
 # --- signal_utils.py ---
