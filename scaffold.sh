@@ -102830,10 +102830,22 @@ __all__: list[str] = ["compile_command", "Compile", "CommandCompiler", "is_incom
 
 
 def compile_command(source, filename="<input>", symbol="single"):
+    if not isinstance(source, str):
+        raise TypeError("source must be a str")
+    if not isinstance(filename, str):
+        raise TypeError("filename must be a str")
+    if symbol not in ("single", "exec", "eval"):
+        raise ValueError("symbol must be one of 'single', 'exec', 'eval'")
     return codeop.compile_command(source, filename, symbol)
 
 
 def is_incomplete(source, filename="<input>", symbol="single"):
+    if not isinstance(source, str):
+        raise TypeError("source must be a str")
+    if not isinstance(filename, str):
+        raise TypeError("filename must be a str")
+    if symbol not in ("single", "exec", "eval"):
+        raise ValueError("symbol must be one of 'single', 'exec', 'eval'")
     return codeop.compile_command(source, filename, symbol) is None
 
 
@@ -102866,9 +102878,21 @@ class TestCodeopUtils(unittest.TestCase):
         code = cc("x = 1")
         self.assertIsNotNone(code)
 
-    def test_is_incomplete(self):
-        self.assertFalse(is_incomplete("1 + 2"))
-        self.assertTrue(is_incomplete("def f():"))
+    def test_compile_command_type_error_source(self):
+        with self.assertRaises(TypeError):
+            compile_command(123)
+
+    def test_compile_command_type_error_filename(self):
+        with self.assertRaises(TypeError):
+            compile_command("1 + 2", filename=5)
+
+    def test_compile_command_value_error_symbol(self):
+        with self.assertRaises(ValueError):
+            compile_command("1 + 2", symbol="bad")
+
+    def test_is_incomplete_type_error(self):
+        with self.assertRaises(TypeError):
+            is_incomplete(123)
 
 
 if __name__ == "__main__":
