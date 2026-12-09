@@ -60,6 +60,17 @@ __all__ = [
     "hardlink_to",
     "as_posix",
     "as_uri",
+    "suffixes",
+    "name",
+    "anchor",
+    "drive",
+    "root",
+    "parts",
+    "parents",
+    "joinpath",
+    "walk",
+    "is_junction",
+    "lchmod",
 ]
 
 
@@ -925,3 +936,69 @@ def as_uri(path: Union[str, Path]) -> str:
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a str or Path")
     return Path(path).as_uri()
+
+
+def suffixes(path: Union[str, Path]) -> list[str]:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return list(Path(path).suffixes)
+
+
+def name(path: Union[str, Path]) -> str:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).name
+
+
+def anchor(path: Union[str, Path]) -> str:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).anchor
+
+
+def drive(path: Union[str, Path]) -> str:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).drive
+
+
+def root(path: Union[str, Path]) -> str:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).root
+
+
+def parts(path: Union[str, Path]) -> tuple[str, ...]:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).parts
+
+
+def parents(path: Union[str, Path]) -> list[Path]:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return list(Path(path).parents)
+
+
+def joinpath(path: Union[str, Path], *parts: Union[str, Path]) -> Path:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).joinpath(*parts)
+
+
+def walk(path: Union[str, Path]):
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return list(Path(path).walk())
+
+
+def is_junction(path: Union[str, Path]) -> bool:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    return Path(path).is_junction()
+
+
+def lchmod(path: Union[str, Path], mode: int) -> None:
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    Path(path).lchmod(mode)

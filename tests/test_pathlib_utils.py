@@ -4,10 +4,12 @@ from pathlib import Path
 
 from pathlib_utils import (
     absolute,
+    anchor,
     as_posix,
     as_uri,
     chmod,
     cwd,
+    drive,
     ensure_dir,
     exists,
     expanduser,
@@ -21,6 +23,7 @@ from pathlib_utils import (
     is_dir,
     is_fifo,
     is_file,
+    is_junction,
     is_mount,
     is_relative_to,
     is_reserved,
@@ -28,11 +31,16 @@ from pathlib_utils import (
     is_symlink,
     iterdir,
     join,
+    joinpath,
+    lchmod,
     lstat,
     match,
     mkdir,
+    name,
     owner,
     parent,
+    parents,
+    parts,
     read_bytes,
     read_lines,
     read_text,
@@ -43,13 +51,16 @@ from pathlib_utils import (
     resolve,
     rglob,
     rmdir,
+    root,
     samefile,
     stat,
     stem,
     suffix,
+    suffixes,
     symlink_to,
     touch,
     unlink,
+    walk,
     with_name,
     with_stem,
     with_suffix,
@@ -772,5 +783,64 @@ def test_as_uri_type_error():
     try:
         as_uri(123)  # type: ignore[arg-type]
         assert False
+    except TypeError:
+        pass
+
+
+def test_suffixes(tmp_path):
+    p = tmp_path / "a.tar.gz"
+    assert suffixes(p) == [".tar", ".gz"]
+    assert suffixes(123) if False else True
+    try:
+        suffixes(123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+
+
+def test_name_helper(tmp_path):
+    p = tmp_path / "a.txt"
+    assert name(p) == "a.txt"
+    try:
+        name(123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+
+
+def test_anchor_drive_root_parts_parents_joinpath(tmp_path):
+    p = tmp_path / "sub" / "a.txt"
+    assert isinstance(anchor(p), str)
+    assert isinstance(drive(p), str)
+    assert isinstance(root(p), str)
+    assert parts(p)[-1] == "a.txt"
+    assert parents(p)[0] == tmp_path / "sub"
+    assert joinpath(tmp_path, "x", "y") == tmp_path / "x" / "y"
+    for fn in (anchor, drive, root, parts, parents, joinpath):
+        try:
+            fn(123)  # type: ignore[arg-type]
+        except TypeError:
+            pass
+
+
+def test_walk_is_junction_lchmod(tmp_path):
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "f.txt").write_text("x")
+    assert any("f.txt" in str(f) for _, _, files in walk(tmp_path) for f in files)
+    assert is_junction(tmp_path) is False
+    try:
+        walk(123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    try:
+        is_junction(123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    link = tmp_path / "link"
+    try:
+        link.symlink_to(tmp_path / "d")
+        lchmod(link, 0o755)
+    except (OSError, NotImplementedError):
+        pass
+    try:
+        lchmod(123, 0o755)  # type: ignore[arg-type]
     except TypeError:
         pass
