@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `socket_utils.py`.** Added `is_ipv4_address(host)`, a validated wrapper around :func:`socket.inet_pton` that returns ``True`` when *host* is a valid IPv4 address string (and ``False`` otherwise). It validates *host* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest.
+- **Functions added:** `is_ipv4_address`.
+- **Tests:** `tests/test_socket_utils.py` — added tests covering valid IPv4 addresses, rejection of IPv6 and malformed addresses, and the non-string ``TypeError`` path; imported the module.
+- **Documentation:** Updated `README.md` "Socket Utilities Module" prose to list `is_ipv4_address` alongside `is_ipv6_address`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_socket_utils` — passed; `python -m doctest socket_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `time_utils.py`.** Added `strptime(string, format)`, a validated wrapper around :func:`time.strptime` that parses a time string according to *format* and returns a :class:`time.struct_time`. It validates *string* and *format* (``TypeError`` for a non-``str`` including ``bool``; ``ValueError`` when *string* does not match *format*) and is listed in `__all__` with doctests.
 - **Functions added:** `strptime`.
 - **Tests:** `tests/test_time_utils.py` — added `test_strptime_returns_struct_time`, `test_strptime_matches_stdlib`, `test_strptime_string_type_error`, `test_strptime_string_rejects_bool`, `test_strptime_format_type_error`, `test_strptime_format_rejects_bool`, and `test_strptime_value_error` covering the struct-time result and fields, stdlib equivalence, and the type/value validation paths; imported the new helper.

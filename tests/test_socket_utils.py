@@ -502,6 +502,25 @@ class TestHostInformation(unittest.TestCase):
         with self.assertRaises(TypeError):
             socket_utils.is_ipv6_address(None)  # type: ignore[arg-type]
 
+    def test_is_ipv4_address(self):
+        self.assertTrue(socket_utils.is_ipv4_address("127.0.0.1"))
+        self.assertTrue(socket_utils.is_ipv4_address("0.0.0.0"))
+        self.assertTrue(socket_utils.is_ipv4_address("255.255.255.255"))
+        self.assertTrue(socket_utils.is_ipv4_address("192.168.1.1"))
+
+    def test_is_ipv4_address_rejects_ipv6(self):
+        self.assertFalse(socket_utils.is_ipv4_address("::1"))
+        self.assertFalse(socket_utils.is_ipv4_address("2001:db8::1"))
+
+    def test_is_ipv4_address_rejects_garbage(self):
+        self.assertFalse(socket_utils.is_ipv4_address("not-an-address"))
+        self.assertFalse(socket_utils.is_ipv4_address("999.999.999.999"))
+        self.assertFalse(socket_utils.is_ipv4_address("1.2.3"))
+
+    def test_is_ipv4_address_requires_string(self):
+        with self.assertRaises(TypeError):
+            socket_utils.is_ipv4_address(None)  # type: ignore[arg-type]
+
 
 class TestReExportedConstants(unittest.TestCase):
     """Verify the socket constants re-exported for convenience."""

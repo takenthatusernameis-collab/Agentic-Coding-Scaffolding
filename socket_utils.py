@@ -54,6 +54,7 @@ __all__ = [
     "get_hostname",
     "has_ipv6",
     "is_ipv6_address",
+    "is_ipv4_address",
 ]
 
 # Address families re-exported for convenience.
@@ -804,6 +805,36 @@ def is_ipv6_address(host: str) -> bool:
     text = _require_host(host)
     try:
         socket.inet_pton(socket.AF_INET6, text)
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+def is_ipv4_address(host: str) -> bool:
+    """Return ``True`` when *host* is a valid IPv4 address.
+
+    Args:
+        host: The address to inspect.
+
+    Returns:
+        ``True`` when *host* is a valid IPv4 address.
+
+    Raises:
+        TypeError: If *host* is not a string.
+
+    Examples:
+        >>> is_ipv4_address("127.0.0.1")
+        True
+        >>> is_ipv4_address("255.255.255.255")
+        True
+        >>> is_ipv4_address("::1")
+        False
+        >>> is_ipv4_address("not-an-address")
+        False
+    """
+    text = _require_host(host)
+    try:
+        socket.inet_pton(socket.AF_INET, text)
     except (OSError, ValueError):
         return False
     return True

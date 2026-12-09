@@ -96046,6 +96046,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `socket_utils.py`.** Added `is_ipv4_address(host)`, a validated wrapper around :func:`socket.inet_pton` that returns ``True`` when *host* is a valid IPv4 address string (and ``False`` otherwise). It validates *host* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest.
+- **Functions added:** `is_ipv4_address`.
+- **Tests:** `tests/test_socket_utils.py` — added tests covering valid IPv4 addresses, rejection of IPv6 and malformed addresses, and the non-string ``TypeError`` path; imported the module.
+- **Documentation:** Updated `README.md` "Socket Utilities Module" prose to list `is_ipv4_address` alongside `is_ipv6_address`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_socket_utils` — passed; `python -m doctest socket_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `time_utils.py`.** Added `strptime(string, format)`, a validated wrapper around :func:`time.strptime` that parses a time string according to *format* and returns a :class:`time.struct_time`. It validates *string* and *format* (``TypeError`` for a non-``str`` including ``bool``; ``ValueError`` when *string* does not match *format*) and is listed in `__all__` with doctests.
 - **Functions added:** `strptime`.
 - **Tests:** `tests/test_time_utils.py` — added `test_strptime_returns_struct_time`, `test_strptime_matches_stdlib`, `test_strptime_string_type_error`, `test_strptime_string_rejects_bool`, `test_strptime_format_type_error`, `test_strptime_format_rejects_bool`, and `test_strptime_value_error` covering the struct-time result and fields, stdlib equivalence, and the type/value validation paths; imported the new helper.
@@ -98935,7 +98944,7 @@ The project includes source tokenization utilities in `tokenize_utils.py` wrappi
 
 ## Socket Utilities Module
 
-The project includes low-level socket utilities in `socket_utils.py` wrapping the standard library `socket` module: `create_socket` creates a socket for a given address family and socket type, `create_tcp_socket` and `create_udp_socket` create stream and datagram sockets, `socket_address` validates a `(host, port)` pair, `resolve_address` resolves a host and port into candidate addresses, `connect_socket` and `create_connection` establish client connections, `bind_socket`, `listen_socket` and `accept_connection` set up servers, `send_all`, `send_to`, `receive_bytes` and `receive_from` move data over sockets, `set_timeout`, `get_timeout`, `set_nonblocking`, `set_reuse_address` and `set_keepalive` configure socket options, `shutdown_socket` and `close_socket` release sockets, `get_socket_name` and `get_peer_name` inspect bound and peer addresses, `socket_family_name` and `socket_type_name` translate numeric constants into readable names, `error_name` maps operating system error codes to their symbolic names, `get_hostname` returns the local hostname, `has_ipv6` reports IPv6 support, and `is_ipv6_address` checks IPv6 address strings. The module is tested in `tests/test_socket_utils.py`.
+The project includes low-level socket utilities in `socket_utils.py` wrapping the standard library `socket` module: `create_socket` creates a socket for a given address family and socket type, `create_tcp_socket` and `create_udp_socket` create stream and datagram sockets, `socket_address` validates a `(host, port)` pair, `resolve_address` resolves a host and port into candidate addresses, `connect_socket` and `create_connection` establish client connections, `bind_socket`, `listen_socket` and `accept_connection` set up servers, `send_all`, `send_to`, `receive_bytes` and `receive_from` move data over sockets, `set_timeout`, `get_timeout`, `set_nonblocking`, `set_reuse_address` and `set_keepalive` configure socket options, `shutdown_socket` and `close_socket` release sockets, `get_socket_name` and `get_peer_name` inspect bound and peer addresses, `socket_family_name` and `socket_type_name` translate numeric constants into readable names, `error_name` maps operating system error codes to their symbolic names,     `get_hostname` returns the local hostname, `has_ipv6` reports IPv6 support, and `is_ipv6_address` / `is_ipv4_address` check IPv6 and IPv4 address strings. The module is tested in `tests/test_socket_utils.py`.
 
 ## Build Configuration Utilities Module
 
@@ -154536,6 +154545,7 @@ __all__ = [
     "get_hostname",
     "has_ipv6",
     "is_ipv6_address",
+    "is_ipv4_address",
 ]
 
 # Address families re-exported for convenience.
@@ -155289,6 +155299,36 @@ def is_ipv6_address(host: str) -> bool:
     except (OSError, ValueError):
         return False
     return True
+
+
+def is_ipv4_address(host: str) -> bool:
+    """Return ``True`` when *host* is a valid IPv4 address.
+
+    Args:
+        host: The address to inspect.
+
+    Returns:
+        ``True`` when *host* is a valid IPv4 address.
+
+    Raises:
+        TypeError: If *host* is not a string.
+
+    Examples:
+        >>> is_ipv4_address("127.0.0.1")
+        True
+        >>> is_ipv4_address("255.255.255.255")
+        True
+        >>> is_ipv4_address("::1")
+        False
+        >>> is_ipv4_address("not-an-address")
+        False
+    """
+    text = _require_host(host)
+    try:
+        socket.inet_pton(socket.AF_INET, text)
+    except (OSError, ValueError):
+        return False
+    return True
 SOCKET_UTILS
 
 # --- tests/test_socket_utils.py ---
@@ -155796,6 +155836,25 @@ class TestHostInformation(unittest.TestCase):
     def test_is_ipv6_address_requires_string(self):
         with self.assertRaises(TypeError):
             socket_utils.is_ipv6_address(None)  # type: ignore[arg-type]
+
+    def test_is_ipv4_address(self):
+        self.assertTrue(socket_utils.is_ipv4_address("127.0.0.1"))
+        self.assertTrue(socket_utils.is_ipv4_address("0.0.0.0"))
+        self.assertTrue(socket_utils.is_ipv4_address("255.255.255.255"))
+        self.assertTrue(socket_utils.is_ipv4_address("192.168.1.1"))
+
+    def test_is_ipv4_address_rejects_ipv6(self):
+        self.assertFalse(socket_utils.is_ipv4_address("::1"))
+        self.assertFalse(socket_utils.is_ipv4_address("2001:db8::1"))
+
+    def test_is_ipv4_address_rejects_garbage(self):
+        self.assertFalse(socket_utils.is_ipv4_address("not-an-address"))
+        self.assertFalse(socket_utils.is_ipv4_address("999.999.999.999"))
+        self.assertFalse(socket_utils.is_ipv4_address("1.2.3"))
+
+    def test_is_ipv4_address_requires_string(self):
+        with self.assertRaises(TypeError):
+            socket_utils.is_ipv4_address(None)  # type: ignore[arg-type]
 
 
 class TestReExportedConstants(unittest.TestCase):
