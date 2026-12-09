@@ -19,6 +19,7 @@ __all__: list[str] = [
     "copymode",
     "copystat",
     "copy_tree",
+    "ignore_patterns",
     "move",
     "remove_tree",
     "disk_usage",
@@ -137,6 +138,48 @@ def copymode(src: Union[str, Path], dst: Union[str, Path]) -> None:
 def copy_tree(src: Union[str, Path], dst: Union[str, Path]) -> str:
     """Recursively copy an entire directory tree from ``src`` to ``dst``."""
     return str(shutil.copytree(src, dst, dirs_exist_ok=True))
+
+
+def ignore_patterns(*patterns: str) -> callable:
+    """Return a callable for use as the ``ignore`` argument to :func:`copy_tree`.
+
+    The returned callable accepts a directory path and a list of names within
+    that directory, and returns a set of names that should be ignored (i.e.
+    not copied). Each *pattern* is a glob-style pattern (as understood by
+    :func:`fnmatch.fnmatch`) matching names to exclude.
+
+    Args:
+        *patterns: One or more glob-style patterns (e.g. ``"*.pyc"``,
+            ``"__pycache__"``, ``"*.tmp"``).
+
+    Returns:
+        A callable ``ignore(path, names) -> set[str]`` suitable for passing
+        to :func:`copy_tree` as the ``ignore`` argument.
+
+    Raises:
+        TypeError: If any pattern is not a string.
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "src")
+        ...     dst = os.path.join(tmp, "dst")
+        ...     os.makedirs(os.path.join(src, "subdir"))
+        ...     _ = open(os.path.join(src, "keep.txt"), "w").write("x")
+        ...     _ = open(os.path.join(src, "ignore.tmp"), "w").write("x")
+        ...     _ = open(os.path.join(src, "subdir", "keep.txt"), "w").write("y")
+        ...     _ = open(os.path.join(src, "subdir", "ignore.tmp"), "w").write("y")
+        ...     ignore = ignore_patterns("*.tmp")
+        ...     copy_tree(src, dst, ignore=ignore)
+        ...     os.path.exists(os.path.join(dst, "keep.txt"))
+        True
+        >>> os.path.exists(os.path.join(dst, "ignore.tmp"))
+        False
+    """
+    for p in patterns:
+        if not isinstance(p, str):
+            raise TypeError("patterns must be strings")
+    return shutil.ignore_patterns(*patterns)
 
 
 def move(src: Union[str, Path], dst: Union[str, Path]) -> str:
