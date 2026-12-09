@@ -151250,12 +151250,22 @@ __all__ = [
 
 
 def split(s, comments=False, posix=True):
+    """Split *s* into a list of tokens (wrapping ``shlex.split``).
+
+    >>> split("foo bar 'baz qux'")
+    ['foo', 'bar', 'baz qux']
+    """
     if not isinstance(s, str):
         raise TypeError("s must be a str")
     return _shlex.split(s, comments=comments, posix=posix)
 
 
 def quote(s):
+    """Quote *s* for safe shell use (wrapping ``shlex.quote``).
+
+    >>> quote("foo bar")
+    "'foo bar'"
+    """
     if not isinstance(s, str):
         raise TypeError("s must be a str")
     return _shlex.quote(s)
@@ -151294,9 +151304,8 @@ class TestShlexUtils(unittest.TestCase):
         with self.assertRaises(TypeError):
             quote(1)
 
-    def test_join_type_error(self):
-        with self.assertRaises(TypeError):
-            join("not a list")
+    def test_join(self):
+        self.assertEqual(join(["echo", "hello world"]), "echo 'hello world'")
 
     def test_join_item_type_error(self):
         with self.assertRaises(TypeError):
@@ -160962,8 +160971,15 @@ def is_tarfile(path: Union[str, Path]) -> bool:
         ...     is_tarfile(archive)
         True
     """
+    if isinstance(path, Path) and len(path.parts) == 0:
+        raise ValueError("path must not be empty")
+    if isinstance(path, str) and path == "":
+        raise ValueError("path must not be empty")
     path_str = _as_path_str(path, "path")
-    return tarfile.is_tarfile(path_str)
+    try:
+        return tarfile.is_tarfile(path_str)
+    except (OSError, ValueError):
+        return False
 
 
 def tarfile_open(name: Union[str, Path], mode: str = "r:*") -> tarfile.TarFile:

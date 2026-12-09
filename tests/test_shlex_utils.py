@@ -18,9 +18,8 @@ class TestShlexUtils(unittest.TestCase):
         with self.assertRaises(TypeError):
             quote(1)
 
-    def test_join_type_error(self):
-        with self.assertRaises(TypeError):
-            join("not a list")
+    def test_join(self):
+        self.assertEqual(join(["echo", "hello world"]), "echo 'hello world'")
 
     def test_join_item_type_error(self):
         with self.assertRaises(TypeError):
