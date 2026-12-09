@@ -110,7 +110,8 @@ class TestPrintCallers(unittest.TestCase):
         self.assertIs(result, s)
 
     def test_print_callers_no_output_when_nothing_matches(self):
-        import io, sys
+        import io
+        import sys
         s = pstats_utils.new_stats()
         out = io.StringIO()
         old = sys.stdout
@@ -133,7 +134,8 @@ class TestPrintCallees(unittest.TestCase):
         self.assertIs(result, s)
 
     def test_print_callees_no_output_when_nothing_matches(self):
-        import io, sys
+        import io
+        import sys
         s = pstats_utils.new_stats()
         out = io.StringIO()
         old = sys.stdout
