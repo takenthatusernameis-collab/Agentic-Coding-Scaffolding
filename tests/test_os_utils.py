@@ -9,6 +9,7 @@ from unittest import mock
 from os_utils import (
     chdir,
     chmod,
+    chown,
     expand_path,
     find_executable,
     fspath,
@@ -110,6 +111,49 @@ class TestChmod(unittest.TestCase):
         missing = Path(self.temp_dir) / "does_not_exist.txt"
         with self.assertRaises(FileNotFoundError):
             chmod(str(missing), 0o644)
+
+
+class TestChown(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.mkdtemp()
+        self.path = Path(self.temp_dir) / "file.txt"
+        self.path.write_text("data")
+
+    def tearDown(self) -> None:
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_chown_unchanged_ownership(self) -> None:
+        chown(str(self.path), -1, -1)
+        st = os.stat(self.path)
+        self.assertEqual(st.st_uid, os.geteuid())
+        self.assertEqual(st.st_gid, os.getegid())
+
+    def test_chown_type_error_path(self) -> None:
+        with self.assertRaises(TypeError):
+            chown(123, -1, -1)  # type: ignore[arg-type]
+
+    def test_chown_type_error_uid(self) -> None:
+        with self.assertRaises(TypeError):
+            chown(str(self.path), "0", -1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chown(str(self.path), True, -1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chown(str(self.path), 0.0, -1)  # type: ignore[arg-type]
+
+    def test_chown_type_error_gid(self) -> None:
+        with self.assertRaises(TypeError):
+            chown(str(self.path), -1, "0")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chown(str(self.path), -1, True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chown(str(self.path), -1, 0.0)  # type: ignore[arg-type]
+
+    def test_chown_missing_file_raises(self) -> None:
+        missing = Path(self.temp_dir) / "does_not_exist.txt"
+        with self.assertRaises(FileNotFoundError):
+            chown(str(missing), -1, -1)
 
 
 class TestGetDiskUsage(unittest.TestCase):

@@ -14,6 +14,7 @@ from typing import Any, Dict, Optional
 __all__: list[str] = [
     "chdir",
     "chmod",
+    "chown",
     "expand_path",
     "find_executable",
     "fspath",
@@ -605,6 +606,45 @@ def chmod(path: str, mode: int) -> None:
     if mode < 0 or mode > 0o777:
         raise ValueError("mode must be between 0 and 0o777")
     os.chmod(path, mode)
+
+
+def chown(path: str, uid: int, gid: int) -> None:
+    """Change the owner and group of the file at *path*.
+
+    Delegates to :func:`os.chown`.
+
+    Args:
+        path: Path of the file whose ownership is changed.
+        uid: The new owner id; use ``-1`` to leave the owner unchanged.
+        gid: The new group id; use ``-1`` to leave the group unchanged.
+
+    Raises:
+        TypeError: If ``path`` is not a string, or ``uid``/``gid`` is not an
+            int (including ``bool``).
+        NotImplementedError: If the platform does not support chown.
+        FileNotFoundError: If the file does not exist.
+        PermissionError: If permission is denied.
+        ProcessLookupError: If the uid or gid is invalid.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     chown(f, -1, -1)  # leave ownership unchanged
+        ...     st = os.stat(f)
+        ...     st.st_uid == os.geteuid()
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(uid, int) or isinstance(uid, bool):
+        raise TypeError("uid must be an integer")
+    if not isinstance(gid, int) or isinstance(gid, bool):
+        raise TypeError("gid must be an integer")
+    if not hasattr(os, "chown"):
+        raise NotImplementedError("chown is not available on this platform")
+    os.chown(path, uid, gid)
 
 
 def listdir(path: str = ".") -> list[str]:

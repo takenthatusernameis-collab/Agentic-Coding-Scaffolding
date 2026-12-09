@@ -96046,6 +96046,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `chown(path, uid, gid)`, a validated wrapper around :func:`os.chown` that changes the owner and group of a file. It validates *path* (``TypeError`` for a non-string) and *uid*/*gid* (``TypeError`` for a non-int including ``bool``) and is listed in `__all__` with a doctest.
+- **Functions added:** `chown`.
+- **Tests:** `tests/test_os_utils.py` — added `TestChown` covering unchanged-ownership, per-argument non-int/bool ``TypeError`` paths, and missing-file ``FileNotFoundError``; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `chown`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils.TestChown` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `chmod(path, mode)`, a validated wrapper around :func:`os.chmod` that changes a file's permission bits. It validates *path* (``TypeError`` for a non-string) and *mode* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for negative or out-of-range values) and is listed in `__all__` with a doctest.
 - **Functions added:** `chmod`.
 - **Tests:** `tests/test_os_utils.py` — added `TestChmod` covering mode changes, non-string/non-int ``TypeError`` paths, out-of-range ``ValueError`` paths, and missing-file ``FileNotFoundError``; imported the new helper.
@@ -98708,7 +98717,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, and `is_executable` checks whether a path exists and is executable. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, and `is_executable` checks whether a path exists and is executable. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134649,6 +134658,7 @@ from typing import Any, Dict, Optional
 __all__: list[str] = [
     "chdir",
     "chmod",
+    "chown",
     "expand_path",
     "find_executable",
     "fspath",
@@ -135242,6 +135252,45 @@ def chmod(path: str, mode: int) -> None:
     os.chmod(path, mode)
 
 
+def chown(path: str, uid: int, gid: int) -> None:
+    """Change the owner and group of the file at *path*.
+
+    Delegates to :func:`os.chown`.
+
+    Args:
+        path: Path of the file whose ownership is changed.
+        uid: The new owner id; use ``-1`` to leave the owner unchanged.
+        gid: The new group id; use ``-1`` to leave the group unchanged.
+
+    Raises:
+        TypeError: If ``path`` is not a string, or ``uid``/``gid`` is not an
+            int (including ``bool``).
+        NotImplementedError: If the platform does not support chown.
+        FileNotFoundError: If the file does not exist.
+        PermissionError: If permission is denied.
+        ProcessLookupError: If the uid or gid is invalid.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     chown(f, -1, -1)  # leave ownership unchanged
+        ...     st = os.stat(f)
+        ...     st.st_uid == os.geteuid()
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(uid, int) or isinstance(uid, bool):
+        raise TypeError("uid must be an integer")
+    if not isinstance(gid, int) or isinstance(gid, bool):
+        raise TypeError("gid must be an integer")
+    if not hasattr(os, "chown"):
+        raise NotImplementedError("chown is not available on this platform")
+    os.chown(path, uid, gid)
+
+
 def listdir(path: str = ".") -> list[str]:
     """Return a list of entries in the directory *path*.
 
@@ -135628,6 +135677,7 @@ from unittest import mock
 from os_utils import (
     chdir,
     chmod,
+    chown,
     expand_path,
     find_executable,
     fspath,
@@ -135729,6 +135779,49 @@ class TestChmod(unittest.TestCase):
         missing = Path(self.temp_dir) / "does_not_exist.txt"
         with self.assertRaises(FileNotFoundError):
             chmod(str(missing), 0o644)
+
+
+class TestChown(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.mkdtemp()
+        self.path = Path(self.temp_dir) / "file.txt"
+        self.path.write_text("data")
+
+    def tearDown(self) -> None:
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_chown_unchanged_ownership(self) -> None:
+        chown(str(self.path), -1, -1)
+        st = os.stat(self.path)
+        self.assertEqual(st.st_uid, os.geteuid())
+        self.assertEqual(st.st_gid, os.getegid())
+
+    def test_chown_type_error_path(self) -> None:
+        with self.assertRaises(TypeError):
+            chown(123, -1, -1)  # type: ignore[arg-type]
+
+    def test_chown_type_error_uid(self) -> None:
+        with self.assertRaises(TypeError):
+            chown(str(self.path), "0", -1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chown(str(self.path), True, -1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chown(str(self.path), 0.0, -1)  # type: ignore[arg-type]
+
+    def test_chown_type_error_gid(self) -> None:
+        with self.assertRaises(TypeError):
+            chown(str(self.path), -1, "0")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chown(str(self.path), -1, True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            chown(str(self.path), -1, 0.0)  # type: ignore[arg-type]
+
+    def test_chown_missing_file_raises(self) -> None:
+        missing = Path(self.temp_dir) / "does_not_exist.txt"
+        with self.assertRaises(FileNotFoundError):
+            chown(str(missing), -1, -1)
 
 
 class TestGetDiskUsage(unittest.TestCase):
