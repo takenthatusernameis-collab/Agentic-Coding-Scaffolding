@@ -41,6 +41,7 @@ from os_utils import (
     remove,
     rename,
     replace,
+    rmdir,
     scandir,
     set_env_var,
     set_umask,
@@ -888,6 +889,39 @@ class TestSync(unittest.TestCase):
         if not hasattr(os, "sync"):
             self.skipTest("sync not available on this platform")
         sync()  # does not raise
+
+
+class TestRmdir(unittest.TestCase):
+    def test_rmdir(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            new_dir = os.path.join(tmp, "subdir")
+            os.mkdir(new_dir)
+            rmdir(new_dir)
+            self.assertFalse(os.path.exists(new_dir))
+
+    def test_rmdir_not_empty_raises(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            new_dir = os.path.join(tmp, "subdir")
+            os.mkdir(new_dir)
+            _ = open(os.path.join(new_dir, "file.txt"), "w").write("data")
+            with self.assertRaises(OSError):
+                rmdir(new_dir)
+
+    def test_rmdir_missing_raises(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "does_not_exist")
+            with self.assertRaises(FileNotFoundError):
+                rmdir(missing)
+
+    def test_rmdir_type_error_path(self):
+        with self.assertRaises(TypeError):
+            rmdir(123)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

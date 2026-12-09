@@ -96046,6 +96046,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `rmdir(path)`, a validated wrapper around :func:`os.rmdir` that removes the empty directory at *path*. It validates *path* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest.
+- **Functions added:** `rmdir`.
+- **Tests:** `tests/test_os_utils.py` — added `TestRmdir` covering directory removal, missing-directory ``FileNotFoundError``, non-empty-directory ``OSError``, and the non-string ``TypeError`` path; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `rmdir`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils.TestRmdir` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `scandir(path=".")`, a validated wrapper around :func:`os.scandir` that returns an iterator of :class:`os.DirEntry` objects for *path*. It validates *path* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest.
 - **Functions added:** `scandir`.
 - **Tests:** `tests/test_os_utils.py` — added `TestScandir` covering entry retrieval, :class:`os.DirEntry` instances, the default current-directory path, the non-string ``TypeError`` path, and missing-directory ``FileNotFoundError``; imported the new helper.
@@ -98735,7 +98744,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, and `is_executable` checks whether a path exists and is executable. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134708,6 +134717,7 @@ __all__: list[str] = [
     "remove",
     "rename",
     "replace",
+    "rmdir",
     "scandir",
     "set_env_var",
     "set_umask",
@@ -135562,6 +135572,35 @@ def replace(src: str, dst: str) -> None:
     os.replace(src, dst)
 
 
+def rmdir(path: str) -> None:
+    """Remove the empty directory at *path*.
+
+    Delegates to :func:`os.rmdir`. Unlike :func:`remove`, which deletes a
+    file, this removes an empty directory.
+
+    Args:
+        path: Path of the directory to remove.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        FileNotFoundError: If the directory does not exist.
+        OSError: If the directory is not empty or cannot be removed.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     new_dir = os.path.join(tmp, "subdir")
+        ...     os.mkdir(new_dir)
+        ...     rmdir(new_dir)
+        ...     os.path.exists(new_dir)
+        False
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    os.rmdir(path)
+
+
 def scandir(path: str = ".") -> Iterator[os.DirEntry[str]]:
     """Return an iterator of :class:`os.DirEntry` objects for *path*.
 
@@ -135812,6 +135851,7 @@ from os_utils import (
     remove,
     rename,
     replace,
+    rmdir,
     scandir,
     set_env_var,
     set_umask,
@@ -136659,6 +136699,39 @@ class TestSync(unittest.TestCase):
         if not hasattr(os, "sync"):
             self.skipTest("sync not available on this platform")
         sync()  # does not raise
+
+
+class TestRmdir(unittest.TestCase):
+    def test_rmdir(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            new_dir = os.path.join(tmp, "subdir")
+            os.mkdir(new_dir)
+            rmdir(new_dir)
+            self.assertFalse(os.path.exists(new_dir))
+
+    def test_rmdir_not_empty_raises(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            new_dir = os.path.join(tmp, "subdir")
+            os.mkdir(new_dir)
+            _ = open(os.path.join(new_dir, "file.txt"), "w").write("data")
+            with self.assertRaises(OSError):
+                rmdir(new_dir)
+
+    def test_rmdir_missing_raises(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "does_not_exist")
+            with self.assertRaises(FileNotFoundError):
+                rmdir(missing)
+
+    def test_rmdir_type_error_path(self):
+        with self.assertRaises(TypeError):
+            rmdir(123)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

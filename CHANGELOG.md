@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `rmdir(path)`, a validated wrapper around :func:`os.rmdir` that removes the empty directory at *path*. It validates *path* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest.
+- **Functions added:** `rmdir`.
+- **Tests:** `tests/test_os_utils.py` — added `TestRmdir` covering directory removal, missing-directory ``FileNotFoundError``, non-empty-directory ``OSError``, and the non-string ``TypeError`` path; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `rmdir`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils.TestRmdir` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `scandir(path=".")`, a validated wrapper around :func:`os.scandir` that returns an iterator of :class:`os.DirEntry` objects for *path*. It validates *path* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest.
 - **Functions added:** `scandir`.
 - **Tests:** `tests/test_os_utils.py` — added `TestScandir` covering entry retrieval, :class:`os.DirEntry` instances, the default current-directory path, the non-string ``TypeError`` path, and missing-directory ``FileNotFoundError``; imported the new helper.

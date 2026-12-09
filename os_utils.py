@@ -46,6 +46,7 @@ __all__: list[str] = [
     "remove",
     "rename",
     "replace",
+    "rmdir",
     "scandir",
     "set_env_var",
     "set_umask",
@@ -898,6 +899,35 @@ def replace(src: str, dst: str) -> None:
     if not isinstance(dst, str):
         raise TypeError("dst must be a string")
     os.replace(src, dst)
+
+
+def rmdir(path: str) -> None:
+    """Remove the empty directory at *path*.
+
+    Delegates to :func:`os.rmdir`. Unlike :func:`remove`, which deletes a
+    file, this removes an empty directory.
+
+    Args:
+        path: Path of the directory to remove.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        FileNotFoundError: If the directory does not exist.
+        OSError: If the directory is not empty or cannot be removed.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     new_dir = os.path.join(tmp, "subdir")
+        ...     os.mkdir(new_dir)
+        ...     rmdir(new_dir)
+        ...     os.path.exists(new_dir)
+        False
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    os.rmdir(path)
 
 
 def scandir(path: str = ".") -> Iterator[os.DirEntry[str]]:
