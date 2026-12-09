@@ -35,10 +35,11 @@ __all__: list[str] = [
     "is_linux",
     "is_macos",
     "is_windows",
-    "realpath",
     "listdir",
     "mkdir",
     "makedirs",
+    "readlink",
+    "realpath",
     "remove",
     "rename",
     "set_env_var",
@@ -867,6 +868,40 @@ def realpath(path: str) -> str:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.realpath(path)
+
+
+def readlink(path: str) -> str:
+    """Return the target of the symbolic link *path*.
+
+    Delegates to :func:`os.readlink`. Unlike :func:`realpath`, this does not
+    resolve the link recursively; it returns the immediate target of the link.
+
+    Args:
+        path: The path to the symbolic link.
+
+    Returns:
+        The target path the link points to.
+
+    Raises:
+        TypeError: If *path* is not a string.
+        OSError: If *path* is not a symbolic link or does not exist.
+        NotImplementedError: If the platform does not support symlinks.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = os.path.join(tmp, "target.txt")
+        ...     _ = open(target, "w").write("x")
+        ...     link = os.path.join(tmp, "link.txt")
+        ...     os.symlink(target, link)
+        ...     readlink(link) == target
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not hasattr(os, "readlink"):
+        raise NotImplementedError("readlink is not available on this platform")
+    return os.readlink(path)
 
 
 if __name__ == "__main__":

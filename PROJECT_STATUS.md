@@ -1,5 +1,28 @@
 ## This session
 
+Board empty (bootstrap; no peer task). Genuine additive work performed: extended `os_utils.py` with `readlink(path)`, a validated wrapper around :func:`os.readlink` that returns the target of the symbolic link at *path* without resolving it recursively. It validates *path* (``TypeError`` for a non-string), is listed in `__all__`, and has a doctest, with tests, README/CHANGELOG/PROJECT_STATUS updates, and `make refresh-scaffold` re-embed.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `readlink(path)`, a validated wrapper around :func:`os.readlink` that returns the immediate target of a symbolic link. It validates *path* (``TypeError`` for a non-string), raises ``OSError`` if *path* is not a symbolic link or does not exist, and is listed in `__all__` with a doctest.
+- `tests/test_os_utils.py`: added `TestReadlink` covering symlink target retrieval, non-symlink paths raising `OSError`, missing paths raising `FileNotFoundError`, and the non-string ``TypeError`` path (4 tests total, all passing); imported the new helper.
+- Updated `README.md` "Operating System Utilities Module" prose for `os_utils.py` to list `readlink` alongside `realpath`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, and `CHANGELOG.md`.
+
+## Verification
+
+`python -m unittest tests.test_os_utils.TestReadlink` — 4 passed; `python -m doctest os_utils.py` — OK; `make test` — 14333 passed (5 skipped); `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing notes plus the new `readlink` note (consistent with existing pattern where `OSError` is raised by stdlib); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+## This session
+
 Board empty (bootstrap; no peer task). Genuine additive work performed: extended `socket_utils.py` with `is_ipv4_address(host)`, a validated wrapper around :func:`socket.inet_pton` (AF_INET) that returns ``True`` when *host* is a valid IPv4 address string (mirroring `is_ipv6_address`) and ``False`` otherwise. It validates *host* (``TypeError`` for a non-string), is listed in `__all__`, and has a doctest, with tests, README/CHANGELOG/PROJECT_STATUS updates, and `make refresh-scaffold` re-embed.
 
 This session's work (genuine, additive):

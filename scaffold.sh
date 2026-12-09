@@ -96046,6 +96046,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `readlink(path)`, a validated wrapper around :func:`os.readlink` that returns the target of the symbolic link at *path* without resolving it recursively. It validates *path* (``TypeError`` for a non-string; ``OSError`` if *path* is not a symbolic link or does not exist) and is listed in `__all__` with a doctest.
+- **Functions added:** `readlink`.
+- **Tests:** `tests/test_os_utils.py` — added `TestReadlink` covering symlink target retrieval, non-symlink paths raising `OSError`, missing paths raising `FileNotFoundError`, and the non-string ``TypeError`` path; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `readlink` alongside `realpath`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `socket_utils.py`.** Added `is_ipv4_address(host)`, a validated wrapper around :func:`socket.inet_pton` that returns ``True`` when *host* is a valid IPv4 address string (and ``False`` otherwise). It validates *host* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest.
 - **Functions added:** `is_ipv4_address`.
 - **Tests:** `tests/test_socket_utils.py` — added tests covering valid IPv4 addresses, rejection of IPv6 and malformed addresses, and the non-string ``TypeError`` path; imported the module.
@@ -98683,7 +98692,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, and `is_executable` checks whether a path exists and is executable. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, and `is_executable` checks whether a path exists and is executable. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134604,10 +134613,11 @@ __all__: list[str] = [
     "is_linux",
     "is_macos",
     "is_windows",
-    "realpath",
     "listdir",
     "mkdir",
     "makedirs",
+    "readlink",
+    "realpath",
     "remove",
     "rename",
     "set_env_var",
@@ -135438,6 +135448,40 @@ def realpath(path: str) -> str:
     return os.path.realpath(path)
 
 
+def readlink(path: str) -> str:
+    """Return the target of the symbolic link *path*.
+
+    Delegates to :func:`os.readlink`. Unlike :func:`realpath`, this does not
+    resolve the link recursively; it returns the immediate target of the link.
+
+    Args:
+        path: The path to the symbolic link.
+
+    Returns:
+        The target path the link points to.
+
+    Raises:
+        TypeError: If *path* is not a string.
+        OSError: If *path* is not a symbolic link or does not exist.
+        NotImplementedError: If the platform does not support symlinks.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = os.path.join(tmp, "target.txt")
+        ...     _ = open(target, "w").write("x")
+        ...     link = os.path.join(tmp, "link.txt")
+        ...     os.symlink(target, link)
+        ...     readlink(link) == target
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not hasattr(os, "readlink"):
+        raise NotImplementedError("readlink is not available on this platform")
+    return os.readlink(path)
+
+
 if __name__ == "__main__":
     import json
 
@@ -135479,6 +135523,7 @@ from os_utils import (
     listdir,
     makedirs,
     mkdir,
+    readlink,
     realpath,
     remove,
     rename,
@@ -136030,6 +136075,47 @@ class TestRealpath(unittest.TestCase):
             realpath(123)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             realpath(True)  # type: ignore[arg-type]
+
+
+class TestReadlink(unittest.TestCase):
+    def test_readlink_symlink(self):
+        import tempfile
+        if not hasattr(os, "readlink") or not hasattr(os, "symlink"):
+            self.skipTest("readlink/symlink not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("x")
+            link = os.path.join(tmp, "link.txt")
+            os.symlink(target, link)
+            result = readlink(link)
+            self.assertIsInstance(result, str)
+            self.assertEqual(result, target)
+
+    def test_readlink_not_symlink(self):
+        import tempfile
+        if not hasattr(os, "readlink"):
+            self.skipTest("readlink not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("x")
+            with self.assertRaises(OSError):
+                readlink(target)
+
+    def test_readlink_not_found(self):
+        if not hasattr(os, "readlink"):
+            self.skipTest("readlink not available on this platform")
+        with self.assertRaises(FileNotFoundError):
+            readlink("/nonexistent/os_utils/path/xyz")
+
+    def test_readlink_type_error(self):
+        with self.assertRaises(TypeError):
+            readlink(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            readlink(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            readlink(None)  # type: ignore[arg-type]
 
 
 class TestStat(unittest.TestCase):

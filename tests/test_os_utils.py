@@ -31,6 +31,7 @@ from os_utils import (
     listdir,
     makedirs,
     mkdir,
+    readlink,
     realpath,
     remove,
     rename,
@@ -582,6 +583,47 @@ class TestRealpath(unittest.TestCase):
             realpath(123)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             realpath(True)  # type: ignore[arg-type]
+
+
+class TestReadlink(unittest.TestCase):
+    def test_readlink_symlink(self):
+        import tempfile
+        if not hasattr(os, "readlink") or not hasattr(os, "symlink"):
+            self.skipTest("readlink/symlink not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("x")
+            link = os.path.join(tmp, "link.txt")
+            os.symlink(target, link)
+            result = readlink(link)
+            self.assertIsInstance(result, str)
+            self.assertEqual(result, target)
+
+    def test_readlink_not_symlink(self):
+        import tempfile
+        if not hasattr(os, "readlink"):
+            self.skipTest("readlink not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("x")
+            with self.assertRaises(OSError):
+                readlink(target)
+
+    def test_readlink_not_found(self):
+        if not hasattr(os, "readlink"):
+            self.skipTest("readlink not available on this platform")
+        with self.assertRaises(FileNotFoundError):
+            readlink("/nonexistent/os_utils/path/xyz")
+
+    def test_readlink_type_error(self):
+        with self.assertRaises(TypeError):
+            readlink(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            readlink(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            readlink(None)  # type: ignore[arg-type]
 
 
 class TestStat(unittest.TestCase):
