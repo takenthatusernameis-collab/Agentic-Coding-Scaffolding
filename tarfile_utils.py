@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Iterable, Union
 
 __all__: list[str] = [
+    "is_tarfile",
     "tarfile_add",
     "tarfile_create",
     "tarfile_extract",
@@ -36,6 +37,36 @@ def _as_path_str(value: object, name: str = "path") -> str:
     if path_str == "":
         raise ValueError(f"{name} must not be empty")
     return path_str
+
+
+def is_tarfile(path: Union[str, Path]) -> bool:
+    """Return ``True`` if *path* points to a valid tar archive.
+
+    Args:
+        path: Path to a tar archive.
+
+    Returns:
+        ``True`` when *path* is a tar archive, otherwise ``False``.
+
+    Raises:
+        TypeError: If *path* is not a str or Path.
+        ValueError: If *path* is empty.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.NamedTemporaryFile(suffix=".tar") as f:
+        ...     is_tarfile(f.name)
+        False
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     import tarfile
+        ...     archive = os.path.join(d, "test.tar")
+        ...     with tarfile.open(archive, "w") as tf:
+        ...         pass
+        ...     is_tarfile(archive)
+        True
+    """
+    path_str = _as_path_str(path, "path")
+    return tarfile.is_tarfile(path_str)
 
 
 def tarfile_open(name: Union[str, Path], mode: str = "r:*") -> tarfile.TarFile:

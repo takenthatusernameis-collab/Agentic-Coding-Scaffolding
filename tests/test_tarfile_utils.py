@@ -4,7 +4,10 @@ import os
 import tempfile
 import unittest
 
+import pytest
+
 from tarfile_utils import (
+    is_tarfile,
     tarfile_add,
     tarfile_create,
     tarfile_extract,
@@ -22,6 +25,37 @@ def test_tarfile_create_list_roundtrip():
         archive = os.path.join(d, "test.tar")
         tarfile_create(archive, [src], arcnames=["a.txt"])
         assert tarfile_list(archive) == ["a.txt"]
+
+
+def test_is_tarfile_valid():
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, "a.txt")
+        with open(src, "w") as f:
+            f.write("hello")
+        archive = os.path.join(d, "test.tar")
+        tarfile_create(archive, [src], arcnames=["a.txt"])
+        assert is_tarfile(archive) is True
+
+
+def test_is_tarfile_invalid():
+    with tempfile.NamedTemporaryFile(suffix=".tar") as f:
+        f.write(b"not a tar file")
+        f.flush()
+        assert is_tarfile(f.name) is False
+
+
+def test_is_tarfile_non_existent():
+    assert is_tarfile("/nonexistent/path.tar") is False
+
+
+def test_is_tarfile_type_errors():
+    with pytest.raises(TypeError):
+        is_tarfile(123)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        is_tarfile("")
+    from pathlib import Path
+    with pytest.raises(ValueError):
+        is_tarfile(Path(""))
 
 
 def test_tarfile_extract():
