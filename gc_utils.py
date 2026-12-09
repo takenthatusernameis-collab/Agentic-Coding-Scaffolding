@@ -154,3 +154,13 @@ def unfreeze() -> None:
 def get_freeze_count() -> int:
     """Return the number of objects frozen by :func:`freeze`."""
     return gc.get_freeze_count()
+
+
+def get_garbage() -> list:
+    """Return the list of unreachable objects the GC could not collect."""
+    return gc.garbage
+
+
+def get_callbacks() -> list:
+    """Return the list of garbage-collection callbacks."""
+    return gc.callbacks

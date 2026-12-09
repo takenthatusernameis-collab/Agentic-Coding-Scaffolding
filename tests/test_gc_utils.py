@@ -152,3 +152,11 @@ class TestSetThreshold(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_get_garbage():
+    assert isinstance(gc_utils.get_garbage(), list)
+
+
+def test_get_callbacks():
+    assert isinstance(gc_utils.get_callbacks(), list)
