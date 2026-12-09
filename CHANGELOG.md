@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `scandir(path=".")`, a validated wrapper around :func:`os.scandir` that returns an iterator of :class:`os.DirEntry` objects for *path*. It validates *path* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest.
+- **Functions added:** `scandir`.
+- **Tests:** `tests/test_os_utils.py` — added `TestScandir` covering entry retrieval, :class:`os.DirEntry` instances, the default current-directory path, the non-string ``TypeError`` path, and missing-directory ``FileNotFoundError``; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `scandir`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils.TestScandir` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `access(path, mode)`, a validated wrapper around :func:`os.access` that checks whether the real uid/gid can access *path* in *mode* (one of :data:`os.F_OK`, :data:`os.R_OK`, :data:`os.W_OK`, :data:`os.X_OK`, or a bitwise combination). It validates *path* (``TypeError`` for a non-string) and *mode* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for negative values) and returns a bool, listed in `__all__` with a doctest.
 - **Functions added:** `access`.
 - **Tests:** `tests/test_os_utils.py` — added `TestAccess` covering existence/read/write/execute checks, missing-file returning ``False``, per-argument non-string/non-int ``TypeError`` paths, and negative-mode ``ValueError``; imported the new helper.

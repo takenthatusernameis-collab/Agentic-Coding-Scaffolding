@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 import platform
 import shutil
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Iterator, Optional
 
 __all__: list[str] = [
     "access",
@@ -46,6 +46,7 @@ __all__: list[str] = [
     "remove",
     "rename",
     "replace",
+    "scandir",
     "set_env_var",
     "set_umask",
     "stat",
@@ -897,6 +898,41 @@ def replace(src: str, dst: str) -> None:
     if not isinstance(dst, str):
         raise TypeError("dst must be a string")
     os.replace(src, dst)
+
+
+def scandir(path: str = ".") -> Iterator[os.DirEntry[str]]:
+    """Return an iterator of :class:`os.DirEntry` objects for *path*.
+
+    Delegates to :func:`os.scandir`, which is more efficient than
+    :func:`os.listdir` because it retrieves file attributes (when available)
+    without making additional system calls. The returned iterator should be
+    closed when no longer needed (for example with a ``with`` statement) to
+    free underlying resources.
+
+    Args:
+        path: Directory to scan (default: the current directory).
+
+    Returns:
+        An iterator of :class:`os.DirEntry` objects, one per directory entry.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        FileNotFoundError: If the directory does not exist.
+        NotADirectoryError: If ``path`` is not a directory.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     _ = open(os.path.join(tmp, "a.txt"), "w").write("x")
+        ...     with scandir(tmp) as entries:
+        ...         names = [entry.name for entry in entries]
+        ...     "a.txt" in names
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.scandir(path)
 
 
 def stat(path: str) -> os.stat_result:

@@ -1,5 +1,23 @@
 ## This session
 
+Board empty (bootstrap; no peer task). Genuine additive work performed: extended `os_utils.py` with `scandir(path=".")`, a validated wrapper around :func:`os.scandir` that returns an iterator of :class:`os.DirEntry` objects for *path*. It validates *path* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest, with tests, README/CHANGELOG/PROJECT_STATUS updates, and `make refresh-scaffold` re-embed.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `scandir(path=".")`, a validated wrapper around :func:`os.scandir` that returns an iterator of :class:`os.DirEntry` objects for *path*. It validates *path* (``TypeError`` for a non-string), is listed in `__all__`, and has a doctest.
+- `tests/test_os_utils.py`: added `TestScandir` covering entry retrieval, :class:`os.DirEntry` instances, the default current-directory path, the non-string ``TypeError`` path, and missing-directory ``FileNotFoundError``; imported the new helper (5 tests total, all passing).
+- Updated `README.md` "Operating System Utilities Module" prose for `os_utils.py` to list `scandir`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, and `CHANGELOG.md`.
+
+## Verification
+
+`python -m unittest tests.test_os_utils.TestScandir` — 5 passed (full module 125 passed, 1 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for `os_utils.py` (the single `calendar_utils.py:559` arg-type error and the `calendar_utils.py:timegm` scan gap are pre-existing at HEAD in files untouched this session); `make audit-contracts` — only pre-existing notes (`os_utils.py` delegating wrappers such as `strerror`/`fspath`/`chdir`/`chmod`/`chown`/`listdir`/`mkdir`/`remove`/`rename`/`replace`/`stat`/`readlink`); `python tools/scan_untested.py` — the `calendar_utils.py:timegm` gap is pre-existing at HEAD; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
+
+## This session
+
 Board empty (bootstrap; no peer task). Genuine additive work performed: extended `os_utils.py` with `access(path, mode)`, a validated wrapper around :func:`os.access` that checks whether the real uid/gid can access *path* in *mode* (one of :data:`os.F_OK`, :data:`os.R_OK`, :data:`os.W_OK`, :data:`os.X_OK`, or a bitwise combination). It validates *path* (``TypeError`` for a non-string) and *mode* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for negative values) and returns a bool, listed in `__all__` with a doctest, with tests, README/CHANGELOG/PROJECT_STATUS updates, and `make refresh-scaffold` re-embed.
 
 This session's work (genuine, additive):

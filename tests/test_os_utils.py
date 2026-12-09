@@ -41,6 +41,7 @@ from os_utils import (
     remove,
     rename,
     replace,
+    scandir,
     set_env_var,
     set_umask,
     stat,
@@ -201,6 +202,44 @@ class TestChown(unittest.TestCase):
         missing = Path(self.temp_dir) / "does_not_exist.txt"
         with self.assertRaises(FileNotFoundError):
             chown(str(missing), -1, -1)
+
+
+class TestScandir(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.mkdtemp()
+        (Path(self.temp_dir) / "a.txt").write_text("a")
+        (Path(self.temp_dir) / "b.txt").write_text("b")
+        (Path(self.temp_dir) / "subdir").mkdir()
+
+    def tearDown(self) -> None:
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_scandir_returns_entries(self) -> None:
+        entries = scandir(self.temp_dir)
+        names = sorted(entry.name for entry in entries)
+        self.assertEqual(names, ["a.txt", "b.txt", "subdir"])
+
+    def test_scandir_entries_are_dir_entry(self) -> None:
+        entries = scandir(self.temp_dir)
+        for entry in entries:
+            self.assertIsInstance(entry, os.DirEntry)
+
+    def test_scandir_default_path(self) -> None:
+        entries = scandir()
+        names = [entry.name for entry in entries]
+        self.assertIsInstance(names, list)
+
+    def test_scandir_type_error_path(self) -> None:
+        with self.assertRaises(TypeError):
+            scandir(123)  # type: ignore[arg-type]
+
+    def test_scandir_missing_directory_raises(self) -> None:
+        missing = Path(self.temp_dir) / "does_not_exist"
+        with self.assertRaises(FileNotFoundError):
+            entries = scandir(str(missing))
+            list(entries)
 
 
 class TestGetDiskUsage(unittest.TestCase):
