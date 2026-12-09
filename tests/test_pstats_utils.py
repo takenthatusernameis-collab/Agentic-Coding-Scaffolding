@@ -103,5 +103,51 @@ class TestPstatsUtils(unittest.TestCase):
         self.assertTrue(hasattr(pstats_utils, "SortKey"))
 
 
+class TestPrintCallers(unittest.TestCase):
+    def test_print_callers_returns_stats(self):
+        s = pstats_utils.new_stats()
+        result = pstats_utils.print_callers(s)
+        self.assertIs(result, s)
+
+    def test_print_callers_no_output_when_nothing_matches(self):
+        import io, sys
+        s = pstats_utils.new_stats()
+        out = io.StringIO()
+        old = sys.stdout
+        sys.stdout = out
+        try:
+            pstats_utils.print_callers(s, "zzz_nonexistent")
+        finally:
+            sys.stdout = old
+        self.assertEqual(out.getvalue(), "")
+
+    def test_print_callers_type_error(self):
+        with self.assertRaises(TypeError):
+            pstats_utils.print_callers(123)
+
+
+class TestPrintCallees(unittest.TestCase):
+    def test_print_callees_returns_stats(self):
+        s = pstats_utils.new_stats()
+        result = pstats_utils.print_callees(s)
+        self.assertIs(result, s)
+
+    def test_print_callees_no_output_when_nothing_matches(self):
+        import io, sys
+        s = pstats_utils.new_stats()
+        out = io.StringIO()
+        old = sys.stdout
+        sys.stdout = out
+        try:
+            pstats_utils.print_callees(s, "zzz_nonexistent")
+        finally:
+            sys.stdout = old
+        self.assertEqual(out.getvalue(), "")
+
+    def test_print_callees_type_error(self):
+        with self.assertRaises(TypeError):
+            pstats_utils.print_callees(123)
+
+
 if __name__ == "__main__":
     unittest.main()

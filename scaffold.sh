@@ -96046,6 +96046,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `pstats_utils.py`.** Added `print_callers(stats, *restrictions)` and `print_callees(stats, *restrictions)`, validated wrappers around :meth:`pstats.Stats.print_callers` and :meth:`pstats.Stats.print_callees` that print the callers and callees of each profiled function. Both validate *stats* (``TypeError`` for a non-:class:`pstats.Stats`), return *stats*, and are listed in `__all__`.
+- **Functions added:** `print_callers`, `print_callees`.
+- **Tests:** `tests/test_pstats_utils.py` — added `TestPrintCallers` and `TestPrintCallees` covering the stats-object return, the no-output path for a non-matching restriction, and the non-stats ``TypeError`` path; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "Profiling statistics utilities" prose for `pstats_utils.py` to list `print_callers`/`print_callees`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_pstats_utils` — passed; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `code_utils.py`.** Added `run_source(source, locals=None, filename="<input>")`, a validated wrapper around :class:`code.InteractiveConsole` that executes a Python source snippet in an isolated namespace and captures its stdout as a ``(output, more)`` tuple. It validates *source* (``TypeError`` for a non-str) and is listed in `__all__` with doctests.
 - **Functions added:** `run_source`.
 - **Tests:** `tests/test_code_utils.py` — added `TestRunSource` covering printed-output capture, empty output for non-printing source, namespace writes, incomplete-source reporting, and the non-str ``TypeError`` path; imported the new helper.
@@ -97778,7 +97787,7 @@ tty_utils.py              # Terminal control utilities wrapping stdlib tty (cfma
 doctest_utils.py           # Doctest utilities wrapping stdlib doctest (parse_doctests, find_doctests, run_string_examples, run_docstring_examples, run_module_examples, run_file_examples)
 symtable_utils.py           # Symbol table utilities wrapping stdlib symtable (build_symbol_table, lookup_symbol_table, scope_type, scope_identifiers, child_scopes, iter_scopes, find_scope, describe_scope, symbol_info, symbol_flags, namespace_names, free_variables, global_names, local_names, parameter_names, imported_names, assigned_names, referenced_names, nonlocal_names)
 profile_utils.py             # Profiling utilities wrapping stdlib profile (Profile, run, runctx, new_profiler, main)
-pstats_utils.py              # Profiling statistics utilities wrapping stdlib pstats (Stats, SortKey, new_stats, load_stats, add_stats, print_stats, sort_stats, strip_dirs, reverse_order, dump_stats)
+pstats_utils.py              # Profiling statistics utilities wrapping stdlib pstats (Stats, SortKey, new_stats, load_stats, add_stats, print_stats, print_callers, print_callees, sort_stats, strip_dirs, reverse_order, dump_stats)
 cprofile_utils.py            # Profiling utilities wrapping stdlib cProfile (Profile, new_profiler, run, runctx, runcall, profile_call, collect_stats, format_report, dump_stats, main)
 select_utils.py              # I/O multiplexing utilities wrapping stdlib select (select, create_poller, poll_register, poll_poll, poll_once, PIPE_BUF, POLLIN, POLLOUT, POLLERR, POLLHUP, POLLNVAL)
 imaplib_utils.py             # IMAP4 client utilities wrapping stdlib imaplib (create_imap4, create_imap4_ssl, create_imap4_stream, parse_capabilities, has_capability, parse_flags, parse_fetch_flags, format_flags, parse_internaldate, format_internaldate, int_to_ap)
@@ -99082,7 +99091,7 @@ The project includes profiling utilities in `profile_utils.py` wrapping the stan
 
 ## Pstats Utilities Module
 
-The project includes profiling statistics utilities in `pstats_utils.py` wrapping the standard library `pstats` module: `new_stats` creates `Stats` objects from profile files, `load_stats` loads statistics, `add_stats` merges statistics, `print_stats` prints reports, `sort_stats` sorts results, `strip_dirs` removes path prefixes, `reverse_order` reverses sort order, and `dump_stats` saves statistics to files. `Stats` and `SortKey` are re-exported. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_pstats_utils.py`.
+The project includes profiling statistics utilities in `pstats_utils.py` wrapping the standard library `pstats` module: `new_stats` creates `Stats` objects from profile files, `load_stats` loads statistics, `add_stats` merges statistics, `print_stats` prints reports, `print_callers` prints the callers of each profiled function, `print_callees` prints the callees of each profiled function, `sort_stats` sorts results, `strip_dirs` removes path prefixes, `reverse_order` reverses sort order, and `dump_stats` saves statistics to files. `Stats` and `SortKey` are re-exported. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_pstats_utils.py`.
 
 
 ## Select Utilities Module
@@ -143858,6 +143867,8 @@ __all__ = [
     "load_stats",
     "add_stats",
     "print_stats",
+    "print_callers",
+    "print_callees",
     "sort_stats",
     "strip_dirs",
     "reverse_order",
@@ -143938,6 +143949,52 @@ def print_stats(
     if sort != -1:
         stats.sort_stats(sort)
     stats.print_stats(*restrictions)
+    return stats
+
+
+def print_callers(stats: _pstats.Stats, *restrictions: Any) -> _pstats.Stats:
+    """Print the callers of the stats report.
+
+    Delegates to :meth:`pstats.Stats.print_callers`, which prints the
+    functions that called each profiled function. *restrictions* limits the
+    report to matching entries, the same way as :func:`print_stats`.
+
+    Args:
+        stats: The stats object to report on.
+        *restrictions: Optional restrictions that filter the report.
+
+    Returns:
+        The *stats* object.
+
+    Raises:
+        TypeError: If *stats* is not a :class:`pstats.Stats`.
+    """
+    if not isinstance(stats, _pstats.Stats):
+        raise TypeError(f"stats must be a pstats.Stats, got {type(stats).__name__}")
+    stats.print_callers(*restrictions)
+    return stats
+
+
+def print_callees(stats: _pstats.Stats, *restrictions: Any) -> _pstats.Stats:
+    """Print the callees of the stats report.
+
+    Delegates to :meth:`pstats.Stats.print_callees`, which prints the
+    functions that each profiled function called. *restrictions* limits the
+    report to matching entries, the same way as :func:`print_stats`.
+
+    Args:
+        stats: The stats object to report on.
+        *restrictions: Optional restrictions that filter the report.
+
+    Returns:
+        The *stats* object.
+
+    Raises:
+        TypeError: If *stats* is not a :class:`pstats.Stats`.
+    """
+    if not isinstance(stats, _pstats.Stats):
+        raise TypeError(f"stats must be a pstats.Stats, got {type(stats).__name__}")
+    stats.print_callees(*restrictions)
     return stats
 
 
@@ -144078,6 +144135,52 @@ class TestPstatsUtils(unittest.TestCase):
 
     def test_sort_key_export(self):
         self.assertTrue(hasattr(pstats_utils, "SortKey"))
+
+
+class TestPrintCallers(unittest.TestCase):
+    def test_print_callers_returns_stats(self):
+        s = pstats_utils.new_stats()
+        result = pstats_utils.print_callers(s)
+        self.assertIs(result, s)
+
+    def test_print_callers_no_output_when_nothing_matches(self):
+        import io, sys
+        s = pstats_utils.new_stats()
+        out = io.StringIO()
+        old = sys.stdout
+        sys.stdout = out
+        try:
+            pstats_utils.print_callers(s, "zzz_nonexistent")
+        finally:
+            sys.stdout = old
+        self.assertEqual(out.getvalue(), "")
+
+    def test_print_callers_type_error(self):
+        with self.assertRaises(TypeError):
+            pstats_utils.print_callers(123)
+
+
+class TestPrintCallees(unittest.TestCase):
+    def test_print_callees_returns_stats(self):
+        s = pstats_utils.new_stats()
+        result = pstats_utils.print_callees(s)
+        self.assertIs(result, s)
+
+    def test_print_callees_no_output_when_nothing_matches(self):
+        import io, sys
+        s = pstats_utils.new_stats()
+        out = io.StringIO()
+        old = sys.stdout
+        sys.stdout = out
+        try:
+            pstats_utils.print_callees(s, "zzz_nonexistent")
+        finally:
+            sys.stdout = old
+        self.assertEqual(out.getvalue(), "")
+
+    def test_print_callees_type_error(self):
+        with self.assertRaises(TypeError):
+            pstats_utils.print_callees(123)
 
 
 if __name__ == "__main__":

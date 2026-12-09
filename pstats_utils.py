@@ -18,6 +18,8 @@ __all__ = [
     "load_stats",
     "add_stats",
     "print_stats",
+    "print_callers",
+    "print_callees",
     "sort_stats",
     "strip_dirs",
     "reverse_order",
@@ -98,6 +100,52 @@ def print_stats(
     if sort != -1:
         stats.sort_stats(sort)
     stats.print_stats(*restrictions)
+    return stats
+
+
+def print_callers(stats: _pstats.Stats, *restrictions: Any) -> _pstats.Stats:
+    """Print the callers of the stats report.
+
+    Delegates to :meth:`pstats.Stats.print_callers`, which prints the
+    functions that called each profiled function. *restrictions* limits the
+    report to matching entries, the same way as :func:`print_stats`.
+
+    Args:
+        stats: The stats object to report on.
+        *restrictions: Optional restrictions that filter the report.
+
+    Returns:
+        The *stats* object.
+
+    Raises:
+        TypeError: If *stats* is not a :class:`pstats.Stats`.
+    """
+    if not isinstance(stats, _pstats.Stats):
+        raise TypeError(f"stats must be a pstats.Stats, got {type(stats).__name__}")
+    stats.print_callers(*restrictions)
+    return stats
+
+
+def print_callees(stats: _pstats.Stats, *restrictions: Any) -> _pstats.Stats:
+    """Print the callees of the stats report.
+
+    Delegates to :meth:`pstats.Stats.print_callees`, which prints the
+    functions that each profiled function called. *restrictions* limits the
+    report to matching entries, the same way as :func:`print_stats`.
+
+    Args:
+        stats: The stats object to report on.
+        *restrictions: Optional restrictions that filter the report.
+
+    Returns:
+        The *stats* object.
+
+    Raises:
+        TypeError: If *stats* is not a :class:`pstats.Stats`.
+    """
+    if not isinstance(stats, _pstats.Stats):
+        raise TypeError(f"stats must be a pstats.Stats, got {type(stats).__name__}")
+    stats.print_callees(*restrictions)
     return stats
 
 

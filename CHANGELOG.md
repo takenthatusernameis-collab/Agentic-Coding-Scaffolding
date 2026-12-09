@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `pstats_utils.py`.** Added `print_callers(stats, *restrictions)` and `print_callees(stats, *restrictions)`, validated wrappers around :meth:`pstats.Stats.print_callers` and :meth:`pstats.Stats.print_callees` that print the callers and callees of each profiled function. Both validate *stats* (``TypeError`` for a non-:class:`pstats.Stats`), return *stats*, and are listed in `__all__`.
+- **Functions added:** `print_callers`, `print_callees`.
+- **Tests:** `tests/test_pstats_utils.py` — added `TestPrintCallers` and `TestPrintCallees` covering the stats-object return, the no-output path for a non-matching restriction, and the non-stats ``TypeError`` path; imported the new helpers.
+- **Documentation:** Updated `README.md` module index line and "Profiling statistics utilities" prose for `pstats_utils.py` to list `print_callers`/`print_callees`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_pstats_utils` — passed; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `code_utils.py`.** Added `run_source(source, locals=None, filename="<input>")`, a validated wrapper around :class:`code.InteractiveConsole` that executes a Python source snippet in an isolated namespace and captures its stdout as a ``(output, more)`` tuple. It validates *source* (``TypeError`` for a non-str) and is listed in `__all__` with doctests.
 - **Functions added:** `run_source`.
 - **Tests:** `tests/test_code_utils.py` — added `TestRunSource` covering printed-output capture, empty output for non-printing source, namespace writes, incomplete-source reporting, and the non-str ``TypeError`` path; imported the new helper.
