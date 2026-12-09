@@ -1,21 +1,20 @@
 ## This session
 
-Bootstrap: board empty (no peer task). `python tools/verify_state_delta.py --probe` returned rc=2 (HEAD advanced past the verified checkpoint via workflow auto-commits) with a clean tree, `scan_untested.py` clean, and `refresh_scaffold.py --check` in sync, so genuine additive work was performed rather than a re-verification loop.
+Board empty (bootstrap; no peer task). Genuine additive work performed: extended `code_utils.py` with `run_source(source, locals=None, filename="<input>")`, a validated wrapper around `:class:`code.InteractiveConsole`` that executes a Python source snippet in an isolated namespace and captures its stdout as a ``(output, more)`` tuple, with tests, README/CHANGELOG/PROJECT_STATUS updates, and `make refresh-scaffold` re-embed.
 
 This session's work (genuine, additive):
 
-- `time_utils.py`: added `gmtime(timestamp)`, a validated wrapper around :func:`time.gmtime` that converts a POSIX timestamp to a UTC :class:`time.struct_time`. It validates *timestamp* (``TypeError`` for a non-real number including ``bool``; ``ValueError`` for non-finite values), is listed in `__all__`, and has doctests.
-- `tests/test_time_utils.py`: added `test_gmtime_returns_struct_time`, `test_gmtime_matches_stdlib`, `test_gmtime_type_error`, `test_gmtime_rejects_bool`, and `test_gmtime_rejects_non_finite` covering the struct-time result and fields, stdlib equivalence, and the type/value validation paths; imported the new helper (30 tests total, all passing).
-- `gc_utils.py`: fixed a pre-existing public-API contract defect — `get_callbacks()` and `get_garbage()` were defined and tested but missing from `__all__`; added both to `__all__` so `tests.test_public_api` passes.
-- Updated `README.md` module index line and "Time Utility Functions" prose for `time_utils.py` to list `gmtime`.
+- `code_utils.py`: added `run_source(source, locals=None, filename="<input>")`, a validated wrapper around `:class:`code.InteractiveConsole`` that executes *source* in an isolated namespace, captures its stdout, and returns ``(output, more)`` where *more* signals incomplete input. It validates *source* (``TypeError`` for a non-str), is listed in `__all__`, and has doctests.
+- `tests/test_code_utils.py`: added `TestRunSource` covering printed-output capture, empty output for non-printing source, namespace writes, incomplete-source reporting, and the non-str ``TypeError`` path; imported the new helper.
+- Updated `README.md` module index line and "Interactive Console Utilities Module" prose for `code_utils.py` to list `run_source`.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `time_utils.py`, `tests/test_time_utils.py`, `gc_utils.py`, `README.md`, and `CHANGELOG.md`.
+- Ran `make refresh-scaffold` to re-embed `code_utils.py`, `tests/test_code_utils.py`, `README.md`, and `CHANGELOG.md`.
 
 ## Verification
 
-`python -m pytest tests/test_time_utils.py` — 30 passed; `python -m doctest time_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing notes (`os_utils.py`, `pathlib_utils.py`, `threading_utils.py`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+`python -m unittest tests.test_code_utils` — passed; `python -m doctest code_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
 
-Modified files: `time_utils.py`, `tests/test_time_utils.py`, `gc_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
+Modified files: `code_utils.py`, `tests/test_code_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
 
 ## Next task (for following agent)
 

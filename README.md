@@ -206,7 +206,7 @@ tokenize_utils.py         # Source tokenization utilities wrapping stdlib tokeni
 socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, connect_socket, send_all, receive_bytes, resolve_address, error_name)
 sysconfig_utils.py        # Build configuration utilities wrapping stdlib sysconfig (get_config_vars, get_config_var, get_paths, get_path, get_platform, get_scheme_names)
 mimetypes_utils.py        # MIME type detection utilities wrapping stdlib mimetypes (guess_type, guess_extension, guess_all_extensions, add_type, init_database)
-code_utils.py             # Interactive console utilities wrapping stdlib code (interact, compile_command, console_class, interpreter_class)
+code_utils.py             # Interactive console utilities wrapping stdlib code (interact, compile_command, console_class, interpreter_class, run_source)
 codeop_utils.py           # Utilities for compiling possibly-incomplete Python source (wrapping stdlib codeop)
 copyreg_utils.py          # Pickle support registration utilities wrapping stdlib copyreg (add_extension, remove_extension, clear_extension_cache, constructor, dispatch_table, pickle)
 fileinput_utils.py        # File input iteration utilities wrapping stdlib fileinput (read_lines, count_lines, filenames)
@@ -1435,7 +1435,7 @@ The project includes mailcap utilities in `mailcap_utils.py` wrapping the standa
 
 ## Interactive Console Utilities Module
 
-The project includes interactive console utilities in `code_utils.py` wrapping the standard library `code` module: `interact` runs an interactive console session, `compile_command` compiles a single console command and returns `None` while the input is incomplete, `console_class` returns the `InteractiveConsole` class, and `interpreter_class` returns the `InteractiveInterpreter` class. The module is tested in `tests/test_code_utils.py`.
+The project includes interactive console utilities in `code_utils.py` wrapping the standard library `code` module: `interact` runs an interactive console session, `compile_command` compiles a single console command and returns `None` while the input is incomplete, `console_class` returns the `InteractiveConsole` class, `interpreter_class` returns the `InteractiveInterpreter` class, and `run_source` executes a source snippet in an isolated console namespace while capturing its stdout. The module is tested in `tests/test_code_utils.py`.
 
 ## Codeop Utilities Module
 

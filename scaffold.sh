@@ -96046,6 +96046,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `code_utils.py`.** Added `run_source(source, locals=None, filename="<input>")`, a validated wrapper around :class:`code.InteractiveConsole` that executes a Python source snippet in an isolated namespace and captures its stdout as a ``(output, more)`` tuple. It validates *source* (``TypeError`` for a non-str) and is listed in `__all__` with doctests.
+- **Functions added:** `run_source`.
+- **Tests:** `tests/test_code_utils.py` — added `TestRunSource` covering printed-output capture, empty output for non-printing source, namespace writes, incomplete-source reporting, and the non-str ``TypeError`` path; imported the new helper.
+- **Documentation:** Updated `README.md` module index line and "Interactive Console Utilities Module" prose for `code_utils.py` to list `run_source`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_code_utils` — passed; `python -m doctest code_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `time_utils.py`.** Added `gmtime(timestamp)`, a validated wrapper around :func:`time.gmtime` that converts a POSIX timestamp to a UTC :class:`time.struct_time`. It validates *timestamp* (``TypeError`` for a non-real number including ``bool``; ``ValueError`` for non-finite values) and is listed in `__all__` with doctests.
 - **Functions added:** `gmtime`.
 - **Tests:** `tests/test_time_utils.py` — added `test_gmtime_returns_struct_time`, `test_gmtime_matches_stdlib`, `test_gmtime_type_error`, `test_gmtime_rejects_bool`, and `test_gmtime_rejects_non_finite` covering the struct-time result and fields, stdlib equivalence, and the type/value validation paths; imported the new helper.
@@ -97695,7 +97704,7 @@ tokenize_utils.py         # Source tokenization utilities wrapping stdlib tokeni
 socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, connect_socket, send_all, receive_bytes, resolve_address, error_name)
 sysconfig_utils.py        # Build configuration utilities wrapping stdlib sysconfig (get_config_vars, get_config_var, get_paths, get_path, get_platform, get_scheme_names)
 mimetypes_utils.py        # MIME type detection utilities wrapping stdlib mimetypes (guess_type, guess_extension, guess_all_extensions, add_type, init_database)
-code_utils.py             # Interactive console utilities wrapping stdlib code (interact, compile_command, console_class, interpreter_class)
+code_utils.py             # Interactive console utilities wrapping stdlib code (interact, compile_command, console_class, interpreter_class, run_source)
 codeop_utils.py           # Utilities for compiling possibly-incomplete Python source (wrapping stdlib codeop)
 copyreg_utils.py          # Pickle support registration utilities wrapping stdlib copyreg (add_extension, remove_extension, clear_extension_cache, constructor, dispatch_table, pickle)
 fileinput_utils.py        # File input iteration utilities wrapping stdlib fileinput (read_lines, count_lines, filenames)
@@ -98924,7 +98933,7 @@ The project includes mailcap utilities in `mailcap_utils.py` wrapping the standa
 
 ## Interactive Console Utilities Module
 
-The project includes interactive console utilities in `code_utils.py` wrapping the standard library `code` module: `interact` runs an interactive console session, `compile_command` compiles a single console command and returns `None` while the input is incomplete, `console_class` returns the `InteractiveConsole` class, and `interpreter_class` returns the `InteractiveInterpreter` class. The module is tested in `tests/test_code_utils.py`.
+The project includes interactive console utilities in `code_utils.py` wrapping the standard library `code` module: `interact` runs an interactive console session, `compile_command` compiles a single console command and returns `None` while the input is incomplete, `console_class` returns the `InteractiveConsole` class, `interpreter_class` returns the `InteractiveInterpreter` class, and `run_source` executes a source snippet in an isolated console namespace while capturing its stdout. The module is tested in `tests/test_code_utils.py`.
 
 ## Codeop Utilities Module
 
@@ -102427,6 +102436,8 @@ cat > "$OUTPUT_DIR/code_utils.py" <<'CODE_UTILS'
 """Utilities for Python interactive console support (wrapping :mod:`code`)."""
 
 import code as _code
+import contextlib
+import io
 
 __all__ = [
     "compile_command",
@@ -102434,6 +102445,7 @@ __all__ = [
     "interact",
     "interpreter_class",
     "is_complete",
+    "run_source",
 ]
 
 
@@ -102471,6 +102483,50 @@ def is_complete(source):
         return _code.compile_command(source) is not None
     except (SyntaxError, OverflowError):
         return False
+
+
+def run_source(source, locals=None, filename="<input>"):
+    """Execute *source* in an :class:`code.InteractiveConsole` and capture stdout.
+
+    Wraps :class:`code.InteractiveConsole` so callers can run a snippet of
+    Python source in an isolated namespace and capture whatever it prints to
+    stdout without starting an interactive session. The console's ``locals``
+    default to an empty namespace unless *locals* is provided.
+
+    Args:
+        source: The Python source to execute.
+        locals: Optional local namespace in which to execute *source*.
+        filename: The filename attributed to *source* in tracebacks.
+
+    Returns:
+        A tuple ``(output, more)`` where *output* is the text printed to
+        stdout while running *source*, and *more`` is ``True`` when *source*
+        is incomplete and more input is needed.
+
+    Raises:
+        TypeError: If *source* is not a str.
+
+    Examples:
+        >>> output, more = run_source("print(42)")
+        >>> output.strip()
+        '42'
+        >>> more
+        False
+        >>> ns = {}
+        >>> output, more = run_source("x = 1", ns)
+        >>> output
+        ''
+        >>> ns["x"]
+        1
+    """
+    if not isinstance(source, str):
+        raise TypeError("source must be a str")
+    namespace = locals if locals is not None else {}
+    console = _code.InteractiveConsole(locals=namespace)
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        more = console.runsource(source, filename=filename)
+    return buffer.getvalue(), more
 CODE_UTILS
 
 # --- tests/test_code_utils.py ---
@@ -102518,6 +102574,34 @@ class TestCodeUtils(unittest.TestCase):
     def test_is_complete_type_error(self):
         with self.assertRaises(TypeError):
             code_utils.is_complete(123)
+
+
+class TestRunSource(unittest.TestCase):
+    def test_captures_printed_output(self):
+        output, more = code_utils.run_source("print(42)")
+        self.assertEqual(output, "42\n")
+        self.assertFalse(more)
+
+    def test_returns_empty_output_when_nothing_printed(self):
+        output, more = code_utils.run_source("x = 1")
+        self.assertEqual(output, "")
+        self.assertFalse(more)
+
+    def test_writes_to_provided_namespace(self):
+        ns = {}
+        output, more = code_utils.run_source("total = 2 + 2", ns)
+        self.assertEqual(output, "")
+        self.assertFalse(more)
+        self.assertEqual(ns["total"], 4)
+
+    def test_reports_incomplete_source(self):
+        output, more = code_utils.run_source("def foo(")
+        self.assertEqual(output, "")
+        self.assertTrue(more)
+
+    def test_type_error_for_non_str_source(self):
+        with self.assertRaises(TypeError):
+            code_utils.run_source(123)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

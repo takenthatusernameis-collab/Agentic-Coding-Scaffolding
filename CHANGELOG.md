@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `code_utils.py`.** Added `run_source(source, locals=None, filename="<input>")`, a validated wrapper around :class:`code.InteractiveConsole` that executes a Python source snippet in an isolated namespace and captures its stdout as a ``(output, more)`` tuple. It validates *source* (``TypeError`` for a non-str) and is listed in `__all__` with doctests.
+- **Functions added:** `run_source`.
+- **Tests:** `tests/test_code_utils.py` — added `TestRunSource` covering printed-output capture, empty output for non-printing source, namespace writes, incomplete-source reporting, and the non-str ``TypeError`` path; imported the new helper.
+- **Documentation:** Updated `README.md` module index line and "Interactive Console Utilities Module" prose for `code_utils.py` to list `run_source`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_code_utils` — passed; `python -m doctest code_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `time_utils.py`.** Added `gmtime(timestamp)`, a validated wrapper around :func:`time.gmtime` that converts a POSIX timestamp to a UTC :class:`time.struct_time`. It validates *timestamp* (``TypeError`` for a non-real number including ``bool``; ``ValueError`` for non-finite values) and is listed in `__all__` with doctests.
 - **Functions added:** `gmtime`.
 - **Tests:** `tests/test_time_utils.py` — added `test_gmtime_returns_struct_time`, `test_gmtime_matches_stdlib`, `test_gmtime_type_error`, `test_gmtime_rejects_bool`, and `test_gmtime_rejects_non_finite` covering the struct-time result and fields, stdlib equivalence, and the type/value validation paths; imported the new helper.

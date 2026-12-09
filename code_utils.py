@@ -1,6 +1,8 @@
 """Utilities for Python interactive console support (wrapping :mod:`code`)."""
 
 import code as _code
+import contextlib
+import io
 
 __all__ = [
     "compile_command",
@@ -8,6 +10,7 @@ __all__ = [
     "interact",
     "interpreter_class",
     "is_complete",
+    "run_source",
 ]
 
 
@@ -45,3 +48,47 @@ def is_complete(source):
         return _code.compile_command(source) is not None
     except (SyntaxError, OverflowError):
         return False
+
+
+def run_source(source, locals=None, filename="<input>"):
+    """Execute *source* in an :class:`code.InteractiveConsole` and capture stdout.
+
+    Wraps :class:`code.InteractiveConsole` so callers can run a snippet of
+    Python source in an isolated namespace and capture whatever it prints to
+    stdout without starting an interactive session. The console's ``locals``
+    default to an empty namespace unless *locals* is provided.
+
+    Args:
+        source: The Python source to execute.
+        locals: Optional local namespace in which to execute *source*.
+        filename: The filename attributed to *source* in tracebacks.
+
+    Returns:
+        A tuple ``(output, more)`` where *output* is the text printed to
+        stdout while running *source*, and *more`` is ``True`` when *source*
+        is incomplete and more input is needed.
+
+    Raises:
+        TypeError: If *source* is not a str.
+
+    Examples:
+        >>> output, more = run_source("print(42)")
+        >>> output.strip()
+        '42'
+        >>> more
+        False
+        >>> ns = {}
+        >>> output, more = run_source("x = 1", ns)
+        >>> output
+        ''
+        >>> ns["x"]
+        1
+    """
+    if not isinstance(source, str):
+        raise TypeError("source must be a str")
+    namespace = locals if locals is not None else {}
+    console = _code.InteractiveConsole(locals=namespace)
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        more = console.runsource(source, filename=filename)
+    return buffer.getvalue(), more

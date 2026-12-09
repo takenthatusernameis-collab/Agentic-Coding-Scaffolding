@@ -43,5 +43,33 @@ class TestCodeUtils(unittest.TestCase):
             code_utils.is_complete(123)
 
 
+class TestRunSource(unittest.TestCase):
+    def test_captures_printed_output(self):
+        output, more = code_utils.run_source("print(42)")
+        self.assertEqual(output, "42\n")
+        self.assertFalse(more)
+
+    def test_returns_empty_output_when_nothing_printed(self):
+        output, more = code_utils.run_source("x = 1")
+        self.assertEqual(output, "")
+        self.assertFalse(more)
+
+    def test_writes_to_provided_namespace(self):
+        ns = {}
+        output, more = code_utils.run_source("total = 2 + 2", ns)
+        self.assertEqual(output, "")
+        self.assertFalse(more)
+        self.assertEqual(ns["total"], 4)
+
+    def test_reports_incomplete_source(self):
+        output, more = code_utils.run_source("def foo(")
+        self.assertEqual(output, "")
+        self.assertTrue(more)
+
+    def test_type_error_for_non_str_source(self):
+        with self.assertRaises(TypeError):
+            code_utils.run_source(123)  # type: ignore[arg-type]
+
+
 if __name__ == "__main__":
     unittest.main()
