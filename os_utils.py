@@ -6,10 +6,11 @@ environment using only the Python standard library.
 
 from __future__ import annotations
 
+import math
 import os
 import platform
 import shutil
-from typing import Any, Dict, Iterator, Optional
+from typing import Any, Dict, Iterator, Optional, Sequence
 
 __all__: list[str] = [
     "access",
@@ -57,6 +58,7 @@ __all__: list[str] = [
     "sync",
     "unset_env_var",
     "urandom",
+    "utime",
 ]
 
 
@@ -1209,6 +1211,62 @@ def link(src: str, dst: str) -> None:
     if not hasattr(os, "link"):
         raise NotImplementedError("link is not available on this platform")
     os.link(src, dst)
+
+
+def utime(path: str, times: Optional[Sequence[float]] = None) -> None:
+    """Set the access and modification times of the file at *path*.
+
+    Delegates to :func:`os.utime`. When *times* is ``None`` (the default)
+    the file's access and modification times are set to the current time;
+    otherwise *times* is a ``(atime, mtime)`` pair of seconds since the
+    epoch (ints or floats, as also returned by :func:`os.stat`).
+
+    Args:
+        path: Path of the file whose times are set.
+        times: Optional ``(atime, mtime)`` pair; ``None`` uses the
+            current time.
+
+    Raises:
+        TypeError: If ``path`` is not a string, or ``times`` is not a
+            sequence of exactly two numbers (``bool`` elements included).
+        ValueError: If an element of ``times`` is not finite (NaN or
+            infinite).
+        FileNotFoundError: If ``path`` does not exist.
+        PermissionError: If permission is denied.
+        OverflowError: If a time is out of range for the platform.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     utime(f, (1000000000, 1000000000))
+        ...     st = os.stat(f)
+        ...     st.st_atime == st.st_mtime == 1000000000
+        True
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     utime(f)  # set to the current time
+        ...     os.path.exists(f)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if times is None:
+        os.utime(path)
+        return
+    if isinstance(times, (str, bytes)) or not isinstance(times, Sequence):
+        raise TypeError("times must be a sequence of two numbers or None")
+    if len(times) != 2:
+        raise TypeError("times must contain exactly two numbers (atime, mtime)")
+    atime, mtime = times
+    for value in (atime, mtime):
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            raise TypeError("times elements must be ints or floats")
+        if not math.isfinite(value):
+            raise ValueError("times elements must be finite")
+    os.utime(path, (float(atime), float(mtime)))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,29 @@
 ## This session
 
+Board empty (bootstrap; no peer task). Baseline delta at HEAD (`53af8c7d`): `python tools/refresh_scaffold.py --check` reported 6 stale embedded copies and `tests.test_scaffold_sync` failed 7 tests — the prior `link`/`timegm`/`ignore_patterns` changes were committed without re-embedding `scaffold.sh`. Genuine additive work performed: extended `os_utils.py` with `utime(path, times=None)`, a validated wrapper around :func:`os.utime` that sets a file's access and modification times, plus `make refresh-scaffold` to repair the stale embedded copies.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `utime(path, times=None)`, a validated wrapper around :func:`os.utime` that sets atime/mtime from an ``(atime, mtime)`` pair (or the current time when *times* is ``None``). It validates *path* (``TypeError`` for a non-string) and *times* (``TypeError`` for a non-sequence, length ≠ 2, or non-numeric/`bool` element; ``ValueError`` for non-finite elements), is listed in `__all__`, and has a doctest.
+- `tests/test_os_utils.py`: added `TestUtime` (9 tests) covering atime/mtime setting, list/float inputs, the ``None`` path, all validation paths, and missing-path ``FileNotFoundError``; imported the new helper.
+- Updated `README.md` "Operating System Utilities Module" prose to list `utime`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension and the scaffold-sync repair.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `tests/test_calendar_utils.py`, and `tests/test_shutil_utils.py` (the six stale copies plus this session's changes), restoring `tests.test_scaffold_sync` to green.
+
+## Verification
+
+`python -m unittest tests.test_os_utils` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for changed files; `make audit-contracts` — only pre-existing delegating-wrapper notes (plus `utime`, consistent with `chmod`/`link`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`, `.kilo/handover.md`, `.kilo/next_task.md`.
+
+## Next task (for following agent)
+
+Repository green for this session's changes (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing helper (remaining `os` candidates: `os.walk`-style traversal is already covered by `scandir`; consider `os.truncate`, `os.fsync`, or a `pathlib`-adjacent helper) or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `make refresh-scaffold --check`; update PROJECT_STATUS.md and prepend a CHANGELOG.md entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (bootstrap; no peer task). Genuine additive work performed: extended `os_utils.py` with `symlink(src, dst, target_is_directory=False)`, a validated wrapper around :func:`os.symlink` that creates a symbolic link at *dst* pointing to *src* (natural companion to `readlink`). It validates *src* and *dst* (``TypeError`` for a non-string) and *target_is_directory* (``TypeError`` for a non-bool), raises ``FileExistsError`` if *dst* already exists, and is listed in `__all__` with a doctest, with tests, README/CHANGELOG/PROJECT_STATUS updates, and `make refresh-scaffold` re-embed.
 
 This session's work (genuine, additive):

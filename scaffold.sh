@@ -94525,6 +94525,7 @@ from shutil_utils import (
     disk_usage,
     get_archive_formats,
     get_unpack_formats,
+    ignore_patterns,
     make_archive,
     move,
     remove_tree,
@@ -94737,6 +94738,22 @@ class TestShutilUtils(unittest.TestCase):
     def test_chown_missing_path(self) -> None:
         with self.assertRaises(FileNotFoundError):
             chown(self.src / "missing.txt")
+
+    def test_ignore_patterns_callable_matches(self) -> None:
+        ignore = ignore_patterns("*.tmp", "__pycache__")
+        matched = ignore(str(self.src), ["keep.txt", "drop.tmp", "__pycache__"])
+        self.assertEqual(matched, {"drop.tmp", "__pycache__"})
+
+    def test_ignore_patterns_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            ignore_patterns("*.tmp", 123)  # type: ignore[arg-type]
+
+    def test_ignore_patterns_with_copy_tree(self) -> None:
+        (self.src / "keep.txt").write_text("x")
+        (self.src / "drop.tmp").write_text("x")
+        copy_tree(self.src, self.dst, ignore=ignore_patterns("*.tmp"))
+        self.assertTrue((self.dst / "keep.txt").exists())
+        self.assertFalse((self.dst / "drop.tmp").exists())
 TEST_SHUTIL_UTILS
 
 # --- interval_utils.py ---
@@ -96099,6 +96116,24 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased
+
+- **Extension — `os_utils.py`.** Added `utime(path, times=None)`, a validated wrapper around :func:`os.utime` that sets a file's access and modification times (to an ``(atime, mtime)`` pair, or to the current time when *times* is ``None``). It validates *path* (``TypeError`` for a non-string) and *times* (``TypeError`` for a non-sequence, a sequence whose length is not two, or a non-numeric/`bool` element; ``ValueError`` for a non-finite element), raises ``FileNotFoundError`` if *path* does not exist, and is listed in `__all__` with a doctest. This session also re-embedded copies left stale at HEAD by the `link`, `calendar_utils.timegm`, and `shutil_utils.ignore_patterns`/`copy_tree` sessions (`tests/test_scaffold_sync` failed 7 tests at HEAD) via `make refresh-scaffold`.
+- **Functions added:** `utime`.
+- **Tests:** `tests/test_os_utils.py` — added `TestUtime` covering setting atime/mtime, list/float inputs, the ``None`` current-time path, per-argument ``TypeError`` paths (path, non-sequence/wrong-length/non-numeric times), the non-finite ``ValueError`` path, and missing-path ``FileNotFoundError``; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `utime`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers), plus scaffold-sync repair for the stale embedded copies.
+- **Validation:** `python -m unittest tests.test_os_utils` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for changed files; `make audit-contracts` — only pre-existing delegating-wrapper notes (plus `utime`, consistent with `chmod`/`link`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
+- **Extension — `os_utils.py`.** Added `link(src, dst)`, a validated wrapper around :func:`os.link` that creates a hard link at *dst* pointing to the file *src* (natural companion to `symlink`; shares the same inode). It validates *src* and *dst* (``TypeError`` for a non-string), raises ``FileExistsError`` if *dst* already exists and ``FileNotFoundError`` if *src* does not exist; it is listed in `__all__` with a doctest.
+- **Functions added:** `link`.
+- **Tests:** `tests/test_os_utils.py` — added `TestLink` covering hard-link creation, shared inode and content, per-argument non-string ``TypeError`` paths, missing-source ``FileNotFoundError``, and existing-destination ``FileExistsError``; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `link`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils.TestLink` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing delegating-wrapper notes (plus `link`, consistent with `symlink`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
 ## Unreleased
 
 - **Extension — `os_utils.py`.** Added `symlink(src, dst, target_is_directory=False)`, a validated wrapper around :func:`os.symlink` that creates a symbolic link at *dst* pointing to *src* (natural companion to `readlink`). It validates *src* and *dst* (``TypeError`` for a non-string) and *target_is_directory* (``TypeError`` for a non-bool), and raises ``FileExistsError`` if *dst* already exists; it is listed in `__all__` with a doctest.
@@ -98808,7 +98843,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -101501,6 +101536,34 @@ def test_month_value_error():
         pass
     else:
         raise AssertionError("expected ValueError")
+
+
+class TestTimegm(unittest.TestCase):
+    def test_timegm_epoch(self):
+        self.assertEqual(m.timegm((1970, 1, 1, 0, 0, 0)), 0)
+
+    def test_timegm_matches_stdlib(self):
+        stamp = (2024, 6, 15, 12, 30, 45)
+        self.assertEqual(m.timegm(stamp), calendar.timegm(stamp))
+
+    def test_timegm_list_input(self):
+        self.assertEqual(m.timegm([1970, 1, 1, 0, 0, 0]), 0)
+
+    def test_timegm_type_error_not_tuple(self):
+        with self.assertRaises(TypeError):
+            m.timegm("1970-01-01")  # type: ignore[arg-type]
+
+    def test_timegm_type_error_short_tuple(self):
+        with self.assertRaises(TypeError):
+            m.timegm((1970, 1, 1))  # type: ignore[arg-type]
+
+    def test_timegm_type_error_non_int_element(self):
+        with self.assertRaises(TypeError):
+            m.timegm((1970, 1, 1, 0, 0, "0"))  # type: ignore[arg-type]
+
+    def test_timegm_type_error_bool_element(self):
+        with self.assertRaises(TypeError):
+            m.timegm((1970, 1, 1, 0, 0, True))  # type: ignore[arg-type]
 TEST_CALENDAR_UTILS
 
 # --- call_once_utils.py ---
@@ -134741,10 +134804,11 @@ environment using only the Python standard library.
 
 from __future__ import annotations
 
+import math
 import os
 import platform
 import shutil
-from typing import Any, Dict, Iterator, Optional
+from typing import Any, Dict, Iterator, Optional, Sequence
 
 __all__: list[str] = [
     "access",
@@ -134773,6 +134837,7 @@ __all__: list[str] = [
     "is_linux",
     "is_macos",
     "is_windows",
+    "link",
     "listdir",
     "mkdir",
     "makedirs",
@@ -134791,6 +134856,7 @@ __all__: list[str] = [
     "sync",
     "unset_env_var",
     "urandom",
+    "utime",
 ]
 
 
@@ -135905,6 +135971,102 @@ def symlink(src: str, dst: str, target_is_directory: bool = False) -> None:
     os.symlink(src, dst, target_is_directory=target_is_directory)
 
 
+def link(src: str, dst: str) -> None:
+    """Create a hard link at *dst* pointing to the file *src*.
+
+    Delegates to :func:`os.link`, which creates a hard link (another name
+    for the same underlying file) at *dst* referring to *src*. Unlike
+    :func:`symlink`, a hard link is not a distinct file and shares the
+    same inode as *src*, so changes through one name are visible through
+    the other.
+
+    Args:
+        src: Path of the existing file to link to.
+        dst: Path of the hard link to create.
+
+    Raises:
+        TypeError: If ``src`` or ``dst`` is not a string.
+        FileExistsError: If ``dst`` already exists.
+        FileNotFoundError: If ``src`` does not exist.
+        PermissionError: If permission is denied.
+        OSError: If ``src`` is a directory.
+        NotImplementedError: If the platform does not support hard links.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = os.path.join(tmp, "target.txt")
+        ...     _ = open(target, "w").write("data")
+        ...     hard = os.path.join(tmp, "hard.txt")
+        ...     link(target, hard)
+        ...     os.stat(hard).st_ino == os.stat(target).st_ino
+        True
+    """
+    if not isinstance(src, str):
+        raise TypeError("src must be a string")
+    if not isinstance(dst, str):
+        raise TypeError("dst must be a string")
+    if not hasattr(os, "link"):
+        raise NotImplementedError("link is not available on this platform")
+    os.link(src, dst)
+
+
+def utime(path: str, times: Optional[Sequence[float]] = None) -> None:
+    """Set the access and modification times of the file at *path*.
+
+    Delegates to :func:`os.utime`. When *times* is ``None`` (the default)
+    the file's access and modification times are set to the current time;
+    otherwise *times* is a ``(atime, mtime)`` pair of seconds since the
+    epoch (ints or floats, as also returned by :func:`os.stat`).
+
+    Args:
+        path: Path of the file whose times are set.
+        times: Optional ``(atime, mtime)`` pair; ``None`` uses the
+            current time.
+
+    Raises:
+        TypeError: If ``path`` is not a string, or ``times`` is not a
+            sequence of exactly two numbers (``bool`` elements included).
+        ValueError: If an element of ``times`` is not finite (NaN or
+            infinite).
+        FileNotFoundError: If ``path`` does not exist.
+        PermissionError: If permission is denied.
+        OverflowError: If a time is out of range for the platform.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     utime(f, (1000000000, 1000000000))
+        ...     st = os.stat(f)
+        ...     st.st_atime == st.st_mtime == 1000000000
+        True
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     utime(f)  # set to the current time
+        ...     os.path.exists(f)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if times is None:
+        os.utime(path)
+        return
+    if isinstance(times, (str, bytes)) or not isinstance(times, Sequence):
+        raise TypeError("times must be a sequence of two numbers or None")
+    if len(times) != 2:
+        raise TypeError("times must contain exactly two numbers (atime, mtime)")
+    atime, mtime = times
+    for value in (atime, mtime):
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            raise TypeError("times elements must be ints or floats")
+        if not math.isfinite(value):
+            raise ValueError("times elements must be finite")
+    os.utime(path, (float(atime), float(mtime)))
+
+
 if __name__ == "__main__":
     import json
 
@@ -135948,6 +136110,7 @@ from os_utils import (
     is_linux,
     is_macos,
     is_windows,
+    link,
     listdir,
     makedirs,
     mkdir,
@@ -135966,6 +136129,7 @@ from os_utils import (
     sync,
     unset_env_var,
     urandom,
+    utime,
 )
 
 
@@ -136889,6 +137053,124 @@ class TestSymlink(unittest.TestCase):
             symlink(existing, link)
             with self.assertRaises(FileExistsError):
                 symlink(existing, link)
+
+
+class TestLink(unittest.TestCase):
+    def test_link(self):
+        import tempfile
+
+        if not hasattr(os, "link"):
+            self.skipTest("link not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("data")
+            hard = os.path.join(tmp, "hard.txt")
+            link(target, hard)
+            self.assertTrue(os.path.exists(hard))
+            self.assertEqual(os.stat(hard).st_ino, os.stat(target).st_ino)
+            with open(hard) as fp:
+                self.assertEqual(fp.read(), "data")
+
+    def test_link_type_error_src(self):
+        with self.assertRaises(TypeError):
+            link(123, "dst")  # type: ignore[arg-type]
+
+    def test_link_type_error_dst(self):
+        with self.assertRaises(TypeError):
+            link("src", 123)  # type: ignore[arg-type]
+
+    def test_link_missing_src_raises(self):
+        import tempfile
+
+        if not hasattr(os, "link"):
+            self.skipTest("link not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "missing.txt")
+            hard = os.path.join(tmp, "hard.txt")
+            with self.assertRaises(FileNotFoundError):
+                link(missing, hard)
+
+    def test_link_exists_raises(self):
+        import tempfile
+
+        if not hasattr(os, "link"):
+            self.skipTest("link not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("data")
+            hard = os.path.join(tmp, "hard.txt")
+            link(target, hard)
+            with self.assertRaises(FileExistsError):
+                link(target, hard)
+
+
+class TestUtime(unittest.TestCase):
+    def _make_file(self, tmp: str) -> str:
+        path = os.path.join(tmp, "file.txt")
+        with open(path, "w") as fp:
+            fp.write("data")
+        return path
+
+    def test_utime_sets_atime_and_mtime(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._make_file(tmp)
+            utime(path, (1000000000, 1000000000))
+            st = os.stat(path)
+            self.assertEqual(st.st_atime, 1000000000)
+            self.assertEqual(st.st_mtime, 1000000000)
+
+    def test_utime_accepts_list_and_floats(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._make_file(tmp)
+            utime(path, [1000000000.5, 1000000001.5])  # type: ignore[list-item]
+            st = os.stat(path)
+            self.assertAlmostEqual(st.st_atime, 1000000000.5, places=3)
+            self.assertAlmostEqual(st.st_mtime, 1000000001.5, places=3)
+
+    def test_utime_none_uses_current_time(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._make_file(tmp)
+            utime(path, (1000000000, 1000000000))
+            utime(path)
+            self.assertGreater(os.stat(path).st_mtime, 1000000000)
+
+    def test_utime_type_error_path(self) -> None:
+        with self.assertRaises(TypeError):
+            utime(123, (0, 0))  # type: ignore[arg-type]
+
+    def test_utime_type_error_times_not_sequence(self) -> None:
+        with self.assertRaises(TypeError):
+            utime("path", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            utime("path", "ab")  # type: ignore[arg-type]
+
+    def test_utime_type_error_times_wrong_length(self) -> None:
+        with self.assertRaises(TypeError):
+            utime("path", (1,))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            utime("path", (1, 2, 3))  # type: ignore[arg-type]
+
+    def test_utime_type_error_times_non_number_element(self) -> None:
+        with self.assertRaises(TypeError):
+            utime("path", (1, "x"))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            utime("path", (True, 1))  # type: ignore[arg-type]
+
+    def test_utime_value_error_non_finite(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._make_file(tmp)
+            with self.assertRaises(ValueError):
+                utime(path, (float("nan"), 1.0))
+            with self.assertRaises(ValueError):
+                utime(path, (1.0, float("inf")))
+
+    def test_utime_missing_path_raises(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "missing.txt")
+            with self.assertRaises(FileNotFoundError):
+                utime(missing, (1000000000, 1000000000))
 
 
 if __name__ == "__main__":

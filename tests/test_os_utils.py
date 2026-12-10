@@ -52,6 +52,7 @@ from os_utils import (
     sync,
     unset_env_var,
     urandom,
+    utime,
 )
 
 
@@ -1026,6 +1027,73 @@ class TestLink(unittest.TestCase):
             link(target, hard)
             with self.assertRaises(FileExistsError):
                 link(target, hard)
+
+
+class TestUtime(unittest.TestCase):
+    def _make_file(self, tmp: str) -> str:
+        path = os.path.join(tmp, "file.txt")
+        with open(path, "w") as fp:
+            fp.write("data")
+        return path
+
+    def test_utime_sets_atime_and_mtime(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._make_file(tmp)
+            utime(path, (1000000000, 1000000000))
+            st = os.stat(path)
+            self.assertEqual(st.st_atime, 1000000000)
+            self.assertEqual(st.st_mtime, 1000000000)
+
+    def test_utime_accepts_list_and_floats(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._make_file(tmp)
+            utime(path, [1000000000.5, 1000000001.5])  # type: ignore[list-item]
+            st = os.stat(path)
+            self.assertAlmostEqual(st.st_atime, 1000000000.5, places=3)
+            self.assertAlmostEqual(st.st_mtime, 1000000001.5, places=3)
+
+    def test_utime_none_uses_current_time(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._make_file(tmp)
+            utime(path, (1000000000, 1000000000))
+            utime(path)
+            self.assertGreater(os.stat(path).st_mtime, 1000000000)
+
+    def test_utime_type_error_path(self) -> None:
+        with self.assertRaises(TypeError):
+            utime(123, (0, 0))  # type: ignore[arg-type]
+
+    def test_utime_type_error_times_not_sequence(self) -> None:
+        with self.assertRaises(TypeError):
+            utime("path", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            utime("path", "ab")  # type: ignore[arg-type]
+
+    def test_utime_type_error_times_wrong_length(self) -> None:
+        with self.assertRaises(TypeError):
+            utime("path", (1,))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            utime("path", (1, 2, 3))  # type: ignore[arg-type]
+
+    def test_utime_type_error_times_non_number_element(self) -> None:
+        with self.assertRaises(TypeError):
+            utime("path", (1, "x"))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            utime("path", (True, 1))  # type: ignore[arg-type]
+
+    def test_utime_value_error_non_finite(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._make_file(tmp)
+            with self.assertRaises(ValueError):
+                utime(path, (float("nan"), 1.0))
+            with self.assertRaises(ValueError):
+                utime(path, (1.0, float("inf")))
+
+    def test_utime_missing_path_raises(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "missing.txt")
+            with self.assertRaises(FileNotFoundError):
+                utime(missing, (1000000000, 1000000000))
 
 
 if __name__ == "__main__":

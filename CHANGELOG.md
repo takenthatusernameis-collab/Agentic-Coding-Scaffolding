@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `utime(path, times=None)`, a validated wrapper around :func:`os.utime` that sets a file's access and modification times (to an ``(atime, mtime)`` pair, or to the current time when *times* is ``None``). It validates *path* (``TypeError`` for a non-string) and *times* (``TypeError`` for a non-sequence, a sequence whose length is not two, or a non-numeric/`bool` element; ``ValueError`` for a non-finite element), raises ``FileNotFoundError`` if *path* does not exist, and is listed in `__all__` with a doctest. This session also re-embedded copies left stale at HEAD by the `link`, `calendar_utils.timegm`, and `shutil_utils.ignore_patterns`/`copy_tree` sessions (`tests/test_scaffold_sync` failed 7 tests at HEAD) via `make refresh-scaffold`.
+- **Functions added:** `utime`.
+- **Tests:** `tests/test_os_utils.py` — added `TestUtime` covering setting atime/mtime, list/float inputs, the ``None`` current-time path, per-argument ``TypeError`` paths (path, non-sequence/wrong-length/non-numeric times), the non-finite ``ValueError`` path, and missing-path ``FileNotFoundError``; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `utime`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers), plus scaffold-sync repair for the stale embedded copies.
+- **Validation:** `python -m unittest tests.test_os_utils` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for changed files; `make audit-contracts` — only pre-existing delegating-wrapper notes (plus `utime`, consistent with `chmod`/`link`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `link(src, dst)`, a validated wrapper around :func:`os.link` that creates a hard link at *dst* pointing to the file *src* (natural companion to `symlink`; shares the same inode). It validates *src* and *dst* (``TypeError`` for a non-string), raises ``FileExistsError`` if *dst* already exists and ``FileNotFoundError`` if *src* does not exist; it is listed in `__all__` with a doctest.
 - **Functions added:** `link`.
 - **Tests:** `tests/test_os_utils.py` — added `TestLink` covering hard-link creation, shared inode and content, per-argument non-string ``TypeError`` paths, missing-source ``FileNotFoundError``, and existing-destination ``FileExistsError``; imported the new helper.
