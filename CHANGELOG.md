@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `dup(fd)` and `isatty(fd)`, validated wrappers around :func:`os.dup` and :func:`os.isatty`. `dup` duplicates a file descriptor and returns the new one (lowest available number); it validates *fd* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value) and raises ``NotImplementedError`` where :func:`os.dup` is unavailable. `isatty` returns ``True`` if the file descriptor is open and connected to a tty-like device; it validates *fd* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value). Both are listed in `__all__` with doctests.
+- **Functions added:** `dup`, `isatty`.
+- **Tests:** `tests/test_os_utils.py` — added `TestDup` covering new descriptor creation, distinct descriptor returned, per-argument ``TypeError`` paths, and negative-fd ``ValueError``; added `TestIsatty` covering boolean return for invalid fd, per-argument ``TypeError`` paths, and negative-fd ``ValueError``; imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `dup` and `isatty`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 181 passed (1 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing delegating-wrapper notes (plus `dup` OSError, consistent with `pipe`/`fsync`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `pipe2(flags=0)`, a validated wrapper around :func:`os.pipe2` that creates a pair of connected ``(read_fd, write_fd)`` file descriptors with *flags* (such as ``os.O_NONBLOCK``/``os.O_CLOEXEC``) applied atomically to both descriptors. It validates *flags* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value) and raises ``NotImplementedError`` where :func:`os.pipe2` is unavailable. It is listed in `__all__` with a doctest.
 - **Functions added:** `pipe2`.
 - **Tests:** `tests/test_os_utils.py` — added `TestPipe2` covering descriptor creation and connected read/write behavior, ``O_CLOEXEC`` and ``O_NONBLOCK`` flag application, the ``TypeError``/``ValueError`` validation paths, and the default-flags signature; imported the new helper.

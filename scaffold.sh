@@ -96118,6 +96118,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `dup(fd)` and `isatty(fd)`, validated wrappers around :func:`os.dup` and :func:`os.isatty`. `dup` duplicates a file descriptor and returns the new one (lowest available number); it validates *fd* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value) and raises ``NotImplementedError`` where :func:`os.dup` is unavailable. `isatty` returns ``True`` if the file descriptor is open and connected to a tty-like device; it validates *fd* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value). Both are listed in `__all__` with doctests.
+- **Functions added:** `dup`, `isatty`.
+- **Tests:** `tests/test_os_utils.py` — added `TestDup` covering new descriptor creation, distinct descriptor returned, per-argument ``TypeError`` paths, and negative-fd ``ValueError``; added `TestIsatty` covering boolean return for invalid fd, per-argument ``TypeError`` paths, and negative-fd ``ValueError``; imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `dup` and `isatty`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 181 passed (1 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing delegating-wrapper notes (plus `dup` OSError, consistent with `pipe`/`fsync`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `pipe2(flags=0)`, a validated wrapper around :func:`os.pipe2` that creates a pair of connected ``(read_fd, write_fd)`` file descriptors with *flags* (such as ``os.O_NONBLOCK``/``os.O_CLOEXEC``) applied atomically to both descriptors. It validates *flags* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value) and raises ``NotImplementedError`` where :func:`os.pipe2` is unavailable. It is listed in `__all__` with a doctest.
 - **Functions added:** `pipe2`.
 - **Tests:** `tests/test_os_utils.py` — added `TestPipe2` covering descriptor creation and connected read/write behavior, ``O_CLOEXEC`` and ``O_NONBLOCK`` flag application, the ``TypeError``/``ValueError`` validation paths, and the default-flags signature; imported the new helper.
@@ -98879,7 +98888,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `isatty` checks whether a file descriptor is connected to a tty-like device, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134851,6 +134860,7 @@ __all__: list[str] = [
     "chdir",
     "chmod",
     "chown",
+    "dup",
     "expand_path",
     "find_executable",
     "fspath",
@@ -134875,6 +134885,7 @@ __all__: list[str] = [
     "is_linux",
     "is_macos",
     "is_windows",
+    "isatty",
     "link",
     "listdir",
     "mkdir",
@@ -136324,6 +136335,78 @@ def pipe2(flags: int = 0) -> tuple[int, int]:
     return os.pipe2(flags)
 
 
+def dup(fd: int) -> int:
+    """Duplicate the file descriptor *fd* and return the new one.
+
+    Delegates to :func:`os.dup`. The new descriptor refers to the same open
+    file description as *fd* and shares the same file offset and status flags.
+    The new descriptor is guaranteed to be the lowest-numbered available
+    file descriptor.
+
+    Args:
+        fd: The file descriptor to duplicate (a non-negative int).
+
+    Returns:
+        The new file descriptor (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support ``dup``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+        ...     try:
+        ...         new_fd = dup(fd)
+        ...         isinstance(new_fd, int) and new_fd >= 0
+        ...     finally:
+        ...         os.close(fd)
+        ...         os.close(new_fd)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "dup"):
+        raise NotImplementedError("dup is not available on this platform")
+    return os.dup(fd)
+
+
+def isatty(fd: int) -> bool:
+    """Return ``True`` if the file descriptor *fd* is open and connected to a tty.
+
+    Delegates to :func:`os.isatty`, which checks whether *fd* refers to a
+    terminal-like device.
+
+    Args:
+        fd: The file descriptor to check (a non-negative int).
+
+    Returns:
+        ``True`` if *fd* is open and connected to a tty, ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+
+    Examples:
+        >>> import os, sys
+        >>> isatty(sys.stdout.fileno())  # stdout is typically a tty
+        True
+        >>> isatty(999)  # invalid fd returns False, does not raise
+        False
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    return os.isatty(fd)
+
+
 if __name__ == "__main__":
     import json
 
@@ -136345,6 +136428,7 @@ from os_utils import (
     chdir,
     chmod,
     chown,
+    dup,
     expand_path,
     fdatasync,
     find_executable,
@@ -136369,6 +136453,7 @@ from os_utils import (
     is_linux,
     is_macos,
     is_windows,
+    isatty,
     link,
     listdir,
     makedirs,
@@ -137638,6 +137723,55 @@ class TestPipe2(unittest.TestCase):
         import inspect
 
         self.assertEqual(inspect.signature(pipe2).parameters["flags"].default, 0)
+
+
+class TestDup(unittest.TestCase):
+    def test_dup_returns_new_descriptor(self) -> None:
+        if not hasattr(os, "dup"):
+            self.skipTest("dup not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+            try:
+                new_fd = dup(fd)
+                self.assertIsInstance(new_fd, int)
+                self.assertGreaterEqual(new_fd, 0)
+                self.assertNotEqual(new_fd, fd)
+            finally:
+                os.close(fd)
+                os.close(new_fd)
+
+    def test_dup_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            dup("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            dup(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            dup(True)  # type: ignore[arg-type]
+
+    def test_dup_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            dup(-1)
+
+
+class TestIsatty(unittest.TestCase):
+    def test_isatty_returns_bool(self) -> None:
+        # Test with an invalid fd - should return False, not raise
+        result = isatty(999)
+        self.assertIsInstance(result, bool)
+        self.assertFalse(result)
+
+    def test_isatty_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            isatty("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isatty(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isatty(True)  # type: ignore[arg-type]
+
+    def test_isatty_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            isatty(-1)
 
 
 if __name__ == "__main__":

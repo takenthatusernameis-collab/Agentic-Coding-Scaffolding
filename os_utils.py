@@ -17,6 +17,7 @@ __all__: list[str] = [
     "chdir",
     "chmod",
     "chown",
+    "dup",
     "expand_path",
     "find_executable",
     "fspath",
@@ -41,6 +42,7 @@ __all__: list[str] = [
     "is_linux",
     "is_macos",
     "is_windows",
+    "isatty",
     "link",
     "listdir",
     "mkdir",
@@ -1488,6 +1490,78 @@ def pipe2(flags: int = 0) -> tuple[int, int]:
     if not hasattr(os, "pipe2"):
         raise NotImplementedError("pipe2 is not available on this platform")
     return os.pipe2(flags)
+
+
+def dup(fd: int) -> int:
+    """Duplicate the file descriptor *fd* and return the new one.
+
+    Delegates to :func:`os.dup`. The new descriptor refers to the same open
+    file description as *fd* and shares the same file offset and status flags.
+    The new descriptor is guaranteed to be the lowest-numbered available
+    file descriptor.
+
+    Args:
+        fd: The file descriptor to duplicate (a non-negative int).
+
+    Returns:
+        The new file descriptor (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support ``dup``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+        ...     try:
+        ...         new_fd = dup(fd)
+        ...         isinstance(new_fd, int) and new_fd >= 0
+        ...     finally:
+        ...         os.close(fd)
+        ...         os.close(new_fd)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "dup"):
+        raise NotImplementedError("dup is not available on this platform")
+    return os.dup(fd)
+
+
+def isatty(fd: int) -> bool:
+    """Return ``True`` if the file descriptor *fd* is open and connected to a tty.
+
+    Delegates to :func:`os.isatty`, which checks whether *fd* refers to a
+    terminal-like device.
+
+    Args:
+        fd: The file descriptor to check (a non-negative int).
+
+    Returns:
+        ``True`` if *fd* is open and connected to a tty, ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+
+    Examples:
+        >>> import os, sys
+        >>> isatty(sys.stdout.fileno())  # stdout is typically a tty
+        True
+        >>> isatty(999)  # invalid fd returns False, does not raise
+        False
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    return os.isatty(fd)
 
 
 if __name__ == "__main__":

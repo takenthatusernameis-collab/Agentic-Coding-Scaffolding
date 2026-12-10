@@ -11,6 +11,7 @@ from os_utils import (
     chdir,
     chmod,
     chown,
+    dup,
     expand_path,
     fdatasync,
     find_executable,
@@ -35,6 +36,7 @@ from os_utils import (
     is_linux,
     is_macos,
     is_windows,
+    isatty,
     link,
     listdir,
     makedirs,
@@ -1304,6 +1306,55 @@ class TestPipe2(unittest.TestCase):
         import inspect
 
         self.assertEqual(inspect.signature(pipe2).parameters["flags"].default, 0)
+
+
+class TestDup(unittest.TestCase):
+    def test_dup_returns_new_descriptor(self) -> None:
+        if not hasattr(os, "dup"):
+            self.skipTest("dup not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+            try:
+                new_fd = dup(fd)
+                self.assertIsInstance(new_fd, int)
+                self.assertGreaterEqual(new_fd, 0)
+                self.assertNotEqual(new_fd, fd)
+            finally:
+                os.close(fd)
+                os.close(new_fd)
+
+    def test_dup_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            dup("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            dup(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            dup(True)  # type: ignore[arg-type]
+
+    def test_dup_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            dup(-1)
+
+
+class TestIsatty(unittest.TestCase):
+    def test_isatty_returns_bool(self) -> None:
+        # Test with an invalid fd - should return False, not raise
+        result = isatty(999)
+        self.assertIsInstance(result, bool)
+        self.assertFalse(result)
+
+    def test_isatty_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            isatty("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isatty(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isatty(True)  # type: ignore[arg-type]
+
+    def test_isatty_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            isatty(-1)
 
 
 if __name__ == "__main__":
