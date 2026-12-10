@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `pipe()`, a validated wrapper around :func:`os.pipe` that creates a pair of connected ``(read_fd, write_fd)`` file descriptors: data written to *write_fd* can be read from *read_fd*. It raises ``NotImplementedError`` where :func:`os.pipe` is unavailable and is listed in `__all__` with a doctest.
+- **Functions added:** `pipe`.
+- **Tests:** `tests/test_os_utils.py` — added `TestPipe` covering descriptor creation, connected read/write behavior, distinct non-negative descriptors, and the no-argument signature; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `pipe`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `fdatasync(fd)`, a validated wrapper around :func:`os.fdatasync` that forces buffered data writes on the open file descriptor *fd* to disk (metadata excluded, unlike `fsync`). It validates *fd* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value) and raises ``NotImplementedError`` where :func:`os.fdatasync` is unavailable. It is listed in `__all__` with a doctest.
 - **Functions added:** `fdatasync`.
 - **Tests:** `tests/test_os_utils.py` — added `TestFdatasync` covering flushing written data, per-argument ``TypeError`` paths, negative-fd ``ValueError``, and closed-fd ``OSError``; imported the new helper.

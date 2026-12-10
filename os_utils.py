@@ -46,6 +46,7 @@ __all__: list[str] = [
     "mkdir",
     "mkfifo",
     "makedirs",
+    "pipe",
     "readlink",
     "realpath",
     "remove",
@@ -1417,6 +1418,34 @@ def fdatasync(fd: int) -> None:
     if not hasattr(os, "fdatasync"):
         raise NotImplementedError("fdatasync is not available on this platform")
     os.fdatasync(fd)
+
+
+def pipe() -> tuple[int, int]:
+    """Create a pair of connected file descriptors.
+
+    Delegates to :func:`os.pipe`, which returns a ``(read_fd, write_fd)``
+    pair: data written to *write_fd* can be read from *read_fd*. The caller is
+    responsible for closing both descriptors when they are no longer needed.
+
+    Returns:
+        A ``(read_fd, write_fd)`` tuple of two non-negative integers.
+
+    Raises:
+        OSError: If the pipe cannot be created.
+        NotImplementedError: If the platform does not support pipes.
+
+    Examples:
+        >>> read_fd, write_fd = pipe()
+        >>> isinstance(read_fd, int) and isinstance(write_fd, int)
+        True
+        >>> read_fd >= 0 and write_fd >= 0
+        True
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    if not hasattr(os, "pipe"):
+        raise NotImplementedError("pipe is not available on this platform")
+    return os.pipe()
 
 
 if __name__ == "__main__":

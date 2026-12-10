@@ -40,6 +40,7 @@ from os_utils import (
     makedirs,
     mkdir,
     mkfifo,
+    pipe,
     readlink,
     realpath,
     remove,
@@ -1228,6 +1229,24 @@ class TestFdatasync(unittest.TestCase):
             os.close(fd)
             with self.assertRaises(OSError):
                 fdatasync(fd)
+
+
+class TestPipe(unittest.TestCase):
+    def test_pipe_returns_connected_descriptors(self) -> None:
+        if not hasattr(os, "pipe"):
+            self.skipTest("pipe not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            self.assertIsInstance(read_fd, int)
+            self.assertIsInstance(write_fd, int)
+            self.assertGreaterEqual(read_fd, 0)
+            self.assertGreaterEqual(write_fd, 0)
+            self.assertNotEqual(read_fd, write_fd)
+            _ = os.write(write_fd, b"data")
+            self.assertEqual(os.read(read_fd, 4), b"data")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
 
 
 if __name__ == "__main__":

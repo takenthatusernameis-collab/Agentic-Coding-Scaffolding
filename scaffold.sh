@@ -96118,6 +96118,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `pipe()`, a validated wrapper around :func:`os.pipe` that creates a pair of connected ``(read_fd, write_fd)`` file descriptors: data written to *write_fd* can be read from *read_fd*. It raises ``NotImplementedError`` where :func:`os.pipe` is unavailable and is listed in `__all__` with a doctest.
+- **Functions added:** `pipe`.
+- **Tests:** `tests/test_os_utils.py` — added `TestPipe` covering descriptor creation, connected read/write behavior, distinct non-negative descriptors, and the no-argument signature; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `pipe`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `fdatasync(fd)`, a validated wrapper around :func:`os.fdatasync` that forces buffered data writes on the open file descriptor *fd* to disk (metadata excluded, unlike `fsync`). It validates *fd* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value) and raises ``NotImplementedError`` where :func:`os.fdatasync` is unavailable. It is listed in `__all__` with a doctest.
 - **Functions added:** `fdatasync`.
 - **Tests:** `tests/test_os_utils.py` — added `TestFdatasync` covering flushing written data, per-argument ``TypeError`` paths, negative-fd ``ValueError``, and closed-fd ``OSError``; imported the new helper.
@@ -98861,7 +98870,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134862,6 +134871,7 @@ __all__: list[str] = [
     "mkdir",
     "mkfifo",
     "makedirs",
+    "pipe",
     "readlink",
     "realpath",
     "remove",
@@ -136235,6 +136245,34 @@ def fdatasync(fd: int) -> None:
     os.fdatasync(fd)
 
 
+def pipe() -> tuple[int, int]:
+    """Create a pair of connected file descriptors.
+
+    Delegates to :func:`os.pipe`, which returns a ``(read_fd, write_fd)``
+    pair: data written to *write_fd* can be read from *read_fd*. The caller is
+    responsible for closing both descriptors when they are no longer needed.
+
+    Returns:
+        A ``(read_fd, write_fd)`` tuple of two non-negative integers.
+
+    Raises:
+        OSError: If the pipe cannot be created.
+        NotImplementedError: If the platform does not support pipes.
+
+    Examples:
+        >>> read_fd, write_fd = pipe()
+        >>> isinstance(read_fd, int) and isinstance(write_fd, int)
+        True
+        >>> read_fd >= 0 and write_fd >= 0
+        True
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    if not hasattr(os, "pipe"):
+        raise NotImplementedError("pipe is not available on this platform")
+    return os.pipe()
+
+
 if __name__ == "__main__":
     import json
 
@@ -136285,6 +136323,7 @@ from os_utils import (
     makedirs,
     mkdir,
     mkfifo,
+    pipe,
     readlink,
     realpath,
     remove,
@@ -137473,6 +137512,24 @@ class TestFdatasync(unittest.TestCase):
             os.close(fd)
             with self.assertRaises(OSError):
                 fdatasync(fd)
+
+
+class TestPipe(unittest.TestCase):
+    def test_pipe_returns_connected_descriptors(self) -> None:
+        if not hasattr(os, "pipe"):
+            self.skipTest("pipe not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            self.assertIsInstance(read_fd, int)
+            self.assertIsInstance(write_fd, int)
+            self.assertGreaterEqual(read_fd, 0)
+            self.assertGreaterEqual(write_fd, 0)
+            self.assertNotEqual(read_fd, write_fd)
+            _ = os.write(write_fd, b"data")
+            self.assertEqual(os.read(read_fd, 4), b"data")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
 
 
 if __name__ == "__main__":
