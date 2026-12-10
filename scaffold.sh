@@ -97969,7 +97969,7 @@ difflib_utils.py           # Difflib utility functions for sequence comparison a
 fractions_utils.py         # Fraction arithmetic utilities (to_fraction, add, subtract, multiply, divide, power, compare, abs_value, negate, is_positive, is_negative, is_zero, is_integer, numerator, denominator, to_float, from_float, round)
 heapq_utils.py             # Heap queue utilities wrapping stdlib heapq (heapify, heappush, heappop, heapreplace, heappushpop, merge, nlargest, nsmallest)
 markdown_utils.py          # Markdown utility functions (extract/count/has fenced code blocks, strip formatting, count/has words, count/has headings, heading detection)
-time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, gmtime, strptime, format_duration, parse_duration, monotonic, perf_counter)
+time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, gmtime, localtime, asctime, ctime, strftime, strptime, format_duration, parse_duration, monotonic, perf_counter)
 timezone_utils.py          # Time zone utilities (IANA lookups, conversion, formatting, DST) wrapping stdlib zoneinfo
 cli_utils.py               # Command-line interface utilities (argparse parser, argument parsing, exit-code wrapping)
 hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA224, SHA256, SHA384, SHA512, CRC32, file hashing)
@@ -98947,7 +98947,7 @@ The project includes Markdown utility functions in `markdown_utils.py` for worki
 
 ## Time Utilities Module
 
-The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `gmtime` converts a POSIX timestamp to a UTC :class:`time.struct_time`; `strptime` parses a time string into a :class:`time.struct_time` according to a format; `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string and `parse_duration` parses such a string back into seconds; `monotonic` and `perf_counter` return the current value of the monotonic and high-resolution performance clocks as floats, suitable for measuring elapsed time without being affected by system clock adjustments; `time_ns`, `perf_counter_ns`, and `monotonic_ns` provide nanosecond-resolution equivalents; `process_time` and `process_time_ns` measure process CPU time; `thread_time` and `thread_time_ns` measure thread CPU time. The module is tested in `tests/test_time_utils.py`.
+The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `gmtime` converts a POSIX timestamp to a UTC :class:`time.struct_time`; `localtime` converts a POSIX timestamp to a local :class:`time.struct_time`; `asctime` converts a :class:`time.struct_time` to a readable string; `ctime` converts a POSIX timestamp to a readable string; `strftime` formats a time value; `strptime` parses a time string into a :class:`time.struct_time` according to a format; `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string and `parse_duration` parses such a string back into seconds; `monotonic` and `perf_counter` return the current value of the monotonic and high-resolution performance clocks as floats, suitable for measuring elapsed time without being affected by system clock adjustments; `time_ns`, `perf_counter_ns`, and `monotonic_ns` provide nanosecond-resolution equivalents; `process_time` and `process_time_ns` measure process CPU time; `thread_time` and `thread_time_ns` measure thread CPU time. The module is tested in `tests/test_time_utils.py`.
 
 ## Timezone Utilities Module
 
@@ -166882,6 +166882,8 @@ __all__ = [
     "iso_to_epoch",
     "gmtime",
     "localtime",
+    "asctime",
+    "ctime",
     "strftime",
     "strptime",
     "format_duration",
@@ -166982,6 +166984,58 @@ def localtime(timestamp: float) -> time.struct_time:
     if not math.isfinite(timestamp):
         raise ValueError("timestamp must be finite")
     return time.localtime(timestamp)
+
+
+def asctime(t: Optional[time.struct_time] = None) -> str:
+    """Convert a time tuple to a readable string.
+
+    This mirrors :func:`time.asctime`.
+
+    Args:
+        t: Optional :class:`time.struct_time`. When omitted the current
+            local time is used.
+
+    Returns:
+        A human-readable time string.
+
+    Raises:
+        TypeError: If *t* is not a :class:`time.struct_time` or ``None``.
+
+    Examples:
+        >>> asctime(time.struct_time((2020, 1, 1, 0, 0, 0, 2, 1, -1)))
+        'Wed Jan  1 00:00:00 2020'
+    """
+    if t is None:
+        return time.asctime()
+    if not isinstance(t, time.struct_time):
+        raise TypeError("t must be a struct_time or None")
+    return time.asctime(t)
+
+
+def ctime(seconds: Optional[float] = None) -> str:
+    """Convert a POSIX timestamp to a readable string.
+
+    This mirrors :func:`time.ctime`.
+
+    Args:
+        seconds: Optional POSIX timestamp. When omitted the current time
+            is used.
+
+    Returns:
+        A human-readable time string.
+
+    Raises:
+        TypeError: If *seconds* is not a number or ``None``.
+
+    Examples:
+        >>> ctime(0)
+        'Thu Jan  1 00:00:00 1970'
+    """
+    if seconds is None:
+        return time.ctime()
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise TypeError("seconds must be a number or None")
+    return time.ctime(seconds)
 
 
 def strftime(format: str, t: Optional[time.struct_time] = None) -> str:
@@ -167571,6 +167625,41 @@ def test_strptime_value_error():
         pass
     else:
         raise AssertionError("expected ValueError")
+
+
+def test_asctime():
+    t = time.struct_time((2020, 1, 1, 0, 0, 0, 2, 1, -1))
+    assert time_utils.asctime(t) == time.asctime(t)
+
+
+def test_asctime_default():
+    assert isinstance(time_utils.asctime(), str)
+
+
+def test_asctime_type_error():
+    try:
+        time_utils.asctime("x")
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_ctime():
+    assert time_utils.ctime(0) == time.ctime(0)
+
+
+def test_ctime_default():
+    assert isinstance(time_utils.ctime(), str)
+
+
+def test_ctime_type_error():
+    try:
+        time_utils.ctime("x")
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
 TEST_TIME_UTILS
 
 # --- timeit_utils.py ---

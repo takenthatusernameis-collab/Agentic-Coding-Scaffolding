@@ -299,3 +299,38 @@ def test_strptime_value_error():
         pass
     else:
         raise AssertionError("expected ValueError")
+
+
+def test_asctime():
+    t = time.struct_time((2020, 1, 1, 0, 0, 0, 2, 1, -1))
+    assert time_utils.asctime(t) == time.asctime(t)
+
+
+def test_asctime_default():
+    assert isinstance(time_utils.asctime(), str)
+
+
+def test_asctime_type_error():
+    try:
+        time_utils.asctime("x")
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_ctime():
+    assert time_utils.ctime(0) == time.ctime(0)
+
+
+def test_ctime_default():
+    assert isinstance(time_utils.ctime(), str)
+
+
+def test_ctime_type_error():
+    try:
+        time_utils.ctime("x")
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")

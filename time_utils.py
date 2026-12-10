@@ -14,6 +14,8 @@ __all__ = [
     "iso_to_epoch",
     "gmtime",
     "localtime",
+    "asctime",
+    "ctime",
     "strftime",
     "strptime",
     "format_duration",
@@ -114,6 +116,58 @@ def localtime(timestamp: float) -> time.struct_time:
     if not math.isfinite(timestamp):
         raise ValueError("timestamp must be finite")
     return time.localtime(timestamp)
+
+
+def asctime(t: Optional[time.struct_time] = None) -> str:
+    """Convert a time tuple to a readable string.
+
+    This mirrors :func:`time.asctime`.
+
+    Args:
+        t: Optional :class:`time.struct_time`. When omitted the current
+            local time is used.
+
+    Returns:
+        A human-readable time string.
+
+    Raises:
+        TypeError: If *t* is not a :class:`time.struct_time` or ``None``.
+
+    Examples:
+        >>> asctime(time.struct_time((2020, 1, 1, 0, 0, 0, 2, 1, -1)))
+        'Wed Jan  1 00:00:00 2020'
+    """
+    if t is None:
+        return time.asctime()
+    if not isinstance(t, time.struct_time):
+        raise TypeError("t must be a struct_time or None")
+    return time.asctime(t)
+
+
+def ctime(seconds: Optional[float] = None) -> str:
+    """Convert a POSIX timestamp to a readable string.
+
+    This mirrors :func:`time.ctime`.
+
+    Args:
+        seconds: Optional POSIX timestamp. When omitted the current time
+            is used.
+
+    Returns:
+        A human-readable time string.
+
+    Raises:
+        TypeError: If *seconds* is not a number or ``None``.
+
+    Examples:
+        >>> ctime(0)
+        'Thu Jan  1 00:00:00 1970'
+    """
+    if seconds is None:
+        return time.ctime()
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise TypeError("seconds must be a number or None")
+    return time.ctime(seconds)
 
 
 def strftime(format: str, t: Optional[time.struct_time] = None) -> str:
