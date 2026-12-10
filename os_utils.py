@@ -45,6 +45,9 @@ __all__: list[str] = [
     "isatty",
     "link",
     "listdir",
+    "major",
+    "makedev",
+    "minor",
     "mkdir",
     "mkfifo",
     "makedirs",
@@ -1565,6 +1568,114 @@ def isatty(fd: int) -> bool:
     if fd < 0:
         raise ValueError("fd must be non-negative")
     return os.isatty(fd)
+
+
+def major(device: int) -> int:
+    """Extract the major device number from *device*.
+
+    Delegates to :func:`os.major`, which extracts the major number from a
+    raw device number (for example :attr:`os.stat_result.st_rdev` of a
+    device file), identifying the device driver. Only available on Unix.
+
+    Args:
+        device: Raw device number to split (a non-negative int).
+
+    Returns:
+        The major device number (a non-negative int).
+
+    Raises:
+        TypeError: If ``device`` is not an int (including ``bool``).
+        ValueError: If ``device`` is negative.
+        OverflowError: If ``device`` is too large for the underlying C type.
+        NotImplementedError: If the platform does not support ``major``.
+
+    Examples:
+        >>> major(makedev(8, 1))
+        8
+        >>> major(0)
+        0
+    """
+    if not isinstance(device, int) or isinstance(device, bool):
+        raise TypeError("device must be an integer")
+    if device < 0:
+        raise ValueError("device must be non-negative")
+    if not hasattr(os, "major"):
+        raise NotImplementedError("major is not available on this platform")
+    return os.major(device)
+
+
+def minor(device: int) -> int:
+    """Extract the minor device number from *device*.
+
+    Delegates to :func:`os.minor`, which extracts the minor number from a
+    raw device number (for example :attr:`os.stat_result.st_rdev` of a
+    device file), identifying the specific device. Only available on Unix.
+
+    Args:
+        device: Raw device number to split (a non-negative int).
+
+    Returns:
+        The minor device number (a non-negative int).
+
+    Raises:
+        TypeError: If ``device`` is not an int (including ``bool``).
+        ValueError: If ``device`` is negative.
+        OverflowError: If ``device`` is too large for the underlying C type.
+        NotImplementedError: If the platform does not support ``minor``.
+
+    Examples:
+        >>> minor(makedev(8, 1))
+        1
+        >>> minor(0)
+        0
+    """
+    if not isinstance(device, int) or isinstance(device, bool):
+        raise TypeError("device must be an integer")
+    if device < 0:
+        raise ValueError("device must be non-negative")
+    if not hasattr(os, "minor"):
+        raise NotImplementedError("minor is not available on this platform")
+    return os.minor(device)
+
+
+def makedev(major_number: int, minor_number: int) -> int:
+    """Build a raw device number from *major_number* and *minor_number*.
+
+    Delegates to :func:`os.makedev`, the inverse of `major` and `minor`:
+    the result can be compared against :attr:`os.stat_result.st_rdev` of a
+    device file. Only available on Unix.
+
+    Args:
+        major_number: Major device number (a non-negative int).
+        minor_number: Minor device number (a non-negative int).
+
+    Returns:
+        The raw device number (a non-negative int).
+
+    Raises:
+        TypeError: If either argument is not an int (including ``bool``).
+        ValueError: If either argument is negative.
+        OverflowError: If either argument is too large for the underlying
+            C type.
+        NotImplementedError: If the platform does not support ``makedev``.
+
+    Examples:
+        >>> makedev(0, 0)
+        0
+        >>> major(makedev(259, 3)), minor(makedev(259, 3))
+        (259, 3)
+    """
+    if not isinstance(major_number, int) or isinstance(major_number, bool):
+        raise TypeError("major must be an integer")
+    if not isinstance(minor_number, int) or isinstance(minor_number, bool):
+        raise TypeError("minor must be an integer")
+    if major_number < 0:
+        raise ValueError("major must be non-negative")
+    if minor_number < 0:
+        raise ValueError("minor must be non-negative")
+    if not hasattr(os, "makedev"):
+        raise NotImplementedError("makedev is not available on this platform")
+    return os.makedev(major_number, minor_number)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `major(device)`, `minor(device)`, and `makedev(major, minor)`, validated wrappers around :func:`os.major`, :func:`os.minor`, and :func:`os.makedev` for splitting and building raw device numbers (e.g. `st_rdev` of a device file; the previous handoff suggested `os.mkfifo`, but that wrapper already exists in `os_utils.py`, so this session took the next genuine `os` gap instead). They validate their arguments (`TypeError` for a non-int including `bool`; `ValueError` for a negative value), raise `NotImplementedError` where the stdlib helpers are unavailable, and are listed in `__all__` with doctests.
+- **Functions added:** `major`, `minor`, `makedev`.
+- **Tests:** `tests/test_os_utils.py` — added `TestMajor`/`TestMinor`/`TestMakedev` (16 tests, skipped where the stdlib helpers are unavailable) covering stdlib equivalence, `makedev`/`major`/`minor` round-trips (including `(259, 3)`), `/dev/null` integration, and the `TypeError`/`ValueError` validation paths; imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `major`/`minor`/`makedev`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Defect fix — `tests/test_xml_sax_utils.py`.** Replaced the last remaining deprecated `tempfile.mktemp()` call (`test_parse_xml_sax_roundtrip`, line 74) with the `tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".xml")` pattern already used across the test suite (`test_tomllib_utils.py`, `test_csv_utils.py`, ...). `mktemp` is deprecated (removed in Python 3.14) and races by returning a path that does not yet exist; the new API returns an open handle and guarantees the file exists. No functional change to the module under test.
 - **Validation:** `tests.test_xml_sax_utils` — 11 passed; `make test-full` — 15212 passed (5 skipped); `make lint` — clean; `make typecheck` — clean (610 source files); `make audit-contracts` — only pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; verification battery passed and `.kilo/last_verified.checkpoint` advanced. No `.github/workflows/**` changes.
 

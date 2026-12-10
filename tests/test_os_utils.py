@@ -39,7 +39,10 @@ from os_utils import (
     isatty,
     link,
     listdir,
+    major,
+    makedev,
     makedirs,
+    minor,
     mkdir,
     mkfifo,
     pipe,
@@ -1386,3 +1389,99 @@ class TestMkfifo(unittest.TestCase):
     def test_mkfifo_value_error_mode_too_large(self):
         with self.assertRaises(ValueError):
             mkfifo("/tmp/x", mode=0o1000)
+
+
+@unittest.skipUnless(
+    hasattr(os, "major") and hasattr(os, "minor") and hasattr(os, "makedev"),
+    "os.major/os.minor/os.makedev not available on this platform",
+)
+class TestMajor(unittest.TestCase):
+    def test_major_of_zero(self):
+        self.assertEqual(major(0), 0)
+
+    def test_major_matches_stdlib(self):
+        for major_number, minor_number in [(0, 0), (1, 5), (8, 1), (259, 3)]:
+            device = os.makedev(major_number, minor_number)
+            self.assertEqual(major(device), os.major(device))
+            self.assertEqual(major(device), major_number)
+
+    def test_major_of_dev_null(self):
+        if os.path.exists("/dev/null"):
+            rdev = os.stat("/dev/null").st_rdev
+            self.assertEqual(major(rdev), os.major(rdev))
+
+    def test_major_type_error(self):
+        for bad in ["8", 8.0, None, True]:
+            with self.assertRaises(TypeError):
+                major(bad)  # type: ignore[arg-type]
+
+    def test_major_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            major(-1)
+
+
+@unittest.skipUnless(
+    hasattr(os, "major") and hasattr(os, "minor") and hasattr(os, "makedev"),
+    "os.major/os.minor/os.makedev not available on this platform",
+)
+class TestMinor(unittest.TestCase):
+    def test_minor_of_zero(self):
+        self.assertEqual(minor(0), 0)
+
+    def test_minor_matches_stdlib(self):
+        for major_number, minor_number in [(0, 0), (1, 5), (8, 1), (259, 3)]:
+            device = os.makedev(major_number, minor_number)
+            self.assertEqual(minor(device), os.minor(device))
+            self.assertEqual(minor(device), minor_number)
+
+    def test_minor_of_dev_null(self):
+        if os.path.exists("/dev/null"):
+            rdev = os.stat("/dev/null").st_rdev
+            self.assertEqual(minor(rdev), os.minor(rdev))
+
+    def test_minor_type_error(self):
+        for bad in ["1", 1.0, None, False]:
+            with self.assertRaises(TypeError):
+                minor(bad)  # type: ignore[arg-type]
+
+    def test_minor_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            minor(-1)
+
+
+@unittest.skipUnless(
+    hasattr(os, "major") and hasattr(os, "minor") and hasattr(os, "makedev"),
+    "os.major/os.minor/os.makedev not available on this platform",
+)
+class TestMakedev(unittest.TestCase):
+    def test_makedev_zero(self):
+        self.assertEqual(makedev(0, 0), 0)
+
+    def test_makedev_matches_stdlib(self):
+        for major_number, minor_number in [(0, 0), (1, 5), (8, 1), (259, 3), (7, 128)]:
+            self.assertEqual(
+                makedev(major_number, minor_number),
+                os.makedev(major_number, minor_number),
+            )
+
+    def test_makedev_roundtrip(self):
+        for major_number, minor_number in [(0, 0), (1, 5), (8, 1), (259, 3), (7, 128)]:
+            device = makedev(major_number, minor_number)
+            self.assertEqual(major(device), major_number)
+            self.assertEqual(minor(device), minor_number)
+
+    def test_makedev_type_error_major(self):
+        for bad in ["8", 8.0, None, True]:
+            with self.assertRaises(TypeError):
+                makedev(bad, 1)  # type: ignore[arg-type]
+
+    def test_makedev_type_error_minor(self):
+        for bad in ["1", 1.0, None, False]:
+            with self.assertRaises(TypeError):
+                makedev(8, bad)  # type: ignore[arg-type]
+
+    def test_makedev_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            makedev(-1, 1)
+        with self.assertRaises(ValueError):
+            makedev(8, -1)

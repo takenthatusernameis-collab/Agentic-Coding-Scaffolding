@@ -1,5 +1,29 @@
 ## This session
 
+Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD: clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean, so genuine additive work was performed rather than a re-verification loop. The handoff suggested `os.mkfifo`, but that wrapper already exists in `os_utils.py` (as do `isatty`, `pipe`, `pipe2`, `dup`), so the next genuine `os` gap was taken instead: the device-number helpers, verified absent from `os_utils.__all__` before starting.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `major(device)`, `minor(device)`, and `makedev(major, minor)`, validated wrappers around :func:`os.major`, :func:`os.minor`, and :func:`os.makedev` for splitting/building raw device numbers (e.g. `st_rdev`). They validate their arguments (`TypeError` for a non-int including `bool`; `ValueError` for a negative value), raise `NotImplementedError` where the stdlib helpers are unavailable, document the stdlib `OverflowError` for oversized values, are listed in `__all__`, and have doctests.
+- `tests/test_os_utils.py`: added `TestMajor`/`TestMinor`/`TestMakedev` (16 tests, `skipUnless` the stdlib helpers exist) covering stdlib equivalence, round-trips including `(259, 3)`, `/dev/null` integration, and all validation paths; imported the new helpers.
+- Updated `README.md` "Operating System Utilities Module" prose to list `major`/`minor`/`makedev`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, and `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`tests.test_os_utils` — 197 passed (1 skipped); `python -m doctest os_utils.py` — OK; `make test` / `make test-full` — 14493 passed (5 skipped); `make lint` — clean; `make typecheck` — clean (610 source files); `make audit-contracts` — 65 notes, of which the 3 new ones (`major`/`minor`/`makedev` `OverflowError`, raised by the stdlib) are consistent with the pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/next_task.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green for this session's changes (targeted tests, full suite, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: pick another genuinely additive improvement following established patterns. Verified-still-missing `os` candidates (checked against `os_utils.__all__` this session): the fd flag pairs `get_blocking`/`set_blocking` and `get_inheritable`/`set_inheritable`, `removedirs(path)`, `renames(old, new)`, or `ttyname(fd)`. Re-verify absence against `__all__` before starting (the previous handoff's `os.mkfifo` suggestion was already implemented). After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD: clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):

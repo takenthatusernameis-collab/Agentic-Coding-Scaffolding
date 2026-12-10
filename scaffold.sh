@@ -96123,6 +96123,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `major(device)`, `minor(device)`, and `makedev(major, minor)`, validated wrappers around :func:`os.major`, :func:`os.minor`, and :func:`os.makedev` for splitting and building raw device numbers (e.g. `st_rdev` of a device file; the previous handoff suggested `os.mkfifo`, but that wrapper already exists in `os_utils.py`, so this session took the next genuine `os` gap instead). They validate their arguments (`TypeError` for a non-int including `bool`; `ValueError` for a negative value), raise `NotImplementedError` where the stdlib helpers are unavailable, and are listed in `__all__` with doctests.
+- **Functions added:** `major`, `minor`, `makedev`.
+- **Tests:** `tests/test_os_utils.py` — added `TestMajor`/`TestMinor`/`TestMakedev` (16 tests, skipped where the stdlib helpers are unavailable) covering stdlib equivalence, `makedev`/`major`/`minor` round-trips (including `(259, 3)`), `/dev/null` integration, and the `TypeError`/`ValueError` validation paths; imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `major`/`minor`/`makedev`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Defect fix — `tests/test_xml_sax_utils.py`.** Replaced the last remaining deprecated `tempfile.mktemp()` call (`test_parse_xml_sax_roundtrip`, line 74) with the `tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".xml")` pattern already used across the test suite (`test_tomllib_utils.py`, `test_csv_utils.py`, ...). `mktemp` is deprecated (removed in Python 3.14) and races by returning a path that does not yet exist; the new API returns an open handle and guarantees the file exists. No functional change to the module under test.
 - **Validation:** `tests.test_xml_sax_utils` — 11 passed; `make test-full` — 15212 passed (5 skipped); `make lint` — clean; `make typecheck` — clean (610 source files); `make audit-contracts` — only pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; verification battery passed and `.kilo/last_verified.checkpoint` advanced. No `.github/workflows/**` changes.
 
@@ -98918,7 +98926,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `isatty` checks whether a file descriptor is connected to a tty-like device, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `isatty` checks whether a file descriptor is connected to a tty-like device, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134922,6 +134930,9 @@ __all__: list[str] = [
     "isatty",
     "link",
     "listdir",
+    "major",
+    "makedev",
+    "minor",
     "mkdir",
     "mkfifo",
     "makedirs",
@@ -136444,6 +136455,114 @@ def isatty(fd: int) -> bool:
     return os.isatty(fd)
 
 
+def major(device: int) -> int:
+    """Extract the major device number from *device*.
+
+    Delegates to :func:`os.major`, which extracts the major number from a
+    raw device number (for example :attr:`os.stat_result.st_rdev` of a
+    device file), identifying the device driver. Only available on Unix.
+
+    Args:
+        device: Raw device number to split (a non-negative int).
+
+    Returns:
+        The major device number (a non-negative int).
+
+    Raises:
+        TypeError: If ``device`` is not an int (including ``bool``).
+        ValueError: If ``device`` is negative.
+        OverflowError: If ``device`` is too large for the underlying C type.
+        NotImplementedError: If the platform does not support ``major``.
+
+    Examples:
+        >>> major(makedev(8, 1))
+        8
+        >>> major(0)
+        0
+    """
+    if not isinstance(device, int) or isinstance(device, bool):
+        raise TypeError("device must be an integer")
+    if device < 0:
+        raise ValueError("device must be non-negative")
+    if not hasattr(os, "major"):
+        raise NotImplementedError("major is not available on this platform")
+    return os.major(device)
+
+
+def minor(device: int) -> int:
+    """Extract the minor device number from *device*.
+
+    Delegates to :func:`os.minor`, which extracts the minor number from a
+    raw device number (for example :attr:`os.stat_result.st_rdev` of a
+    device file), identifying the specific device. Only available on Unix.
+
+    Args:
+        device: Raw device number to split (a non-negative int).
+
+    Returns:
+        The minor device number (a non-negative int).
+
+    Raises:
+        TypeError: If ``device`` is not an int (including ``bool``).
+        ValueError: If ``device`` is negative.
+        OverflowError: If ``device`` is too large for the underlying C type.
+        NotImplementedError: If the platform does not support ``minor``.
+
+    Examples:
+        >>> minor(makedev(8, 1))
+        1
+        >>> minor(0)
+        0
+    """
+    if not isinstance(device, int) or isinstance(device, bool):
+        raise TypeError("device must be an integer")
+    if device < 0:
+        raise ValueError("device must be non-negative")
+    if not hasattr(os, "minor"):
+        raise NotImplementedError("minor is not available on this platform")
+    return os.minor(device)
+
+
+def makedev(major_number: int, minor_number: int) -> int:
+    """Build a raw device number from *major_number* and *minor_number*.
+
+    Delegates to :func:`os.makedev`, the inverse of `major` and `minor`:
+    the result can be compared against :attr:`os.stat_result.st_rdev` of a
+    device file. Only available on Unix.
+
+    Args:
+        major_number: Major device number (a non-negative int).
+        minor_number: Minor device number (a non-negative int).
+
+    Returns:
+        The raw device number (a non-negative int).
+
+    Raises:
+        TypeError: If either argument is not an int (including ``bool``).
+        ValueError: If either argument is negative.
+        OverflowError: If either argument is too large for the underlying
+            C type.
+        NotImplementedError: If the platform does not support ``makedev``.
+
+    Examples:
+        >>> makedev(0, 0)
+        0
+        >>> major(makedev(259, 3)), minor(makedev(259, 3))
+        (259, 3)
+    """
+    if not isinstance(major_number, int) or isinstance(major_number, bool):
+        raise TypeError("major must be an integer")
+    if not isinstance(minor_number, int) or isinstance(minor_number, bool):
+        raise TypeError("minor must be an integer")
+    if major_number < 0:
+        raise ValueError("major must be non-negative")
+    if minor_number < 0:
+        raise ValueError("minor must be non-negative")
+    if not hasattr(os, "makedev"):
+        raise NotImplementedError("makedev is not available on this platform")
+    return os.makedev(major_number, minor_number)
+
+
 if __name__ == "__main__":
     import json
 
@@ -136493,7 +136612,10 @@ from os_utils import (
     isatty,
     link,
     listdir,
+    major,
+    makedev,
     makedirs,
+    minor,
     mkdir,
     mkfifo,
     pipe,
@@ -137840,6 +137962,102 @@ class TestMkfifo(unittest.TestCase):
     def test_mkfifo_value_error_mode_too_large(self):
         with self.assertRaises(ValueError):
             mkfifo("/tmp/x", mode=0o1000)
+
+
+@unittest.skipUnless(
+    hasattr(os, "major") and hasattr(os, "minor") and hasattr(os, "makedev"),
+    "os.major/os.minor/os.makedev not available on this platform",
+)
+class TestMajor(unittest.TestCase):
+    def test_major_of_zero(self):
+        self.assertEqual(major(0), 0)
+
+    def test_major_matches_stdlib(self):
+        for major_number, minor_number in [(0, 0), (1, 5), (8, 1), (259, 3)]:
+            device = os.makedev(major_number, minor_number)
+            self.assertEqual(major(device), os.major(device))
+            self.assertEqual(major(device), major_number)
+
+    def test_major_of_dev_null(self):
+        if os.path.exists("/dev/null"):
+            rdev = os.stat("/dev/null").st_rdev
+            self.assertEqual(major(rdev), os.major(rdev))
+
+    def test_major_type_error(self):
+        for bad in ["8", 8.0, None, True]:
+            with self.assertRaises(TypeError):
+                major(bad)  # type: ignore[arg-type]
+
+    def test_major_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            major(-1)
+
+
+@unittest.skipUnless(
+    hasattr(os, "major") and hasattr(os, "minor") and hasattr(os, "makedev"),
+    "os.major/os.minor/os.makedev not available on this platform",
+)
+class TestMinor(unittest.TestCase):
+    def test_minor_of_zero(self):
+        self.assertEqual(minor(0), 0)
+
+    def test_minor_matches_stdlib(self):
+        for major_number, minor_number in [(0, 0), (1, 5), (8, 1), (259, 3)]:
+            device = os.makedev(major_number, minor_number)
+            self.assertEqual(minor(device), os.minor(device))
+            self.assertEqual(minor(device), minor_number)
+
+    def test_minor_of_dev_null(self):
+        if os.path.exists("/dev/null"):
+            rdev = os.stat("/dev/null").st_rdev
+            self.assertEqual(minor(rdev), os.minor(rdev))
+
+    def test_minor_type_error(self):
+        for bad in ["1", 1.0, None, False]:
+            with self.assertRaises(TypeError):
+                minor(bad)  # type: ignore[arg-type]
+
+    def test_minor_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            minor(-1)
+
+
+@unittest.skipUnless(
+    hasattr(os, "major") and hasattr(os, "minor") and hasattr(os, "makedev"),
+    "os.major/os.minor/os.makedev not available on this platform",
+)
+class TestMakedev(unittest.TestCase):
+    def test_makedev_zero(self):
+        self.assertEqual(makedev(0, 0), 0)
+
+    def test_makedev_matches_stdlib(self):
+        for major_number, minor_number in [(0, 0), (1, 5), (8, 1), (259, 3), (7, 128)]:
+            self.assertEqual(
+                makedev(major_number, minor_number),
+                os.makedev(major_number, minor_number),
+            )
+
+    def test_makedev_roundtrip(self):
+        for major_number, minor_number in [(0, 0), (1, 5), (8, 1), (259, 3), (7, 128)]:
+            device = makedev(major_number, minor_number)
+            self.assertEqual(major(device), major_number)
+            self.assertEqual(minor(device), minor_number)
+
+    def test_makedev_type_error_major(self):
+        for bad in ["8", 8.0, None, True]:
+            with self.assertRaises(TypeError):
+                makedev(bad, 1)  # type: ignore[arg-type]
+
+    def test_makedev_type_error_minor(self):
+        for bad in ["1", 1.0, None, False]:
+            with self.assertRaises(TypeError):
+                makedev(8, bad)  # type: ignore[arg-type]
+
+    def test_makedev_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            makedev(-1, 1)
+        with self.assertRaises(ValueError):
+            makedev(8, -1)
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---
