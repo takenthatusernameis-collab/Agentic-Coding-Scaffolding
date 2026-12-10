@@ -14,6 +14,7 @@ from os_utils import (
     expand_path,
     find_executable,
     fspath,
+    fsync,
     get_cpu_count,
     get_cwd,
     get_disk_usage,
@@ -50,6 +51,7 @@ from os_utils import (
     strerror,
     symlink,
     sync,
+    truncate,
     unset_env_var,
     urandom,
     utime,
@@ -1094,6 +1096,98 @@ class TestUtime(unittest.TestCase):
             missing = os.path.join(tmp, "missing.txt")
             with self.assertRaises(FileNotFoundError):
                 utime(missing, (1000000000, 1000000000))
+
+
+class TestTruncate(unittest.TestCase):
+    def _make_file(self, tmp: str) -> str:
+        path = os.path.join(tmp, "file.txt")
+        with open(path, "w") as fp:
+            fp.write("data")
+        return path
+
+    def test_truncate_shrinks_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._make_file(tmp)
+            truncate(path, 2)
+            with open(path) as fp:
+                self.assertEqual(fp.read(), "da")
+            self.assertEqual(os.path.getsize(path), 2)
+
+    def test_truncate_extends_file_with_null_bytes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._make_file(tmp)
+            truncate(path, 6)
+            self.assertEqual(os.path.getsize(path), 6)
+            with open(path, "rb") as fp:
+                self.assertEqual(fp.read(), b"data\x00\x00")
+
+    def test_truncate_to_zero(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._make_file(tmp)
+            truncate(path, 0)
+            self.assertEqual(os.path.getsize(path), 0)
+
+    def test_truncate_type_error_path(self) -> None:
+        with self.assertRaises(TypeError):
+            truncate(123, 1)  # type: ignore[arg-type]
+
+    def test_truncate_type_error_length(self) -> None:
+        with self.assertRaises(TypeError):
+            truncate("path", "1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            truncate("path", 1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            truncate("path", True)  # type: ignore[arg-type]
+
+    def test_truncate_value_error_negative_length(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._make_file(tmp)
+            with self.assertRaises(ValueError):
+                truncate(path, -1)
+
+    def test_truncate_missing_path_raises(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "missing.txt")
+            with self.assertRaises(FileNotFoundError):
+                truncate(missing, 1)
+
+
+class TestFsync(unittest.TestCase):
+    def test_fsync_flushes_written_data(self) -> None:
+        if not hasattr(os, "fsync"):
+            self.skipTest("fsync not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"data")
+                fsync(fd)  # does not raise
+            finally:
+                os.close(fd)
+            with open(path) as fp:
+                self.assertEqual(fp.read(), "data")
+
+    def test_fsync_type_error_fd(self) -> None:
+        with self.assertRaises(TypeError):
+            fsync("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fsync(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fsync(True)  # type: ignore[arg-type]
+
+    def test_fsync_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            fsync(-1)
+
+    def test_fsync_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "fsync"):
+            self.skipTest("fsync not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                fsync(fd)
 
 
 if __name__ == "__main__":

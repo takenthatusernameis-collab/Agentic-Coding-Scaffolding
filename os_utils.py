@@ -20,6 +20,7 @@ __all__: list[str] = [
     "expand_path",
     "find_executable",
     "fspath",
+    "fsync",
     "get_cpu_count",
     "get_cwd",
     "get_disk_usage",
@@ -56,6 +57,7 @@ __all__: list[str] = [
     "strerror",
     "symlink",
     "sync",
+    "truncate",
     "unset_env_var",
     "urandom",
     "utime",
@@ -1267,6 +1269,80 @@ def utime(path: str, times: Optional[Sequence[float]] = None) -> None:
         if not math.isfinite(value):
             raise ValueError("times elements must be finite")
     os.utime(path, (float(atime), float(mtime)))
+
+
+def truncate(path: str, length: int) -> None:
+    """Truncate the file at *path* to *length* bytes.
+
+    Delegates to :func:`os.truncate`. Shrinking discards the content past
+    *length* bytes; growing extends the file with null bytes, as does the
+    underlying system call.
+
+    Args:
+        path: Path of the file to truncate.
+        length: New length of the file in bytes (a non-negative int).
+
+    Raises:
+        TypeError: If ``path`` is not a string, or ``length`` is not an int
+            (including ``bool``).
+        ValueError: If ``length`` is negative.
+        FileNotFoundError: If ``path`` does not exist.
+        PermissionError: If permission is denied.
+        IsADirectoryError: If ``path`` is a directory.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     truncate(f, 2)
+        ...     open(f).read()
+        'da'
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(length, int) or isinstance(length, bool):
+        raise TypeError("length must be an integer")
+    if length < 0:
+        raise ValueError("length must be non-negative")
+    os.truncate(path, length)
+
+
+def fsync(fd: int) -> None:
+    """Force buffered writes on the open file descriptor *fd* to disk.
+
+    Delegates to :func:`os.fsync`, which blocks until the data written to
+    *fd* (and the metadata needed to retrieve it) has been flushed to the
+    storage device. Unlike :func:`sync`, which flushes all filesystems,
+    this only affects the file behind *fd*. Only available on Unix.
+
+    Args:
+        fd: Open file descriptor to flush (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support fsync.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+        ...     _ = os.write(fd, b"data")
+        ...     fsync(fd)
+        ...     os.close(fd)
+        ...     open(f).read()
+        'data'
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "fsync"):
+        raise NotImplementedError("fsync is not available on this platform")
+    os.fsync(fd)
 
 
 if __name__ == "__main__":
