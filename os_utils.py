@@ -51,6 +51,7 @@ __all__: list[str] = [
     "isatty",
     "link",
     "listdir",
+    "lseek",
     "lstat",
     "major",
     "makedev",
@@ -1372,6 +1373,59 @@ def link(src: str, dst: str) -> None:
     if not hasattr(os, "link"):
         raise NotImplementedError("link is not available on this platform")
     os.link(src, dst)
+
+
+def lseek(fd: int, offset: int, whence: int = os.SEEK_SET) -> int:
+    """Set the current position of the file descriptor *fd* to *offset*.
+
+    Delegates to :func:`os.lseek`, which moves the file position of *fd* to
+    *offset* bytes relative to *whence* (:data:`os.SEEK_SET` for the start of
+    the file, :data:`os.SEEK_CUR` for the current position, :data:`os.SEEK_END`
+    for the end) and returns the new position as an absolute offset from the
+    start.
+
+    Args:
+        fd: Open file descriptor (a non-negative int).
+        offset: Byte offset (an int; may be negative when relative to *whence*).
+        whence: Reference point (``os.SEEK_SET``, ``os.SEEK_CUR``, or
+            ``os.SEEK_END``; defaults to ``os.SEEK_SET``).
+
+    Returns:
+        The new file position as an absolute byte offset from the start of the
+        file.
+
+    Raises:
+        TypeError: If ``fd``, ``offset``, or ``whence`` is not an int
+            (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or *whence*
+            is invalid for the platform.
+        NotImplementedError: If the platform does not support ``lseek``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_RDWR | os.O_CREAT)
+        ...     try:
+        ...         _ = os.write(fd, b"hello")
+        ...         _ = lseek(fd, 0, os.SEEK_END)
+        ...         lseek(fd, 0, os.SEEK_SET)
+        ...     finally:
+        ...         os.close(fd)
+        0
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(offset, int) or isinstance(offset, bool):
+        raise TypeError("offset must be an integer")
+    if not isinstance(whence, int) or isinstance(whence, bool):
+        raise TypeError("whence must be an integer")
+    if not hasattr(os, "lseek"):
+        raise NotImplementedError("lseek is not available on this platform")
+    return os.lseek(fd, offset, whence)
 
 
 def utime(path: str, times: Optional[Sequence[float]] = None) -> None:

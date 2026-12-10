@@ -45,6 +45,7 @@ from os_utils import (
     isatty,
     link,
     listdir,
+    lseek,
     lstat,
     major,
     makedev,
@@ -1163,6 +1164,67 @@ class TestLink(unittest.TestCase):
             link(target, hard)
             with self.assertRaises(FileExistsError):
                 link(target, hard)
+
+
+class TestLseek(unittest.TestCase):
+    def test_lseek_set_and_end(self) -> None:
+        import tempfile
+
+        if not hasattr(os, "lseek"):
+            self.skipTest("lseek not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                self.assertEqual(lseek(fd, 0, os.SEEK_END), 5)
+                self.assertEqual(lseek(fd, 0, os.SEEK_SET), 0)
+            finally:
+                os.close(fd)
+
+    def test_lseek_cur_moves_relative(self) -> None:
+        import tempfile
+
+        if not hasattr(os, "lseek"):
+            self.skipTest("lseek not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                _ = lseek(fd, 0, os.SEEK_SET)
+                self.assertEqual(lseek(fd, 2, os.SEEK_CUR), 2)
+                self.assertEqual(lseek(fd, -1, os.SEEK_CUR), 1)
+            finally:
+                os.close(fd)
+
+    def test_lseek_type_error_fd(self) -> None:
+        with self.assertRaises(TypeError):
+            lseek("1", 0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lseek(1.5, 0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lseek(True, 0)  # type: ignore[arg-type]
+
+    def test_lseek_type_error_offset(self) -> None:
+        read_fd, _ = pipe()
+        try:
+            with self.assertRaises(TypeError):
+                lseek(read_fd, "0")  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+
+    def test_lseek_type_error_whence(self) -> None:
+        read_fd, _ = pipe()
+        try:
+            with self.assertRaises(TypeError):
+                lseek(read_fd, 0, "set")  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+
+    def test_lseek_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            lseek(-1, 0)
 
 
 class TestUtime(unittest.TestCase):

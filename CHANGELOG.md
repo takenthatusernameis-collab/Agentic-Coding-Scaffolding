@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `lseek(fd, offset, whence=os.SEEK_SET)`, a validated wrapper around :func:`os.lseek` that sets the current position of an open file descriptor *fd* to *offset* relative to *whence* (:data:`os.SEEK_SET`/`:data:`os.SEEK_CUR`/`:data:`os.SEEK_END`) and returns the new absolute position as a byte offset from the start of the file. It validates *fd* (`TypeError` for a non-int including `bool`; `ValueError` for a negative descriptor), *offset* (`TypeError` for a non-int including `bool`), and *whence* (`TypeError` for a non-int including `bool`), raises `NotImplementedError` where :func:`os.lseek` is unavailable, is listed in `__all__`, and has a doctest.
+- **Functions added:** `lseek`.
+- **Tests:** `tests/test_os_utils.py` — added `TestLseek` (6 tests) covering seek-to-start/end, relative `SEEK_CUR` seeks, per-argument `TypeError` validation, negative-fd `ValueError`, and the default-whence signature; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `lseek`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `close(fd)` and `closerange(fd1, fd2)`, validated wrappers around :func:`os.close` and :func:`os.closerange` for closing a single file descriptor and the half-open range `[fd1, fd2)` (the fd-close companions to `pipe`/`dup`). Both validate their arguments (`TypeError` for a non-int including `bool`; `ValueError` for a negative descriptor, or for `fd2 < fd1` in `closerange`), raise `NotImplementedError` where the stdlib helpers are unavailable, and are listed in `__all__` with doctests.
 - **Functions added:** `close`, `closerange`.
 - **Tests:** `tests/test_os_utils.py` — added `TestClose` (5 tests) and `TestCloserange` (7 tests) covering descriptor release via a real `os.pipe()` pair and a temp file, the empty-range no-op, ignoring unopened descriptors in a range, the `TypeError`/`ValueError` validation paths, and closed/invalid-fd `OSError`; imported the new helpers.

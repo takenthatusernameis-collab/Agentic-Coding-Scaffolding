@@ -96123,6 +96123,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `lseek(fd, offset, whence=os.SEEK_SET)`, a validated wrapper around :func:`os.lseek` that sets the current position of an open file descriptor *fd* to *offset* relative to *whence* (:data:`os.SEEK_SET`/`:data:`os.SEEK_CUR`/`:data:`os.SEEK_END`) and returns the new absolute position as a byte offset from the start of the file. It validates *fd* (`TypeError` for a non-int including `bool`; `ValueError` for a negative descriptor), *offset* (`TypeError` for a non-int including `bool`), and *whence* (`TypeError` for a non-int including `bool`), raises `NotImplementedError` where :func:`os.lseek` is unavailable, is listed in `__all__`, and has a doctest.
+- **Functions added:** `lseek`.
+- **Tests:** `tests/test_os_utils.py` — added `TestLseek` (6 tests) covering seek-to-start/end, relative `SEEK_CUR` seeks, per-argument `TypeError` validation, negative-fd `ValueError`, and the default-whence signature; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `lseek`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `close(fd)` and `closerange(fd1, fd2)`, validated wrappers around :func:`os.close` and :func:`os.closerange` for closing a single file descriptor and the half-open range `[fd1, fd2)` (the fd-close companions to `pipe`/`dup`). Both validate their arguments (`TypeError` for a non-int including `bool`; `ValueError` for a negative descriptor, or for `fd2 < fd1` in `closerange`), raise `NotImplementedError` where the stdlib helpers are unavailable, and are listed in `__all__` with doctests.
 - **Functions added:** `close`, `closerange`.
 - **Tests:** `tests/test_os_utils.py` — added `TestClose` (5 tests) and `TestCloserange` (7 tests) covering descriptor release via a real `os.pipe()` pair and a temp file, the empty-range no-op, ignoring unopened descriptors in a range, the `TypeError`/`ValueError` validation paths, and closed/invalid-fd `OSError`; imported the new helpers.
@@ -98965,7 +98973,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134975,6 +134983,7 @@ __all__: list[str] = [
     "isatty",
     "link",
     "listdir",
+    "lseek",
     "lstat",
     "major",
     "makedev",
@@ -136298,6 +136307,59 @@ def link(src: str, dst: str) -> None:
     os.link(src, dst)
 
 
+def lseek(fd: int, offset: int, whence: int = os.SEEK_SET) -> int:
+    """Set the current position of the file descriptor *fd* to *offset*.
+
+    Delegates to :func:`os.lseek`, which moves the file position of *fd* to
+    *offset* bytes relative to *whence* (:data:`os.SEEK_SET` for the start of
+    the file, :data:`os.SEEK_CUR` for the current position, :data:`os.SEEK_END`
+    for the end) and returns the new position as an absolute offset from the
+    start.
+
+    Args:
+        fd: Open file descriptor (a non-negative int).
+        offset: Byte offset (an int; may be negative when relative to *whence*).
+        whence: Reference point (``os.SEEK_SET``, ``os.SEEK_CUR``, or
+            ``os.SEEK_END``; defaults to ``os.SEEK_SET``).
+
+    Returns:
+        The new file position as an absolute byte offset from the start of the
+        file.
+
+    Raises:
+        TypeError: If ``fd``, ``offset``, or ``whence`` is not an int
+            (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or *whence*
+            is invalid for the platform.
+        NotImplementedError: If the platform does not support ``lseek``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_RDWR | os.O_CREAT)
+        ...     try:
+        ...         _ = os.write(fd, b"hello")
+        ...         _ = lseek(fd, 0, os.SEEK_END)
+        ...         lseek(fd, 0, os.SEEK_SET)
+        ...     finally:
+        ...         os.close(fd)
+        0
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(offset, int) or isinstance(offset, bool):
+        raise TypeError("offset must be an integer")
+    if not isinstance(whence, int) or isinstance(whence, bool):
+        raise TypeError("whence must be an integer")
+    if not hasattr(os, "lseek"):
+        raise NotImplementedError("lseek is not available on this platform")
+    return os.lseek(fd, offset, whence)
+
+
 def utime(path: str, times: Optional[Sequence[float]] = None) -> None:
     """Set the access and modification times of the file at *path*.
 
@@ -137122,6 +137184,7 @@ from os_utils import (
     isatty,
     link,
     listdir,
+    lseek,
     lstat,
     major,
     makedev,
@@ -138240,6 +138303,67 @@ class TestLink(unittest.TestCase):
             link(target, hard)
             with self.assertRaises(FileExistsError):
                 link(target, hard)
+
+
+class TestLseek(unittest.TestCase):
+    def test_lseek_set_and_end(self) -> None:
+        import tempfile
+
+        if not hasattr(os, "lseek"):
+            self.skipTest("lseek not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                self.assertEqual(lseek(fd, 0, os.SEEK_END), 5)
+                self.assertEqual(lseek(fd, 0, os.SEEK_SET), 0)
+            finally:
+                os.close(fd)
+
+    def test_lseek_cur_moves_relative(self) -> None:
+        import tempfile
+
+        if not hasattr(os, "lseek"):
+            self.skipTest("lseek not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                _ = lseek(fd, 0, os.SEEK_SET)
+                self.assertEqual(lseek(fd, 2, os.SEEK_CUR), 2)
+                self.assertEqual(lseek(fd, -1, os.SEEK_CUR), 1)
+            finally:
+                os.close(fd)
+
+    def test_lseek_type_error_fd(self) -> None:
+        with self.assertRaises(TypeError):
+            lseek("1", 0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lseek(1.5, 0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            lseek(True, 0)  # type: ignore[arg-type]
+
+    def test_lseek_type_error_offset(self) -> None:
+        read_fd, _ = pipe()
+        try:
+            with self.assertRaises(TypeError):
+                lseek(read_fd, "0")  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+
+    def test_lseek_type_error_whence(self) -> None:
+        read_fd, _ = pipe()
+        try:
+            with self.assertRaises(TypeError):
+                lseek(read_fd, 0, "set")  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+
+    def test_lseek_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            lseek(-1, 0)
 
 
 class TestUtime(unittest.TestCase):
