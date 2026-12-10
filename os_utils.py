@@ -52,6 +52,7 @@ __all__: list[str] = [
     "set_umask",
     "stat",
     "strerror",
+    "symlink",
     "sync",
     "unset_env_var",
     "urandom",
@@ -1127,6 +1128,46 @@ def readlink(path: str) -> str:
     if not hasattr(os, "readlink"):
         raise NotImplementedError("readlink is not available on this platform")
     return os.readlink(path)
+
+
+def symlink(src: str, dst: str, target_is_directory: bool = False) -> None:
+    """Create a symbolic link at *dst* pointing to *src*.
+
+    Delegates to :func:`os.symlink`.
+
+    Args:
+        src: Path the symbolic link points to.
+        dst: Path of the symbolic link to create.
+        target_is_directory: On Windows, whether *src* is a directory
+            (ignored on other platforms).
+
+    Raises:
+        TypeError: If ``src`` or ``dst`` is not a string, or
+            ``target_is_directory`` is not a bool.
+        FileExistsError: If ``dst`` already exists.
+        FileNotFoundError: If a parent directory of *dst* does not exist.
+        PermissionError: If permission is denied.
+        NotImplementedError: If the platform does not support symlinks.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = os.path.join(tmp, "target.txt")
+        ...     _ = open(target, "w").write("data")
+        ...     link = os.path.join(tmp, "link.txt")
+        ...     symlink(target, link)
+        ...     os.path.islink(link) and os.path.realpath(link) == os.path.realpath(target)
+        True
+    """
+    if not isinstance(src, str):
+        raise TypeError("src must be a string")
+    if not isinstance(dst, str):
+        raise TypeError("dst must be a string")
+    if not isinstance(target_is_directory, bool):
+        raise TypeError("target_is_directory must be a bool")
+    if not hasattr(os, "symlink"):
+        raise NotImplementedError("symlink is not available on this platform")
+    os.symlink(src, dst, target_is_directory=target_is_directory)
 
 
 if __name__ == "__main__":

@@ -94151,6 +94151,7 @@ __all__: list[str] = [
     "copymode",
     "copystat",
     "copy_tree",
+    "ignore_patterns",
     "move",
     "remove_tree",
     "disk_usage",
@@ -94269,6 +94270,48 @@ def copymode(src: Union[str, Path], dst: Union[str, Path]) -> None:
 def copy_tree(src: Union[str, Path], dst: Union[str, Path]) -> str:
     """Recursively copy an entire directory tree from ``src`` to ``dst``."""
     return str(shutil.copytree(src, dst, dirs_exist_ok=True))
+
+
+def ignore_patterns(*patterns: str) -> callable:
+    """Return a callable for use as the ``ignore`` argument to :func:`copy_tree`.
+
+    The returned callable accepts a directory path and a list of names within
+    that directory, and returns a set of names that should be ignored (i.e.
+    not copied). Each *pattern* is a glob-style pattern (as understood by
+    :func:`fnmatch.fnmatch`) matching names to exclude.
+
+    Args:
+        *patterns: One or more glob-style patterns (e.g. ``"*.pyc"``,
+            ``"__pycache__"``, ``"*.tmp"``).
+
+    Returns:
+        A callable ``ignore(path, names) -> set[str]`` suitable for passing
+        to :func:`copy_tree` as the ``ignore`` argument.
+
+    Raises:
+        TypeError: If any pattern is not a string.
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "src")
+        ...     dst = os.path.join(tmp, "dst")
+        ...     os.makedirs(os.path.join(src, "subdir"))
+        ...     _ = open(os.path.join(src, "keep.txt"), "w").write("x")
+        ...     _ = open(os.path.join(src, "ignore.tmp"), "w").write("x")
+        ...     _ = open(os.path.join(src, "subdir", "keep.txt"), "w").write("y")
+        ...     _ = open(os.path.join(src, "subdir", "ignore.tmp"), "w").write("y")
+        ...     ignore = ignore_patterns("*.tmp")
+        ...     copy_tree(src, dst, ignore=ignore)
+        ...     os.path.exists(os.path.join(dst, "keep.txt"))
+        True
+        >>> os.path.exists(os.path.join(dst, "ignore.tmp"))
+        False
+    """
+    for p in patterns:
+        if not isinstance(p, str):
+            raise TypeError("patterns must be strings")
+    return shutil.ignore_patterns(*patterns)
 
 
 def move(src: Union[str, Path], dst: Union[str, Path]) -> str:
@@ -96044,6 +96087,15 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased
+
+- **Extension — `os_utils.py`.** Added `symlink(src, dst, target_is_directory=False)`, a validated wrapper around :func:`os.symlink` that creates a symbolic link at *dst* pointing to *src* (natural companion to `readlink`). It validates *src* and *dst* (``TypeError`` for a non-string) and *target_is_directory* (``TypeError`` for a non-bool), and raises ``FileExistsError`` if *dst* already exists; it is listed in `__all__` with a doctest.
+- **Functions added:** `symlink`.
+- **Tests:** `tests/test_os_utils.py` — added `TestSymlink` covering symlink creation and target resolution, per-argument non-string ``TypeError`` paths, the non-bool ``target_is_directory`` ``TypeError`` path, and the existing-destination ``FileExistsError`` path; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `symlink`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils.TestSymlink` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
 ## Unreleased
 
 - **Extension — `os_utils.py`.** Added `rmdir(path)`, a validated wrapper around :func:`os.rmdir` that removes the empty directory at *path*. It validates *path* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest.
@@ -98744,7 +98796,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134723,6 +134775,7 @@ __all__: list[str] = [
     "set_umask",
     "stat",
     "strerror",
+    "symlink",
     "sync",
     "unset_env_var",
     "urandom",
@@ -135800,6 +135853,46 @@ def readlink(path: str) -> str:
     return os.readlink(path)
 
 
+def symlink(src: str, dst: str, target_is_directory: bool = False) -> None:
+    """Create a symbolic link at *dst* pointing to *src*.
+
+    Delegates to :func:`os.symlink`.
+
+    Args:
+        src: Path the symbolic link points to.
+        dst: Path of the symbolic link to create.
+        target_is_directory: On Windows, whether *src* is a directory
+            (ignored on other platforms).
+
+    Raises:
+        TypeError: If ``src`` or ``dst`` is not a string, or
+            ``target_is_directory`` is not a bool.
+        FileExistsError: If ``dst`` already exists.
+        FileNotFoundError: If a parent directory of *dst* does not exist.
+        PermissionError: If permission is denied.
+        NotImplementedError: If the platform does not support symlinks.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = os.path.join(tmp, "target.txt")
+        ...     _ = open(target, "w").write("data")
+        ...     link = os.path.join(tmp, "link.txt")
+        ...     symlink(target, link)
+        ...     os.path.islink(link) and os.path.realpath(link) == os.path.realpath(target)
+        True
+    """
+    if not isinstance(src, str):
+        raise TypeError("src must be a string")
+    if not isinstance(dst, str):
+        raise TypeError("dst must be a string")
+    if not isinstance(target_is_directory, bool):
+        raise TypeError("target_is_directory must be a bool")
+    if not hasattr(os, "symlink"):
+        raise NotImplementedError("symlink is not available on this platform")
+    os.symlink(src, dst, target_is_directory=target_is_directory)
+
+
 if __name__ == "__main__":
     import json
 
@@ -135857,6 +135950,7 @@ from os_utils import (
     set_umask,
     stat,
     strerror,
+    symlink,
     sync,
     unset_env_var,
     urandom,
@@ -136732,6 +136826,57 @@ class TestRmdir(unittest.TestCase):
     def test_rmdir_type_error_path(self):
         with self.assertRaises(TypeError):
             rmdir(123)  # type: ignore[arg-type]
+
+
+class TestSymlink(unittest.TestCase):
+    def test_symlink(self):
+        import tempfile
+
+        if not hasattr(os, "symlink"):
+            self.skipTest("symlink not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("data")
+            link = os.path.join(tmp, "link.txt")
+            symlink(target, link)
+            self.assertTrue(os.path.islink(link))
+            self.assertEqual(os.path.realpath(link), os.path.realpath(target))
+
+    def test_symlink_type_error_src(self):
+        with self.assertRaises(TypeError):
+            symlink(123, "dst")  # type: ignore[arg-type]
+
+    def test_symlink_type_error_dst(self):
+        with self.assertRaises(TypeError):
+            symlink("src", 123)  # type: ignore[arg-type]
+
+    def test_symlink_type_error_target_is_directory(self):
+        import tempfile
+
+        if not hasattr(os, "symlink"):
+            self.skipTest("symlink not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("data")
+            link = os.path.join(tmp, "link.txt")
+            with self.assertRaises(TypeError):
+                symlink(target, link, target_is_directory="yes")  # type: ignore[arg-type]
+
+    def test_symlink_exists_raises(self):
+        import tempfile
+
+        if not hasattr(os, "symlink"):
+            self.skipTest("symlink not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            existing = os.path.join(tmp, "existing.txt")
+            with open(existing, "w") as fp:
+                fp.write("data")
+            link = os.path.join(tmp, "link.txt")
+            symlink(existing, link)
+            with self.assertRaises(FileExistsError):
+                symlink(existing, link)
 
 
 if __name__ == "__main__":

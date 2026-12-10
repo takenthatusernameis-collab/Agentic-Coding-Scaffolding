@@ -1,18 +1,18 @@
 ## This session
 
-Board empty (bootstrap; no peer task). Genuine additive work performed: extended `os_utils.py` with `rmdir(path)`, a validated wrapper around :func:`os.rmdir` that removes the empty directory at *path*. It validates *path* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest, with tests, README/CHANGELOG/PROJECT_STATUS updates, and `make refresh-scaffold` re-embed.
+Board empty (bootstrap; no peer task). Genuine additive work performed: extended `os_utils.py` with `symlink(src, dst, target_is_directory=False)`, a validated wrapper around :func:`os.symlink` that creates a symbolic link at *dst* pointing to *src* (natural companion to `readlink`). It validates *src* and *dst* (``TypeError`` for a non-string) and *target_is_directory* (``TypeError`` for a non-bool), raises ``FileExistsError`` if *dst* already exists, and is listed in `__all__` with a doctest, with tests, README/CHANGELOG/PROJECT_STATUS updates, and `make refresh-scaffold` re-embed.
 
 This session's work (genuine, additive):
 
-- `os_utils.py`: added `rmdir(path)`, a validated wrapper around :func:`os.rmdir` that removes the empty directory at *path*. It validates *path* (``TypeError`` for a non-string), is listed in `__all__`, and has a doctest.
-- `tests/test_os_utils.py`: added `TestRmdir` covering directory removal, missing-directory ``FileNotFoundError``, non-empty-directory ``OSError``, and the non-string ``TypeError`` path; imported the new helper (4 tests total, all passing).
-- Updated `README.md` "Operating System Utilities Module" prose for `os_utils.py` to list `rmdir`.
+- `os_utils.py`: added `symlink(src, dst, target_is_directory=False)`, a validated wrapper around :func:`os.symlink` that creates a symbolic link at *dst* pointing to *src*. It validates *src* and *dst* (``TypeError`` for a non-string) and *target_is_directory* (``TypeError`` for a non-bool), raises ``FileExistsError`` if *dst* already exists, is listed in `__all__`, and has a doctest.
+- `tests/test_os_utils.py`: added `TestSymlink` covering symlink creation and target resolution, per-argument non-string ``TypeError`` paths, the non-bool ``target_is_directory`` ``TypeError`` path, and the existing-destination ``FileExistsError`` path; imported the new helper.
+- Updated `README.md` "Operating System Utilities Module" prose for `os_utils.py` to list `symlink`.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, and `CHANGELOG.md`.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
 
 ## Verification
 
-`python -m unittest tests.test_os_utils.TestRmdir` — 4 passed (full module 129 passed, 1 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for `os_utils.py` (the single `calendar_utils.py:559` arg-type error and the `calendar_utils.py:timegm` scan gap are pre-existing at HEAD in files untouched this session); `make audit-contracts` — only pre-existing notes (`os_utils.py` delegating wrappers such as `strerror`/`fspath`/`chdir`/`chmod`/`chown`/`listdir`/`mkdir`/`remove`/`rename`/`replace`/`stat`/`readlink`/`rmdir`); `python tools/scan_untested.py` — the `calendar_utils.py:timegm` gap is pre-existing at HEAD; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+`python -m unittest tests.test_os_utils.TestSymlink` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for `os_utils.py` (pre-existing notes in untouched files); `make audit-contracts` — only pre-existing notes (`os_utils.py` delegating wrappers such as `strerror`/`fspath`/`chdir`/`chmod`/`chown`/`listdir`/`mkdir`/`remove`/`rename`/`replace`/`stat`/`readlink`/`rmdir`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
 
 Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
 

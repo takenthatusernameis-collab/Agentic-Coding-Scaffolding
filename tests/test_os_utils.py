@@ -47,6 +47,7 @@ from os_utils import (
     set_umask,
     stat,
     strerror,
+    symlink,
     sync,
     unset_env_var,
     urandom,
@@ -922,6 +923,57 @@ class TestRmdir(unittest.TestCase):
     def test_rmdir_type_error_path(self):
         with self.assertRaises(TypeError):
             rmdir(123)  # type: ignore[arg-type]
+
+
+class TestSymlink(unittest.TestCase):
+    def test_symlink(self):
+        import tempfile
+
+        if not hasattr(os, "symlink"):
+            self.skipTest("symlink not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("data")
+            link = os.path.join(tmp, "link.txt")
+            symlink(target, link)
+            self.assertTrue(os.path.islink(link))
+            self.assertEqual(os.path.realpath(link), os.path.realpath(target))
+
+    def test_symlink_type_error_src(self):
+        with self.assertRaises(TypeError):
+            symlink(123, "dst")  # type: ignore[arg-type]
+
+    def test_symlink_type_error_dst(self):
+        with self.assertRaises(TypeError):
+            symlink("src", 123)  # type: ignore[arg-type]
+
+    def test_symlink_type_error_target_is_directory(self):
+        import tempfile
+
+        if not hasattr(os, "symlink"):
+            self.skipTest("symlink not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("data")
+            link = os.path.join(tmp, "link.txt")
+            with self.assertRaises(TypeError):
+                symlink(target, link, target_is_directory="yes")  # type: ignore[arg-type]
+
+    def test_symlink_exists_raises(self):
+        import tempfile
+
+        if not hasattr(os, "symlink"):
+            self.skipTest("symlink not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            existing = os.path.join(tmp, "existing.txt")
+            with open(existing, "w") as fp:
+                fp.write("data")
+            link = os.path.join(tmp, "link.txt")
+            symlink(existing, link)
+            with self.assertRaises(FileExistsError):
+                symlink(existing, link)
 
 
 if __name__ == "__main__":
