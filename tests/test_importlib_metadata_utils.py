@@ -29,7 +29,7 @@ def test_reexport_identity():
 
 
 def test_get_distribution_version_installed():
-    assert get_distribution_version("agentic-coding-scaffolding") == "0.1.0"
+    assert get_distribution_version("agentic-coding-scaffolding") == "0.1.1"
 
 
 def test_get_distribution_version_not_installed():

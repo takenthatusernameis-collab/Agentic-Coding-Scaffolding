@@ -64,7 +64,7 @@ def get_distribution_version(name: str) -> Optional[str]:
 
     Examples:
         >>> get_distribution_version("agentic-coding-scaffolding")
-        '0.1.0'
+        '0.1.1'
         >>> get_distribution_version("nonexistent-package-xyz-12345") is None
         True
     """
