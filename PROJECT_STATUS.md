@@ -1,5 +1,29 @@
 ## This session
 
+Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD: clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean, so genuine additive work was performed rather than a re-verification loop. The previous session added `get_blocking`/`set_blocking`/`get_inheritable`/`set_inheritable`; the next genuine `os` gap verified absent from `os_utils.__all__` was `lstat`, the no-follow companion to `stat`.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `lstat(path)`, a validated wrapper around :func:`os.lstat` that returns the status of *path* without following symlinks (the no-follow companion to `stat`). It validates *path* (``TypeError`` for a non-string), is listed in `__all__`, and has a doctest.
+- `tests/test_os_utils.py`: added `TestLstat` (3 tests: stat-size behavior, non-string ``TypeError`` path, missing-path ``FileNotFoundError``); imported the new helper.
+- Updated `README.md` "Operating System Utilities Module" prose to list `lstat`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md` into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_os_utils` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/next_task.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green for this session's changes (targeted tests, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: pick another genuinely additive improvement following established patterns. Verified-still-missing `os` candidates (checked against `os_utils.__all__` this session): `close`/`closerange` (fd-close companions), or `ttyname(fd)`/`dup2(fd, fd2)`. Re-verify absence against `__all__` before starting. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD: clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean, so genuine additive work was performed rather than a re-verification loop. The previous sessions added `removedirs`/`renames` (`os_utils`) and `mktime` (`time_utils`); the next genuine `os` gap verified absent from `os_utils.__all__` was the fd flag pairs named by the handoff.
 
 This session's work (genuine, additive):

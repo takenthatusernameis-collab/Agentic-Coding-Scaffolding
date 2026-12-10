@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `lstat(path)`, a validated wrapper around :func:`os.lstat` that returns the status of *path* without following symlinks (the no-follow companion to `stat`). It validates *path* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest.
+- **Functions added:** `lstat`.
+- **Tests:** `tests/test_os_utils.py` — added `TestLstat` (3 tests) covering stat-size behavior, the non-string ``TypeError`` path, and missing-path ``FileNotFoundError``; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `lstat`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `get_blocking(fd)`/`set_blocking(fd, blocking)` and `get_inheritable(fd)`/`set_inheritable(fd, inheritable)`, validated wrappers around :func:`os.get_blocking`, :func:`os.set_blocking`, :func:`os.get_inheritable`, and :func:`os.set_inheritable` for querying and setting a file descriptor's blocking mode and its preserved-across-exec flag. All validate their arguments (`TypeError` for a non-int/*bool*-rejecting *fd* or a non-bool flag; `ValueError` for a negative *fd*), raise `NotImplementedError` where the stdlib helpers are unavailable, and are listed in `__all__` with doctests.
 - **Functions added:** `get_blocking`, `set_blocking`, `get_inheritable`, `set_inheritable`.
 - **Tests:** `tests/test_os_utils.py` — added `TestGetSetBlocking` (9 tests) and `TestGetSetInheritable` (9 tests) covering stdlib equivalence, mode/flag toggling via a real `os.pipe()` pair, the `TypeError`/`ValueError` validation paths, and closed-fd `OSError`; imported the new helpers.

@@ -48,6 +48,7 @@ __all__: list[str] = [
     "isatty",
     "link",
     "listdir",
+    "lstat",
     "major",
     "makedev",
     "minor",
@@ -1085,6 +1086,40 @@ def stat(path: str) -> os.stat_result:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.stat(path)
+
+
+def lstat(path: str) -> os.stat_result:
+    """Return the status of *path* without following symlinks.
+
+    Delegates to :func:`os.lstat`. Unlike :func:`stat`, if *path* is a
+    symbolic link, information about the link itself is returned rather
+    than the link's target.
+
+    Args:
+        path: Path to stat without following symlinks.
+
+    Returns:
+        An :class:`os.stat_result` object with attributes like ``st_size``,
+        ``st_mode``, ``st_mtime``, etc.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        FileNotFoundError: If the path does not exist.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     with open(f, "w") as fp:
+        ...         _ = fp.write("hello")
+        ...     st = lstat(f)
+        ...     st.st_size == 5
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.lstat(path)
 
 
 def getloadavg() -> tuple[float, float, float]:

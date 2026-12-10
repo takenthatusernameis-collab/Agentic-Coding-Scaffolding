@@ -96123,6 +96123,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `lstat(path)`, a validated wrapper around :func:`os.lstat` that returns the status of *path* without following symlinks (the no-follow companion to `stat`). It validates *path* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest.
+- **Functions added:** `lstat`.
+- **Tests:** `tests/test_os_utils.py` — added `TestLstat` (3 tests) covering stat-size behavior, the non-string ``TypeError`` path, and missing-path ``FileNotFoundError``; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `lstat`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `get_blocking(fd)`/`set_blocking(fd, blocking)` and `get_inheritable(fd)`/`set_inheritable(fd, inheritable)`, validated wrappers around :func:`os.get_blocking`, :func:`os.set_blocking`, :func:`os.get_inheritable`, and :func:`os.set_inheritable` for querying and setting a file descriptor's blocking mode and its preserved-across-exec flag. All validate their arguments (`TypeError` for a non-int/*bool*-rejecting *fd* or a non-bool flag; `ValueError` for a negative *fd*), raise `NotImplementedError` where the stdlib helpers are unavailable, and are listed in `__all__` with doctests.
 - **Functions added:** `get_blocking`, `set_blocking`, `get_inheritable`, `set_inheritable`.
 - **Tests:** `tests/test_os_utils.py` — added `TestGetSetBlocking` (9 tests) and `TestGetSetInheritable` (9 tests) covering stdlib equivalence, mode/flag toggling via a real `os.pipe()` pair, the `TypeError`/`ValueError` validation paths, and closed-fd `OSError`; imported the new helpers.
@@ -98949,7 +98957,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134956,6 +134964,7 @@ __all__: list[str] = [
     "isatty",
     "link",
     "listdir",
+    "lstat",
     "major",
     "makedev",
     "minor",
@@ -135995,6 +136004,40 @@ def stat(path: str) -> os.stat_result:
     return os.stat(path)
 
 
+def lstat(path: str) -> os.stat_result:
+    """Return the status of *path* without following symlinks.
+
+    Delegates to :func:`os.lstat`. Unlike :func:`stat`, if *path* is a
+    symbolic link, information about the link itself is returned rather
+    than the link's target.
+
+    Args:
+        path: Path to stat without following symlinks.
+
+    Returns:
+        An :class:`os.stat_result` object with attributes like ``st_size``,
+        ``st_mode``, ``st_mtime``, etc.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        FileNotFoundError: If the path does not exist.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     with open(f, "w") as fp:
+        ...         _ = fp.write("hello")
+        ...     st = lstat(f)
+        ...     st.st_size == 5
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.lstat(path)
+
+
 def getloadavg() -> tuple[float, float, float]:
     """Return the system load average over 1, 5, and 15 minutes.
 
@@ -136958,6 +137001,7 @@ from os_utils import (
     isatty,
     link,
     listdir,
+    lstat,
     major,
     makedev,
     makedirs,
@@ -137798,6 +137842,26 @@ class TestStat(unittest.TestCase):
     def test_stat_not_found(self):
         with self.assertRaises(FileNotFoundError):
             stat("/nonexistent/os_utils/path/xyz")
+
+
+class TestLstat(unittest.TestCase):
+    def test_lstat(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                fp.write("hello")
+            st = lstat(f)
+            self.assertEqual(st.st_size, 5)
+            self.assertTrue(st.st_mode > 0)
+
+    def test_lstat_type_error(self):
+        with self.assertRaises(TypeError):
+            lstat(123)  # type: ignore[arg-type]
+
+    def test_lstat_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            lstat("/nonexistent/os_utils/path/xyz")
 
 
 class TestGetloadavg(unittest.TestCase):

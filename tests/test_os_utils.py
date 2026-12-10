@@ -42,6 +42,7 @@ from os_utils import (
     isatty,
     link,
     listdir,
+    lstat,
     major,
     makedev,
     makedirs,
@@ -882,6 +883,26 @@ class TestStat(unittest.TestCase):
     def test_stat_not_found(self):
         with self.assertRaises(FileNotFoundError):
             stat("/nonexistent/os_utils/path/xyz")
+
+
+class TestLstat(unittest.TestCase):
+    def test_lstat(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                fp.write("hello")
+            st = lstat(f)
+            self.assertEqual(st.st_size, 5)
+            self.assertTrue(st.st_mode > 0)
+
+    def test_lstat_type_error(self):
+        with self.assertRaises(TypeError):
+            lstat(123)  # type: ignore[arg-type]
+
+    def test_lstat_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            lstat("/nonexistent/os_utils/path/xyz")
 
 
 class TestGetloadavg(unittest.TestCase):
