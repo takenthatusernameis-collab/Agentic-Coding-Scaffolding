@@ -96118,6 +96118,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `pipe2(flags=0)`, a validated wrapper around :func:`os.pipe2` that creates a pair of connected ``(read_fd, write_fd)`` file descriptors with *flags* (such as ``os.O_NONBLOCK``/``os.O_CLOEXEC``) applied atomically to both descriptors. It validates *flags* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value) and raises ``NotImplementedError`` where :func:`os.pipe2` is unavailable. It is listed in `__all__` with a doctest.
+- **Functions added:** `pipe2`.
+- **Tests:** `tests/test_os_utils.py` — added `TestPipe2` covering descriptor creation and connected read/write behavior, ``O_CLOEXEC`` and ``O_NONBLOCK`` flag application, the ``TypeError``/``ValueError`` validation paths, and the default-flags signature; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `pipe2`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `pipe()`, a validated wrapper around :func:`os.pipe` that creates a pair of connected ``(read_fd, write_fd)`` file descriptors: data written to *write_fd* can be read from *read_fd*. It raises ``NotImplementedError`` where :func:`os.pipe` is unavailable and is listed in `__all__` with a doctest.
 - **Functions added:** `pipe`.
 - **Tests:** `tests/test_os_utils.py` — added `TestPipe` covering descriptor creation, connected read/write behavior, distinct non-negative descriptors, and the no-argument signature; imported the new helper.
@@ -98870,7 +98879,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134872,6 +134881,7 @@ __all__: list[str] = [
     "mkfifo",
     "makedirs",
     "pipe",
+    "pipe2",
     "readlink",
     "realpath",
     "remove",
@@ -136273,6 +136283,47 @@ def pipe() -> tuple[int, int]:
     return os.pipe()
 
 
+def pipe2(flags: int = 0) -> tuple[int, int]:
+    """Create a pair of connected file descriptors with flags.
+
+    Delegates to :func:`os.pipe2`, which returns a ``(read_fd, write_fd)``
+    pair like :func:`os.pipe` but applies *flags* (a bitwise combination of
+    :data:`os.O_NONBLOCK` and :data:`os.O_CLOEXEC`, where available) to both
+    descriptors atomically. The caller is responsible for closing both
+    descriptors when they are no longer needed.
+
+    Args:
+        flags: Flag bits to apply to both descriptors (a non-negative int;
+            ``0`` for blocking, inheritable descriptors, as with `pipe`).
+
+    Returns:
+        A ``(read_fd, write_fd)`` tuple of two non-negative integers.
+
+    Raises:
+        TypeError: If ``flags`` is not an int (including ``bool``).
+        ValueError: If ``flags`` is negative.
+        OSError: If the pipe cannot be created or *flags* contains invalid
+            bits for the platform.
+        NotImplementedError: If the platform does not support ``pipe2``.
+
+    Examples:
+        >>> read_fd, write_fd = pipe2()
+        >>> isinstance(read_fd, int) and isinstance(write_fd, int)
+        True
+        >>> read_fd >= 0 and write_fd >= 0
+        True
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    if not isinstance(flags, int) or isinstance(flags, bool):
+        raise TypeError("flags must be an integer")
+    if flags < 0:
+        raise ValueError("flags must be non-negative")
+    if not hasattr(os, "pipe2"):
+        raise NotImplementedError("pipe2 is not available on this platform")
+    return os.pipe2(flags)
+
+
 if __name__ == "__main__":
     import json
 
@@ -136324,6 +136375,7 @@ from os_utils import (
     mkdir,
     mkfifo,
     pipe,
+    pipe2,
     readlink,
     realpath,
     remove,
@@ -137530,6 +137582,62 @@ class TestPipe(unittest.TestCase):
         finally:
             os.close(read_fd)
             os.close(write_fd)
+
+
+class TestPipe2(unittest.TestCase):
+    def test_pipe2_returns_connected_descriptors(self) -> None:
+        if not hasattr(os, "pipe2"):
+            self.skipTest("pipe2 not available on this platform")
+        read_fd, write_fd = pipe2()
+        try:
+            self.assertIsInstance(read_fd, int)
+            self.assertIsInstance(write_fd, int)
+            self.assertGreaterEqual(read_fd, 0)
+            self.assertGreaterEqual(write_fd, 0)
+            self.assertNotEqual(read_fd, write_fd)
+            _ = os.write(write_fd, b"data")
+            self.assertEqual(os.read(read_fd, 4), b"data")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pipe2_cloexec_flags(self) -> None:
+        if not hasattr(os, "pipe2") or not hasattr(os, "O_CLOEXEC"):
+            self.skipTest("pipe2/O_CLOEXEC not available on this platform")
+        read_fd, write_fd = pipe2(os.O_CLOEXEC)
+        try:
+            self.assertFalse(os.get_inheritable(read_fd))
+            self.assertFalse(os.get_inheritable(write_fd))
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pipe2_nonblocking_flags(self) -> None:
+        if not hasattr(os, "pipe2") or not hasattr(os, "O_NONBLOCK"):
+            self.skipTest("pipe2/O_NONBLOCK not available on this platform")
+        read_fd, write_fd = pipe2(os.O_NONBLOCK)
+        try:
+            self.assertFalse(os.get_blocking(read_fd))
+            self.assertFalse(os.get_blocking(write_fd))
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pipe2_flags_type_error(self) -> None:
+        bad_values: list[object] = ["0", 0.0, None, True, False, []]
+        for bad in bad_values:
+            with self.subTest(flags=bad):
+                with self.assertRaises(TypeError):
+                    pipe2(bad)  # type: ignore[arg-type]
+
+    def test_pipe2_flags_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            pipe2(-1)
+
+    def test_pipe2_default_flags_zero(self) -> None:
+        import inspect
+
+        self.assertEqual(inspect.signature(pipe2).parameters["flags"].default, 0)
 
 
 if __name__ == "__main__":

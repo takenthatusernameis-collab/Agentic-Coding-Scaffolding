@@ -41,6 +41,7 @@ from os_utils import (
     mkdir,
     mkfifo,
     pipe,
+    pipe2,
     readlink,
     realpath,
     remove,
@@ -1247,6 +1248,62 @@ class TestPipe(unittest.TestCase):
         finally:
             os.close(read_fd)
             os.close(write_fd)
+
+
+class TestPipe2(unittest.TestCase):
+    def test_pipe2_returns_connected_descriptors(self) -> None:
+        if not hasattr(os, "pipe2"):
+            self.skipTest("pipe2 not available on this platform")
+        read_fd, write_fd = pipe2()
+        try:
+            self.assertIsInstance(read_fd, int)
+            self.assertIsInstance(write_fd, int)
+            self.assertGreaterEqual(read_fd, 0)
+            self.assertGreaterEqual(write_fd, 0)
+            self.assertNotEqual(read_fd, write_fd)
+            _ = os.write(write_fd, b"data")
+            self.assertEqual(os.read(read_fd, 4), b"data")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pipe2_cloexec_flags(self) -> None:
+        if not hasattr(os, "pipe2") or not hasattr(os, "O_CLOEXEC"):
+            self.skipTest("pipe2/O_CLOEXEC not available on this platform")
+        read_fd, write_fd = pipe2(os.O_CLOEXEC)
+        try:
+            self.assertFalse(os.get_inheritable(read_fd))
+            self.assertFalse(os.get_inheritable(write_fd))
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pipe2_nonblocking_flags(self) -> None:
+        if not hasattr(os, "pipe2") or not hasattr(os, "O_NONBLOCK"):
+            self.skipTest("pipe2/O_NONBLOCK not available on this platform")
+        read_fd, write_fd = pipe2(os.O_NONBLOCK)
+        try:
+            self.assertFalse(os.get_blocking(read_fd))
+            self.assertFalse(os.get_blocking(write_fd))
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pipe2_flags_type_error(self) -> None:
+        bad_values: list[object] = ["0", 0.0, None, True, False, []]
+        for bad in bad_values:
+            with self.subTest(flags=bad):
+                with self.assertRaises(TypeError):
+                    pipe2(bad)  # type: ignore[arg-type]
+
+    def test_pipe2_flags_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            pipe2(-1)
+
+    def test_pipe2_default_flags_zero(self) -> None:
+        import inspect
+
+        self.assertEqual(inspect.signature(pipe2).parameters["flags"].default, 0)
 
 
 if __name__ == "__main__":

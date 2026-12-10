@@ -47,6 +47,7 @@ __all__: list[str] = [
     "mkfifo",
     "makedirs",
     "pipe",
+    "pipe2",
     "readlink",
     "realpath",
     "remove",
@@ -1446,6 +1447,47 @@ def pipe() -> tuple[int, int]:
     if not hasattr(os, "pipe"):
         raise NotImplementedError("pipe is not available on this platform")
     return os.pipe()
+
+
+def pipe2(flags: int = 0) -> tuple[int, int]:
+    """Create a pair of connected file descriptors with flags.
+
+    Delegates to :func:`os.pipe2`, which returns a ``(read_fd, write_fd)``
+    pair like :func:`os.pipe` but applies *flags* (a bitwise combination of
+    :data:`os.O_NONBLOCK` and :data:`os.O_CLOEXEC`, where available) to both
+    descriptors atomically. The caller is responsible for closing both
+    descriptors when they are no longer needed.
+
+    Args:
+        flags: Flag bits to apply to both descriptors (a non-negative int;
+            ``0`` for blocking, inheritable descriptors, as with `pipe`).
+
+    Returns:
+        A ``(read_fd, write_fd)`` tuple of two non-negative integers.
+
+    Raises:
+        TypeError: If ``flags`` is not an int (including ``bool``).
+        ValueError: If ``flags`` is negative.
+        OSError: If the pipe cannot be created or *flags* contains invalid
+            bits for the platform.
+        NotImplementedError: If the platform does not support ``pipe2``.
+
+    Examples:
+        >>> read_fd, write_fd = pipe2()
+        >>> isinstance(read_fd, int) and isinstance(write_fd, int)
+        True
+        >>> read_fd >= 0 and write_fd >= 0
+        True
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    if not isinstance(flags, int) or isinstance(flags, bool):
+        raise TypeError("flags must be an integer")
+    if flags < 0:
+        raise ValueError("flags must be non-negative")
+    if not hasattr(os, "pipe2"):
+        raise NotImplementedError("pipe2 is not available on this platform")
+    return os.pipe2(flags)
 
 
 if __name__ == "__main__":

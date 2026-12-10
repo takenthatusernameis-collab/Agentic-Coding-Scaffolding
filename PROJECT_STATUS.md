@@ -1,5 +1,29 @@
 ## This session
 
+Board empty (bootstrap; no peer task). Followed the durable handoff in `.kilo/next_task.md` (remaining `os` candidates: `os.pipe2`, `os.dup`, `os.isatty`). Baseline delta at HEAD (`5dfd8a8b`): clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean, so genuine additive work was performed rather than a re-verification loop.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `pipe2(flags=0)`, a validated wrapper around :func:`os.pipe2` that creates a pair of connected ``(read_fd, write_fd)`` file descriptors with *flags* (such as :data:`os.O_NONBLOCK`/:data:`os.O_CLOEXEC`) applied atomically to both descriptors — the flagged companion to `pipe`. It validates *flags* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value), raises ``NotImplementedError`` where :func:`os.pipe2` is unavailable, is listed in `__all__`, and has a doctest.
+- `tests/test_os_utils.py`: added `TestPipe2` (6 tests) covering descriptor creation and connected read/write behavior, ``O_CLOEXEC``/``O_NONBLOCK`` flag application (via `os.get_inheritable`/`os.get_blocking`), the ``TypeError``/``ValueError`` validation paths, and the default-flags signature; imported the new helper.
+- Updated `README.md` "Operating System Utilities Module" prose to list `pipe2`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, and `CHANGELOG.md`.
+
+## Verification
+
+`python -m unittest tests.test_os_utils.TestPipe2` — 6 passed; `python -m unittest tests.test_os_utils tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — 201 passed (1 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing delegating-wrapper notes (plus `pipe2` OSError, consistent with `pipe`/`fsync`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `make test` — passed via verify-state-delta battery. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`, `.kilo/next_task.md`.
+
+## Next task (for following agent)
+
+Repository green for this session's changes. Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing stdlib helper (remaining `os` candidates: `os.dup`, `os.isatty`, or a `pathlib`-adjacent helper) or wrap a remaining high-value stdlib submodule, following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (bootstrap; no peer task). Baseline delta at HEAD (`f27bfc38`): clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean, so genuine additive work was performed rather than a re-verification loop.
 
 This session's work (genuine, additive):
