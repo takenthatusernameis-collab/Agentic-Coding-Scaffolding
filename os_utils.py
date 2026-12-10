@@ -1551,11 +1551,14 @@ def isatty(fd: int) -> bool:
         ValueError: If ``fd`` is negative.
 
     Examples:
-        >>> import os, sys
-        >>> isatty(sys.stdout.fileno())  # stdout is typically a tty
-        True
+        >>> import os
+        >>> read_fd, write_fd = os.pipe()
+        >>> isatty(read_fd)  # a pipe is not connected to a tty
+        False
         >>> isatty(999)  # invalid fd returns False, does not raise
         False
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
     """
     if not isinstance(fd, int) or isinstance(fd, bool):
         raise TypeError("fd must be an integer")

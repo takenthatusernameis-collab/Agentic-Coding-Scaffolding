@@ -96118,6 +96118,12 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Defect fix — `os_utils.py`.** Fixed the `isatty(fd)` doctest, which referenced `sys.stdout.fileno()` and raised `io.UnsupportedOperation: fileno` when stdout is captured by the doctest runner, blocking the verification battery. The example now creates a real descriptor pair with `os.pipe()` and checks a pipe (not a tty) plus an invalid fd, both deterministic under captured output.
+- **Defect class:** doctest hermeticity (example depended on ambient process stdout; now uses a real `os.pipe()` file descriptor).
+- **Validation:** `python -m doctest os_utils.py` — OK; `tests.test_doctests` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; verification battery passed and `.kilo/last_verified.checkpoint` advanced to HEAD (`ea902e43`). No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `dup(fd)` and `isatty(fd)`, validated wrappers around :func:`os.dup` and :func:`os.isatty`. `dup` duplicates a file descriptor and returns the new one (lowest available number); it validates *fd* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value) and raises ``NotImplementedError`` where :func:`os.dup` is unavailable. `isatty` returns ``True`` if the file descriptor is open and connected to a tty-like device; it validates *fd* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value). Both are listed in `__all__` with doctests.
 - **Functions added:** `dup`, `isatty`.
 - **Tests:** `tests/test_os_utils.py` — added `TestDup` covering new descriptor creation, distinct descriptor returned, per-argument ``TypeError`` paths, and negative-fd ``ValueError``; added `TestIsatty` covering boolean return for invalid fd, per-argument ``TypeError`` paths, and negative-fd ``ValueError``; imported the new helpers.
@@ -136394,11 +136400,14 @@ def isatty(fd: int) -> bool:
         ValueError: If ``fd`` is negative.
 
     Examples:
-        >>> import os, sys
-        >>> isatty(sys.stdout.fileno())  # stdout is typically a tty
-        True
+        >>> import os
+        >>> read_fd, write_fd = os.pipe()
+        >>> isatty(read_fd)  # a pipe is not connected to a tty
+        False
         >>> isatty(999)  # invalid fd returns False, does not raise
         False
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
     """
     if not isinstance(fd, int) or isinstance(fd, bool):
         raise TypeError("fd must be an integer")

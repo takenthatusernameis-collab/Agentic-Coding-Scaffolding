@@ -1,26 +1,27 @@
 ## This session
 
-Board empty (bootstrap; no peer task). Followed the durable handoff in `.kilo/next_task.md` (remaining `os` candidates: `os.dup`, `os.isatty`). Baseline delta at HEAD (`6134f5e6`): clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean, so genuine additive work was performed rather than a re-verification loop.
+Board empty (bootstrap; no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. The `isatty(fd)` doctest in `os_utils.py` referenced `sys.stdout.fileno()`, which raises `io.UnsupportedOperation: fileno` when stdout is captured by the doctest runner and blocked the verification battery (checkpoint stuck at `6134f5e6`). Baseline delta at HEAD (`ea902e43`): working tree clean but source-relevant files changed since the verified checkpoint, so the battery ran.
 
 This session's work (genuine, additive):
 
-- `os_utils.py`: added `dup(fd)` and `isatty(fd)`, validated wrappers around :func:`os.dup` and :func:`os.isatty`. `dup` duplicates a file descriptor and returns the new one (lowest available number); it validates *fd* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value), raises ``NotImplementedError`` where :func:`os.dup` is unavailable, is listed in `__all__`, and has a doctest. `isatty` returns ``True`` if the file descriptor is open and connected to a tty-like device; it validates *fd* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value), is listed in `__all__`, and has a doctest.
-- `tests/test_os_utils.py`: added `TestDup` (4 tests) covering new descriptor creation, distinct descriptor returned, per-argument ``TypeError`` paths, and negative-fd ``ValueError``; added `TestIsatty` (4 tests) covering boolean return for invalid fd, per-argument ``TypeError`` paths, and negative-fd ``ValueError``; imported the new helpers.
-- Updated `README.md` "Operating System Utilities Module" prose to list `dup` and `isatty`.
-- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
-- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, and `CHANGELOG.md`.
+- `os_utils.py`: fixed the `isatty(fd)` doctest to use a real descriptor pair from `os.pipe()` instead of `sys.stdout.fileno()`, so the example is deterministic under captured output and no longer raises `io.UnsupportedOperation: fileno`. Listed in `__all__` already; no signature change.
+- Refreshed `scaffold.sh` to re-embed the edited `os_utils.py`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the fix.
+- Advanced `.kilo/last_verified.checkpoint` to HEAD (`ea902e43`).
 
 ## Verification
 
-`python -m unittest tests.test_os_utils.TestDup tests.test_os_utils.TestIsatty` — 8 passed; `python -m unittest tests.test_os_utils tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — 181 passed (1 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing delegating-wrapper notes (plus `dup` OSError, consistent with `pipe`/`fsync`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `make test` — passed via verify-state-delta battery. No `.github/workflows/**` changes.
+`python -m doctest os_utils.py` — OK; `tests.test_doctests` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing delegating-wrapper notes (no new notes from this change); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python tools/verify_state_delta.py --full` — verification battery passed and checkpoint advanced to `ea902e43`. No `.github/workflows/**` changes.
 
-Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`, `.kilo/next_task.md`.
+Modified files: `os_utils.py`, `scaffold.sh`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`.
 
 ## Next task (for following agent)
 
-Repository green for this session's changes. Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing stdlib helper (remaining `os` candidates: none; consider a `pathlib`-adjacent helper or wrap a remaining high-value stdlib submodule), following the established wrapper/test/doctest patterns. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+Repository green for this session's changes. Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing stdlib helper (remaining `os` candidates: none; consider a `pathlib`-adjacent helper or wrap a remaining high-value stdlib submodule), or audit doctests across modules for non-hermetic examples (e.g. `sys.stdout.fileno()`, tempfile or network dependence) that pass locally but fail under the captured-output doctest runner. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
 
 ---
+
+## This session
 
 ## This session
 
