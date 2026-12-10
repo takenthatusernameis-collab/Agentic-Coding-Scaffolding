@@ -12,6 +12,7 @@ from os_utils import (
     chmod,
     chown,
     expand_path,
+    fdatasync,
     find_executable,
     fspath,
     fsync,
@@ -1188,6 +1189,44 @@ class TestFsync(unittest.TestCase):
             os.close(fd)
             with self.assertRaises(OSError):
                 fsync(fd)
+
+
+class TestFdatasync(unittest.TestCase):
+    def test_fdatasync_flushes_written_data(self) -> None:
+        if not hasattr(os, "fdatasync"):
+            self.skipTest("fdatasync not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"data")
+                fdatasync(fd)  # does not raise
+            finally:
+                os.close(fd)
+            with open(path) as fp:
+                self.assertEqual(fp.read(), "data")
+
+    def test_fdatasync_type_error_fd(self) -> None:
+        with self.assertRaises(TypeError):
+            fdatasync("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdatasync(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdatasync(True)  # type: ignore[arg-type]
+
+    def test_fdatasync_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            fdatasync(-1)
+
+    def test_fdatasync_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "fdatasync"):
+            self.skipTest("fdatasync not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                fdatasync(fd)
 
 
 if __name__ == "__main__":

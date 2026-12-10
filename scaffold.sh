@@ -96118,6 +96118,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `fdatasync(fd)`, a validated wrapper around :func:`os.fdatasync` that forces buffered data writes on the open file descriptor *fd* to disk (metadata excluded, unlike `fsync`). It validates *fd* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value) and raises ``NotImplementedError`` where :func:`os.fdatasync` is unavailable. It is listed in `__all__` with a doctest.
+- **Functions added:** `fdatasync`.
+- **Tests:** `tests/test_os_utils.py` — added `TestFdatasync` covering flushing written data, per-argument ``TypeError`` paths, negative-fd ``ValueError``, and closed-fd ``OSError``; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `fdatasync`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing delegating-wrapper notes (plus `fdatasync`, consistent with `fsync`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `truncate(path, length)`, a validated wrapper around :func:`os.truncate` that resizes the file at *path* to *length* bytes (shrinking discards trailing content; growing extends with null bytes), and `fsync(fd)`, a validated wrapper around :func:`os.fsync` that forces buffered writes on the open file descriptor *fd* to disk (per-file companion to the existing `sync`). `truncate` validates *path* (``TypeError`` for a non-string) and *length* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value); `fsync` validates *fd* (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value) and raises ``NotImplementedError`` where :func:`os.fsync` is unavailable. Both are listed in `__all__` with doctests.
 - **Functions added:** `truncate`, `fsync`.
 - **Tests:** `tests/test_os_utils.py` — added `TestTruncate` (shrink, extend-with-null-bytes, truncate-to-zero, per-argument ``TypeError`` paths, negative-length ``ValueError``, missing-path ``FileNotFoundError``) and `TestFsync` (flushing written data, per-argument ``TypeError`` paths, negative-fd ``ValueError``, closed-fd ``OSError``); imported the new helpers.
@@ -98852,7 +98861,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134827,6 +134836,7 @@ __all__: list[str] = [
     "expand_path",
     "find_executable",
     "fspath",
+    "fdatasync",
     "fsync",
     "get_cpu_count",
     "get_cwd",
@@ -136152,6 +136162,42 @@ def fsync(fd: int) -> None:
     os.fsync(fd)
 
 
+def fdatasync(fd: int) -> None:
+    """Force buffered data writes on the open file descriptor *fd* to disk.
+
+    Delegates to :func:`os.fdatasync`, which is like :func:`os.fsync` but
+    only flushes the file's data (not its metadata). This can be faster on
+    systems where metadata updates are separate. Only available on Unix.
+
+    Args:
+        fd: Open file descriptor to flush (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support fdatasync.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+        ...     _ = os.write(fd, b"data")
+        ...     fdatasync(fd)
+        ...     os.close(fd)
+        ...     open(f).read()
+        'data'
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "fdatasync"):
+        raise NotImplementedError("fdatasync is not available on this platform")
+    os.fdatasync(fd)
+
+
 if __name__ == "__main__":
     import json
 
@@ -136174,6 +136220,7 @@ from os_utils import (
     chmod,
     chown,
     expand_path,
+    fdatasync,
     find_executable,
     fspath,
     fsync,
@@ -137350,6 +137397,44 @@ class TestFsync(unittest.TestCase):
             os.close(fd)
             with self.assertRaises(OSError):
                 fsync(fd)
+
+
+class TestFdatasync(unittest.TestCase):
+    def test_fdatasync_flushes_written_data(self) -> None:
+        if not hasattr(os, "fdatasync"):
+            self.skipTest("fdatasync not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"data")
+                fdatasync(fd)  # does not raise
+            finally:
+                os.close(fd)
+            with open(path) as fp:
+                self.assertEqual(fp.read(), "data")
+
+    def test_fdatasync_type_error_fd(self) -> None:
+        with self.assertRaises(TypeError):
+            fdatasync("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdatasync(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdatasync(True)  # type: ignore[arg-type]
+
+    def test_fdatasync_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            fdatasync(-1)
+
+    def test_fdatasync_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "fdatasync"):
+            self.skipTest("fdatasync not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                fdatasync(fd)
 
 
 if __name__ == "__main__":

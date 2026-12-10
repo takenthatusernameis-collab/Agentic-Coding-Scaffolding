@@ -20,6 +20,7 @@ __all__: list[str] = [
     "expand_path",
     "find_executable",
     "fspath",
+    "fdatasync",
     "fsync",
     "get_cpu_count",
     "get_cwd",
@@ -1343,6 +1344,42 @@ def fsync(fd: int) -> None:
     if not hasattr(os, "fsync"):
         raise NotImplementedError("fsync is not available on this platform")
     os.fsync(fd)
+
+
+def fdatasync(fd: int) -> None:
+    """Force buffered data writes on the open file descriptor *fd* to disk.
+
+    Delegates to :func:`os.fdatasync`, which is like :func:`os.fsync` but
+    only flushes the file's data (not its metadata). This can be faster on
+    systems where metadata updates are separate. Only available on Unix.
+
+    Args:
+        fd: Open file descriptor to flush (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support fdatasync.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+        ...     _ = os.write(fd, b"data")
+        ...     fdatasync(fd)
+        ...     os.close(fd)
+        ...     open(f).read()
+        'data'
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "fdatasync"):
+        raise NotImplementedError("fdatasync is not available on this platform")
+    os.fdatasync(fd)
 
 
 if __name__ == "__main__":
