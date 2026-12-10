@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `link(src, dst)`, a validated wrapper around :func:`os.link` that creates a hard link at *dst* pointing to the file *src* (natural companion to `symlink`; shares the same inode). It validates *src* and *dst* (``TypeError`` for a non-string), raises ``FileExistsError`` if *dst* already exists and ``FileNotFoundError`` if *src* does not exist; it is listed in `__all__` with a doctest.
+- **Functions added:** `link`.
+- **Tests:** `tests/test_os_utils.py` — added `TestLink` covering hard-link creation, shared inode and content, per-argument non-string ``TypeError`` paths, missing-source ``FileNotFoundError``, and existing-destination ``FileExistsError``; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `link`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils.TestLink` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing delegating-wrapper notes (plus `link`, consistent with `symlink`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `symlink(src, dst, target_is_directory=False)`, a validated wrapper around :func:`os.symlink` that creates a symbolic link at *dst* pointing to *src* (natural companion to `readlink`). It validates *src* and *dst* (``TypeError`` for a non-string) and *target_is_directory* (``TypeError`` for a non-bool), and raises ``FileExistsError`` if *dst* already exists; it is listed in `__all__` with a doctest.
 - **Functions added:** `symlink`.
 - **Tests:** `tests/test_os_utils.py` — added `TestSymlink` covering symlink creation and target resolution, per-argument non-string ``TypeError`` paths, the non-bool ``target_is_directory`` ``TypeError`` path, and the existing-destination ``FileExistsError`` path; imported the new helper.

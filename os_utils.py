@@ -38,6 +38,7 @@ __all__: list[str] = [
     "is_linux",
     "is_macos",
     "is_windows",
+    "link",
     "listdir",
     "mkdir",
     "makedirs",
@@ -1168,6 +1169,46 @@ def symlink(src: str, dst: str, target_is_directory: bool = False) -> None:
     if not hasattr(os, "symlink"):
         raise NotImplementedError("symlink is not available on this platform")
     os.symlink(src, dst, target_is_directory=target_is_directory)
+
+
+def link(src: str, dst: str) -> None:
+    """Create a hard link at *dst* pointing to the file *src*.
+
+    Delegates to :func:`os.link`, which creates a hard link (another name
+    for the same underlying file) at *dst* referring to *src*. Unlike
+    :func:`symlink`, a hard link is not a distinct file and shares the
+    same inode as *src*, so changes through one name are visible through
+    the other.
+
+    Args:
+        src: Path of the existing file to link to.
+        dst: Path of the hard link to create.
+
+    Raises:
+        TypeError: If ``src`` or ``dst`` is not a string.
+        FileExistsError: If ``dst`` already exists.
+        FileNotFoundError: If ``src`` does not exist.
+        PermissionError: If permission is denied.
+        OSError: If ``src`` is a directory.
+        NotImplementedError: If the platform does not support hard links.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = os.path.join(tmp, "target.txt")
+        ...     _ = open(target, "w").write("data")
+        ...     hard = os.path.join(tmp, "hard.txt")
+        ...     link(target, hard)
+        ...     os.stat(hard).st_ino == os.stat(target).st_ino
+        True
+    """
+    if not isinstance(src, str):
+        raise TypeError("src must be a string")
+    if not isinstance(dst, str):
+        raise TypeError("dst must be a string")
+    if not hasattr(os, "link"):
+        raise NotImplementedError("link is not available on this platform")
+    os.link(src, dst)
 
 
 if __name__ == "__main__":

@@ -646,3 +646,31 @@ def test_month_value_error():
         pass
     else:
         raise AssertionError("expected ValueError")
+
+
+class TestTimegm(unittest.TestCase):
+    def test_timegm_epoch(self):
+        self.assertEqual(m.timegm((1970, 1, 1, 0, 0, 0)), 0)
+
+    def test_timegm_matches_stdlib(self):
+        stamp = (2024, 6, 15, 12, 30, 45)
+        self.assertEqual(m.timegm(stamp), calendar.timegm(stamp))
+
+    def test_timegm_list_input(self):
+        self.assertEqual(m.timegm([1970, 1, 1, 0, 0, 0]), 0)
+
+    def test_timegm_type_error_not_tuple(self):
+        with self.assertRaises(TypeError):
+            m.timegm("1970-01-01")  # type: ignore[arg-type]
+
+    def test_timegm_type_error_short_tuple(self):
+        with self.assertRaises(TypeError):
+            m.timegm((1970, 1, 1))  # type: ignore[arg-type]
+
+    def test_timegm_type_error_non_int_element(self):
+        with self.assertRaises(TypeError):
+            m.timegm((1970, 1, 1, 0, 0, "0"))  # type: ignore[arg-type]
+
+    def test_timegm_type_error_bool_element(self):
+        with self.assertRaises(TypeError):
+            m.timegm((1970, 1, 1, 0, 0, True))  # type: ignore[arg-type]

@@ -33,6 +33,7 @@ from os_utils import (
     is_linux,
     is_macos,
     is_windows,
+    link,
     listdir,
     makedirs,
     mkdir,
@@ -974,6 +975,57 @@ class TestSymlink(unittest.TestCase):
             symlink(existing, link)
             with self.assertRaises(FileExistsError):
                 symlink(existing, link)
+
+
+class TestLink(unittest.TestCase):
+    def test_link(self):
+        import tempfile
+
+        if not hasattr(os, "link"):
+            self.skipTest("link not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("data")
+            hard = os.path.join(tmp, "hard.txt")
+            link(target, hard)
+            self.assertTrue(os.path.exists(hard))
+            self.assertEqual(os.stat(hard).st_ino, os.stat(target).st_ino)
+            with open(hard) as fp:
+                self.assertEqual(fp.read(), "data")
+
+    def test_link_type_error_src(self):
+        with self.assertRaises(TypeError):
+            link(123, "dst")  # type: ignore[arg-type]
+
+    def test_link_type_error_dst(self):
+        with self.assertRaises(TypeError):
+            link("src", 123)  # type: ignore[arg-type]
+
+    def test_link_missing_src_raises(self):
+        import tempfile
+
+        if not hasattr(os, "link"):
+            self.skipTest("link not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "missing.txt")
+            hard = os.path.join(tmp, "hard.txt")
+            with self.assertRaises(FileNotFoundError):
+                link(missing, hard)
+
+    def test_link_exists_raises(self):
+        import tempfile
+
+        if not hasattr(os, "link"):
+            self.skipTest("link not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "target.txt")
+            with open(target, "w") as fp:
+                fp.write("data")
+            hard = os.path.join(tmp, "hard.txt")
+            link(target, hard)
+            with self.assertRaises(FileExistsError):
+                link(target, hard)
 
 
 if __name__ == "__main__":

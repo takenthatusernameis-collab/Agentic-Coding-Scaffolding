@@ -18,6 +18,7 @@ from shutil_utils import (
     disk_usage,
     get_archive_formats,
     get_unpack_formats,
+    ignore_patterns,
     make_archive,
     move,
     remove_tree,
@@ -230,3 +231,19 @@ class TestShutilUtils(unittest.TestCase):
     def test_chown_missing_path(self) -> None:
         with self.assertRaises(FileNotFoundError):
             chown(self.src / "missing.txt")
+
+    def test_ignore_patterns_callable_matches(self) -> None:
+        ignore = ignore_patterns("*.tmp", "__pycache__")
+        matched = ignore(str(self.src), ["keep.txt", "drop.tmp", "__pycache__"])
+        self.assertEqual(matched, {"drop.tmp", "__pycache__"})
+
+    def test_ignore_patterns_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            ignore_patterns("*.tmp", 123)  # type: ignore[arg-type]
+
+    def test_ignore_patterns_with_copy_tree(self) -> None:
+        (self.src / "keep.txt").write_text("x")
+        (self.src / "drop.tmp").write_text("x")
+        copy_tree(self.src, self.dst, ignore=ignore_patterns("*.tmp"))
+        self.assertTrue((self.dst / "keep.txt").exists())
+        self.assertFalse((self.dst / "drop.tmp").exists())
