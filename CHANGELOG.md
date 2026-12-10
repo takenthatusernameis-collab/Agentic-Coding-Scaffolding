@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `removedirs(path)` and `renames(old, new)`, validated wrappers around :func:`os.removedirs` and :func:`os.renames` for recursive directory removal with empty-parent pruning and cross-directory renames with intermediate directory creation. Both validate their string arguments (`TypeError` for a non-str including `bool`) and are listed in `__all__` with doctests.
+- **Functions added:** `removedirs`, `renames`.
+- **Tests:** `tests/test_os_utils.py` — added `TestRemovedirs` (4 tests) covering recursive removal, non-empty directory rejection, missing path, and `TypeError` validation; added `TestRenames` (4 tests) covering cross-directory rename with parent creation, missing source rejection, and `TypeError` validation for both arguments.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `removedirs` and `renames`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `major(device)`, `minor(device)`, and `makedev(major, minor)`, validated wrappers around :func:`os.major`, :func:`os.minor`, and :func:`os.makedev` for splitting and building raw device numbers (e.g. `st_rdev` of a device file; the previous handoff suggested `os.mkfifo`, but that wrapper already exists in `os_utils.py`, so this session took the next genuine `os` gap instead). They validate their arguments (`TypeError` for a non-int including `bool`; `ValueError` for a negative value), raise `NotImplementedError` where the stdlib helpers are unavailable, and are listed in `__all__` with doctests.
 - **Functions added:** `major`, `minor`, `makedev`.
 - **Tests:** `tests/test_os_utils.py` — added `TestMajor`/`TestMinor`/`TestMakedev` (16 tests, skipped where the stdlib helpers are unavailable) covering stdlib equivalence, `makedev`/`major`/`minor` round-trips (including `(259, 3)`), `/dev/null` integration, and the `TypeError`/`ValueError` validation paths; imported the new helpers.

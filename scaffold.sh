@@ -96123,6 +96123,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `removedirs(path)` and `renames(old, new)`, validated wrappers around :func:`os.removedirs` and :func:`os.renames` for recursive directory removal with empty-parent pruning and cross-directory renames with intermediate directory creation. Both validate their string arguments (`TypeError` for a non-str including `bool`) and are listed in `__all__` with doctests.
+- **Functions added:** `removedirs`, `renames`.
+- **Tests:** `tests/test_os_utils.py` — added `TestRemovedirs` (4 tests) covering recursive removal, non-empty directory rejection, missing path, and `TypeError` validation; added `TestRenames` (4 tests) covering cross-directory rename with parent creation, missing source rejection, and `TypeError` validation for both arguments.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `removedirs` and `renames`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `major(device)`, `minor(device)`, and `makedev(major, minor)`, validated wrappers around :func:`os.major`, :func:`os.minor`, and :func:`os.makedev` for splitting and building raw device numbers (e.g. `st_rdev` of a device file; the previous handoff suggested `os.mkfifo`, but that wrapper already exists in `os_utils.py`, so this session took the next genuine `os` gap instead). They validate their arguments (`TypeError` for a non-int including `bool`; `ValueError` for a negative value), raise `NotImplementedError` where the stdlib helpers are unavailable, and are listed in `__all__` with doctests.
 - **Functions added:** `major`, `minor`, `makedev`.
 - **Tests:** `tests/test_os_utils.py` — added `TestMajor`/`TestMinor`/`TestMakedev` (16 tests, skipped where the stdlib helpers are unavailable) covering stdlib equivalence, `makedev`/`major`/`minor` round-trips (including `(259, 3)`), `/dev/null` integration, and the `TypeError`/`ValueError` validation paths; imported the new helpers.
@@ -98926,7 +98934,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `isatty` checks whether a file descriptor is connected to a tty-like device, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `isatty` checks whether a file descriptor is connected to a tty-like device, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134941,7 +134949,9 @@ __all__: list[str] = [
     "readlink",
     "realpath",
     "remove",
+    "removedirs",
     "rename",
+    "renames",
     "replace",
     "rmdir",
     "scandir",
@@ -135830,6 +135840,73 @@ def rmdir(path: str) -> None:
     os.rmdir(path)
 
 
+def removedirs(path: str) -> None:
+    """Remove directories recursively, pruning empty parent directories.
+
+    Delegates to :func:`os.removedirs`. Removes the directory *path*, then
+    attempts to remove each parent directory in the path until a non-empty
+    directory is encountered or the root is reached.
+
+    Args:
+        path: Path of the directory to remove.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        FileNotFoundError: If the directory does not exist.
+        OSError: If the directory is not empty or cannot be removed.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     nested = os.path.join(tmp, "a", "b", "c")
+        ...     os.makedirs(nested)
+        ...     removedirs(nested)
+        ...     os.path.exists(os.path.join(tmp, "a"))
+        False
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    os.removedirs(path)
+
+
+def renames(old: str, new: str) -> None:
+    """Rename *old* to *new*, creating any intermediate directories needed.
+
+    Delegates to :func:`os.renames`. Unlike :func:`rename`, this creates
+    parent directories of *new* if they do not exist, and then attempts
+    to remove empty parent directories of *old* after the rename.
+
+    Args:
+        old: Current path.
+        new: New path.
+
+    Raises:
+        TypeError: If ``old`` or ``new`` is not a string.
+        FileNotFoundError: If ``old`` does not exist.
+        FileExistsError: If ``new`` exists (platform-dependent).
+        PermissionError: If permission is denied.
+        OSError: If a parent directory cannot be created or removed.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     old = os.path.join(tmp, "a", "old.txt")
+        ...     new = os.path.join(tmp, "b", "new.txt")
+        ...     os.makedirs(os.path.dirname(old))
+        ...     with open(old, "w") as fp:
+        ...         _ = fp.write("data")
+        ...     renames(old, new)
+        ...     os.path.exists(new) and not os.path.exists(old)
+        True
+    """
+    if not isinstance(old, str):
+        raise TypeError("old must be a string")
+    if not isinstance(new, str):
+        raise TypeError("new must be a string")
+    os.renames(old, new)
+
+
 def scandir(path: str = ".") -> Iterator[os.DirEntry[str]]:
     """Return an iterator of :class:`os.DirEntry` objects for *path*.
 
@@ -136623,7 +136700,9 @@ from os_utils import (
     readlink,
     realpath,
     remove,
+    removedirs,
     rename,
+    renames,
     replace,
     rmdir,
     scandir,
@@ -137509,6 +137588,70 @@ class TestRmdir(unittest.TestCase):
     def test_rmdir_type_error_path(self):
         with self.assertRaises(TypeError):
             rmdir(123)  # type: ignore[arg-type]
+
+
+class TestRemovedirs(unittest.TestCase):
+    def test_removedirs(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            nested = os.path.join(tmp, "a", "b", "c")
+            os.makedirs(nested)
+            removedirs(nested)
+            self.assertFalse(os.path.exists(os.path.join(tmp, "a")))
+
+    def test_removedirs_not_empty_raises(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            nested = os.path.join(tmp, "a", "b")
+            os.makedirs(nested)
+            _ = open(os.path.join(nested, "file.txt"), "w").write("data")
+            with self.assertRaises(OSError):
+                removedirs(nested)
+
+    def test_removedirs_missing_raises(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "does_not_exist")
+            with self.assertRaises(FileNotFoundError):
+                removedirs(missing)
+
+    def test_removedirs_type_error_path(self):
+        with self.assertRaises(TypeError):
+            removedirs(123)  # type: ignore[arg-type]
+
+
+class TestRenames(unittest.TestCase):
+    def test_renames(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            old = os.path.join(tmp, "a", "old.txt")
+            new = os.path.join(tmp, "b", "new.txt")
+            os.makedirs(os.path.dirname(old))
+            with open(old, "w") as fp:
+                fp.write("data")
+            renames(old, new)
+            self.assertTrue(os.path.exists(new) and not os.path.exists(old))
+
+    def test_renames_missing_raises(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            old = os.path.join(tmp, "does_not_exist")
+            new = os.path.join(tmp, "b", "new.txt")
+            with self.assertRaises(FileNotFoundError):
+                renames(old, new)
+
+    def test_renames_type_error_old(self):
+        with self.assertRaises(TypeError):
+            renames(123, "new")  # type: ignore[arg-type]
+
+    def test_renames_type_error_new(self):
+        with self.assertRaises(TypeError):
+            renames("old", 123)  # type: ignore[arg-type]
 
 
 class TestSymlink(unittest.TestCase):

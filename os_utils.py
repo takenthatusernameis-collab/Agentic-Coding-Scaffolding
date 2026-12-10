@@ -56,7 +56,9 @@ __all__: list[str] = [
     "readlink",
     "realpath",
     "remove",
+    "removedirs",
     "rename",
+    "renames",
     "replace",
     "rmdir",
     "scandir",
@@ -943,6 +945,73 @@ def rmdir(path: str) -> None:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     os.rmdir(path)
+
+
+def removedirs(path: str) -> None:
+    """Remove directories recursively, pruning empty parent directories.
+
+    Delegates to :func:`os.removedirs`. Removes the directory *path*, then
+    attempts to remove each parent directory in the path until a non-empty
+    directory is encountered or the root is reached.
+
+    Args:
+        path: Path of the directory to remove.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        FileNotFoundError: If the directory does not exist.
+        OSError: If the directory is not empty or cannot be removed.
+        PermissionError: If permission is denied.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     nested = os.path.join(tmp, "a", "b", "c")
+        ...     os.makedirs(nested)
+        ...     removedirs(nested)
+        ...     os.path.exists(os.path.join(tmp, "a"))
+        False
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    os.removedirs(path)
+
+
+def renames(old: str, new: str) -> None:
+    """Rename *old* to *new*, creating any intermediate directories needed.
+
+    Delegates to :func:`os.renames`. Unlike :func:`rename`, this creates
+    parent directories of *new* if they do not exist, and then attempts
+    to remove empty parent directories of *old* after the rename.
+
+    Args:
+        old: Current path.
+        new: New path.
+
+    Raises:
+        TypeError: If ``old`` or ``new`` is not a string.
+        FileNotFoundError: If ``old`` does not exist.
+        FileExistsError: If ``new`` exists (platform-dependent).
+        PermissionError: If permission is denied.
+        OSError: If a parent directory cannot be created or removed.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     old = os.path.join(tmp, "a", "old.txt")
+        ...     new = os.path.join(tmp, "b", "new.txt")
+        ...     os.makedirs(os.path.dirname(old))
+        ...     with open(old, "w") as fp:
+        ...         _ = fp.write("data")
+        ...     renames(old, new)
+        ...     os.path.exists(new) and not os.path.exists(old)
+        True
+    """
+    if not isinstance(old, str):
+        raise TypeError("old must be a string")
+    if not isinstance(new, str):
+        raise TypeError("new must be a string")
+    os.renames(old, new)
 
 
 def scandir(path: str = ".") -> Iterator[os.DirEntry[str]]:

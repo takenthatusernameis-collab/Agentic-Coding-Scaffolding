@@ -50,7 +50,9 @@ from os_utils import (
     readlink,
     realpath,
     remove,
+    removedirs,
     rename,
+    renames,
     replace,
     rmdir,
     scandir,
@@ -936,6 +938,70 @@ class TestRmdir(unittest.TestCase):
     def test_rmdir_type_error_path(self):
         with self.assertRaises(TypeError):
             rmdir(123)  # type: ignore[arg-type]
+
+
+class TestRemovedirs(unittest.TestCase):
+    def test_removedirs(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            nested = os.path.join(tmp, "a", "b", "c")
+            os.makedirs(nested)
+            removedirs(nested)
+            self.assertFalse(os.path.exists(os.path.join(tmp, "a")))
+
+    def test_removedirs_not_empty_raises(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            nested = os.path.join(tmp, "a", "b")
+            os.makedirs(nested)
+            _ = open(os.path.join(nested, "file.txt"), "w").write("data")
+            with self.assertRaises(OSError):
+                removedirs(nested)
+
+    def test_removedirs_missing_raises(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "does_not_exist")
+            with self.assertRaises(FileNotFoundError):
+                removedirs(missing)
+
+    def test_removedirs_type_error_path(self):
+        with self.assertRaises(TypeError):
+            removedirs(123)  # type: ignore[arg-type]
+
+
+class TestRenames(unittest.TestCase):
+    def test_renames(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            old = os.path.join(tmp, "a", "old.txt")
+            new = os.path.join(tmp, "b", "new.txt")
+            os.makedirs(os.path.dirname(old))
+            with open(old, "w") as fp:
+                fp.write("data")
+            renames(old, new)
+            self.assertTrue(os.path.exists(new) and not os.path.exists(old))
+
+    def test_renames_missing_raises(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            old = os.path.join(tmp, "does_not_exist")
+            new = os.path.join(tmp, "b", "new.txt")
+            with self.assertRaises(FileNotFoundError):
+                renames(old, new)
+
+    def test_renames_type_error_old(self):
+        with self.assertRaises(TypeError):
+            renames(123, "new")  # type: ignore[arg-type]
+
+    def test_renames_type_error_new(self):
+        with self.assertRaises(TypeError):
+            renames("old", 123)  # type: ignore[arg-type]
 
 
 class TestSymlink(unittest.TestCase):
