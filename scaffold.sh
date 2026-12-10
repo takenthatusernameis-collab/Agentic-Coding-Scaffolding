@@ -94142,7 +94142,7 @@ from __future__ import annotations
 import os
 import shutil
 from pathlib import Path
-from typing import Any, BinaryIO, Optional, Union
+from typing import Any, BinaryIO, Callable, Optional, Union
 
 __all__: list[str] = [
     "copy_file",
@@ -94267,12 +94267,24 @@ def copymode(src: Union[str, Path], dst: Union[str, Path]) -> None:
     shutil.copymode(src, dst)
 
 
-def copy_tree(src: Union[str, Path], dst: Union[str, Path]) -> str:
-    """Recursively copy an entire directory tree from ``src`` to ``dst``."""
-    return str(shutil.copytree(src, dst, dirs_exist_ok=True))
+def copy_tree(
+    src: Union[str, Path], dst: Union[str, Path], ignore: Optional[Callable[..., set[str]]] = None
+) -> str:
+    """Recursively copy an entire directory tree from ``src`` to ``dst``.
+
+    Args:
+        src: Source directory path.
+        dst: Destination directory path.
+        ignore: Optional callable ``ignore(path, names) -> set[str]`` as returned
+            by :func:`ignore_patterns` to filter names during copy.
+
+    Returns:
+        The destination path as a string.
+    """
+    return str(shutil.copytree(src, dst, dirs_exist_ok=True, ignore=ignore))
 
 
-def ignore_patterns(*patterns: str) -> callable:
+def ignore_patterns(*patterns: str) -> Callable[..., set[str]]:
     """Return a callable for use as the ``ignore`` argument to :func:`copy_tree`.
 
     The returned callable accepts a directory path and a list of names within
@@ -94302,7 +94314,7 @@ def ignore_patterns(*patterns: str) -> callable:
         ...     _ = open(os.path.join(src, "subdir", "keep.txt"), "w").write("y")
         ...     _ = open(os.path.join(src, "subdir", "ignore.tmp"), "w").write("y")
         ...     ignore = ignore_patterns("*.tmp")
-        ...     copy_tree(src, dst, ignore=ignore)
+        ...     _ = copy_tree(src, dst, ignore=ignore)
         ...     os.path.exists(os.path.join(dst, "keep.txt"))
         True
         >>> os.path.exists(os.path.join(dst, "ignore.tmp"))
@@ -100799,7 +100811,7 @@ def quarter(month: int) -> int:
     return (month - 1) // 3 + 1
 
 
-def timegm(time_tuple) -> int:
+def timegm(time_tuple: tuple[int, ...]) -> int:
     """Return the POSIX timestamp for *time_tuple* (in UTC).
 
     This is a validated wrapper around :func:`calendar.timegm`, the inverse of

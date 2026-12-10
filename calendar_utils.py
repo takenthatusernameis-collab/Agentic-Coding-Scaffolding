@@ -519,7 +519,7 @@ def quarter(month: int) -> int:
     return (month - 1) // 3 + 1
 
 
-def timegm(time_tuple) -> int:
+def timegm(time_tuple: tuple[int, ...]) -> int:
     """Return the POSIX timestamp for *time_tuple* (in UTC).
 
     This is a validated wrapper around :func:`calendar.timegm`, the inverse of
