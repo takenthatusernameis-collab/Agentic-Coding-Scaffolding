@@ -5148,7 +5148,7 @@ MAKEFILE
 cat > "$OUTPUT_DIR/pyproject.toml" <<PYPROJECT
 [project]
 name = "${PROJECT_ID}"
-version = "0.1.0"
+version = "0.1.1"
 description = "A self-evolving scaffolding project for autonomous agentic coding loops powered by Kilo."
 readme = "README.md"
 requires-python = ">=3.11"
