@@ -334,3 +334,23 @@ def test_ctime_type_error():
         pass
     else:
         raise AssertionError("expected TypeError")
+
+
+def test_mktime_returns_float():
+    result = time_utils.mktime(time.struct_time((2020, 1, 1, 0, 0, 0, 2, 1, -1)))
+    assert isinstance(result, float)
+    assert result > 0
+
+
+def test_mktime_matches_stdlib():
+    t = time.struct_time((2020, 6, 15, 12, 30, 0, 0, 167, -1))
+    assert time_utils.mktime(t) == time.mktime(t)
+
+
+def test_mktime_type_error():
+    try:
+        time_utils.mktime("x")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")

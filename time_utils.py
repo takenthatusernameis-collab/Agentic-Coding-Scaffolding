@@ -29,6 +29,7 @@ __all__ = [
     "process_time_ns",
     "thread_time",
     "thread_time_ns",
+    "mktime",
 ]
 
 
@@ -228,6 +229,30 @@ def strptime(string: str, format: str) -> time.struct_time:
     if isinstance(format, bool) or not isinstance(format, str):
         raise TypeError("format must be a str")
     return time.strptime(string, format)
+
+
+
+def mktime(t: time.struct_time) -> float:
+    """Convert a ``struct_time`` to a POSIX timestamp.
+
+    This mirrors :func:`time.mktime`.
+
+    Args:
+        t: A :class:`time.struct_time` in local time.
+
+    Returns:
+        The POSIX timestamp as a ``float``.
+
+    Raises:
+        TypeError: If *t* is not a :class:`time.struct_time`.
+
+    Examples:
+        >>> mktime(time.struct_time((2020, 1, 1, 0, 0, 0, 2, 1, -1))) > 0
+        True
+    """
+    if not isinstance(t, time.struct_time):
+        raise TypeError("t must be a struct_time")
+    return time.mktime(t)
 
 
 def format_duration(seconds: int) -> str:

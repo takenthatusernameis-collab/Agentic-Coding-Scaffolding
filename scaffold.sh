@@ -96123,6 +96123,13 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `time_utils.py`.** Added `mktime(t)`, a validated wrapper around :func:`time.mktime` that converts a :class:`time.struct_time` in local time to a POSIX timestamp. It validates *t* (`TypeError` for a non-`struct_time`) and is listed in `__all__` with doctests.
+- **Functions added:** `mktime`.
+- **Tests:** `tests/test_time_utils.py` — added `test_mktime_returns_float`, `test_mktime_matches_stdlib`, `test_mktime_type_error` (53 tests total, all passing).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `removedirs(path)` and `renames(old, new)`, validated wrappers around :func:`os.removedirs` and :func:`os.renames` for recursive directory removal with empty-parent pruning and cross-directory renames with intermediate directory creation. Both validate their string arguments (`TypeError` for a non-str including `bool`) and are listed in `__all__` with doctests.
 - **Functions added:** `removedirs`, `renames`.
 - **Tests:** `tests/test_os_utils.py` — added `TestRemovedirs` (4 tests) covering recursive removal, non-empty directory rejection, missing path, and `TypeError` validation; added `TestRenames` (4 tests) covering cross-directory rename with parent creation, missing source rejection, and `TypeError` validation for both arguments.
@@ -167295,6 +167302,7 @@ __all__ = [
     "process_time_ns",
     "thread_time",
     "thread_time_ns",
+    "mktime",
 ]
 
 
@@ -167494,6 +167502,30 @@ def strptime(string: str, format: str) -> time.struct_time:
     if isinstance(format, bool) or not isinstance(format, str):
         raise TypeError("format must be a str")
     return time.strptime(string, format)
+
+
+
+def mktime(t: time.struct_time) -> float:
+    """Convert a ``struct_time`` to a POSIX timestamp.
+
+    This mirrors :func:`time.mktime`.
+
+    Args:
+        t: A :class:`time.struct_time` in local time.
+
+    Returns:
+        The POSIX timestamp as a ``float``.
+
+    Raises:
+        TypeError: If *t* is not a :class:`time.struct_time`.
+
+    Examples:
+        >>> mktime(time.struct_time((2020, 1, 1, 0, 0, 0, 2, 1, -1))) > 0
+        True
+    """
+    if not isinstance(t, time.struct_time):
+        raise TypeError("t must be a struct_time")
+    return time.mktime(t)
 
 
 def format_duration(seconds: int) -> str:
@@ -168054,6 +168086,26 @@ def test_ctime_default():
 def test_ctime_type_error():
     try:
         time_utils.ctime("x")
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_mktime_returns_float():
+    result = time_utils.mktime(time.struct_time((2020, 1, 1, 0, 0, 0, 2, 1, -1)))
+    assert isinstance(result, float)
+    assert result > 0
+
+
+def test_mktime_matches_stdlib():
+    t = time.struct_time((2020, 6, 15, 12, 30, 0, 0, 167, -1))
+    assert time_utils.mktime(t) == time.mktime(t)
+
+
+def test_mktime_type_error():
+    try:
+        time_utils.mktime("x")  # type: ignore[arg-type]
     except TypeError:
         pass
     else:

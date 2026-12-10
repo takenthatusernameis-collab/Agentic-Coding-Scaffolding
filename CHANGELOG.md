@@ -1,5 +1,12 @@
 ## Unreleased
 
+- **Extension — `time_utils.py`.** Added `mktime(t)`, a validated wrapper around :func:`time.mktime` that converts a :class:`time.struct_time` in local time to a POSIX timestamp. It validates *t* (`TypeError` for a non-`struct_time`) and is listed in `__all__` with doctests.
+- **Functions added:** `mktime`.
+- **Tests:** `tests/test_time_utils.py` — added `test_mktime_returns_float`, `test_mktime_matches_stdlib`, `test_mktime_type_error` (53 tests total, all passing).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `removedirs(path)` and `renames(old, new)`, validated wrappers around :func:`os.removedirs` and :func:`os.renames` for recursive directory removal with empty-parent pruning and cross-directory renames with intermediate directory creation. Both validate their string arguments (`TypeError` for a non-str including `bool`) and are listed in `__all__` with doctests.
 - **Functions added:** `removedirs`, `renames`.
 - **Tests:** `tests/test_os_utils.py` — added `TestRemovedirs` (4 tests) covering recursive removal, non-empty directory rejection, missing path, and `TypeError` validation; added `TestRenames` (4 tests) covering cross-directory rename with parent creation, missing source rejection, and `TypeError` validation for both arguments.
