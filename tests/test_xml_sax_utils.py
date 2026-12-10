@@ -71,10 +71,11 @@ class TestXmlSaxUtils(unittest.TestCase):
 
     def test_parse_xml_sax_roundtrip(self):
         handler = _RecordingHandler()
-        path = tempfile.mktemp(suffix=".xml")
+        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".xml") as f:
+            path = f.name
+            f.write("<root><child>text</child></root>")
+
         try:
-            with open(path, "w") as fh:
-                fh.write("<root><child>text</child></root>")
             parse_xml_sax(path, handler)
             self.assertEqual(handler.events[0], ("start", "root", {}))
             self.assertEqual(handler.events[1], ("start", "child", {}))
