@@ -98965,7 +98965,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134950,6 +134950,7 @@ __all__: list[str] = [
     "fspath",
     "fdatasync",
     "fsync",
+    "fstat",
     "get_cpu_count",
     "get_cwd",
     "get_disk_usage",
@@ -136048,6 +136049,43 @@ def lstat(path: str) -> os.stat_result:
     return os.lstat(path)
 
 
+def fstat(fd: int) -> os.stat_result:
+    """Return the status of the file descriptor *fd*.
+
+    Delegates to :func:`os.fstat`.
+
+    Args:
+        fd: File descriptor to stat.
+
+    Returns:
+        An :class:`os.stat_result` object with attributes like ``st_size``,
+        ``st_mode``, ``st_mtime``, etc.
+
+    Raises:
+        TypeError: If ``fd`` is not an integer (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+
+    Examples:
+        >>> import os, tempfile
+        >>> fd, path = tempfile.mkstemp()
+        >>> try:
+        ...     with open(path, "w") as fp:
+        ...         _ = fp.write("hello")
+        ...     st = fstat(fd)
+        ...     st.st_size == 5
+        ... finally:
+        ...     os.close(fd)
+        ...     os.unlink(path)
+        True
+    """
+    if isinstance(fd, bool) or not isinstance(fd, int):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    return os.fstat(fd)
+
+
 def getloadavg() -> tuple[float, float, float]:
     """Return the system load average over 1, 5, and 15 minutes.
 
@@ -137058,6 +137096,7 @@ from os_utils import (
     fdatasync,
     find_executable,
     fspath,
+    fstat,
     fsync,
     get_blocking,
     get_cpu_count,
@@ -137944,6 +137983,35 @@ class TestLstat(unittest.TestCase):
     def test_lstat_not_found(self):
         with self.assertRaises(FileNotFoundError):
             lstat("/nonexistent/os_utils/path/xyz")
+
+
+class TestFstat(unittest.TestCase):
+    def test_fstat(self):
+        import tempfile
+        fd, path = tempfile.mkstemp()
+        try:
+            with open(path, "w") as fp:
+                fp.write("hello")
+            st = fstat(fd)
+            self.assertEqual(st.st_size, 5)
+            self.assertTrue(st.st_mode > 0)
+        finally:
+            os.close(fd)
+            os.unlink(path)
+
+    def test_fstat_type_error(self):
+        with self.assertRaises(TypeError):
+            fstat(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fstat("x")  # type: ignore[arg-type]
+
+    def test_fstat_value_error(self):
+        with self.assertRaises(ValueError):
+            fstat(-1)
+
+    def test_fstat_os_error(self):
+        with self.assertRaises(OSError):
+            fstat(999999)
 
 
 class TestGetloadavg(unittest.TestCase):

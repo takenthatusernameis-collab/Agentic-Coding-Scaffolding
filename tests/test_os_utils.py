@@ -19,6 +19,7 @@ from os_utils import (
     fdatasync,
     find_executable,
     fspath,
+    fstat,
     fsync,
     get_blocking,
     get_cpu_count,
@@ -905,6 +906,35 @@ class TestLstat(unittest.TestCase):
     def test_lstat_not_found(self):
         with self.assertRaises(FileNotFoundError):
             lstat("/nonexistent/os_utils/path/xyz")
+
+
+class TestFstat(unittest.TestCase):
+    def test_fstat(self):
+        import tempfile
+        fd, path = tempfile.mkstemp()
+        try:
+            with open(path, "w") as fp:
+                fp.write("hello")
+            st = fstat(fd)
+            self.assertEqual(st.st_size, 5)
+            self.assertTrue(st.st_mode > 0)
+        finally:
+            os.close(fd)
+            os.unlink(path)
+
+    def test_fstat_type_error(self):
+        with self.assertRaises(TypeError):
+            fstat(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fstat("x")  # type: ignore[arg-type]
+
+    def test_fstat_value_error(self):
+        with self.assertRaises(ValueError):
+            fstat(-1)
+
+    def test_fstat_os_error(self):
+        with self.assertRaises(OSError):
+            fstat(999999)
 
 
 class TestGetloadavg(unittest.TestCase):

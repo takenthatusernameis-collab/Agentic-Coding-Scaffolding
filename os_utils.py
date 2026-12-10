@@ -26,6 +26,7 @@ __all__: list[str] = [
     "fspath",
     "fdatasync",
     "fsync",
+    "fstat",
     "get_cpu_count",
     "get_cwd",
     "get_disk_usage",
@@ -1122,6 +1123,43 @@ def lstat(path: str) -> os.stat_result:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.lstat(path)
+
+
+def fstat(fd: int) -> os.stat_result:
+    """Return the status of the file descriptor *fd*.
+
+    Delegates to :func:`os.fstat`.
+
+    Args:
+        fd: File descriptor to stat.
+
+    Returns:
+        An :class:`os.stat_result` object with attributes like ``st_size``,
+        ``st_mode``, ``st_mtime``, etc.
+
+    Raises:
+        TypeError: If ``fd`` is not an integer (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+
+    Examples:
+        >>> import os, tempfile
+        >>> fd, path = tempfile.mkstemp()
+        >>> try:
+        ...     with open(path, "w") as fp:
+        ...         _ = fp.write("hello")
+        ...     st = fstat(fd)
+        ...     st.st_size == 5
+        ... finally:
+        ...     os.close(fd)
+        ...     os.unlink(path)
+        True
+    """
+    if isinstance(fd, bool) or not isinstance(fd, int):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    return os.fstat(fd)
 
 
 def getloadavg() -> tuple[float, float, float]:
