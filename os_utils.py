@@ -17,6 +17,8 @@ __all__: list[str] = [
     "chdir",
     "chmod",
     "chown",
+    "close",
+    "closerange",
     "dup",
     "dup2",
     "expand_path",
@@ -1690,6 +1692,76 @@ def dup2(fd: int, fd2: int) -> int:
     if not hasattr(os, "dup2"):
         raise NotImplementedError("dup2 is not available on this platform")
     return os.dup2(fd, fd2)
+
+
+def close(fd: int) -> None:
+    """Close the file descriptor *fd*.
+
+    Delegates to :func:`os.close`, releasing the descriptor so it can be
+    reused by a subsequent :func:`os.open`, `pipe`, or `dup` call. Unlike
+    ``closerange``, this affects exactly one descriptor; the resources it
+    refers to (for example a file) are not otherwise affected unless this
+    was the last descriptor referring to them.
+
+    Args:
+        fd: Open file descriptor to close (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support ``close``.
+
+    Examples:
+        >>> read_fd, write_fd = pipe()
+        >>> close(read_fd)
+        >>> close(write_fd)
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "close"):
+        raise NotImplementedError("close is not available on this platform")
+    os.close(fd)
+
+
+def closerange(fd1: int, fd2: int) -> None:
+    """Close every file descriptor from *fd1* up to (but not including) *fd2*.
+
+    Delegates to :func:`os.closerange`, which closes the half-open range
+    ``[fd1, fd2)``; an empty range (``fd1 == fd2``) closes nothing.
+    Descriptors that are not open are ignored by the underlying call, so
+    closing a range that extends past the open descriptors is safe.
+    Prefer this over `close` in a loop when discarding a whole block of
+    descriptors; pass ``last_fd + 1`` as *fd2* to include *last_fd*.
+
+    Args:
+        fd1: First (lowest) file descriptor in the range (a non-negative int).
+        fd2: File descriptor just past the end of the range (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd1`` or ``fd2`` is not an int (including ``bool``).
+        ValueError: If either descriptor is negative, or ``fd2 < fd1``.
+        NotImplementedError: If the platform does not support ``closerange``.
+
+    Examples:
+        >>> read_fd, write_fd = pipe()
+        >>> closerange(read_fd, write_fd + 1)
+    """
+    if not isinstance(fd1, int) or isinstance(fd1, bool):
+        raise TypeError("fd1 must be an integer")
+    if fd1 < 0:
+        raise ValueError("fd1 must be non-negative")
+    if not isinstance(fd2, int) or isinstance(fd2, bool):
+        raise TypeError("fd2 must be an integer")
+    if fd2 < 0:
+        raise ValueError("fd2 must be non-negative")
+    if fd2 < fd1:
+        raise ValueError("fd2 must be greater than or equal to fd1")
+    if not hasattr(os, "closerange"):
+        raise NotImplementedError("closerange is not available on this platform")
+    os.closerange(fd1, fd2)
 
 
 def isatty(fd: int) -> bool:

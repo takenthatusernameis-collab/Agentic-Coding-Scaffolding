@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `close(fd)` and `closerange(fd1, fd2)`, validated wrappers around :func:`os.close` and :func:`os.closerange` for closing a single file descriptor and the half-open range `[fd1, fd2)` (the fd-close companions to `pipe`/`dup`). Both validate their arguments (`TypeError` for a non-int including `bool`; `ValueError` for a negative descriptor, or for `fd2 < fd1` in `closerange`), raise `NotImplementedError` where the stdlib helpers are unavailable, and are listed in `__all__` with doctests.
+- **Functions added:** `close`, `closerange`.
+- **Tests:** `tests/test_os_utils.py` — added `TestClose` (5 tests) and `TestCloserange` (7 tests) covering descriptor release via a real `os.pipe()` pair and a temp file, the empty-range no-op, ignoring unopened descriptors in a range, the `TypeError`/`ValueError` validation paths, and closed/invalid-fd `OSError`; imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `close` and `closerange`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `lstat(path)`, a validated wrapper around :func:`os.lstat` that returns the status of *path* without following symlinks (the no-follow companion to `stat`). It validates *path* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest.
 - **Functions added:** `lstat`.
 - **Tests:** `tests/test_os_utils.py` — added `TestLstat` (3 tests) covering stat-size behavior, the non-string ``TypeError`` path, and missing-path ``FileNotFoundError``; imported the new helper.

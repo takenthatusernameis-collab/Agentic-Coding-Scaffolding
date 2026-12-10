@@ -96123,6 +96123,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `close(fd)` and `closerange(fd1, fd2)`, validated wrappers around :func:`os.close` and :func:`os.closerange` for closing a single file descriptor and the half-open range `[fd1, fd2)` (the fd-close companions to `pipe`/`dup`). Both validate their arguments (`TypeError` for a non-int including `bool`; `ValueError` for a negative descriptor, or for `fd2 < fd1` in `closerange`), raise `NotImplementedError` where the stdlib helpers are unavailable, and are listed in `__all__` with doctests.
+- **Functions added:** `close`, `closerange`.
+- **Tests:** `tests/test_os_utils.py` — added `TestClose` (5 tests) and `TestCloserange` (7 tests) covering descriptor release via a real `os.pipe()` pair and a temp file, the empty-range no-op, ignoring unopened descriptors in a range, the `TypeError`/`ValueError` validation paths, and closed/invalid-fd `OSError`; imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `close` and `closerange`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `lstat(path)`, a validated wrapper around :func:`os.lstat` that returns the status of *path* without following symlinks (the no-follow companion to `stat`). It validates *path* (``TypeError`` for a non-string) and is listed in `__all__` with a doctest.
 - **Functions added:** `lstat`.
 - **Tests:** `tests/test_os_utils.py` — added `TestLstat` (3 tests) covering stat-size behavior, the non-string ``TypeError`` path, and missing-path ``FileNotFoundError``; imported the new helper.
@@ -98957,7 +98965,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134933,6 +134941,8 @@ __all__: list[str] = [
     "chdir",
     "chmod",
     "chown",
+    "close",
+    "closerange",
     "dup",
     "dup2",
     "expand_path",
@@ -136608,6 +136618,76 @@ def dup2(fd: int, fd2: int) -> int:
     return os.dup2(fd, fd2)
 
 
+def close(fd: int) -> None:
+    """Close the file descriptor *fd*.
+
+    Delegates to :func:`os.close`, releasing the descriptor so it can be
+    reused by a subsequent :func:`os.open`, `pipe`, or `dup` call. Unlike
+    ``closerange``, this affects exactly one descriptor; the resources it
+    refers to (for example a file) are not otherwise affected unless this
+    was the last descriptor referring to them.
+
+    Args:
+        fd: Open file descriptor to close (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support ``close``.
+
+    Examples:
+        >>> read_fd, write_fd = pipe()
+        >>> close(read_fd)
+        >>> close(write_fd)
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "close"):
+        raise NotImplementedError("close is not available on this platform")
+    os.close(fd)
+
+
+def closerange(fd1: int, fd2: int) -> None:
+    """Close every file descriptor from *fd1* up to (but not including) *fd2*.
+
+    Delegates to :func:`os.closerange`, which closes the half-open range
+    ``[fd1, fd2)``; an empty range (``fd1 == fd2``) closes nothing.
+    Descriptors that are not open are ignored by the underlying call, so
+    closing a range that extends past the open descriptors is safe.
+    Prefer this over `close` in a loop when discarding a whole block of
+    descriptors; pass ``last_fd + 1`` as *fd2* to include *last_fd*.
+
+    Args:
+        fd1: First (lowest) file descriptor in the range (a non-negative int).
+        fd2: File descriptor just past the end of the range (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd1`` or ``fd2`` is not an int (including ``bool``).
+        ValueError: If either descriptor is negative, or ``fd2 < fd1``.
+        NotImplementedError: If the platform does not support ``closerange``.
+
+    Examples:
+        >>> read_fd, write_fd = pipe()
+        >>> closerange(read_fd, write_fd + 1)
+    """
+    if not isinstance(fd1, int) or isinstance(fd1, bool):
+        raise TypeError("fd1 must be an integer")
+    if fd1 < 0:
+        raise ValueError("fd1 must be non-negative")
+    if not isinstance(fd2, int) or isinstance(fd2, bool):
+        raise TypeError("fd2 must be an integer")
+    if fd2 < 0:
+        raise ValueError("fd2 must be non-negative")
+    if fd2 < fd1:
+        raise ValueError("fd2 must be greater than or equal to fd1")
+    if not hasattr(os, "closerange"):
+        raise NotImplementedError("closerange is not available on this platform")
+    os.closerange(fd1, fd2)
+
+
 def isatty(fd: int) -> bool:
     """Return ``True`` if the file descriptor *fd* is open and connected to a tty.
 
@@ -136970,6 +137050,8 @@ from os_utils import (
     chdir,
     chmod,
     chown,
+    close,
+    closerange,
     dup,
     dup2,
     expand_path,
@@ -138437,6 +138519,93 @@ class TestDup2(unittest.TestCase):
             dup2(-1, 2)
         with self.assertRaises(ValueError):
             dup2(1, -2)
+
+
+class TestClose(unittest.TestCase):
+    def test_close_releases_descriptor(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            close(read_fd)
+            with self.assertRaises(OSError):
+                dup(read_fd)
+        finally:
+            os.close(write_fd)
+
+    def test_close_file_descriptor(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+            close(fd)
+            with self.assertRaises(OSError):
+                dup(fd)
+
+    def test_close_invalid_descriptor_raises_oserror(self) -> None:
+        with self.assertRaises(OSError):
+            close(99999)
+
+    def test_close_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            close("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            close(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            close(True)  # type: ignore[arg-type]
+
+    def test_close_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            close(-1)
+
+
+class TestCloserange(unittest.TestCase):
+    def test_closerange_closes_whole_range(self) -> None:
+        read_fd, write_fd = pipe()
+        closerange(read_fd, write_fd + 1)
+        with self.assertRaises(OSError):
+            dup(read_fd)
+        with self.assertRaises(OSError):
+            dup(write_fd)
+
+    def test_closerange_single_descriptor(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            closerange(read_fd, read_fd + 1)
+            with self.assertRaises(OSError):
+                dup(read_fd)
+        finally:
+            os.close(write_fd)
+
+    def test_closerange_empty_range_closes_nothing(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            closerange(read_fd, read_fd)
+            # Still open: dup succeeds and must be closed again.
+            new_fd = dup(read_fd)
+            os.close(new_fd)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_closerange_ignores_unopened_descriptors(self) -> None:
+        # No error even though these descriptors were never open.
+        closerange(9998, 9999)
+
+    def test_closerange_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            closerange("1", 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            closerange(1, True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            closerange(1.5, 2)  # type: ignore[arg-type]
+
+    def test_closerange_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            closerange(-1, 2)
+        with self.assertRaises(ValueError):
+            closerange(1, -2)
+
+    def test_closerange_value_error_reversed_range(self) -> None:
+        with self.assertRaises(ValueError):
+            closerange(5, 4)
 
 
 class TestTtyname(unittest.TestCase):

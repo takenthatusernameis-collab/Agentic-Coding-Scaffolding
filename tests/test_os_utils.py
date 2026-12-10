@@ -11,6 +11,8 @@ from os_utils import (
     chdir,
     chmod,
     chown,
+    close,
+    closerange,
     dup,
     dup2,
     expand_path,
@@ -1478,6 +1480,93 @@ class TestDup2(unittest.TestCase):
             dup2(-1, 2)
         with self.assertRaises(ValueError):
             dup2(1, -2)
+
+
+class TestClose(unittest.TestCase):
+    def test_close_releases_descriptor(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            close(read_fd)
+            with self.assertRaises(OSError):
+                dup(read_fd)
+        finally:
+            os.close(write_fd)
+
+    def test_close_file_descriptor(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+            close(fd)
+            with self.assertRaises(OSError):
+                dup(fd)
+
+    def test_close_invalid_descriptor_raises_oserror(self) -> None:
+        with self.assertRaises(OSError):
+            close(99999)
+
+    def test_close_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            close("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            close(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            close(True)  # type: ignore[arg-type]
+
+    def test_close_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            close(-1)
+
+
+class TestCloserange(unittest.TestCase):
+    def test_closerange_closes_whole_range(self) -> None:
+        read_fd, write_fd = pipe()
+        closerange(read_fd, write_fd + 1)
+        with self.assertRaises(OSError):
+            dup(read_fd)
+        with self.assertRaises(OSError):
+            dup(write_fd)
+
+    def test_closerange_single_descriptor(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            closerange(read_fd, read_fd + 1)
+            with self.assertRaises(OSError):
+                dup(read_fd)
+        finally:
+            os.close(write_fd)
+
+    def test_closerange_empty_range_closes_nothing(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            closerange(read_fd, read_fd)
+            # Still open: dup succeeds and must be closed again.
+            new_fd = dup(read_fd)
+            os.close(new_fd)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_closerange_ignores_unopened_descriptors(self) -> None:
+        # No error even though these descriptors were never open.
+        closerange(9998, 9999)
+
+    def test_closerange_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            closerange("1", 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            closerange(1, True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            closerange(1.5, 2)  # type: ignore[arg-type]
+
+    def test_closerange_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            closerange(-1, 2)
+        with self.assertRaises(ValueError):
+            closerange(1, -2)
+
+    def test_closerange_value_error_reversed_range(self) -> None:
+        with self.assertRaises(ValueError):
+            closerange(5, 4)
 
 
 class TestTtyname(unittest.TestCase):

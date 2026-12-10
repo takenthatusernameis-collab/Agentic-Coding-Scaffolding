@@ -1,5 +1,29 @@
 ## This session
 
+Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD (`2f92bfb7`): clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean, so genuine additive work was performed rather than a re-verification loop. The previous session added `lstat`; the next genuine `os` gaps verified absent from `os_utils.__all__` were the fd-close companions `close`/`closerange` (the handoff's alternative `ttyname`/`dup2` are already present in `__all__`).
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `close(fd)` and `closerange(fd1, fd2)`, validated wrappers around :func:`os.close` and :func:`os.closerange` for closing a single file descriptor and the half-open range `[fd1, fd2)` (note: empirically `os.closerange` is `[low, high)`, so an empty range closes nothing and including the last fd requires `last + 1`). Both validate their arguments (`TypeError` for a non-int including `bool`; `ValueError` for a negative descriptor, or for `fd2 < fd1` in `closerange`), raise `NotImplementedError` where the stdlib helpers are unavailable, are listed in `__all__`, and have doctests.
+- `tests/test_os_utils.py`: added `TestClose` (5 tests) and `TestCloserange` (7 tests) covering descriptor release via a real `os.pipe()` pair and a temp file, the empty-range no-op, ignoring unopened descriptors in a range, and the `TypeError`/`ValueError`/`OSError` paths; imported the new helpers.
+- Updated `README.md` "Operating System Utilities Module" prose to list `close` and `closerange`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, and `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_os_utils` — 243 passed (1 skipped), including the 12 new `TestClose`/`TestCloserange` tests; `python -m doctest os_utils.py` — OK; `make test` — OK; `make test-full` — 14539 passed (5 skipped); `make lint` — clean; `make typecheck` — clean (610 source files); `make audit-contracts` — 81 notes (the only new note is `close` documenting `OSError`, consistent with the pre-existing delegating-wrapper notes for `dup`/`fsync`/`pipe`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/next_task.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green for this session's changes (targeted tests, full suite, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: pick another genuinely additive improvement following established patterns. Verified-still-missing `os` candidates (checked against `os_utils.__all__` this session): `fstat(fd)` (fd companion to `stat`/`lstat`), `lseek(fd, offset, whence)`, `read(fd, n)`/`write(fd, data)` raw-descriptor I/O, or `waitstatus_to_exitcode(status)` (pure decode of a `waitpid` status). Re-verify absence against `__all__` before starting. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD: clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean, so genuine additive work was performed rather than a re-verification loop. The previous session added `get_blocking`/`set_blocking`/`get_inheritable`/`set_inheritable`; the next genuine `os` gap verified absent from `os_utils.__all__` was `lstat`, the no-follow companion to `stat`.
 
 This session's work (genuine, additive):
