@@ -44,6 +44,7 @@ __all__: list[str] = [
     "link",
     "listdir",
     "mkdir",
+    "mkfifo",
     "makedirs",
     "readlink",
     "realpath",
@@ -1344,6 +1345,42 @@ def fsync(fd: int) -> None:
     if not hasattr(os, "fsync"):
         raise NotImplementedError("fsync is not available on this platform")
     os.fsync(fd)
+
+def mkfifo(path: str, mode: int = 0o666) -> None:
+    """Create a named pipe (FIFO) at *path*.
+
+    Delegates to :func:`os.mkfifo`.
+
+    Args:
+        path: Path of the FIFO to create.
+        mode: Permissions mode (default: ``0o666``).
+
+    Raises:
+        TypeError: If ``path`` is not a string or ``mode`` is not an int
+            (including ``bool``).
+        ValueError: If ``mode`` is negative or greater than ``0o777``.
+        FileExistsError: If *path* already exists.
+        FileNotFoundError: If a parent directory does not exist.
+        PermissionError: If permission is denied.
+        NotImplementedError: If the platform does not support mkfifo.
+
+    Examples:
+        >>> import os, tempfile, stat
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     fifo = os.path.join(tmp, "fifo")
+        ...     mkfifo(fifo)
+        ...     stat.S_ISFIFO(os.stat(fifo).st_mode)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if mode < 0 or mode > 0o777:
+        raise ValueError("mode must be between 0 and 0o777")
+    if not hasattr(os, "mkfifo"):
+        raise NotImplementedError("mkfifo is not available on this platform")
+    os.mkfifo(path, mode=mode)
 
 
 def fdatasync(fd: int) -> None:

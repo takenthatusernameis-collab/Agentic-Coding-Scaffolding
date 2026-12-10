@@ -39,6 +39,7 @@ from os_utils import (
     listdir,
     makedirs,
     mkdir,
+    mkfifo,
     readlink,
     realpath,
     remove,
@@ -1231,3 +1232,30 @@ class TestFdatasync(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMkfifo(unittest.TestCase):
+    def test_mkfifo(self):
+        import os as _os
+        import stat
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            fifo = _os.path.join(tmp, "fifo")
+            mkfifo(fifo)
+            self.assertTrue(stat.S_ISFIFO(_os.stat(fifo).st_mode))
+
+    def test_mkfifo_type_error_path(self):
+        with self.assertRaises(TypeError):
+            mkfifo(123)  # type: ignore[arg-type]
+
+    def test_mkfifo_type_error_mode(self):
+        with self.assertRaises(TypeError):
+            mkfifo("/tmp/x", mode=True)  # type: ignore[arg-type]
+
+    def test_mkfifo_value_error_mode_negative(self):
+        with self.assertRaises(ValueError):
+            mkfifo("/tmp/x", mode=-1)
+
+    def test_mkfifo_value_error_mode_too_large(self):
+        with self.assertRaises(ValueError):
+            mkfifo("/tmp/x", mode=0o1000)

@@ -98861,7 +98861,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134860,6 +134860,7 @@ __all__: list[str] = [
     "link",
     "listdir",
     "mkdir",
+    "mkfifo",
     "makedirs",
     "readlink",
     "realpath",
@@ -136161,6 +136162,42 @@ def fsync(fd: int) -> None:
         raise NotImplementedError("fsync is not available on this platform")
     os.fsync(fd)
 
+def mkfifo(path: str, mode: int = 0o666) -> None:
+    """Create a named pipe (FIFO) at *path*.
+
+    Delegates to :func:`os.mkfifo`.
+
+    Args:
+        path: Path of the FIFO to create.
+        mode: Permissions mode (default: ``0o666``).
+
+    Raises:
+        TypeError: If ``path`` is not a string or ``mode`` is not an int
+            (including ``bool``).
+        ValueError: If ``mode`` is negative or greater than ``0o777``.
+        FileExistsError: If *path* already exists.
+        FileNotFoundError: If a parent directory does not exist.
+        PermissionError: If permission is denied.
+        NotImplementedError: If the platform does not support mkfifo.
+
+    Examples:
+        >>> import os, tempfile, stat
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     fifo = os.path.join(tmp, "fifo")
+        ...     mkfifo(fifo)
+        ...     stat.S_ISFIFO(os.stat(fifo).st_mode)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if mode < 0 or mode > 0o777:
+        raise ValueError("mode must be between 0 and 0o777")
+    if not hasattr(os, "mkfifo"):
+        raise NotImplementedError("mkfifo is not available on this platform")
+    os.mkfifo(path, mode=mode)
+
 
 def fdatasync(fd: int) -> None:
     """Force buffered data writes on the open file descriptor *fd* to disk.
@@ -136247,6 +136284,7 @@ from os_utils import (
     listdir,
     makedirs,
     mkdir,
+    mkfifo,
     readlink,
     realpath,
     remove,
@@ -137439,6 +137477,33 @@ class TestFdatasync(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMkfifo(unittest.TestCase):
+    def test_mkfifo(self):
+        import os as _os
+        import stat
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            fifo = _os.path.join(tmp, "fifo")
+            mkfifo(fifo)
+            self.assertTrue(stat.S_ISFIFO(_os.stat(fifo).st_mode))
+
+    def test_mkfifo_type_error_path(self):
+        with self.assertRaises(TypeError):
+            mkfifo(123)  # type: ignore[arg-type]
+
+    def test_mkfifo_type_error_mode(self):
+        with self.assertRaises(TypeError):
+            mkfifo("/tmp/x", mode=True)  # type: ignore[arg-type]
+
+    def test_mkfifo_value_error_mode_negative(self):
+        with self.assertRaises(ValueError):
+            mkfifo("/tmp/x", mode=-1)
+
+    def test_mkfifo_value_error_mode_too_large(self):
+        with self.assertRaises(ValueError):
+            mkfifo("/tmp/x", mode=0o1000)
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---
