@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: agentic-coding-scaffolding
-Version: 0.1.0
+Version: 0.1.1
 Summary: A self-evolving scaffolding project for autonomous agentic coding loops powered by Kilo.
 Author-email: kilo-autonomous <kilo-autonomous@users.noreply.github.com>
 License: MIT
@@ -164,7 +164,7 @@ xml_dom_utils.py           # XML DOM utilities wrapping stdlib xml.dom.minidom (
 xml_sax_utils.py           # SAX event-driven XML parsing utilities wrapping stdlib xml.sax (ContentHandler, parse_xml_sax, parse_xml_string, create_input_source, make_parser) with input validation
 seq_utils.py               # Sequence utilities (first, first_or_default, last, last_or_default, nth, nth_or_default, head, tail, take, take_last, drop, drop_last, split_at, take_while, drop_while, flatten, interleave, adjacent_pairs, chunk, unique/distinct, is_sorted, count_occurrences, count_where, count_unique, has_occurrences, has_where, has_all_unique, all_where, none_where, find, find_index, find_last, find_last_index, find_all, find_all_indices, index_of, last_index_of, partition, reverse)
 number_utils.py            # Number utility functions (clamp, round_to, round_half_up, is_integer, format_number, percentage, lerp, map_range, remap, sign, is_even, is_odd, is_negative, is_positive, is_zero, is_non_negative, is_non_positive, is_between, is_close, in_range, is_finite, is_infinite, is_nan, safe_divide, is_perfect_cube, is_perfect_square, is_power_of, is_power_of_two, is_powerful_number, is_prime, is_mersenne_number, is_mersenne_prime, is_perfect_power, is_palindromic_number, gcd, lcm, ceil_div, is_divisible_by, is_multiple_of, divides,     is_coprime, aliquot_sum, digit_sum, digit_count, digit_product, digital_root, is_triangular_number, is_pentagonal_number, is_hexagonal_number, is_perfect_number, is_automorphic_number, is_happy_number, is_armstrong_number, is_harshad_number, is_kaprekar_number, is_neon_number, is_strong_number, is_fibonacci_number, is_lucas_number, is_pronic_number, is_abundant_number, is_deficient_number, is_disarium_number, is_spy_number, is_ugly_number, is_squarefree_number)
-os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup)
+os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup, directory operations, file operations, filesystem sync, symlink resolution, atomic replace)
 sort_utils.py              # Sorting utility functions (is_sorted, bubble_sort, insertion_sort, merge_sort, selection_sort, nth_largest, top_n)
 sys_utils.py               # Python runtime and system information utilities (version, argv, executable, recursion limit, stream and filesystem encodings, exception info, trace/profile functions, int max str digits)
 wave_utils.py              # Wave audio utilities wrapping stdlib wave (open_read, open_write, wave_info, read_frames, write_frames, create_writer)
@@ -214,7 +214,7 @@ zlib_utils.py             # Zlib compression and checksum utilities wrapping std
 deprecation_utils.py      # Deprecation utilities (deprecated decorator) with optional version, replacement, and message
 linecache_utils.py        # Line cache utilities (getline, getlines, updatecache, clearcache) wrapping stdlib linecache
 plistlib_utils.py         # Property list utilities wrapping stdlib plistlib (plist_load, plist_loads, plist_dump, plist_dumps)
-shlex_utils.py            # Simple lexical analysis utilities wrapping stdlib shlex (split, quote, join)
+shlex_utils.py            # Simple lexical analysis utilities wrapping stdlib shlex (split, quote, join, Shlex)
 slugify_utils.py          # Slug utilities converting strings into URL-friendly slugs (slugify, is_slug, deslugify, truncate_slug)
 cmd_utils.py              # Command interpreter utilities wrapping stdlib cmd (identchars, prompt_default, main)
 this_utils.py             # Zen of Python utilities wrapping stdlib this (zen_of_python, translation_table, cipher_index, this, print_zen)
@@ -222,7 +222,7 @@ tokenize_utils.py         # Source tokenization utilities wrapping stdlib tokeni
 socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, connect_socket, send_all, receive_bytes, resolve_address, error_name)
 sysconfig_utils.py        # Build configuration utilities wrapping stdlib sysconfig (get_config_vars, get_config_var, get_paths, get_path, get_platform, get_scheme_names)
 mimetypes_utils.py        # MIME type detection utilities wrapping stdlib mimetypes (guess_type, guess_extension, guess_all_extensions, add_type, init_database)
-code_utils.py             # Interactive console utilities wrapping stdlib code (interact, compile_command, console_class, interpreter_class)
+code_utils.py             # Interactive console utilities wrapping stdlib code (interact, compile_command, console_class, interpreter_class, run_source)
 codeop_utils.py           # Utilities for compiling possibly-incomplete Python source (wrapping stdlib codeop)
 copyreg_utils.py          # Pickle support registration utilities wrapping stdlib copyreg (add_extension, remove_extension, clear_extension_cache, constructor, dispatch_table, pickle)
 fileinput_utils.py        # File input iteration utilities wrapping stdlib fileinput (read_lines, count_lines, filenames)
@@ -243,7 +243,7 @@ zipfile_utils.py           # ZIP archive utilities wrapping stdlib zipfile (crea
 
 bz2_utils.py               # BZ2 compression utilities wrapping stdlib bz2 (bz2_compress, bz2_decompress, bz2_open, bz2_write, bz2_read, bz2_write_text, bz2_read_text)
 lzma_utils.py              # LZMA compression utilities wrapping stdlib lzma (lzma_compress, lzma_decompress, lzma_open, lzma_write, lzma_read)
-gc_utils.py                # GC utilities wrapping stdlib gc (enable, disable, isenabled, collect, get_count, get_stats, get_objects, get_referents, get_referrers, set_threshold, get_threshold, set_debug, get_debug, is_tracked, is_finalized)
+gc_utils.py                # GC utilities wrapping stdlib gc (enable, disable, isenabled, collect, get_count, get_stats, get_objects, get_referents, get_referrers, set_threshold, get_threshold, set_debug, get_debug, is_tracked, is_finalized, freeze, unfreeze, get_freeze_count, get_garbage, get_callbacks)
 gettext_utils.py           # Internationalization utilities wrapping stdlib gettext (gettext, dgettext, ngettext, dngettext, textdomain, bindtextdomain, install)
 inspect_utils.py           # Callable and object introspection utilities (name, signature, parameters, has_parameters, source)
 interval_utils.py          # Interval utilities (normalization, containment, overlap, intersection, union, merge, length, midpoint, distance, adjacency, subset, shift, symmetric_difference)
@@ -255,7 +255,7 @@ difflib_utils.py           # Difflib utility functions for sequence comparison a
 fractions_utils.py         # Fraction arithmetic utilities (to_fraction, add, subtract, multiply, divide, power, compare, abs_value, negate, is_positive, is_negative, is_zero, is_integer, numerator, denominator, to_float, from_float, round)
 heapq_utils.py             # Heap queue utilities wrapping stdlib heapq (heapify, heappush, heappop, heapreplace, heappushpop, merge, nlargest, nsmallest)
 markdown_utils.py          # Markdown utility functions (extract/count/has fenced code blocks, strip formatting, count/has words, count/has headings, heading detection)
-time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, format_duration, parse_duration, monotonic, perf_counter)
+time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, gmtime, localtime, asctime, ctime, strftime, strptime, format_duration, parse_duration, monotonic, perf_counter)
 timezone_utils.py          # Time zone utilities (IANA lookups, conversion, formatting, DST) wrapping stdlib zoneinfo
 cli_utils.py               # Command-line interface utilities (argparse parser, argument parsing, exit-code wrapping)
 hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA224, SHA256, SHA384, SHA512, CRC32, file hashing)
@@ -296,9 +296,9 @@ tty_utils.py              # Terminal control utilities wrapping stdlib tty (cfma
 doctest_utils.py           # Doctest utilities wrapping stdlib doctest (parse_doctests, find_doctests, run_string_examples, run_docstring_examples, run_module_examples, run_file_examples)
 symtable_utils.py           # Symbol table utilities wrapping stdlib symtable (build_symbol_table, lookup_symbol_table, scope_type, scope_identifiers, child_scopes, iter_scopes, find_scope, describe_scope, symbol_info, symbol_flags, namespace_names, free_variables, global_names, local_names, parameter_names, imported_names, assigned_names, referenced_names, nonlocal_names)
 profile_utils.py             # Profiling utilities wrapping stdlib profile (Profile, run, runctx, new_profiler, main)
-pstats_utils.py              # Profiling statistics utilities wrapping stdlib pstats (Stats, SortKey, new_stats, load_stats, add_stats, print_stats, sort_stats, strip_dirs, reverse_order, dump_stats)
+pstats_utils.py              # Profiling statistics utilities wrapping stdlib pstats (Stats, SortKey, new_stats, load_stats, add_stats, print_stats, print_callers, print_callees, sort_stats, strip_dirs, reverse_order, dump_stats)
 cprofile_utils.py            # Profiling utilities wrapping stdlib cProfile (Profile, new_profiler, run, runctx, runcall, profile_call, collect_stats, format_report, dump_stats, main)
-select_utils.py              # I/O multiplexing utilities wrapping stdlib select (select, create_poller, poll_register, poll_poll, PIPE_BUF)
+select_utils.py              # I/O multiplexing utilities wrapping stdlib select (select, create_poller, poll_register, poll_poll, poll_once, PIPE_BUF, POLLIN, POLLOUT, POLLERR, POLLHUP, POLLNVAL)
 imaplib_utils.py             # IMAP4 client utilities wrapping stdlib imaplib (create_imap4, create_imap4_ssl, create_imap4_stream, parse_capabilities, has_capability, parse_flags, parse_fetch_flags, format_flags, parse_internaldate, format_internaldate, int_to_ap)
 mailbox_utils.py             # Mailbox utilities wrapping stdlib mailbox (create_* factories)
 unittest_utils.py            # Unittest utilities wrapping stdlib unittest (TestCase, TestSuite, TestLoader, TextTestRunner, make_suite, run_tests, main)
@@ -1174,7 +1174,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, and `is_executable` checks whether a path exists and is executable. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `isatty` checks whether a file descriptor is connected to a tty-like device, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, and `rmdir` removes an empty directory. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -1233,7 +1233,7 @@ The project includes Markdown utility functions in `markdown_utils.py` for worki
 
 ## Time Utilities Module
 
-The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string and `parse_duration` parses such a string back into seconds; `monotonic` and `perf_counter` return the current value of the monotonic and high-resolution performance clocks as floats, suitable for measuring elapsed time without being affected by system clock adjustments; `time_ns`, `perf_counter_ns`, and `monotonic_ns` provide nanosecond-resolution equivalents; `process_time` and `process_time_ns` measure process CPU time; `thread_time` and `thread_time_ns` measure thread CPU time. The module is tested in `tests/test_time_utils.py`.
+The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `gmtime` converts a POSIX timestamp to a UTC :class:`time.struct_time`; `localtime` converts a POSIX timestamp to a local :class:`time.struct_time`; `asctime` converts a :class:`time.struct_time` to a readable string; `ctime` converts a POSIX timestamp to a readable string; `strftime` formats a time value; `strptime` parses a time string into a :class:`time.struct_time` according to a format; `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string and `parse_duration` parses such a string back into seconds; `monotonic` and `perf_counter` return the current value of the monotonic and high-resolution performance clocks as floats, suitable for measuring elapsed time without being affected by system clock adjustments; `time_ns`, `perf_counter_ns`, and `monotonic_ns` provide nanosecond-resolution equivalents; `process_time` and `process_time_ns` measure process CPU time; `thread_time` and `thread_time_ns` measure thread CPU time. The module is tested in `tests/test_time_utils.py`.
 
 ## Timezone Utilities Module
 
@@ -1347,7 +1347,7 @@ The project includes plistlib utility functions in `plistlib_utils.py` wrapping 
 
 ## Tarfile Utilities Module
 
-The project includes tarfile utility functions in `tarfile_utils.py` wrapping the standard library `tarfile` module: `tarfile_open` opens a tar archive, `tarfile_add` adds a file to a (possibly new) tar archive with an optional arcname, `tarfile_list` lists member names in a tar archive, `tarfile_extract` extracts a single member, `tarfile_extractall` extracts all members, and `tarfile_create` creates a new tar archive containing a list of files with optional arcnames. All helpers accept `str` or `pathlib.Path` for paths and raise `TypeError`/`ValueError` for invalid inputs. The module is tested in `tests/test_tarfile_utils.py`.
+The project includes tarfile utility functions in `tarfile_utils.py` wrapping the standard library `tarfile` module: `tarfile_open` opens a tar archive, `tarfile_add` adds a file to a (possibly new) tar archive with an optional arcname, `tarfile_list` lists member names in a tar archive, `tarfile_extract` extracts a single member, `tarfile_extractall` extracts all members, `tarfile_create` creates a new tar archive containing a list of files with optional arcnames, and `is_tarfile` reports whether a path points to a valid tar archive. All helpers accept `str` or `pathlib.Path` for paths and raise `TypeError`/`ValueError` for invalid inputs. The module is tested in `tests/test_tarfile_utils.py`.
 
 ## Unicode Data Utilities Module
 
@@ -1435,7 +1435,7 @@ The project includes source tokenization utilities in `tokenize_utils.py` wrappi
 
 ## Socket Utilities Module
 
-The project includes low-level socket utilities in `socket_utils.py` wrapping the standard library `socket` module: `create_socket` creates a socket for a given address family and socket type, `create_tcp_socket` and `create_udp_socket` create stream and datagram sockets, `socket_address` validates a `(host, port)` pair, `resolve_address` resolves a host and port into candidate addresses, `connect_socket` and `create_connection` establish client connections, `bind_socket`, `listen_socket` and `accept_connection` set up servers, `send_all`, `send_to`, `receive_bytes` and `receive_from` move data over sockets, `set_timeout`, `get_timeout`, `set_nonblocking`, `set_reuse_address` and `set_keepalive` configure socket options, `shutdown_socket` and `close_socket` release sockets, `get_socket_name` and `get_peer_name` inspect bound and peer addresses, `socket_family_name` and `socket_type_name` translate numeric constants into readable names, `error_name` maps operating system error codes to their symbolic names, `get_hostname` returns the local hostname, `has_ipv6` reports IPv6 support, and `is_ipv6_address` checks IPv6 address strings. The module is tested in `tests/test_socket_utils.py`.
+The project includes low-level socket utilities in `socket_utils.py` wrapping the standard library `socket` module: `create_socket` creates a socket for a given address family and socket type, `create_tcp_socket` and `create_udp_socket` create stream and datagram sockets, `socket_address` validates a `(host, port)` pair, `resolve_address` resolves a host and port into candidate addresses, `connect_socket` and `create_connection` establish client connections, `bind_socket`, `listen_socket` and `accept_connection` set up servers, `send_all`, `send_to`, `receive_bytes` and `receive_from` move data over sockets, `set_timeout`, `get_timeout`, `set_nonblocking`, `set_reuse_address` and `set_keepalive` configure socket options, `shutdown_socket` and `close_socket` release sockets, `get_socket_name` and `get_peer_name` inspect bound and peer addresses, `socket_family_name` and `socket_type_name` translate numeric constants into readable names, `error_name` maps operating system error codes to their symbolic names,     `get_hostname` returns the local hostname, `has_ipv6` reports IPv6 support, and `is_ipv6_address` / `is_ipv4_address` check IPv6 and IPv4 address strings. The module is tested in `tests/test_socket_utils.py`.
 
 ## Build Configuration Utilities Module
 
@@ -1451,7 +1451,7 @@ The project includes mailcap utilities in `mailcap_utils.py` wrapping the standa
 
 ## Interactive Console Utilities Module
 
-The project includes interactive console utilities in `code_utils.py` wrapping the standard library `code` module: `interact` runs an interactive console session, `compile_command` compiles a single console command and returns `None` while the input is incomplete, `console_class` returns the `InteractiveConsole` class, and `interpreter_class` returns the `InteractiveInterpreter` class. The module is tested in `tests/test_code_utils.py`.
+The project includes interactive console utilities in `code_utils.py` wrapping the standard library `code` module: `interact` runs an interactive console session, `compile_command` compiles a single console command and returns `None` while the input is incomplete, `console_class` returns the `InteractiveConsole` class, `interpreter_class` returns the `InteractiveInterpreter` class, and `run_source` executes a source snippet in an isolated console namespace while capturing its stdout. The module is tested in `tests/test_code_utils.py`.
 
 ## Codeop Utilities Module
 
@@ -1600,12 +1600,12 @@ The project includes profiling utilities in `profile_utils.py` wrapping the stan
 
 ## Pstats Utilities Module
 
-The project includes profiling statistics utilities in `pstats_utils.py` wrapping the standard library `pstats` module: `new_stats` creates `Stats` objects from profile files, `load_stats` loads statistics, `add_stats` merges statistics, `print_stats` prints reports, `sort_stats` sorts results, `strip_dirs` removes path prefixes, `reverse_order` reverses sort order, and `dump_stats` saves statistics to files. `Stats` and `SortKey` are re-exported. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_pstats_utils.py`.
+The project includes profiling statistics utilities in `pstats_utils.py` wrapping the standard library `pstats` module: `new_stats` creates `Stats` objects from profile files, `load_stats` loads statistics, `add_stats` merges statistics, `print_stats` prints reports, `print_callers` prints the callers of each profiled function, `print_callees` prints the callees of each profiled function, `sort_stats` sorts results, `strip_dirs` removes path prefixes, `reverse_order` reverses sort order, and `dump_stats` saves statistics to files. `Stats` and `SortKey` are re-exported. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_pstats_utils.py`.
 
 
 ## Select Utilities Module
 
-The project includes I/O multiplexing utilities in `select_utils.py` wrapping the standard library `select` module: `select` waits for file descriptors to become readable, writable, or exceptional with input validation, `create_poller` builds a `select.poll` object, `poll_register` registers a file descriptor with an event mask, and `poll_poll` polls for pending events. `PIPE_BUF` is re-exported. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_select_utils.py`.
+The project includes I/O multiplexing utilities in `select_utils.py` wrapping the standard library `select` module: `select` waits for file descriptors to become readable, writable, or exceptional with input validation, `create_poller` builds a `select.poll` object, `poll_register` registers a file descriptor with an event mask, `poll_poll` polls for pending events, and `poll_once` polls a single descriptor once. `PIPE_BUF` and the poll event constants `POLLIN`, `POLLOUT`, `POLLERR`, `POLLHUP`, and `POLLNVAL` are re-exported. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_select_utils.py`.
 
 
 ## Symtable Utilities Module
