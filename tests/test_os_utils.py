@@ -17,11 +17,13 @@ from os_utils import (
     find_executable,
     fspath,
     fsync,
+    get_blocking,
     get_cpu_count,
     get_cwd,
     get_disk_usage,
     get_env_var,
     get_gid,
+    get_inheritable,
     get_pid,
     get_platform_info,
     get_ppid,
@@ -56,7 +58,9 @@ from os_utils import (
     replace,
     rmdir,
     scandir,
+    set_blocking,
     set_env_var,
+    set_inheritable,
     set_umask,
     stat,
     strerror,
@@ -1551,3 +1555,151 @@ class TestMakedev(unittest.TestCase):
             makedev(-1, 1)
         with self.assertRaises(ValueError):
             makedev(8, -1)
+
+
+@unittest.skipUnless(
+    hasattr(os, "get_blocking") and hasattr(os, "set_blocking"),
+    "os.get_blocking/os.set_blocking not available on this platform",
+)
+class TestGetSetBlocking(unittest.TestCase):
+    def test_get_blocking_matches_stdlib(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            self.assertIsInstance(get_blocking(read_fd), bool)
+            self.assertEqual(get_blocking(read_fd), os.get_blocking(read_fd))
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_set_blocking_toggles_mode(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            set_blocking(read_fd, False)
+            self.assertFalse(get_blocking(read_fd))
+            self.assertFalse(os.get_blocking(read_fd))
+            set_blocking(read_fd, True)
+            self.assertTrue(get_blocking(read_fd))
+            self.assertTrue(os.get_blocking(read_fd))
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_get_blocking_type_error(self):
+        for bad in ["1", 1.5, None, True, False]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    get_blocking(bad)  # type: ignore[arg-type]
+
+    def test_get_blocking_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            get_blocking(-1)
+
+    def test_get_blocking_os_error_closed_fd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fd = os.open(os.path.join(tmp, "file.txt"), os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                get_blocking(fd)
+
+    def test_set_blocking_type_error_fd(self):
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    set_blocking(bad, True)  # type: ignore[arg-type]
+
+    def test_set_blocking_type_error_blocking(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            for bad in [1, 0, "yes", None]:
+                with self.subTest(blocking=bad):
+                    with self.assertRaises(TypeError):
+                        set_blocking(read_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_set_blocking_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            set_blocking(-1, True)
+
+    def test_set_blocking_os_error_closed_fd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fd = os.open(os.path.join(tmp, "file.txt"), os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                set_blocking(fd, True)
+
+
+@unittest.skipUnless(
+    hasattr(os, "get_inheritable") and hasattr(os, "set_inheritable"),
+    "os.get_inheritable/os.set_inheritable not available on this platform",
+)
+class TestGetSetInheritable(unittest.TestCase):
+    def test_get_inheritable_matches_stdlib(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            self.assertIsInstance(get_inheritable(read_fd), bool)
+            self.assertEqual(
+                get_inheritable(read_fd), os.get_inheritable(read_fd)
+            )
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_set_inheritable_toggles_flag(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            set_inheritable(read_fd, True)
+            self.assertTrue(get_inheritable(read_fd))
+            self.assertTrue(os.get_inheritable(read_fd))
+            set_inheritable(read_fd, False)
+            self.assertFalse(get_inheritable(read_fd))
+            self.assertFalse(os.get_inheritable(read_fd))
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_get_inheritable_type_error(self):
+        for bad in ["1", 1.5, None, True, False]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    get_inheritable(bad)  # type: ignore[arg-type]
+
+    def test_get_inheritable_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            get_inheritable(-1)
+
+    def test_get_inheritable_os_error_closed_fd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fd = os.open(os.path.join(tmp, "file.txt"), os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                get_inheritable(fd)
+
+    def test_set_inheritable_type_error_fd(self):
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    set_inheritable(bad, True)  # type: ignore[arg-type]
+
+    def test_set_inheritable_type_error_inheritable(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            for bad in [1, 0, "yes", None]:
+                with self.subTest(inheritable=bad):
+                    with self.assertRaises(TypeError):
+                        set_inheritable(read_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_set_inheritable_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            set_inheritable(-1, True)
+
+    def test_set_inheritable_os_error_closed_fd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fd = os.open(os.path.join(tmp, "file.txt"), os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                set_inheritable(fd, True)

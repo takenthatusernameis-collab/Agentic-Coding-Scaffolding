@@ -26,8 +26,10 @@ __all__: list[str] = [
     "get_cpu_count",
     "get_cwd",
     "get_disk_usage",
+    "get_blocking",
     "get_env_var",
     "get_gid",
+    "get_inheritable",
     "getloadavg",
     "getlogin",
     "get_pid",
@@ -62,7 +64,9 @@ __all__: list[str] = [
     "replace",
     "rmdir",
     "scandir",
+    "set_blocking",
     "set_env_var",
+    "set_inheritable",
     "set_umask",
     "stat",
     "strerror",
@@ -1745,6 +1749,171 @@ def makedev(major_number: int, minor_number: int) -> int:
     if not hasattr(os, "makedev"):
         raise NotImplementedError("makedev is not available on this platform")
     return os.makedev(major_number, minor_number)
+
+
+def get_blocking(fd: int) -> bool:
+    """Return ``True`` if the file descriptor *fd* is in blocking mode.
+
+    Delegates to :func:`os.get_blocking`, which reports whether *fd* is
+    blocking (reads/writes wait for data) or non-blocking (they raise
+    :exc:`BlockingIOError` instead). The companion is `set_blocking`.
+
+    Args:
+        fd: The file descriptor to query (a non-negative int).
+
+    Returns:
+        ``True`` if *fd* is blocking, ``False`` if it is non-blocking.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support ``get_blocking``.
+
+    Examples:
+        >>> read_fd, write_fd = os.pipe()
+        >>> set_blocking(read_fd, True)
+        >>> get_blocking(read_fd)
+        True
+        >>> set_blocking(read_fd, False)
+        >>> get_blocking(read_fd)
+        False
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "get_blocking"):
+        raise NotImplementedError("get_blocking is not available on this platform")
+    return os.get_blocking(fd)
+
+
+def set_blocking(fd: int, blocking: bool) -> None:
+    """Set the blocking mode of the file descriptor *fd*.
+
+    Delegates to :func:`os.set_blocking`: when *blocking* is ``False`` the
+    descriptor becomes non-blocking (reads/writes raise
+    :exc:`BlockingIOError` instead of waiting). The companion is
+    `get_blocking`.
+
+    Args:
+        fd: The file descriptor to configure (a non-negative int).
+        blocking: ``True`` for blocking mode, ``False`` for non-blocking.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``), or
+            ``blocking`` is not a bool.
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support ``set_blocking``.
+
+    Examples:
+        >>> read_fd, write_fd = os.pipe()
+        >>> set_blocking(read_fd, False)
+        >>> get_blocking(read_fd)
+        False
+        >>> set_blocking(read_fd, True)
+        >>> get_blocking(read_fd)
+        True
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if not isinstance(blocking, bool):
+        raise TypeError("blocking must be a boolean")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "set_blocking"):
+        raise NotImplementedError("set_blocking is not available on this platform")
+    os.set_blocking(fd, blocking)
+
+
+def get_inheritable(fd: int) -> bool:
+    """Return ``True`` if the file descriptor *fd* is inheritable.
+
+    Delegates to :func:`os.get_inheritable`, which reports whether *fd* is
+    preserved across an :func:`os.execve` call into a child process. The
+    companion is `set_inheritable`.
+
+    Args:
+        fd: The file descriptor to query (a non-negative int).
+
+    Returns:
+        ``True`` if *fd* is inheritable, ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support
+            ``get_inheritable``.
+
+    Examples:
+        >>> read_fd, write_fd = os.pipe()
+        >>> set_inheritable(read_fd, True)
+        >>> get_inheritable(read_fd)
+        True
+        >>> set_inheritable(read_fd, False)
+        >>> get_inheritable(read_fd)
+        False
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "get_inheritable"):
+        raise NotImplementedError(
+            "get_inheritable is not available on this platform"
+        )
+    return os.get_inheritable(fd)
+
+
+def set_inheritable(fd: int, inheritable: bool) -> None:
+    """Set the inheritable flag of the file descriptor *fd*.
+
+    Delegates to :func:`os.set_inheritable`: when *inheritable* is ``True``
+    the descriptor is preserved across an :func:`os.execve` call into a
+    child process. The companion is `get_inheritable`.
+
+    Args:
+        fd: The file descriptor to configure (a non-negative int).
+        inheritable: ``True`` to preserve *fd* across exec, ``False`` not to.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``), or
+            ``inheritable`` is not a bool.
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support
+            ``set_inheritable``.
+
+    Examples:
+        >>> read_fd, write_fd = os.pipe()
+        >>> set_inheritable(read_fd, False)
+        >>> get_inheritable(read_fd)
+        False
+        >>> set_inheritable(read_fd, True)
+        >>> get_inheritable(read_fd)
+        True
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if not isinstance(inheritable, bool):
+        raise TypeError("inheritable must be a boolean")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "set_inheritable"):
+        raise NotImplementedError(
+            "set_inheritable is not available on this platform"
+        )
+    os.set_inheritable(fd, inheritable)
 
 
 if __name__ == "__main__":

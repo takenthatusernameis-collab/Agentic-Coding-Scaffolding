@@ -96123,6 +96123,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `get_blocking(fd)`/`set_blocking(fd, blocking)` and `get_inheritable(fd)`/`set_inheritable(fd, inheritable)`, validated wrappers around :func:`os.get_blocking`, :func:`os.set_blocking`, :func:`os.get_inheritable`, and :func:`os.set_inheritable` for querying and setting a file descriptor's blocking mode and its preserved-across-exec flag. All validate their arguments (`TypeError` for a non-int/*bool*-rejecting *fd* or a non-bool flag; `ValueError` for a negative *fd*), raise `NotImplementedError` where the stdlib helpers are unavailable, and are listed in `__all__` with doctests.
+- **Functions added:** `get_blocking`, `set_blocking`, `get_inheritable`, `set_inheritable`.
+- **Tests:** `tests/test_os_utils.py` — added `TestGetSetBlocking` (9 tests) and `TestGetSetInheritable` (9 tests) covering stdlib equivalence, mode/flag toggling via a real `os.pipe()` pair, the `TypeError`/`ValueError` validation paths, and closed-fd `OSError`; imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `get_blocking`/`set_blocking` and `get_inheritable`/`set_inheritable`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `time_utils.py`.** Added `mktime(t)`, a validated wrapper around :func:`time.mktime` that converts a :class:`time.struct_time` in local time to a POSIX timestamp. It validates *t* (`TypeError` for a non-`struct_time`) and is listed in `__all__` with doctests.
 - **Functions added:** `mktime`.
 - **Tests:** `tests/test_time_utils.py` — added `test_mktime_returns_float`, `test_mktime_matches_stdlib`, `test_mktime_type_error` (53 tests total, all passing).
@@ -98941,7 +98949,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `isatty` checks whether a file descriptor is connected to a tty-like device, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134926,8 +134934,10 @@ __all__: list[str] = [
     "get_cpu_count",
     "get_cwd",
     "get_disk_usage",
+    "get_blocking",
     "get_env_var",
     "get_gid",
+    "get_inheritable",
     "getloadavg",
     "getlogin",
     "get_pid",
@@ -134962,7 +134972,9 @@ __all__: list[str] = [
     "replace",
     "rmdir",
     "scandir",
+    "set_blocking",
     "set_env_var",
+    "set_inheritable",
     "set_umask",
     "stat",
     "strerror",
@@ -136647,6 +136659,171 @@ def makedev(major_number: int, minor_number: int) -> int:
     return os.makedev(major_number, minor_number)
 
 
+def get_blocking(fd: int) -> bool:
+    """Return ``True`` if the file descriptor *fd* is in blocking mode.
+
+    Delegates to :func:`os.get_blocking`, which reports whether *fd* is
+    blocking (reads/writes wait for data) or non-blocking (they raise
+    :exc:`BlockingIOError` instead). The companion is `set_blocking`.
+
+    Args:
+        fd: The file descriptor to query (a non-negative int).
+
+    Returns:
+        ``True`` if *fd* is blocking, ``False`` if it is non-blocking.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support ``get_blocking``.
+
+    Examples:
+        >>> read_fd, write_fd = os.pipe()
+        >>> set_blocking(read_fd, True)
+        >>> get_blocking(read_fd)
+        True
+        >>> set_blocking(read_fd, False)
+        >>> get_blocking(read_fd)
+        False
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "get_blocking"):
+        raise NotImplementedError("get_blocking is not available on this platform")
+    return os.get_blocking(fd)
+
+
+def set_blocking(fd: int, blocking: bool) -> None:
+    """Set the blocking mode of the file descriptor *fd*.
+
+    Delegates to :func:`os.set_blocking`: when *blocking* is ``False`` the
+    descriptor becomes non-blocking (reads/writes raise
+    :exc:`BlockingIOError` instead of waiting). The companion is
+    `get_blocking`.
+
+    Args:
+        fd: The file descriptor to configure (a non-negative int).
+        blocking: ``True`` for blocking mode, ``False`` for non-blocking.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``), or
+            ``blocking`` is not a bool.
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support ``set_blocking``.
+
+    Examples:
+        >>> read_fd, write_fd = os.pipe()
+        >>> set_blocking(read_fd, False)
+        >>> get_blocking(read_fd)
+        False
+        >>> set_blocking(read_fd, True)
+        >>> get_blocking(read_fd)
+        True
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if not isinstance(blocking, bool):
+        raise TypeError("blocking must be a boolean")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "set_blocking"):
+        raise NotImplementedError("set_blocking is not available on this platform")
+    os.set_blocking(fd, blocking)
+
+
+def get_inheritable(fd: int) -> bool:
+    """Return ``True`` if the file descriptor *fd* is inheritable.
+
+    Delegates to :func:`os.get_inheritable`, which reports whether *fd* is
+    preserved across an :func:`os.execve` call into a child process. The
+    companion is `set_inheritable`.
+
+    Args:
+        fd: The file descriptor to query (a non-negative int).
+
+    Returns:
+        ``True`` if *fd* is inheritable, ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support
+            ``get_inheritable``.
+
+    Examples:
+        >>> read_fd, write_fd = os.pipe()
+        >>> set_inheritable(read_fd, True)
+        >>> get_inheritable(read_fd)
+        True
+        >>> set_inheritable(read_fd, False)
+        >>> get_inheritable(read_fd)
+        False
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "get_inheritable"):
+        raise NotImplementedError(
+            "get_inheritable is not available on this platform"
+        )
+    return os.get_inheritable(fd)
+
+
+def set_inheritable(fd: int, inheritable: bool) -> None:
+    """Set the inheritable flag of the file descriptor *fd*.
+
+    Delegates to :func:`os.set_inheritable`: when *inheritable* is ``True``
+    the descriptor is preserved across an :func:`os.execve` call into a
+    child process. The companion is `get_inheritable`.
+
+    Args:
+        fd: The file descriptor to configure (a non-negative int).
+        inheritable: ``True`` to preserve *fd* across exec, ``False`` not to.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``), or
+            ``inheritable`` is not a bool.
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support
+            ``set_inheritable``.
+
+    Examples:
+        >>> read_fd, write_fd = os.pipe()
+        >>> set_inheritable(read_fd, False)
+        >>> get_inheritable(read_fd)
+        False
+        >>> set_inheritable(read_fd, True)
+        >>> get_inheritable(read_fd)
+        True
+        >>> os.close(read_fd)
+        >>> os.close(write_fd)
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if not isinstance(inheritable, bool):
+        raise TypeError("inheritable must be a boolean")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "set_inheritable"):
+        raise NotImplementedError(
+            "set_inheritable is not available on this platform"
+        )
+    os.set_inheritable(fd, inheritable)
+
+
 if __name__ == "__main__":
     import json
 
@@ -136674,11 +136851,13 @@ from os_utils import (
     find_executable,
     fspath,
     fsync,
+    get_blocking,
     get_cpu_count,
     get_cwd,
     get_disk_usage,
     get_env_var,
     get_gid,
+    get_inheritable,
     get_pid,
     get_platform_info,
     get_ppid,
@@ -136713,7 +136892,9 @@ from os_utils import (
     replace,
     rmdir,
     scandir,
+    set_blocking,
     set_env_var,
+    set_inheritable,
     set_umask,
     stat,
     strerror,
@@ -138208,6 +138389,154 @@ class TestMakedev(unittest.TestCase):
             makedev(-1, 1)
         with self.assertRaises(ValueError):
             makedev(8, -1)
+
+
+@unittest.skipUnless(
+    hasattr(os, "get_blocking") and hasattr(os, "set_blocking"),
+    "os.get_blocking/os.set_blocking not available on this platform",
+)
+class TestGetSetBlocking(unittest.TestCase):
+    def test_get_blocking_matches_stdlib(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            self.assertIsInstance(get_blocking(read_fd), bool)
+            self.assertEqual(get_blocking(read_fd), os.get_blocking(read_fd))
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_set_blocking_toggles_mode(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            set_blocking(read_fd, False)
+            self.assertFalse(get_blocking(read_fd))
+            self.assertFalse(os.get_blocking(read_fd))
+            set_blocking(read_fd, True)
+            self.assertTrue(get_blocking(read_fd))
+            self.assertTrue(os.get_blocking(read_fd))
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_get_blocking_type_error(self):
+        for bad in ["1", 1.5, None, True, False]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    get_blocking(bad)  # type: ignore[arg-type]
+
+    def test_get_blocking_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            get_blocking(-1)
+
+    def test_get_blocking_os_error_closed_fd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fd = os.open(os.path.join(tmp, "file.txt"), os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                get_blocking(fd)
+
+    def test_set_blocking_type_error_fd(self):
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    set_blocking(bad, True)  # type: ignore[arg-type]
+
+    def test_set_blocking_type_error_blocking(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            for bad in [1, 0, "yes", None]:
+                with self.subTest(blocking=bad):
+                    with self.assertRaises(TypeError):
+                        set_blocking(read_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_set_blocking_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            set_blocking(-1, True)
+
+    def test_set_blocking_os_error_closed_fd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fd = os.open(os.path.join(tmp, "file.txt"), os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                set_blocking(fd, True)
+
+
+@unittest.skipUnless(
+    hasattr(os, "get_inheritable") and hasattr(os, "set_inheritable"),
+    "os.get_inheritable/os.set_inheritable not available on this platform",
+)
+class TestGetSetInheritable(unittest.TestCase):
+    def test_get_inheritable_matches_stdlib(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            self.assertIsInstance(get_inheritable(read_fd), bool)
+            self.assertEqual(
+                get_inheritable(read_fd), os.get_inheritable(read_fd)
+            )
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_set_inheritable_toggles_flag(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            set_inheritable(read_fd, True)
+            self.assertTrue(get_inheritable(read_fd))
+            self.assertTrue(os.get_inheritable(read_fd))
+            set_inheritable(read_fd, False)
+            self.assertFalse(get_inheritable(read_fd))
+            self.assertFalse(os.get_inheritable(read_fd))
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_get_inheritable_type_error(self):
+        for bad in ["1", 1.5, None, True, False]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    get_inheritable(bad)  # type: ignore[arg-type]
+
+    def test_get_inheritable_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            get_inheritable(-1)
+
+    def test_get_inheritable_os_error_closed_fd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fd = os.open(os.path.join(tmp, "file.txt"), os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                get_inheritable(fd)
+
+    def test_set_inheritable_type_error_fd(self):
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    set_inheritable(bad, True)  # type: ignore[arg-type]
+
+    def test_set_inheritable_type_error_inheritable(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            for bad in [1, 0, "yes", None]:
+                with self.subTest(inheritable=bad):
+                    with self.assertRaises(TypeError):
+                        set_inheritable(read_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_set_inheritable_value_error_negative(self):
+        with self.assertRaises(ValueError):
+            set_inheritable(-1, True)
+
+    def test_set_inheritable_os_error_closed_fd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fd = os.open(os.path.join(tmp, "file.txt"), os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                set_inheritable(fd, True)
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

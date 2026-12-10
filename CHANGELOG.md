@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `get_blocking(fd)`/`set_blocking(fd, blocking)` and `get_inheritable(fd)`/`set_inheritable(fd, inheritable)`, validated wrappers around :func:`os.get_blocking`, :func:`os.set_blocking`, :func:`os.get_inheritable`, and :func:`os.set_inheritable` for querying and setting a file descriptor's blocking mode and its preserved-across-exec flag. All validate their arguments (`TypeError` for a non-int/*bool*-rejecting *fd* or a non-bool flag; `ValueError` for a negative *fd*), raise `NotImplementedError` where the stdlib helpers are unavailable, and are listed in `__all__` with doctests.
+- **Functions added:** `get_blocking`, `set_blocking`, `get_inheritable`, `set_inheritable`.
+- **Tests:** `tests/test_os_utils.py` — added `TestGetSetBlocking` (9 tests) and `TestGetSetInheritable` (9 tests) covering stdlib equivalence, mode/flag toggling via a real `os.pipe()` pair, the `TypeError`/`ValueError` validation paths, and closed-fd `OSError`; imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `get_blocking`/`set_blocking` and `get_inheritable`/`set_inheritable`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `time_utils.py`.** Added `mktime(t)`, a validated wrapper around :func:`time.mktime` that converts a :class:`time.struct_time` in local time to a POSIX timestamp. It validates *t* (`TypeError` for a non-`struct_time`) and is listed in `__all__` with doctests.
 - **Functions added:** `mktime`.
 - **Tests:** `tests/test_time_utils.py` — added `test_mktime_returns_float`, `test_mktime_matches_stdlib`, `test_mktime_type_error` (53 tests total, all passing).
