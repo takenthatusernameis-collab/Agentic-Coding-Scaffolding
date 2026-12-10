@@ -12,6 +12,7 @@ from os_utils import (
     chmod,
     chown,
     dup,
+    dup2,
     expand_path,
     fdatasync,
     find_executable,
@@ -67,6 +68,7 @@ from os_utils import (
     symlink,
     sync,
     truncate,
+    ttyname,
     unset_env_var,
     urandom,
     utime,
@@ -1428,6 +1430,45 @@ class TestIsatty(unittest.TestCase):
     def test_isatty_value_error_negative(self) -> None:
         with self.assertRaises(ValueError):
             isatty(-1)
+
+
+class TestDup2(unittest.TestCase):
+    def test_dup2_returns_target_descriptor(self) -> None:
+        if not hasattr(os, "dup2"):
+            self.skipTest("dup2 not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+            try:
+                new_fd = dup2(fd, 1001)
+                self.assertEqual(new_fd, 1001)
+            finally:
+                os.close(fd)
+                os.close(new_fd)
+
+    def test_dup2_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            dup2("1", 2)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            dup2(1, True)  # type: ignore[arg-type]
+
+    def test_dup2_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            dup2(-1, 2)
+        with self.assertRaises(ValueError):
+            dup2(1, -2)
+
+
+class TestTtyname(unittest.TestCase):
+    def test_ttyname_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            ttyname("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            ttyname(True)  # type: ignore[arg-type]
+
+    def test_ttyname_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            ttyname(-1)
 
 
 if __name__ == "__main__":

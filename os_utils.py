@@ -18,6 +18,7 @@ __all__: list[str] = [
     "chmod",
     "chown",
     "dup",
+    "dup2",
     "expand_path",
     "find_executable",
     "fspath",
@@ -72,6 +73,7 @@ __all__: list[str] = [
     "strerror",
     "symlink",
     "sync",
+    "ttyname",
     "truncate",
     "unset_env_var",
     "urandom",
@@ -1610,6 +1612,51 @@ def dup(fd: int) -> int:
     return os.dup(fd)
 
 
+def dup2(fd: int, fd2: int) -> int:
+    """Duplicate file descriptor *fd* to *fd2*, closing *fd2* first if needed.
+
+    Delegates to :func:`os.dup2`. The descriptor *fd2* is made a copy of *fd*;
+    if *fd2* was already open it is silently closed first.
+
+    Args:
+        fd: The source file descriptor (a non-negative int).
+        fd2: The target file descriptor (a non-negative int).
+
+    Returns:
+        *fd2* (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` or ``fd2`` is not an int (including ``bool``).
+        ValueError: If ``fd`` or ``fd2`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support ``dup2``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(path, os.O_WRONLY | os.O_CREAT)
+        ...     try:
+        ...         new_fd = dup2(fd, 1000)
+        ...         new_fd == 1000
+        ...     finally:
+        ...         os.close(fd)
+        ...         os.close(new_fd)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(fd2, int) or isinstance(fd2, bool):
+        raise TypeError("fd2 must be an integer")
+    if fd2 < 0:
+        raise ValueError("fd2 must be non-negative")
+    if not hasattr(os, "dup2"):
+        raise NotImplementedError("dup2 is not available on this platform")
+    return os.dup2(fd, fd2)
+
+
 def isatty(fd: int) -> bool:
     """Return ``True`` if the file descriptor *fd* is open and connected to a tty.
 
@@ -1914,6 +1961,41 @@ def set_inheritable(fd: int, inheritable: bool) -> None:
             "set_inheritable is not available on this platform"
         )
     os.set_inheritable(fd, inheritable)
+
+
+def ttyname(fd: int) -> str:
+    """Return the path of the terminal associated with *fd*.
+
+    Delegates to :func:`os.ttyname`, returning the filesystem path of the
+    terminal device associated with the file descriptor *fd*.
+
+    Args:
+        fd: The file descriptor (a non-negative int).
+
+    Returns:
+        The terminal device path (a str).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not associated with a terminal.
+        NotImplementedError: If the platform does not support ``ttyname``.
+
+    Examples:
+        >>> ttyname(True)  # doctest: +IGNORE_EXCEPTION_DETAIL
+        Traceback (most recent call last):
+        TypeError: fd must be an integer
+        >>> ttyname(-1)  # doctest: +IGNORE_EXCEPTION_DETAIL
+        Traceback (most recent call last):
+        ValueError: fd must be non-negative
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "ttyname"):
+        raise NotImplementedError("ttyname is not available on this platform")
+    return os.ttyname(fd)
 
 
 if __name__ == "__main__":
