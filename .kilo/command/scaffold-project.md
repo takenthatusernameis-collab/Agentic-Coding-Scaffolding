@@ -542,6 +542,8 @@ The following modules and their tests are included:
 - `tests/test_token_utils.py` —
 - `tokenize_utils.py` —
 - `tests/test_tokenize_utils.py` —
+- `toml_utils.py` —
+- `tests/test_toml_utils.py` —
 - `tomllib_utils.py` —
 - `tests/test_tomllib_utils.py` —
 - `trace_utils.py` —

@@ -48,6 +48,7 @@
 #   - pkgutil_utils.py — # Package and module discovery utilities wrapping stdlib pkgutil (iter_modules, walk_packages, get_data, read_text, resolve_name, iter_importers, extend_path, find_spec)
 #   - unicodedata_utils.py — # Unicode character database utilities wrapping stdlib unicodedata (unicodedata_lookup, unicodedata_name, unicodedata_normalize, unicodedata_category, unicodedata_bidirectional, unicodedata_combining, unicodedata_east_asian_width, unicodedata_mirrored, unicodedata_decimal, unicodedata_digit, unicodedata_numeric)
 #   - unittest_utils.py — # Utilities wrapping the standard library unittest module (TestCase, TestSuite, TestLoader, TextTestRunner, main, make_suite, run_tests)
+#   - toml_utils.py — # TOML serialization and configuration utilities (dumps_toml, write_toml, get_toml_value, set_toml_value, merge_toml_configs, is_valid_toml_data, update_toml_file)
 #   - tomllib_utils.py — # TOML parsing utilities wrapping stdlib tomllib (read_toml, load_toml_string, is_valid_toml)
 #   - token_utils.py — # Python token constant utilities wrapping stdlib token (is_eof, is_nonterminal, is_terminal, tok_name, exact_token_types, n_tokens, nt_offset)
 #   - sched_utils.py — # Scheduler utilities wrapping stdlib sched (scheduler, enter, enterabs, cancel, empty, run, queue)
@@ -699,6 +700,7 @@
 #   - test_sndhdr_utils.py — # Tests for sndhdr_utils.py
 #   - test_threading_utils.py — # Tests for threading_utils.py
 #   - test_token_utils.py — # Tests for token_utils.py
+#   - test_toml_utils.py — # Tests for toml_utils.py
 #   - test_tomllib_utils.py — # Tests for tomllib_utils.py
 #   - test_unicodedata_utils.py — # Tests for unicodedata_utils.py
 #   - test_unittest_utils.py — # Tests for unittest_utils.py
@@ -5276,6 +5278,7 @@ py-modules = [
     "ring_buffer_utils",
     "dict_utils",
     "json_utils",
+    "toml_utils",
     "tomllib_utils",
     "csv_utils",
     "set_utils",
@@ -92953,6 +92956,8 @@ The following modules and their tests are included:
 - `tests/test_token_utils.py` —
 - `tokenize_utils.py` —
 - `tests/test_tokenize_utils.py` —
+- `toml_utils.py` —
+- `tests/test_toml_utils.py` —
 - `tomllib_utils.py` —
 - `tests/test_tomllib_utils.py` —
 - `trace_utils.py` —
@@ -96118,6 +96123,13 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **New module — `toml_utils.py`.** Added TOML serialization and configuration utilities complementing the read-only `tomllib_utils.py` (the standard library `tomllib` cannot write TOML): `dumps_toml` serializes a mapping to a TOML document (nested dicts become tables, lists of dicts become arrays of tables, scalars/arrays are emitted before table headers so output always round-trips through `tomllib.loads`), `write_toml` writes a mapping to a file after serializing so invalid data never truncates an existing file, `get_toml_value`/`set_toml_value` look up or set dotted key paths (the setter returns an unmutated copy), `merge_toml_configs` deep-merges two mappings, `is_valid_toml_data` is a total serializability predicate, and `update_toml_file` deep-merges updates into an existing TOML file. All helpers validate arguments (`TypeError` for non-dict/non-string inputs and non-TOML values, `ValueError` for empty key paths).
+- **Tests:** `tests/test_toml_utils.py` — 51 tests covering round-trips (scalars, nested/deeply nested tables and arrays of tables, datetime/date/time, quoted keys, string escaping, inf/nan), validation paths, no-truncation/no-mutation guarantees, and on-disk update merging.
+- **Documentation:** Added `toml_utils.py` to the README architecture tree, test tree, and a "Toml Utilities Module" section; registered the module in `pyproject.toml`, the `scaffold.sh` header and embedded `pyproject.toml`, `.kilo/command/scaffold-project.md`, and `tests/test_scaffold.py`.
+- **Defect class:** additive extension (new module; no behavior change to existing callers).
+
+## Unreleased
+
 - **Defect fix — `xml_utils.py`, `xml_sax_utils.py`, `xml_dom_utils.py`, `csv_utils.py`.** Replaced deprecated `tempfile.mktemp()` calls in doctests with `tempfile.NamedTemporaryFile(suffix=..., delete=False)` for deterministic, hermetic temporary file creation. The old API is deprecated (removed in Python 3.14) and created race conditions; the new API returns an open file handle and guarantees the file exists. All affected doctests now write bytes directly to the handle and clean up via `os.remove(path)`. No functional changes to module APIs.
 - **Validation:** `python -m doctest xml_utils.py xml_sax_utils.py xml_dom_utils.py csv_utils.py` — OK; `tests.test_doctests` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; verification battery passed and `.kilo/last_verified.checkpoint` advanced. No `.github/workflows/**` changes.
 
@@ -97921,6 +97933,7 @@ ssl_utils.py              # SSL/TLS utilities wrapping stdlib ssl
 pkgutil_utils.py          # Package and module discovery utilities wrapping stdlib pkgutil (iter_modules, walk_packages, get_data, read_text, resolve_name, iter_importers, extend_path, find_spec)
 unicodedata_utils.py      # Unicode character database utilities wrapping stdlib unicodedata (unicodedata_lookup, unicodedata_name, unicodedata_normalize, unicodedata_category, unicodedata_bidirectional, unicodedata_combining, unicodedata_east_asian_width, unicodedata_mirrored, unicodedata_decimal, unicodedata_digit, unicodedata_numeric)
 118:unittest_utils.py          # Utilities wrapping the standard library unittest module
+toml_utils.py             # TOML serialization and configuration utilities (dumps_toml, write_toml, get_toml_value, set_toml_value, merge_toml_configs, is_valid_toml_data, update_toml_file)
 tomllib_utils.py          # TOML parsing utilities wrapping stdlib tomllib (read_toml, load_toml_string, is_valid_toml)
 token_utils.py            # Python token constant utilities wrapping stdlib token (is_eof, is_nonterminal, is_terminal, tok_name, exact_token_types, n_tokens, nt_offset)
 sched_utils.py            # Scheduler utilities wrapping stdlib sched (scheduler, enter, enterabs, cancel, empty, run, queue)
@@ -98348,6 +98361,7 @@ test_lzma_utils.py          # Tests for lzma_utils.py
     test_selectors_utils.py     # Tests for selectors_utils.py
     test_shlex_utils.py         # Tests for shlex_utils.py
     test_token_utils.py         # Tests for token_utils.py
+    test_toml_utils.py          # Tests for toml_utils.py
     test_tomllib_utils.py       # Tests for tomllib_utils.py
     test_unicodedata_utils.py   # Tests for unicodedata_utils.py
 388:     test_unittest_utils.py       # Tests for unittest_utils.py
@@ -99145,6 +99159,10 @@ The project includes Python token constant utilities in `token_utils.py` wrappin
 ## Tomllib Utilities Module
 
 The project includes TOML parsing utilities in `tomllib_utils.py` wrapping the standard library `tomllib` module: `read_toml` parses a TOML file, `load_toml_string` parses a TOML document from a string, and `is_valid_toml` reports whether a string is valid TOML. The module is tested in `tests/test_tomllib_utils.py`.
+
+## Toml Utilities Module
+
+The project includes TOML serialization and configuration utilities in `toml_utils.py` complementing the read-only `tomllib_utils.py`: `dumps_toml` serializes a mapping to a TOML document string (nested dicts become tables and lists of dicts become arrays of tables), `write_toml` writes a mapping to a file without truncating it on invalid data, `get_toml_value` looks up a dotted key path with a default, `set_toml_value` returns a copy with a dotted key path set, `merge_toml_configs` deep-merges two configuration mappings, `is_valid_toml_data` reports whether a value can be serialized as TOML, and `update_toml_file` deep-merges updates into an existing TOML file on disk. The module is tested in `tests/test_toml_utils.py`.
 
 ## Command Interpreter Utilities Module
 
@@ -215968,6 +215986,740 @@ if __name__ == "__main__":
 
     doctest.testmod()
 ASYNCIO_STREAMS_UTILS
+
+# --- tests/test_toml_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_toml_utils.py" <<'TEST_TOML_UTILS'
+"""Tests for toml_utils module."""
+
+import math
+import os
+import tempfile
+import tomllib
+import unittest
+from datetime import date, datetime, time, timezone
+
+from toml_utils import (
+    dumps_toml,
+    get_toml_value,
+    is_valid_toml_data,
+    merge_toml_configs,
+    set_toml_value,
+    update_toml_file,
+    write_toml,
+)
+
+
+def _round_trip(data):
+    """Serialize *data* with dumps_toml and parse it back with tomllib."""
+    return tomllib.loads(dumps_toml(data))
+
+
+def _remove_if_exists(path: str) -> None:
+    if os.path.exists(path):
+        os.unlink(path)
+
+
+class TestDumpsToml(unittest.TestCase):
+    def test_scalars(self) -> None:
+        text = dumps_toml({"title": "example", "count": 2, "enabled": True, "ratio": 1.5})
+        self.assertEqual(
+            text, 'title = "example"\ncount = 2\nenabled = true\nratio = 1.5\n'
+        )
+        self.assertEqual(
+            _round_trip({"title": "example", "count": 2, "enabled": True, "ratio": 1.5}),
+            {"title": "example", "count": 2, "enabled": True, "ratio": 1.5},
+        )
+
+    def test_scalars_precede_subtables(self) -> None:
+        """Plain pairs must be emitted before any table header captures them."""
+        data = {"server": {"host": "localhost"}, "title": "example"}
+        text = dumps_toml(data)
+        self.assertLess(text.index("title"), text.index("[server]"))
+        self.assertEqual(_round_trip(data), data)
+
+    def test_nested_tables(self) -> None:
+        data = {"a": {"b": {"c": 1}}}
+        self.assertEqual(dumps_toml(data), "[a]\n\n[a.b]\nc = 1\n")
+        self.assertEqual(_round_trip(data), data)
+
+    def test_array_of_tables(self) -> None:
+        data = {"products": [{"name": "Hammer"}, {"name": "Nail", "sku": 738594937}]}
+        text = dumps_toml(data)
+        self.assertIn("[[products]]", text)
+        self.assertEqual(_round_trip(data), data)
+
+    def test_array_of_tables_with_subtables(self) -> None:
+        data = {
+            "products": [
+                {"name": "a", "meta": {"x": 1}},
+                {"name": "b", "meta": {"x": 2}},
+            ]
+        }
+        self.assertEqual(_round_trip(data), data)
+
+    def test_deeply_nested_array_of_tables(self) -> None:
+        data = {"a": [{"b": [{"c": {"d": 1}}]}, {"b": [{"c": {"d": 2}}]}]}
+        self.assertEqual(_round_trip(data), data)
+
+    def test_inline_arrays(self) -> None:
+        data = {"tags": ["a", "b"], "ports": [8000, 8001], "empty": []}
+        self.assertEqual(_round_trip(data), data)
+        self.assertIn("empty = []", dumps_toml(data))
+
+    def test_mixed_array_with_inline_table(self) -> None:
+        data = {"mixed": [1, "two", True, {"k": 1}]}
+        self.assertEqual(_round_trip(data), data)
+
+    def test_tuple_is_serialized_as_array(self) -> None:
+        self.assertEqual(_round_trip({"pair": (1, 2)}), {"pair": [1, 2]})
+
+    def test_string_escaping(self) -> None:
+        data = {"s": 'quote " and newline\nand ünïcode'}
+        self.assertEqual(_round_trip(data), data)
+
+    def test_quoted_keys(self) -> None:
+        """Keys that are not bare keys are quoted and round-trip as one key."""
+        data = {"a b": 1, "a.b": 2, "": 3}
+        self.assertEqual(_round_trip(data), data)
+
+    def test_empty_dict(self) -> None:
+        self.assertEqual(dumps_toml({}), "")
+        self.assertEqual(_round_trip({}), {})
+
+    def test_nested_empty_dict(self) -> None:
+        data = {"empty": {}, "a": 1}
+        self.assertEqual(_round_trip(data), data)
+
+    def test_datetime_values(self) -> None:
+        data = {
+            "when": datetime(2024, 1, 2, 3, 4, 5, tzinfo=timezone.utc),
+            "day": date(2024, 1, 2),
+            "clock": time(3, 4, 5),
+        }
+        self.assertEqual(_round_trip(data), data)
+
+    def test_float_special_values(self) -> None:
+        parsed = _round_trip({"pos": math.inf, "neg": -math.inf, "nan": math.nan})
+        self.assertEqual(parsed["pos"], math.inf)
+        self.assertEqual(parsed["neg"], -math.inf)
+        self.assertTrue(math.isnan(parsed["nan"]))
+
+    def test_rejects_non_dict(self) -> None:
+        for bad in ([1, 2], "a = 1", None, 42):
+            with self.subTest(bad=bad):
+                with self.assertRaises(TypeError):
+                    dumps_toml(bad)  # type: ignore[arg-type]
+
+    def test_rejects_non_string_key(self) -> None:
+        with self.assertRaises(TypeError):
+            dumps_toml({1: "x"})
+        with self.assertRaises(TypeError):
+            dumps_toml({"a": {2: "x"}})
+        with self.assertRaises(TypeError):
+            dumps_toml({"a": [{3: "x"}]})
+
+    def test_rejects_unsupported_value(self) -> None:
+        with self.assertRaises(TypeError):
+            dumps_toml({"a": object()})
+        with self.assertRaises(TypeError):
+            dumps_toml({"a": {"b": {1, 2}}})
+        with self.assertRaises(TypeError):
+            dumps_toml({"a": [b"bytes"]})
+
+
+class TestWriteToml(unittest.TestCase):
+    def _temp_path(self) -> str:
+        fd, path = tempfile.mkstemp(suffix=".toml")
+        os.close(fd)
+        self.addCleanup(_remove_if_exists, path)
+        return path
+
+    def test_write_and_read_back(self) -> None:
+        path = self._temp_path()
+        data = {"title": "example", "server": {"port": 8080}}
+        write_toml(path, data)
+        with open(path, "rb") as handle:
+            self.assertEqual(tomllib.load(handle), data)
+
+    def test_rejects_non_string_path(self) -> None:
+        with self.assertRaises(TypeError):
+            write_toml(123, {"a": 1})  # type: ignore[arg-type]
+
+    def test_rejects_non_dict_data(self) -> None:
+        with self.assertRaises(TypeError):
+            write_toml(self._temp_path(), [1, 2])  # type: ignore[arg-type]
+
+    def test_invalid_data_leaves_existing_file_untouched(self) -> None:
+        """Serialization happens before opening, so failures never truncate."""
+        path = self._temp_path()
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("sentinel = 1\n")
+        with self.assertRaises(TypeError):
+            write_toml(path, {"a": object()})
+        with open(path, encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "sentinel = 1\n")
+
+    def test_missing_parent_directory_raises(self) -> None:
+        with self.assertRaises(OSError):
+            write_toml("/nonexistent-dir-xyz/config.toml", {"a": 1})
+
+
+class TestGetTomlValue(unittest.TestCase):
+    def test_nested_hit(self) -> None:
+        data = {"server": {"host": "localhost", "port": 8080}}
+        self.assertEqual(get_toml_value(data, "server.host"), "localhost")
+        self.assertEqual(get_toml_value(data, "server.port"), 8080)
+
+    def test_top_level_hit(self) -> None:
+        self.assertEqual(get_toml_value({"a": 1}, "a"), 1)
+
+    def test_missing_returns_default(self) -> None:
+        self.assertIsNone(get_toml_value({"a": 1}, "b"))
+        self.assertEqual(get_toml_value({"a": 1}, "b", default=42), 42)
+
+    def test_intermediate_non_dict_returns_default(self) -> None:
+        self.assertEqual(get_toml_value({"a": 1}, "a.b", default="x"), "x")
+
+    def test_rejects_non_dict_data(self) -> None:
+        with self.assertRaises(TypeError):
+            get_toml_value([1, 2], "a")  # type: ignore[arg-type]
+
+    def test_rejects_non_string_key_path(self) -> None:
+        with self.assertRaises(TypeError):
+            get_toml_value({"a": 1}, 123)  # type: ignore[arg-type]
+
+    def test_rejects_empty_key_path(self) -> None:
+        with self.assertRaises(ValueError):
+            get_toml_value({"a": 1}, "")
+
+
+class TestSetTomlValue(unittest.TestCase):
+    def test_sets_new_nested_path(self) -> None:
+        self.assertEqual(
+            set_toml_value({}, "server.host", "localhost"),
+            {"server": {"host": "localhost"}},
+        )
+
+    def test_overwrites_existing_value(self) -> None:
+        self.assertEqual(set_toml_value({"a": 1}, "a", 2), {"a": 2})
+
+    def test_input_is_not_mutated(self) -> None:
+        data = {"a": {"b": 1}, "lst": [1]}
+        result = set_toml_value(data, "a.c", 2)
+        self.assertEqual(data, {"a": {"b": 1}, "lst": [1]})
+        result["lst"].append(99)
+        self.assertEqual(data["lst"], [1])
+
+    def test_rejects_non_dict_data(self) -> None:
+        with self.assertRaises(TypeError):
+            set_toml_value([1], "a", 1)  # type: ignore[arg-type]
+
+    def test_rejects_non_string_key_path(self) -> None:
+        with self.assertRaises(TypeError):
+            set_toml_value({}, None, 1)  # type: ignore[arg-type]
+
+    def test_rejects_empty_key_path(self) -> None:
+        with self.assertRaises(ValueError):
+            set_toml_value({}, "", 1)
+
+    def test_rejects_empty_segments(self) -> None:
+        for bad in ("a..b", ".a", "a."):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    set_toml_value({}, bad, 1)
+
+    def test_rejects_traversal_through_non_dict(self) -> None:
+        with self.assertRaises(ValueError):
+            set_toml_value({"a": 1}, "a.b", 2)
+
+
+class TestMergeTomlConfigs(unittest.TestCase):
+    def test_deep_merge(self) -> None:
+        base = {"a": 1, "b": {"c": 2, "d": 3}}
+        override = {"b": {"c": 99}, "e": 4}
+        self.assertEqual(
+            merge_toml_configs(base, override),
+            {"a": 1, "b": {"c": 99, "d": 3}, "e": 4},
+        )
+
+    def test_override_replaces_lists_and_scalars(self) -> None:
+        self.assertEqual(merge_toml_configs({"a": [1, 2]}, {"a": [3]}), {"a": [3]})
+        self.assertEqual(merge_toml_configs({"a": {"b": 1}}, {"a": 5}), {"a": 5})
+        self.assertEqual(merge_toml_configs({"a": 5}, {"a": {"b": 1}}), {"a": {"b": 1}})
+
+    def test_inputs_are_not_mutated(self) -> None:
+        base = {"a": {"lst": [1]}}
+        override = {"a": {"x": [2]}}
+        result = merge_toml_configs(base, override)
+        result["a"]["lst"].append(99)
+        result["a"]["x"].append(99)
+        self.assertEqual(base, {"a": {"lst": [1]}})
+        self.assertEqual(override, {"a": {"x": [2]}})
+        self.assertIsNot(result, base)
+
+    def test_rejects_non_dict_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            merge_toml_configs([1], {})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            merge_toml_configs({}, "x")  # type: ignore[arg-type]
+
+
+class TestIsValidTomlData(unittest.TestCase):
+    def test_valid_data(self) -> None:
+        self.assertTrue(is_valid_toml_data({"a": 1, "b": {"c": "x", "d": [True]}}))
+        self.assertTrue(is_valid_toml_data({}))
+
+    def test_invalid_values(self) -> None:
+        self.assertFalse(is_valid_toml_data({"a": object()}))
+        self.assertFalse(is_valid_toml_data({"a": {"b": {1, 2}}}))
+        self.assertFalse(is_valid_toml_data({1: "x"}))
+
+    def test_non_dict_input_is_invalid_not_an_error(self) -> None:
+        self.assertFalse(is_valid_toml_data(None))
+        self.assertFalse(is_valid_toml_data([1, 2]))
+        self.assertFalse(is_valid_toml_data("a = 1"))
+        self.assertFalse(is_valid_toml_data(42))
+
+
+class TestUpdateTomlFile(unittest.TestCase):
+    def _temp_path(self, text: str = "") -> str:
+        fd, path = tempfile.mkstemp(suffix=".toml")
+        os.close(fd)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        self.addCleanup(_remove_if_exists, path)
+        return path
+
+    def test_merges_and_rewrites(self) -> None:
+        path = self._temp_path('a = 1\n[b]\nc = 2\n')
+        merged = update_toml_file(path, {"b": {"d": 3}, "e": 4})
+        self.assertEqual(merged, {"a": 1, "b": {"c": 2, "d": 3}, "e": 4})
+        with open(path, "rb") as handle:
+            self.assertEqual(tomllib.load(handle), merged)
+
+    def test_missing_file_raises(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            update_toml_file("/nonexistent/path.toml", {"a": 1})
+
+    def test_invalid_toml_file_raises_value_error(self) -> None:
+        path = self._temp_path("key =\n")
+        with self.assertRaises(ValueError):
+            update_toml_file(path, {"a": 1})
+
+    def test_rejects_non_string_path(self) -> None:
+        with self.assertRaises(TypeError):
+            update_toml_file(123, {"a": 1})  # type: ignore[arg-type]
+
+    def test_rejects_non_dict_updates_and_leaves_file_untouched(self) -> None:
+        path = self._temp_path("a = 1\n")
+        with self.assertRaises(TypeError):
+            update_toml_file(path, [1, 2])  # type: ignore[arg-type]
+        with open(path, encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "a = 1\n")
+
+    def test_unsupported_update_leaves_file_untouched(self) -> None:
+        path = self._temp_path("a = 1\n")
+        with self.assertRaises(TypeError):
+            update_toml_file(path, {"b": object()})
+        with open(path, encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "a = 1\n")
+
+
+if __name__ == "__main__":
+    unittest.main()
+TEST_TOML_UTILS
+
+# --- toml_utils.py ---
+cat > "$OUTPUT_DIR/toml_utils.py" <<'TOML_UTILS'
+"""TOML configuration utility functions.
+
+This module complements :mod:`tomllib_utils`, which wraps the standard
+library ``tomllib`` parser for reading TOML. The standard library parses TOML
+but cannot write it, so this module adds validated TOML serialization
+(:func:`dumps_toml`, :func:`write_toml`) plus the configuration-handling
+helpers built on top of it: dotted-key lookup and update
+(:func:`get_toml_value`, :func:`set_toml_value`), deep-merging of
+configuration mappings (:func:`merge_toml_configs`), a total
+serializability predicate (:func:`is_valid_toml_data`), and an on-disk
+read-merge-write update (:func:`update_toml_file`).
+
+Supported values are strings, integers, floats (including ``inf`` and
+``nan``), booleans, :class:`datetime.datetime`, :class:`datetime.date` and
+:class:`datetime.time` objects, lists/tuples, and nested dicts. Anything else
+raises ``TypeError`` rather than being silently stringified, so the output
+of :func:`dumps_toml` always parses back to an equal structure via
+``tomllib.loads``.
+"""
+
+import copy
+import json
+import math
+import re
+import tomllib  # type: ignore[import-not-found]
+from datetime import date, datetime, time
+from typing import Any
+
+__all__ = [
+    "dumps_toml",
+    "get_toml_value",
+    "is_valid_toml_data",
+    "merge_toml_configs",
+    "set_toml_value",
+    "update_toml_file",
+    "write_toml",
+]
+
+#: A TOML bare key: letters, digits, underscores, and dashes only.
+_BARE_KEY = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+def _format_key(key: Any) -> str:
+    """Return *key* as a TOML bare or quoted key, validating its type."""
+    if not isinstance(key, str):
+        raise TypeError(f"TOML keys must be strings, got {type(key).__name__}")
+    if _BARE_KEY.match(key):
+        return key
+    return json.dumps(key, ensure_ascii=False)
+
+
+def _format_inline(value: Any) -> str:
+    """Return *value* formatted as a TOML value usable on a single line."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        if math.isnan(value):
+            return "nan"
+        if math.isinf(value):
+            return "inf" if value > 0 else "-inf"
+        return repr(value)
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, (datetime, date, time)):
+        return value.isoformat()
+    if isinstance(value, (list, tuple)):
+        return "[" + ", ".join(_format_inline(item) for item in value) + "]"
+    if isinstance(value, dict):
+        parts = [f"{_format_key(k)} = {_format_inline(v)}" for k, v in value.items()]
+        return "{" + ", ".join(parts) + "}"
+    raise TypeError(f"value {value!r} is not supported by TOML")
+
+
+def _is_table_array(value: Any) -> bool:
+    """Return ``True`` when *value* is a non-empty list of only dicts."""
+    return (
+        isinstance(value, (list, tuple))
+        and len(value) > 0
+        and all(isinstance(item, dict) for item in value)
+    )
+
+
+def _emit_content(data: dict, path: list[str], lines: list[str]) -> None:
+    """Append the key/value lines of table *data* (already headed) to *lines*.
+
+    Scalar and array values are emitted first, then sub-tables, then arrays
+    of tables; TOML requires a table's plain key/value pairs to precede any
+    table header that would otherwise capture them. *path* is the dotted
+    path of *data* itself, used to head the tables and arrays nested in it.
+    """
+    for key, value in data.items():
+        if isinstance(value, dict) or _is_table_array(value):
+            continue
+        lines.append(f"{_format_key(key)} = {_format_inline(value)}")
+    for key, value in data.items():
+        if isinstance(value, dict):
+            if lines and lines[-1] != "":
+                lines.append("")
+            _emit_table(value, [*path, key], lines)
+    for key, value in data.items():
+        if _is_table_array(value):
+            for item in value:
+                if lines and lines[-1] != "":
+                    lines.append("")
+                header = ".".join(_format_key(part) for part in [*path, key])
+                lines.append(f"[[{header}]]")
+                _emit_content(item, [*path, key], lines)
+
+
+def _emit_table(data: dict, path: list[str], lines: list[str]) -> None:
+    """Append a ``[path]`` header for *data* followed by its content lines."""
+    if path:
+        lines.append("[" + ".".join(_format_key(part) for part in path) + "]")
+    _emit_content(data, path, lines)
+
+
+def dumps_toml(data: dict) -> str:
+    """Serialize the mapping *data* to a TOML document string.
+
+    Nested dicts become tables, and a list whose elements are all dicts
+    becomes an array of tables; other lists are written inline. The result
+    parses back to an equal structure with ``tomllib.loads``.
+
+    Args:
+        data: The mapping to serialize. Keys must be strings and values
+            must be TOML-supported (see the module docstring).
+
+    Returns:
+        The TOML document text. An empty dict serializes to ``""``.
+
+    Raises:
+        TypeError: If *data* is not a dict, a key is not a string, or a
+            value (at any depth) is not TOML-supported.
+
+    Examples:
+        >>> dumps_toml({"title": "example", "count": 2, "enabled": True})
+        'title = "example"\\ncount = 2\\nenabled = true\\n'
+        >>> dumps_toml({"server": {"host": "localhost", "port": 8080}})
+        '[server]\\nhost = "localhost"\\nport = 8080\\n'
+        >>> dumps_toml({"tags": ["a", "b"]})
+        'tags = ["a", "b"]\\n'
+        >>> dumps_toml({})
+        ''
+    """
+    if not isinstance(data, dict):
+        raise TypeError(f"data must be a dict, got {type(data).__name__}")
+    lines: list[str] = []
+    _emit_table(data, [], lines)
+    if not lines:
+        return ""
+    return "\n".join(lines) + "\n"
+
+
+def write_toml(path: str, data: dict) -> None:
+    """Write the mapping *data* to *path* as a TOML file.
+
+    The data is serialized before the file is opened, so invalid *data*
+    raises without creating or truncating the file at *path*.
+
+    Args:
+        path: The path to the file to create or overwrite.
+        data: The mapping to serialize (see :func:`dumps_toml`).
+
+    Raises:
+        TypeError: If *path* is not a string, *data* is not a dict, a key
+            is not a string, or a value is not TOML-supported.
+        OSError: If the file cannot be written.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> import os, tempfile
+        >>> fd, path = tempfile.mkstemp(suffix=".toml")
+        >>> os.close(fd)
+        >>> write_toml(path, {"title": "example", "count": 2})
+        >>> from tomllib_utils import read_toml
+        >>> read_toml(path)
+        {'title': 'example', 'count': 2}
+        >>> os.unlink(path)
+    """
+    if not isinstance(path, str):
+        raise TypeError(f"path must be a string, got {type(path).__name__}")
+    text = dumps_toml(data)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+
+
+def get_toml_value(data: dict, key_path: str, default: Any = None) -> Any:
+    """Return the value at the dotted *key_path* in *data*, or *default*.
+
+    Each ``.``-separated segment descends into a nested dict. When a segment
+    is missing, or an intermediate value is not a dict, *default* is
+    returned instead of raising, which keeps the lookup total for optional
+    configuration keys.
+
+    Args:
+        data: The (possibly nested) configuration mapping to search.
+        key_path: The dotted path to look up, e.g. ``"server.host"``.
+        default: Returned when the path cannot be resolved.
+
+    Returns:
+        The value found at *key_path*, or *default*.
+
+    Raises:
+        TypeError: If *data* is not a dict or *key_path* is not a string.
+        ValueError: If *key_path* is empty.
+
+    Examples:
+        >>> get_toml_value({"server": {"host": "localhost"}}, "server.host")
+        'localhost'
+        >>> get_toml_value({"server": {}}, "server.port", default=80)
+        80
+        >>> get_toml_value({"server": 1}, "server.port", default=80)
+        80
+    """
+    if not isinstance(data, dict):
+        raise TypeError(f"data must be a dict, got {type(data).__name__}")
+    if not isinstance(key_path, str):
+        raise TypeError(f"key_path must be a string, got {type(key_path).__name__}")
+    if not key_path:
+        raise ValueError("key_path must not be empty")
+    current: Any = data
+    for segment in key_path.split("."):
+        if not isinstance(current, dict) or segment not in current:
+            return default
+        current = current[segment]
+    return current
+
+
+def set_toml_value(data: dict, key_path: str, value: Any) -> dict:
+    """Return a copy of *data* with *value* set at the dotted *key_path*.
+
+    Intermediate dicts are created as needed. The input mapping is not
+    mutated, and the returned mapping shares no mutable structure with it.
+
+    Args:
+        data: The (possibly nested) configuration mapping to copy.
+        key_path: The dotted path to set, e.g. ``"server.host"``. Every
+            segment must be non-empty.
+        value: The value to store at *key_path*.
+
+    Returns:
+        A new dict with *value* set at *key_path*.
+
+    Raises:
+        TypeError: If *data* is not a dict or *key_path* is not a string.
+        ValueError: If *key_path* is empty, contains an empty segment, or
+            traverses through an existing non-dict value.
+
+    Examples:
+        >>> set_toml_value({}, "server.host", "localhost")
+        {'server': {'host': 'localhost'}}
+        >>> set_toml_value({"a": 1}, "a", 2)
+        {'a': 2}
+    """
+    if not isinstance(data, dict):
+        raise TypeError(f"data must be a dict, got {type(data).__name__}")
+    if not isinstance(key_path, str):
+        raise TypeError(f"key_path must be a string, got {type(key_path).__name__}")
+    if not key_path:
+        raise ValueError("key_path must not be empty")
+    segments = key_path.split(".")
+    if any(segment == "" for segment in segments):
+        raise ValueError(f"key_path segments must not be empty: {key_path!r}")
+    result = copy.deepcopy(data)
+    current = result
+    for segment in segments[:-1]:
+        if segment not in current:
+            current[segment] = {}
+        elif not isinstance(current[segment], dict):
+            raise ValueError(
+                f"cannot set {key_path!r}: {segment!r} is not a table"
+            )
+        current = current[segment]
+    current[segments[-1]] = copy.deepcopy(value)
+    return result
+
+
+def merge_toml_configs(base: dict, override: dict) -> dict:
+    """Deep-merge *override* onto *base* and return the merged mapping.
+
+    Dicts are merged key-by-key recursively; every other value in
+    *override* (including lists, which are replaced rather than
+    concatenated) replaces the corresponding value in *base*. Neither
+    input is mutated, and the result shares no mutable structure with
+    either.
+
+    Args:
+        base: The configuration mapping providing defaults.
+        override: The configuration mapping whose values win.
+
+    Returns:
+        A new merged dict.
+
+    Raises:
+        TypeError: If *base* or *override* is not a dict.
+
+    Examples:
+        >>> merge_toml_configs({"a": 1, "b": {"c": 2}}, {"b": {"d": 3}})
+        {'a': 1, 'b': {'c': 2, 'd': 3}}
+        >>> merge_toml_configs({"a": [1, 2]}, {"a": [3]})
+        {'a': [3]}
+    """
+    if not isinstance(base, dict):
+        raise TypeError(f"base must be a dict, got {type(base).__name__}")
+    if not isinstance(override, dict):
+        raise TypeError(f"override must be a dict, got {type(override).__name__}")
+    result = copy.deepcopy(base)
+    for key, value in override.items():
+        if isinstance(result.get(key), dict) and isinstance(value, dict):
+            result[key] = merge_toml_configs(result[key], value)
+        else:
+            result[key] = copy.deepcopy(value)
+    return result
+
+
+def is_valid_toml_data(data: Any) -> bool:
+    """Check whether *data* can be serialized as a TOML document.
+
+    Args:
+        data: The value to check.
+
+    Returns:
+        ``True`` when *data* is a dict with string keys and TOML-supported
+        values at every depth, ``False`` otherwise. Non-dict input is not
+        valid TOML data and returns ``False`` rather than raising, so the
+        predicate stays total the way ``tomllib_utils.is_valid_toml`` is.
+
+    Examples:
+        >>> is_valid_toml_data({"a": 1, "b": {"c": "x"}})
+        True
+        >>> is_valid_toml_data({"a": object()})
+        False
+        >>> is_valid_toml_data([1, 2])
+        False
+    """
+    try:
+        dumps_toml(data)
+        return True
+    except (TypeError, ValueError, RecursionError):
+        return False
+
+
+def update_toml_file(path: str, updates: dict) -> dict:
+    """Deep-merge *updates* into the TOML file at *path* and rewrite it.
+
+    The existing document is read, merged with *updates* using
+    :func:`merge_toml_configs` semantics, serialized, and written back to
+    *path*. Neither the file's previous contents nor *updates* are mutated
+    beyond the intended rewrite, and an invalid *updates* mapping leaves
+    the file untouched because serialization happens before the write.
+
+    Args:
+        path: The path to the TOML file to read, merge into, and overwrite.
+        updates: Configuration values to deep-merge into the file.
+
+    Returns:
+        The merged data structure written back to the file.
+
+    Raises:
+        TypeError: If *path* is not a string or *updates* is not a dict,
+            or a key/value in the merged data is not TOML-supported.
+        FileNotFoundError: If *path* does not exist.
+            # audit-ignore: FileNotFoundError
+        ValueError: If the file does not contain valid TOML.
+
+    Examples:
+        >>> import os, tempfile
+        >>> fd, path = tempfile.mkstemp(suffix=".toml")
+        >>> os.close(fd)
+        >>> write_toml(path, {"a": 1, "b": {"c": 2}})
+        >>> update_toml_file(path, {"b": {"d": 3}})
+        {'a': 1, 'b': {'c': 2, 'd': 3}}
+        >>> os.unlink(path)
+    """
+    if not isinstance(path, str):
+        raise TypeError(f"path must be a string, got {type(path).__name__}")
+    if not isinstance(updates, dict):
+        raise TypeError(f"updates must be a dict, got {type(updates).__name__}")
+    with open(path, "rb") as handle:
+        try:
+            data = tomllib.load(handle)
+        except tomllib.TOMLDecodeError as exc:
+            raise ValueError(f"file {path!r} does not contain valid TOML: {exc}") from exc
+    merged = merge_toml_configs(data, updates)
+    write_toml(path, merged)
+    return merged
+TOML_UTILS
 
 
 

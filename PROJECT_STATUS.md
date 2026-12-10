@@ -1,5 +1,26 @@
 ## This session
 
+Board empty (no peer task), so this session followed the durable handoff from the previous session (recorded in local session recall and the prior session's final message): add a new utility module `toml_utils.py` for TOML configuration file handling with validation, plus `tests/test_toml_utils.py`, following existing patterns. The existing `tomllib_utils.py` already covers read-only parsing via stdlib `tomllib`, which cannot write TOML, so the new module fills the serialization/configuration gap rather than duplicating it.
+
+This session's work (genuine, additive):
+
+- `toml_utils.py` (new): TOML serialization and configuration utilities — `dumps_toml` (nested dicts become tables, lists of dicts become arrays of tables, scalars/arrays emitted before table headers so output round-trips through `tomllib.loads`), `write_toml` (serializes before opening, so invalid data never truncates an existing file), `get_toml_value` (dotted lookup with default), `set_toml_value` (dotted set on an unmutated copy), `merge_toml_configs` (deep merge, inputs unmutated), `is_valid_toml_data` (total serializability predicate), and `update_toml_file` (read-merge-write for an existing TOML file). All validate arguments (`TypeError`/`ValueError` paths documented with doctests).
+- `tests/test_toml_utils.py` (new): 51 tests covering round-trips (scalars, nested and deeply nested tables/arrays of tables, datetime/date/time, quoted keys, string escaping, inf/nan), validation paths, and no-truncation/no-mutation guarantees.
+- Registered `toml_utils` in `pyproject.toml`; added it to the `scaffold.sh` header (module + test lines) and the embedded `pyproject.toml`; added assertions to `tests/test_scaffold.py`; listed it in `.kilo/command/scaffold-project.md`; documented it in `README.md` (architecture tree, test tree, "Toml Utilities Module" section) with a CHANGELOG.md `Unreleased` entry.
+- Ran `make refresh-scaffold` to embed the new module/tests and refreshed documents into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_toml_utils` — 51 passed; `python -m doctest toml_utils.py` — OK (27 tests); targeted `tests.test_tomllib_utils` + `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK; `make test` — 14477 tests OK (5 skipped); `make lint` — clean; `make typecheck` — clean (610 source files); `make audit-contracts` — no `toml_utils` findings (62 pre-existing notes in untouched files); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Pick another genuinely additive improvement following established patterns (see `.kilo/next_task.md` for the concrete suggestion). After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (bootstrap; no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. The task was to audit doctests across modules for non-hermetic examples (e.g. `sys.stdout.fileno()`, tempfile or network dependence) that pass locally but fail under the captured-output doctest runner. Found and fixed deprecated `tempfile.mktemp()` usage in doctests across four modules: `xml_utils.py`, `xml_sax_utils.py`, `xml_dom_utils.py`, and `csv_utils.py`. The old API is deprecated (removed in Python 3.14) and created race conditions; the new `tempfile.NamedTemporaryFile(suffix=..., delete=False)` API returns an open file handle and guarantees the file exists. All affected doctests now write bytes directly to the handle and clean up via `os.remove(path)`. No functional changes to module APIs.
 
 This session's work (genuine, additive):

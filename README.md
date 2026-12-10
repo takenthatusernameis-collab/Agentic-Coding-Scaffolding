@@ -180,6 +180,7 @@ ssl_utils.py              # SSL/TLS utilities wrapping stdlib ssl
 pkgutil_utils.py          # Package and module discovery utilities wrapping stdlib pkgutil (iter_modules, walk_packages, get_data, read_text, resolve_name, iter_importers, extend_path, find_spec)
 unicodedata_utils.py      # Unicode character database utilities wrapping stdlib unicodedata (unicodedata_lookup, unicodedata_name, unicodedata_normalize, unicodedata_category, unicodedata_bidirectional, unicodedata_combining, unicodedata_east_asian_width, unicodedata_mirrored, unicodedata_decimal, unicodedata_digit, unicodedata_numeric)
 118:unittest_utils.py          # Utilities wrapping the standard library unittest module
+toml_utils.py             # TOML serialization and configuration utilities (dumps_toml, write_toml, get_toml_value, set_toml_value, merge_toml_configs, is_valid_toml_data, update_toml_file)
 tomllib_utils.py          # TOML parsing utilities wrapping stdlib tomllib (read_toml, load_toml_string, is_valid_toml)
 token_utils.py            # Python token constant utilities wrapping stdlib token (is_eof, is_nonterminal, is_terminal, tok_name, exact_token_types, n_tokens, nt_offset)
 sched_utils.py            # Scheduler utilities wrapping stdlib sched (scheduler, enter, enterabs, cancel, empty, run, queue)
@@ -607,6 +608,7 @@ test_lzma_utils.py          # Tests for lzma_utils.py
     test_selectors_utils.py     # Tests for selectors_utils.py
     test_shlex_utils.py         # Tests for shlex_utils.py
     test_token_utils.py         # Tests for token_utils.py
+    test_toml_utils.py          # Tests for toml_utils.py
     test_tomllib_utils.py       # Tests for tomllib_utils.py
     test_unicodedata_utils.py   # Tests for unicodedata_utils.py
 388:     test_unittest_utils.py       # Tests for unittest_utils.py
@@ -1404,6 +1406,10 @@ The project includes Python token constant utilities in `token_utils.py` wrappin
 ## Tomllib Utilities Module
 
 The project includes TOML parsing utilities in `tomllib_utils.py` wrapping the standard library `tomllib` module: `read_toml` parses a TOML file, `load_toml_string` parses a TOML document from a string, and `is_valid_toml` reports whether a string is valid TOML. The module is tested in `tests/test_tomllib_utils.py`.
+
+## Toml Utilities Module
+
+The project includes TOML serialization and configuration utilities in `toml_utils.py` complementing the read-only `tomllib_utils.py`: `dumps_toml` serializes a mapping to a TOML document string (nested dicts become tables and lists of dicts become arrays of tables), `write_toml` writes a mapping to a file without truncating it on invalid data, `get_toml_value` looks up a dotted key path with a default, `set_toml_value` returns a copy with a dotted key path set, `merge_toml_configs` deep-merges two configuration mappings, `is_valid_toml_data` reports whether a value can be serialized as TOML, and `update_toml_file` deep-merges updates into an existing TOML file on disk. The module is tested in `tests/test_toml_utils.py`.
 
 ## Command Interpreter Utilities Module
 
