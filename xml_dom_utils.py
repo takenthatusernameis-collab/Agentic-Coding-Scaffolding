@@ -66,9 +66,9 @@ def parse(path: Union[str, os.PathLike[str]]) -> Document:
 
     Examples:
         >>> import tempfile, os
-        >>> path = tempfile.mktemp(suffix=".xml")
-        >>> with open(path, "w") as fh:
-        ...     _ = fh.write("<root><child>text</child></root>")
+        >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
+        ...     path = fh.name
+        ...     _ = fh.write(b"<root><child>text</child></root>")
         >>> doc = parse(path)
         >>> doc.documentElement.tagName
         'root'

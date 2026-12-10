@@ -49,9 +49,9 @@ def read_csv(
 
     Examples:
         >>> import tempfile, os
-        >>> path = tempfile.mktemp(suffix=".csv")
-        >>> with open(path, "w") as fh:
-        ...     _ = fh.write("name,age\\nAlice,30\\n")
+        >>> with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as fh:
+        ...     path = fh.name
+        ...     _ = fh.write(b"name,age\\nAlice,30\\n")
         >>> read_csv(path, delimiter=",")
         [{'name': 'Alice', 'age': '30'}]
         >>> read_csv(path, dialect="excel")
@@ -101,9 +101,9 @@ def read_csv_as_lists(
 
     Examples:
         >>> import tempfile, os
-        >>> path = tempfile.mktemp(suffix=".csv")
-        >>> with open(path, "w") as fh:
-        ...     _ = fh.write("name,age\\nAlice,30\\n")
+        >>> with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as fh:
+        ...     path = fh.name
+        ...     _ = fh.write(b"name,age\\nAlice,30\\n")
         >>> read_csv_as_lists(path, delimiter=",")
         [['name', 'age'], ['Alice', '30']]
         >>> read_csv_as_lists(path, dialect="excel")

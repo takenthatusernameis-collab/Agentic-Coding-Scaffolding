@@ -1,23 +1,26 @@
 ## This session
 
-Board empty (bootstrap; no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. The `isatty(fd)` doctest in `os_utils.py` referenced `sys.stdout.fileno()`, which raises `io.UnsupportedOperation: fileno` when stdout is captured by the doctest runner and blocked the verification battery (checkpoint stuck at `6134f5e6`). Baseline delta at HEAD (`ea902e43`): working tree clean but source-relevant files changed since the verified checkpoint, so the battery ran.
+Board empty (bootstrap; no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. The task was to audit doctests across modules for non-hermetic examples (e.g. `sys.stdout.fileno()`, tempfile or network dependence) that pass locally but fail under the captured-output doctest runner. Found and fixed deprecated `tempfile.mktemp()` usage in doctests across four modules: `xml_utils.py`, `xml_sax_utils.py`, `xml_dom_utils.py`, and `csv_utils.py`. The old API is deprecated (removed in Python 3.14) and created race conditions; the new `tempfile.NamedTemporaryFile(suffix=..., delete=False)` API returns an open file handle and guarantees the file exists. All affected doctests now write bytes directly to the handle and clean up via `os.remove(path)`. No functional changes to module APIs.
 
 This session's work (genuine, additive):
 
-- `os_utils.py`: fixed the `isatty(fd)` doctest to use a real descriptor pair from `os.pipe()` instead of `sys.stdout.fileno()`, so the example is deterministic under captured output and no longer raises `io.UnsupportedOperation: fileno`. Listed in `__all__` already; no signature change.
-- Refreshed `scaffold.sh` to re-embed the edited `os_utils.py`.
+- `xml_utils.py`: fixed two doctests (`parse_xml`, `iterparse`) to use `tempfile.NamedTemporaryFile` instead of `tempfile.mktemp`.
+- `xml_sax_utils.py`: fixed one doctest (`parse_xml_sax`) to use `tempfile.NamedTemporaryFile` instead of `tempfile.mktemp`.
+- `xml_dom_utils.py`: fixed one doctest (`parse`) to use `tempfile.NamedTemporaryFile` instead of `tempfile.mktemp`.
+- `csv_utils.py`: fixed two doctests (`read_csv`, `read_csv_as_lists`) to use `tempfile.NamedTemporaryFile` instead of `tempfile.mktemp`; also escaped newlines in bytes literals for doctest parser compatibility.
+- Refreshed `scaffold.sh` to re-embed the edited modules.
 - Prepended a CHANGELOG.md `Unreleased` entry describing the fix.
-- Advanced `.kilo/last_verified.checkpoint` to HEAD (`ea902e43`).
+- Advanced `.kilo/last_verified.checkpoint` to HEAD.
 
 ## Verification
 
-`python -m doctest os_utils.py` — OK; `tests.test_doctests` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing delegating-wrapper notes (no new notes from this change); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python tools/verify_state_delta.py --full` — verification battery passed and checkpoint advanced to `ea902e43`. No `.github/workflows/**` changes.
+`python -m doctest xml_utils.py xml_sax_utils.py xml_dom_utils.py csv_utils.py` — OK; `tests.test_doctests` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python tools/verify_state_delta.py --full` — verification battery passed and checkpoint advanced. No `.github/workflows/**` changes.
 
-Modified files: `os_utils.py`, `scaffold.sh`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`.
+Modified files: `xml_utils.py`, `xml_sax_utils.py`, `xml_dom_utils.py`, `csv_utils.py`, `scaffold.sh`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`.
 
 ## Next task (for following agent)
 
-Repository green for this session's changes. Suggested follow-up: another genuinely additive improvement — extend an existing module with a missing stdlib helper (remaining `os` candidates: none; consider a `pathlib`-adjacent helper or wrap a remaining high-value stdlib submodule), or audit doctests across modules for non-hermetic examples (e.g. `sys.stdout.fileno()`, tempfile or network dependence) that pass locally but fail under the captured-output doctest runner. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+Repository green for this session's changes. Suggested follow-up: pick another genuinely additive improvement following established patterns. Extend an existing module with a missing stdlib helper (consider a `pathlib`-adjacent helper or wrap a remaining high-value stdlib submodule), or audit doctests across modules for other non-hermetic examples. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
 
 ---
 

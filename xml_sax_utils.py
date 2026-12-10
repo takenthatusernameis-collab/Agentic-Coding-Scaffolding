@@ -101,9 +101,9 @@ def parse_xml_sax(source: object, handler: ContentHandler) -> None:
 
     >>> import tempfile, os
     >>> handler = _RecordingHandler()
-    >>> path = tempfile.mktemp(suffix=".xml")
-    >>> with open(path, "w") as fh:
-    ...     _ = fh.write('<root><child a="1">text</child></root>')
+    >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
+    ...     path = fh.name
+    ...     _ = fh.write(b'<root><child a="1">text</child></root>')
     >>> parse_xml_sax(path, handler)
     >>> handler.events[0]
     ('start', 'root', {})

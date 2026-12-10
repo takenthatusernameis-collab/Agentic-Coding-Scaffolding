@@ -56,9 +56,9 @@ def parse_xml(path: Union[str, os.PathLike[str]]) -> ET.ElementTree[ET.Element]:
 
     Examples:
         >>> import tempfile, os
-        >>> path = tempfile.mktemp(suffix=".xml")
-        >>> with open(path, "w") as fh:
-        ...     _ = fh.write("<root><child>text</child></root>")
+        >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
+        ...     path = fh.name
+        ...     _ = fh.write(b"<root><child>text</child></root>")
         >>> tree = parse_xml(path)
         >>> tree.getroot().tag
         'root'
@@ -122,9 +122,9 @@ def iterparse(
 
     Examples:
         >>> import tempfile, os
-        >>> path = tempfile.mktemp(suffix=".xml")
-        >>> with open(path, "w") as fh:
-        ...     _ = fh.write("<root><child>text</child></root>")
+        >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
+        ...     path = fh.name
+        ...     _ = fh.write(b"<root><child>text</child></root>")
         >>> pairs = [(event, elem.tag) for event, elem in iterparse(path)]
         >>> pairs
         [('end', 'child'), ('end', 'root')]

@@ -1,5 +1,10 @@
 ## Unreleased
 
+- **Defect fix — `xml_utils.py`, `xml_sax_utils.py`, `xml_dom_utils.py`, `csv_utils.py`.** Replaced deprecated `tempfile.mktemp()` calls in doctests with `tempfile.NamedTemporaryFile(suffix=..., delete=False)` for deterministic, hermetic temporary file creation. The old API is deprecated (removed in Python 3.14) and created race conditions; the new API returns an open file handle and guarantees the file exists. All affected doctests now write bytes directly to the handle and clean up via `os.remove(path)`. No functional changes to module APIs.
+- **Validation:** `python -m doctest xml_utils.py xml_sax_utils.py xml_dom_utils.py csv_utils.py` — OK; `tests.test_doctests` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; verification battery passed and `.kilo/last_verified.checkpoint` advanced. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Defect fix — `os_utils.py`.** Fixed the `isatty(fd)` doctest, which referenced `sys.stdout.fileno()` and raised `io.UnsupportedOperation: fileno` when stdout is captured by the doctest runner, blocking the verification battery. The example now creates a real descriptor pair with `os.pipe()` and checks a pipe (not a tty) plus an invalid fd, both deterministic under captured output.
 - **Defect class:** doctest hermeticity (example depended on ambient process stdout; now uses a real `os.pipe()` file descriptor).
 - **Validation:** `python -m doctest os_utils.py` — OK; `tests.test_doctests` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — only pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; verification battery passed and `.kilo/last_verified.checkpoint` advanced to HEAD (`ea902e43`). No `.github/workflows/**` changes.

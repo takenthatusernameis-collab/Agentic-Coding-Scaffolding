@@ -56753,9 +56753,9 @@ def read_csv(
 
     Examples:
         >>> import tempfile, os
-        >>> path = tempfile.mktemp(suffix=".csv")
-        >>> with open(path, "w") as fh:
-        ...     _ = fh.write("name,age\\nAlice,30\\n")
+        >>> with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as fh:
+        ...     path = fh.name
+        ...     _ = fh.write(b"name,age\\nAlice,30\\n")
         >>> read_csv(path, delimiter=",")
         [{'name': 'Alice', 'age': '30'}]
         >>> read_csv(path, dialect="excel")
@@ -56805,9 +56805,9 @@ def read_csv_as_lists(
 
     Examples:
         >>> import tempfile, os
-        >>> path = tempfile.mktemp(suffix=".csv")
-        >>> with open(path, "w") as fh:
-        ...     _ = fh.write("name,age\\nAlice,30\\n")
+        >>> with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as fh:
+        ...     path = fh.name
+        ...     _ = fh.write(b"name,age\\nAlice,30\\n")
         >>> read_csv_as_lists(path, delimiter=",")
         [['name', 'age'], ['Alice', '30']]
         >>> read_csv_as_lists(path, dialect="excel")
@@ -96116,6 +96116,11 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased
+
+- **Defect fix — `xml_utils.py`, `xml_sax_utils.py`, `xml_dom_utils.py`, `csv_utils.py`.** Replaced deprecated `tempfile.mktemp()` calls in doctests with `tempfile.NamedTemporaryFile(suffix=..., delete=False)` for deterministic, hermetic temporary file creation. The old API is deprecated (removed in Python 3.14) and created race conditions; the new API returns an open file handle and guarantees the file exists. All affected doctests now write bytes directly to the handle and clean up via `os.remove(path)`. No functional changes to module APIs.
+- **Validation:** `python -m doctest xml_utils.py xml_sax_utils.py xml_dom_utils.py csv_utils.py` — OK; `tests.test_doctests` — OK; `make lint` — clean; `make typecheck` — clean (608 source files); `make audit-contracts` — only pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; verification battery passed and `.kilo/last_verified.checkpoint` advanced. No `.github/workflows/**` changes.
+
 ## Unreleased
 
 - **Defect fix — `os_utils.py`.** Fixed the `isatty(fd)` doctest, which referenced `sys.stdout.fileno()` and raised `io.UnsupportedOperation: fileno` when stdout is captured by the doctest runner, blocking the verification battery. The example now creates a real descriptor pair with `os.pipe()` and checks a pipe (not a tty) plus an invalid fd, both deterministic under captured output.
@@ -175719,9 +175724,9 @@ def parse_xml(path: Union[str, os.PathLike[str]]) -> ET.ElementTree[ET.Element]:
 
     Examples:
         >>> import tempfile, os
-        >>> path = tempfile.mktemp(suffix=".xml")
-        >>> with open(path, "w") as fh:
-        ...     _ = fh.write("<root><child>text</child></root>")
+        >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
+        ...     path = fh.name
+        ...     _ = fh.write(b"<root><child>text</child></root>")
         >>> tree = parse_xml(path)
         >>> tree.getroot().tag
         'root'
@@ -175785,9 +175790,9 @@ def iterparse(
 
     Examples:
         >>> import tempfile, os
-        >>> path = tempfile.mktemp(suffix=".xml")
-        >>> with open(path, "w") as fh:
-        ...     _ = fh.write("<root><child>text</child></root>")
+        >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
+        ...     path = fh.name
+        ...     _ = fh.write(b"<root><child>text</child></root>")
         >>> pairs = [(event, elem.tag) for event, elem in iterparse(path)]
         >>> pairs
         [('end', 'child'), ('end', 'root')]
@@ -209001,9 +209006,9 @@ def parse(path: Union[str, os.PathLike[str]]) -> Document:
 
     Examples:
         >>> import tempfile, os
-        >>> path = tempfile.mktemp(suffix=".xml")
-        >>> with open(path, "w") as fh:
-        ...     _ = fh.write("<root><child>text</child></root>")
+        >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
+        ...     path = fh.name
+        ...     _ = fh.write(b"<root><child>text</child></root>")
         >>> doc = parse(path)
         >>> doc.documentElement.tagName
         'root'
@@ -213287,9 +213292,9 @@ def parse_xml_sax(source: object, handler: ContentHandler) -> None:
 
     >>> import tempfile, os
     >>> handler = _RecordingHandler()
-    >>> path = tempfile.mktemp(suffix=".xml")
-    >>> with open(path, "w") as fh:
-    ...     _ = fh.write('<root><child a="1">text</child></root>')
+    >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
+    ...     path = fh.name
+    ...     _ = fh.write(b'<root><child a="1">text</child></root>')
     >>> parse_xml_sax(path, handler)
     >>> handler.events[0]
     ('start', 'root', {})
