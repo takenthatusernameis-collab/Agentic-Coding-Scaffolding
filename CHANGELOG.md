@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `time_utils.py`.** Added `sleep(seconds)`, a validated wrapper around :func:`time.sleep` that suspends execution for *seconds*. It validates *seconds* (`TypeError` for a non-int/float including `bool`; `ValueError` for a negative value), is listed in `__all__`, and has doctests.
+- **Functions added:** `sleep`.
+- **Tests:** `tests/test_time_utils.py` — added tests covering zero-length sleep, `TypeError` (bool and non-number), and `ValueError` (negative); imported the new helper.
+- **Documentation:** Updated `README.md` module index and prose for `time_utils.py` to list `sleep`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `read(fd, n)`, `write(fd, data)`, and `waitstatus_to_exitcode(status)`, validated wrappers around :func:`os.read`, :func:`os.write`, and :func:`os.waitstatus_to_exitcode` for raw-descriptor I/O and for decoding a ``waitpid`` status to an exit code. `read` validates *fd* and *n* (`TypeError` for a non-int including `bool`; `ValueError` for a negative value) and returns up to *n* bytes; `write` validates *fd* and requires *data* to be bytes-like (`bytes`/`bytearray`/`memoryview`) and returns the byte count; `waitstatus_to_exitcode` validates *status* (`TypeError` for a non-int including `bool`; `ValueError` for a negative status or a stopped-process status). All raise `NotImplementedError` where the stdlib helpers are unavailable, are listed in `__all__`, and have doctests.
 - **Functions added:** `read`, `write`, `waitstatus_to_exitcode`.
 - **Tests:** `tests/test_os_utils.py` — added `TestRead` (8 tests), `TestWrite` (7 tests), and `TestWaitstatusToExitcode` (6 tests) covering pipe/file roundtrips, partial reads, zero-length reads, EOF, bytearray/memoryview writes, stdlib equivalence, POSIX signal/stopped decoding, and the `TypeError`/`ValueError`/`OSError` paths; imported the new helpers.

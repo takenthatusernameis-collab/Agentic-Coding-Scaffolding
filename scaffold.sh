@@ -96123,6 +96123,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `time_utils.py`.** Added `sleep(seconds)`, a validated wrapper around :func:`time.sleep` that suspends execution for *seconds*. It validates *seconds* (`TypeError` for a non-int/float including `bool`; `ValueError` for a negative value), is listed in `__all__`, and has doctests.
+- **Functions added:** `sleep`.
+- **Tests:** `tests/test_time_utils.py` — added tests covering zero-length sleep, `TypeError` (bool and non-number), and `ValueError` (negative); imported the new helper.
+- **Documentation:** Updated `README.md` module index and prose for `time_utils.py` to list `sleep`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `read(fd, n)`, `write(fd, data)`, and `waitstatus_to_exitcode(status)`, validated wrappers around :func:`os.read`, :func:`os.write`, and :func:`os.waitstatus_to_exitcode` for raw-descriptor I/O and for decoding a ``waitpid`` status to an exit code. `read` validates *fd* and *n* (`TypeError` for a non-int including `bool`; `ValueError` for a negative value) and returns up to *n* bytes; `write` validates *fd* and requires *data* to be bytes-like (`bytes`/`bytearray`/`memoryview`) and returns the byte count; `waitstatus_to_exitcode` validates *status* (`TypeError` for a non-int including `bool`; `ValueError` for a negative status or a stopped-process status). All raise `NotImplementedError` where the stdlib helpers are unavailable, are listed in `__all__`, and have doctests.
 - **Functions added:** `read`, `write`, `waitstatus_to_exitcode`.
 - **Tests:** `tests/test_os_utils.py` — added `TestRead` (8 tests), `TestWrite` (7 tests), and `TestWaitstatusToExitcode` (6 tests) covering pipe/file roundtrips, partial reads, zero-length reads, EOF, bytearray/memoryview writes, stdlib equivalence, POSIX signal/stopped decoding, and the `TypeError`/`ValueError`/`OSError` paths; imported the new helpers.
@@ -98061,7 +98069,7 @@ difflib_utils.py           # Difflib utility functions for sequence comparison a
 fractions_utils.py         # Fraction arithmetic utilities (to_fraction, add, subtract, multiply, divide, power, compare, abs_value, negate, is_positive, is_negative, is_zero, is_integer, numerator, denominator, to_float, from_float, round)
 heapq_utils.py             # Heap queue utilities wrapping stdlib heapq (heapify, heappush, heappop, heapreplace, heappushpop, merge, nlargest, nsmallest)
 markdown_utils.py          # Markdown utility functions (extract/count/has fenced code blocks, strip formatting, count/has words, count/has headings, heading detection)
-time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, gmtime, localtime, asctime, ctime, strftime, strptime, format_duration, parse_duration, monotonic, perf_counter)
+time_utils.py              # Time utility functions (now_epoch, now_iso, epoch_to_iso, iso_to_epoch, gmtime, localtime, asctime, ctime, strftime, strptime, format_duration, parse_duration, monotonic, perf_counter, time_ns, perf_counter_ns, monotonic_ns, process_time, process_time_ns, thread_time, thread_time_ns, mktime, sleep)
 timezone_utils.py          # Time zone utilities (IANA lookups, conversion, formatting, DST) wrapping stdlib zoneinfo
 cli_utils.py               # Command-line interface utilities (argparse parser, argument parsing, exit-code wrapping)
 hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA224, SHA256, SHA384, SHA512, CRC32, file hashing)
@@ -99040,7 +99048,7 @@ The project includes Markdown utility functions in `markdown_utils.py` for worki
 
 ## Time Utilities Module
 
-The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `gmtime` converts a POSIX timestamp to a UTC :class:`time.struct_time`; `localtime` converts a POSIX timestamp to a local :class:`time.struct_time`; `asctime` converts a :class:`time.struct_time` to a readable string; `ctime` converts a POSIX timestamp to a readable string; `strftime` formats a time value; `strptime` parses a time string into a :class:`time.struct_time` according to a format; `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string and `parse_duration` parses such a string back into seconds; `monotonic` and `perf_counter` return the current value of the monotonic and high-resolution performance clocks as floats, suitable for measuring elapsed time without being affected by system clock adjustments; `time_ns`, `perf_counter_ns`, and `monotonic_ns` provide nanosecond-resolution equivalents; `process_time` and `process_time_ns` measure process CPU time; `thread_time` and `thread_time_ns` measure thread CPU time. The module is tested in `tests/test_time_utils.py`.
+The project includes time utility functions in `time_utils.py` for working with timestamps and durations: `now_epoch` returns the current Unix timestamp in seconds, `now_iso` returns the current UTC time as an ISO 8601 string, `epoch_to_iso` converts a Unix timestamp to an ISO 8601 UTC string, and `iso_to_epoch` parses an ISO 8601 string into a Unix timestamp (returning `None` for invalid input); `gmtime` converts a POSIX timestamp to a UTC :class:`time.struct_time`; `localtime` converts a POSIX timestamp to a local :class:`time.struct_time`; `asctime` converts a :class:`time.struct_time` to a readable string; `ctime` converts a POSIX timestamp to a readable string; `strftime` formats a time value; `strptime` parses a time string into a :class:`time.struct_time` according to a format; `format_duration` formats a non-negative number of seconds as a human-readable `Hh Mm Ss` string and `parse_duration` parses such a string back into seconds; `monotonic` and `perf_counter` return the current value of the monotonic and high-resolution performance clocks as floats, suitable for measuring elapsed time without being affected by system clock adjustments; `time_ns`, `perf_counter_ns`, and `monotonic_ns` provide nanosecond-resolution equivalents; `process_time` and `process_time_ns` measure process CPU time; `thread_time` and `thread_time_ns` measure thread CPU time; `sleep` suspends execution for a given number of seconds. The module is tested in `tests/test_time_utils.py`.
 
 ## Timezone Utilities Module
 
@@ -168526,6 +168534,7 @@ __all__ = [
     "thread_time",
     "thread_time_ns",
     "mktime",
+    "sleep",
 ]
 
 
@@ -168973,6 +168982,34 @@ def thread_time_ns() -> int:
         True
     """
     return time.thread_time_ns()
+
+
+def sleep(seconds: float) -> None:
+    """Suspend execution for the given number of seconds.
+
+    This mirrors :func:`time.sleep`. *seconds* may be a non-negative int or
+    float; a negative value raises :class:`ValueError` and a non-number
+    (including ``bool``) raises :class:`TypeError`.
+
+    Args:
+        seconds: Number of seconds to sleep.
+
+    Returns:
+        ``None``.
+
+    Raises:
+        TypeError: If *seconds* is not an int or float (bool counts as neither).
+        ValueError: If *seconds* is negative.
+
+    Examples:
+        >>> sleep(0)
+        >>> sleep(0.0)
+    """
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise TypeError("seconds must be an int or float")
+    if seconds < 0:
+        raise ValueError("seconds must be non-negative")
+    time.sleep(seconds)
 TIME_UTILS
 
 # --- tests/test_time_utils.py ---
@@ -169333,6 +169370,38 @@ def test_mktime_type_error():
         pass
     else:
         raise AssertionError("expected TypeError")
+
+
+def test_sleep_zero():
+    import time
+
+    start = time.monotonic()
+    time_utils.sleep(0)
+    assert time.monotonic() - start < 1
+
+
+def test_sleep_type_error():
+    try:
+        time_utils.sleep(True)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+    try:
+        time_utils.sleep("1")
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_sleep_value_error():
+    try:
+        time_utils.sleep(-1)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
 TEST_TIME_UTILS
 
 # --- timeit_utils.py ---

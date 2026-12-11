@@ -354,3 +354,35 @@ def test_mktime_type_error():
         pass
     else:
         raise AssertionError("expected TypeError")
+
+
+def test_sleep_zero():
+    import time
+
+    start = time.monotonic()
+    time_utils.sleep(0)
+    assert time.monotonic() - start < 1
+
+
+def test_sleep_type_error():
+    try:
+        time_utils.sleep(True)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+    try:
+        time_utils.sleep("1")
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_sleep_value_error():
+    try:
+        time_utils.sleep(-1)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")

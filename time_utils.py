@@ -30,6 +30,7 @@ __all__ = [
     "thread_time",
     "thread_time_ns",
     "mktime",
+    "sleep",
 ]
 
 
@@ -477,3 +478,31 @@ def thread_time_ns() -> int:
         True
     """
     return time.thread_time_ns()
+
+
+def sleep(seconds: float) -> None:
+    """Suspend execution for the given number of seconds.
+
+    This mirrors :func:`time.sleep`. *seconds* may be a non-negative int or
+    float; a negative value raises :class:`ValueError` and a non-number
+    (including ``bool``) raises :class:`TypeError`.
+
+    Args:
+        seconds: Number of seconds to sleep.
+
+    Returns:
+        ``None``.
+
+    Raises:
+        TypeError: If *seconds* is not an int or float (bool counts as neither).
+        ValueError: If *seconds* is negative.
+
+    Examples:
+        >>> sleep(0)
+        >>> sleep(0.0)
+    """
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        raise TypeError("seconds must be an int or float")
+    if seconds < 0:
+        raise ValueError("seconds must be non-negative")
+    time.sleep(seconds)
