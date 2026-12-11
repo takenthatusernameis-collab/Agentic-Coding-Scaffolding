@@ -62,6 +62,7 @@ from os_utils import (
     pwrite,
     read,
     readlink,
+    readv,
     realpath,
     remove,
     removedirs,
@@ -85,6 +86,7 @@ from os_utils import (
     utime,
     waitstatus_to_exitcode,
     write,
+    writev,
 )
 
 
@@ -1380,6 +1382,152 @@ class TestWrite(unittest.TestCase):
             os.close(fd)
             with self.assertRaises(OSError):
                 write(fd, b"x")
+
+
+class TestReadv(unittest.TestCase):
+    def test_readv_via_pipe_fills_buffers_in_order(self) -> None:
+        if not hasattr(os, "readv"):
+            self.skipTest("readv not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            _ = os.write(write_fd, b"hello")
+            first, second = bytearray(2), bytearray(3)
+            self.assertEqual(readv(read_fd, [first, second]), 5)
+            self.assertEqual(bytes(first), b"he")
+            self.assertEqual(bytes(second), b"llo")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_readv_partial_read_and_writable_memoryview(self) -> None:
+        if not hasattr(os, "readv"):
+            self.skipTest("readv not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"abc")
+                _ = lseek(fd, 0, os.SEEK_SET)
+                first = bytearray(2)
+                second_storage = bytearray(5)
+                second = memoryview(second_storage)
+                self.assertEqual(readv(fd, (first, second)), 3)
+                self.assertEqual(bytes(first), b"ab")
+                self.assertEqual(bytes(second_storage), b"c\x00\x00\x00\x00")
+            finally:
+                os.close(fd)
+
+    def test_readv_empty_buffers_returns_zero(self) -> None:
+        if not hasattr(os, "readv"):
+            self.skipTest("readv not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            self.assertEqual(readv(read_fd, []), 0)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_readv_type_error_fd(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    readv(bad, [])  # type: ignore[arg-type]
+
+    def test_readv_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            readv(-1, [])
+
+    def test_readv_type_error_buffers(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in [123, None, "ab", b"ab", [b"ab"], [memoryview(b"ab")], ["ab"]]:
+                with self.subTest(buffers=bad):
+                    with self.assertRaises(TypeError):
+                        readv(read_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_readv_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "readv"):
+            self.skipTest("readv not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                readv(fd, [bytearray(1)])
+
+
+class TestWritev(unittest.TestCase):
+    def test_writev_to_file_returns_count_and_content(self) -> None:
+        if not hasattr(os, "writev"):
+            self.skipTest("writev not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+            try:
+                buffers: list[bytes | bytearray | memoryview] = [
+                    b"ab",
+                    bytearray(b"cd"),
+                    memoryview(b"ef"),
+                ]
+                self.assertEqual(writev(fd, buffers), 6)
+            finally:
+                os.close(fd)
+            self.assertEqual(Path(f).read_bytes(), b"abcdef")
+
+    def test_writev_via_pipe_roundtrip_and_tuple_buffers(self) -> None:
+        if not hasattr(os, "writev"):
+            self.skipTest("writev not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            self.assertEqual(writev(write_fd, (b"da", b"ta")), 4)
+            self.assertEqual(read(read_fd, 4), b"data")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_writev_empty_buffers_returns_zero(self) -> None:
+        if not hasattr(os, "writev"):
+            self.skipTest("writev not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            self.assertEqual(writev(write_fd, []), 0)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_writev_type_error_fd(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    writev(bad, [])  # type: ignore[arg-type]
+
+    def test_writev_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            writev(-1, [])
+
+    def test_writev_type_error_buffers(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in [123, None, "ab", b"ab", ["ab"], [123]]:
+                with self.subTest(buffers=bad):
+                    with self.assertRaises(TypeError):
+                        writev(write_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_writev_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "writev"):
+            self.skipTest("writev not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                writev(fd, [b"x"])
 
 
 class TestUtime(unittest.TestCase):

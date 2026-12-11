@@ -67,6 +67,7 @@ __all__: list[str] = [
     "pread",
     "pwrite",
     "read",
+    "readv",
     "readlink",
     "realpath",
     "remove",
@@ -91,6 +92,7 @@ __all__: list[str] = [
     "utime",
     "waitstatus_to_exitcode",
     "write",
+    "writev",
 ]
 
 
@@ -1701,6 +1703,135 @@ def pwrite(fd: int, data: bytes | bytearray | memoryview, offset: int) -> int:
     if not hasattr(os, "pwrite"):
         raise NotImplementedError("pwrite is not available on this platform")
     return os.pwrite(fd, data, offset)
+
+
+def readv(fd: int, buffers: Sequence[bytearray | memoryview]) -> int:
+    """Read into each buffer in *buffers* from *fd* and return the count read.
+
+    Delegates to :func:`os.readv`, which transfers data from *fd* into each
+    writable buffer (:class:`bytearray` or writable :class:`memoryview`) in
+    *buffers* in turn — filling the first buffer before moving on to the
+    next — and returns the total number of bytes read, which may be less
+    than the combined capacity of *buffers* (for example at end-of-file).
+    An empty *buffers* sequence reads nothing and returns ``0``. The
+    vectored companion to `read`.
+
+    Args:
+        fd: Open file descriptor to read from (a non-negative int).
+        buffers: Sequence of writable buffers to read into.
+
+    Returns:
+        The number of bytes read (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``), if
+            *buffers* is not a sequence of writable buffers, or if a
+            buffer is not a :class:`bytearray` or writable
+            :class:`memoryview`.
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for reading.
+        NotImplementedError: If the platform does not support ``readv``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_RDWR | os.O_CREAT)
+        ...     try:
+        ...         _ = os.write(fd, b"hello world")
+        ...         _ = lseek(fd, 0, os.SEEK_SET)
+        ...         first, second = bytearray(5), bytearray(6)
+        ...         _ = readv(fd, [first, second])
+        ...         (bytes(first), bytes(second))
+        ...     finally:
+        ...         os.close(fd)
+        (b'hello', b' world')
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if isinstance(buffers, (str, bytes, bytearray, memoryview)) or not isinstance(
+        buffers, Sequence
+    ):
+        raise TypeError(
+            "buffers must be a sequence of writable buffers "
+            "(bytearray or writable memoryview)"
+        )
+    for buffer in buffers:
+        if isinstance(buffer, bytearray):
+            continue
+        if isinstance(buffer, memoryview) and not buffer.readonly:
+            continue
+        raise TypeError(
+            "buffers must be a sequence of writable buffers "
+            "(bytearray or writable memoryview)"
+        )
+    if not hasattr(os, "readv"):
+        raise NotImplementedError("readv is not available on this platform")
+    return os.readv(fd, buffers)  # type: ignore[arg-type]
+
+
+def writev(fd: int, buffers: Sequence[bytes | bytearray | memoryview]) -> int:
+    """Write each buffer in *buffers* to *fd* and return the count written.
+
+    Delegates to :func:`os.writev`, which writes the contents of every
+    bytes-like object (:class:`bytes`, :class:`bytearray`, or
+    :class:`memoryview`) in *buffers* to *fd* with a single system call
+    and returns the total number of bytes written; fewer than the combined
+    length of *buffers* may be written (for example to a non-blocking pipe
+    with a full buffer), so callers needing a complete write should check
+    the return value. An empty *buffers* sequence writes nothing and
+    returns ``0``. The vectored companion to `write`.
+
+    Args:
+        fd: Open file descriptor to write to (a non-negative int).
+        buffers: Sequence of bytes-like objects to write.
+
+    Returns:
+        The number of bytes written (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``), if
+            *buffers* is not a sequence of bytes-like objects, or if a
+            buffer is not bytes-like.
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for writing.
+        NotImplementedError: If the platform does not support ``writev``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+        ...     try:
+        ...         writev(fd, [b"hello ", bytearray(b"world")])
+        ...     finally:
+        ...         os.close(fd)
+        11
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if isinstance(buffers, (str, bytes, bytearray, memoryview)) or not isinstance(
+        buffers, Sequence
+    ):
+        raise TypeError(
+            "buffers must be a sequence of bytes-like objects "
+            "(bytes, bytearray, memoryview)"
+        )
+    for buffer in buffers:
+        if not isinstance(buffer, (bytes, bytearray, memoryview)):
+            raise TypeError(
+                "buffers must be a sequence of bytes-like objects "
+                "(bytes, bytearray, memoryview)"
+            )
+    if not hasattr(os, "writev"):
+        raise NotImplementedError("writev is not available on this platform")
+    return os.writev(fd, buffers)  # type: ignore[arg-type]
 
 
 def utime(path: str, times: Optional[Sequence[float]] = None) -> None:

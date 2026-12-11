@@ -96123,6 +96123,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `readv(fd, buffers)` and `writev(fd, buffers)`, validated wrappers around :func:`os.readv` and :func:`os.writev` for vectored descriptor I/O (the multi-buffer companions to `read`/`write`). `readv` validates *fd* (`TypeError` for a non-int including `bool`; `ValueError` for a negative value) and requires *buffers* to be a sequence of writable buffers (`bytearray` or writable `memoryview`), filling each buffer in turn and returning the total byte count; `writev` validates *fd* the same way and requires *buffers* to be a sequence of bytes-like objects (`bytes`/`bytearray`/`memoryview`), returning the total byte count. An empty *buffers* sequence is a no-op returning `0`. Both raise `NotImplementedError` where the stdlib helpers are unavailable, are listed in `__all__`, and have doctests. (The previous handoff in `.kilo/next_task.md` named `pread`/`pwrite`/`ftruncate`/`fsencode`/`fsdecode`, but those were already implemented and tested, so this session took the next genuine gap instead.)
+- **Functions added:** `readv`, `writev`.
+- **Tests:** `tests/test_os_utils.py` — added `TestReadv` (7 tests) and `TestWritev` (7 tests) covering pipe/file roundtrips, buffer-fill order, partial reads, writable-`memoryview` buffers, tuple buffers, empty-buffer no-ops, and the `TypeError`/`ValueError`/`OSError` paths; imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `readv` and `writev`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 313 passed (1 skipped), including the 14 new tests; `python -m doctest os_utils.py` — OK; `make lint` — clean; `python3 -m mypy os_utils.py tests/test_os_utils.py` — clean (full `make typecheck` shows only the 17 pre-existing missing-`pytest` import errors of this environment); `make audit-contracts` — 94 notes (the only new notes are `readv`/`writev` documenting `OSError`, consistent with `read`/`write`); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Tests — `tests/test_os_utils.py`.** Closed the test gap for the five previously-untested `os_utils` exports `pread`, `pwrite`, `ftruncate`, `fsencode`, and `fsdecode` (positional fd I/O companions to `read`/`write`/`lseek`, the fd companion to `truncate`, and the pure path codecs). Added `TestPread` (7 tests: offset reads without moving the file descriptor, zero-length reads, EOF, per-argument `TypeError`/`ValueError`, invalid-fd `OSError`), `TestPwrite` (7 tests: offset writes with bytearray/memoryview support, byte-count return, validation/`OSError` paths), `TestFtruncate` (7 tests: shrink, extend-with-null-bytes, truncate-to-zero, validation paths), `TestFsencode` (5 tests: str/PathLike/bytes input, unicode, `TypeError`), and `TestFsdecode` (4 tests: bytes/str/PathLike input, `TypeError`); imported the new helpers. Platform-unavailable functions are skipped where the stdlib helpers are absent.
 - **Tests:** `tests/test_os_utils.py` — added `TestPread`, `TestPwrite`, `TestFtruncate`, `TestFsencode`, `TestFsdecode`; imported `pread`, `pwrite`, `ftruncate`, `fsencode`, `fsdecode`.
 - **Defect class:** test gap closure (existing module extended; no behavior change to existing callers).
@@ -98996,7 +99005,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135022,6 +135031,7 @@ __all__: list[str] = [
     "pread",
     "pwrite",
     "read",
+    "readv",
     "readlink",
     "realpath",
     "remove",
@@ -135046,6 +135056,7 @@ __all__: list[str] = [
     "utime",
     "waitstatus_to_exitcode",
     "write",
+    "writev",
 ]
 
 
@@ -136658,6 +136669,135 @@ def pwrite(fd: int, data: bytes | bytearray | memoryview, offset: int) -> int:
     return os.pwrite(fd, data, offset)
 
 
+def readv(fd: int, buffers: Sequence[bytearray | memoryview]) -> int:
+    """Read into each buffer in *buffers* from *fd* and return the count read.
+
+    Delegates to :func:`os.readv`, which transfers data from *fd* into each
+    writable buffer (:class:`bytearray` or writable :class:`memoryview`) in
+    *buffers* in turn — filling the first buffer before moving on to the
+    next — and returns the total number of bytes read, which may be less
+    than the combined capacity of *buffers* (for example at end-of-file).
+    An empty *buffers* sequence reads nothing and returns ``0``. The
+    vectored companion to `read`.
+
+    Args:
+        fd: Open file descriptor to read from (a non-negative int).
+        buffers: Sequence of writable buffers to read into.
+
+    Returns:
+        The number of bytes read (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``), if
+            *buffers* is not a sequence of writable buffers, or if a
+            buffer is not a :class:`bytearray` or writable
+            :class:`memoryview`.
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for reading.
+        NotImplementedError: If the platform does not support ``readv``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_RDWR | os.O_CREAT)
+        ...     try:
+        ...         _ = os.write(fd, b"hello world")
+        ...         _ = lseek(fd, 0, os.SEEK_SET)
+        ...         first, second = bytearray(5), bytearray(6)
+        ...         _ = readv(fd, [first, second])
+        ...         (bytes(first), bytes(second))
+        ...     finally:
+        ...         os.close(fd)
+        (b'hello', b' world')
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if isinstance(buffers, (str, bytes, bytearray, memoryview)) or not isinstance(
+        buffers, Sequence
+    ):
+        raise TypeError(
+            "buffers must be a sequence of writable buffers "
+            "(bytearray or writable memoryview)"
+        )
+    for buffer in buffers:
+        if isinstance(buffer, bytearray):
+            continue
+        if isinstance(buffer, memoryview) and not buffer.readonly:
+            continue
+        raise TypeError(
+            "buffers must be a sequence of writable buffers "
+            "(bytearray or writable memoryview)"
+        )
+    if not hasattr(os, "readv"):
+        raise NotImplementedError("readv is not available on this platform")
+    return os.readv(fd, buffers)  # type: ignore[arg-type]
+
+
+def writev(fd: int, buffers: Sequence[bytes | bytearray | memoryview]) -> int:
+    """Write each buffer in *buffers* to *fd* and return the count written.
+
+    Delegates to :func:`os.writev`, which writes the contents of every
+    bytes-like object (:class:`bytes`, :class:`bytearray`, or
+    :class:`memoryview`) in *buffers* to *fd* with a single system call
+    and returns the total number of bytes written; fewer than the combined
+    length of *buffers* may be written (for example to a non-blocking pipe
+    with a full buffer), so callers needing a complete write should check
+    the return value. An empty *buffers* sequence writes nothing and
+    returns ``0``. The vectored companion to `write`.
+
+    Args:
+        fd: Open file descriptor to write to (a non-negative int).
+        buffers: Sequence of bytes-like objects to write.
+
+    Returns:
+        The number of bytes written (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``), if
+            *buffers* is not a sequence of bytes-like objects, or if a
+            buffer is not bytes-like.
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for writing.
+        NotImplementedError: If the platform does not support ``writev``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+        ...     try:
+        ...         writev(fd, [b"hello ", bytearray(b"world")])
+        ...     finally:
+        ...         os.close(fd)
+        11
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if isinstance(buffers, (str, bytes, bytearray, memoryview)) or not isinstance(
+        buffers, Sequence
+    ):
+        raise TypeError(
+            "buffers must be a sequence of bytes-like objects "
+            "(bytes, bytearray, memoryview)"
+        )
+    for buffer in buffers:
+        if not isinstance(buffer, (bytes, bytearray, memoryview)):
+            raise TypeError(
+                "buffers must be a sequence of bytes-like objects "
+                "(bytes, bytearray, memoryview)"
+            )
+    if not hasattr(os, "writev"):
+        raise NotImplementedError("writev is not available on this platform")
+    return os.writev(fd, buffers)  # type: ignore[arg-type]
+
+
 def utime(path: str, times: Optional[Sequence[float]] = None) -> None:
     """Set the access and modification times of the file at *path*.
 
@@ -137586,6 +137726,7 @@ from os_utils import (
     pwrite,
     read,
     readlink,
+    readv,
     realpath,
     remove,
     removedirs,
@@ -137609,6 +137750,7 @@ from os_utils import (
     utime,
     waitstatus_to_exitcode,
     write,
+    writev,
 )
 
 
@@ -138904,6 +139046,152 @@ class TestWrite(unittest.TestCase):
             os.close(fd)
             with self.assertRaises(OSError):
                 write(fd, b"x")
+
+
+class TestReadv(unittest.TestCase):
+    def test_readv_via_pipe_fills_buffers_in_order(self) -> None:
+        if not hasattr(os, "readv"):
+            self.skipTest("readv not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            _ = os.write(write_fd, b"hello")
+            first, second = bytearray(2), bytearray(3)
+            self.assertEqual(readv(read_fd, [first, second]), 5)
+            self.assertEqual(bytes(first), b"he")
+            self.assertEqual(bytes(second), b"llo")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_readv_partial_read_and_writable_memoryview(self) -> None:
+        if not hasattr(os, "readv"):
+            self.skipTest("readv not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"abc")
+                _ = lseek(fd, 0, os.SEEK_SET)
+                first = bytearray(2)
+                second_storage = bytearray(5)
+                second = memoryview(second_storage)
+                self.assertEqual(readv(fd, (first, second)), 3)
+                self.assertEqual(bytes(first), b"ab")
+                self.assertEqual(bytes(second_storage), b"c\x00\x00\x00\x00")
+            finally:
+                os.close(fd)
+
+    def test_readv_empty_buffers_returns_zero(self) -> None:
+        if not hasattr(os, "readv"):
+            self.skipTest("readv not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            self.assertEqual(readv(read_fd, []), 0)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_readv_type_error_fd(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    readv(bad, [])  # type: ignore[arg-type]
+
+    def test_readv_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            readv(-1, [])
+
+    def test_readv_type_error_buffers(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in [123, None, "ab", b"ab", [b"ab"], [memoryview(b"ab")], ["ab"]]:
+                with self.subTest(buffers=bad):
+                    with self.assertRaises(TypeError):
+                        readv(read_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_readv_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "readv"):
+            self.skipTest("readv not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                readv(fd, [bytearray(1)])
+
+
+class TestWritev(unittest.TestCase):
+    def test_writev_to_file_returns_count_and_content(self) -> None:
+        if not hasattr(os, "writev"):
+            self.skipTest("writev not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+            try:
+                buffers: list[bytes | bytearray | memoryview] = [
+                    b"ab",
+                    bytearray(b"cd"),
+                    memoryview(b"ef"),
+                ]
+                self.assertEqual(writev(fd, buffers), 6)
+            finally:
+                os.close(fd)
+            self.assertEqual(Path(f).read_bytes(), b"abcdef")
+
+    def test_writev_via_pipe_roundtrip_and_tuple_buffers(self) -> None:
+        if not hasattr(os, "writev"):
+            self.skipTest("writev not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            self.assertEqual(writev(write_fd, (b"da", b"ta")), 4)
+            self.assertEqual(read(read_fd, 4), b"data")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_writev_empty_buffers_returns_zero(self) -> None:
+        if not hasattr(os, "writev"):
+            self.skipTest("writev not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            self.assertEqual(writev(write_fd, []), 0)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_writev_type_error_fd(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    writev(bad, [])  # type: ignore[arg-type]
+
+    def test_writev_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            writev(-1, [])
+
+    def test_writev_type_error_buffers(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in [123, None, "ab", b"ab", ["ab"], [123]]:
+                with self.subTest(buffers=bad):
+                    with self.assertRaises(TypeError):
+                        writev(write_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_writev_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "writev"):
+            self.skipTest("writev not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                writev(fd, [b"x"])
 
 
 class TestUtime(unittest.TestCase):
