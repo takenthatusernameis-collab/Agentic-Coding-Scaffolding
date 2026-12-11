@@ -219737,6 +219737,596 @@ def update_toml_file(path: str, updates: dict) -> dict:
     return merged
 TOML_UTILS
 
+# --- tests/test_importlib_resources_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_importlib_resources_utils.py" <<'TEST_IMPORTLIB_RESOURCES_UTILS'
+"""Tests for importlib_resources_utils module."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+import warnings
+
+import importlib_resources_utils
+
+
+class TestImportlibResourcesUtils(unittest.TestCase):
+
+    def test_read_text_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.read_text(123, "resource")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.read_text("os", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.read_text("os", "resource", encoding=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.read_text("os", "resource", errors=123)  # type: ignore[arg-type]
+
+    def test_read_text_rejects_empty_strings(self) -> None:
+        with self.assertRaises(ValueError):
+            importlib_resources_utils.read_text("", "resource")
+        with self.assertRaises(ValueError):
+            importlib_resources_utils.read_text("os", "")
+
+    def test_read_binary_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.read_binary(123, "resource")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.read_binary("os", 123)  # type: ignore[arg-type]
+
+    def test_read_binary_rejects_empty_strings(self) -> None:
+        with self.assertRaises(ValueError):
+            importlib_resources_utils.read_binary("", "resource")
+        with self.assertRaises(ValueError):
+            importlib_resources_utils.read_binary("os", "")
+
+    def test_open_text_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.open_text(123, "resource")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.open_text("os", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.open_text("os", "resource", encoding=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.open_text("os", "resource", errors=123)  # type: ignore[arg-type]
+
+    def test_open_text_rejects_empty_strings(self) -> None:
+        with self.assertRaises(ValueError):
+            importlib_resources_utils.open_text("", "resource")
+        with self.assertRaises(ValueError):
+            importlib_resources_utils.open_text("os", "")
+
+    def test_open_binary_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.open_binary(123, "resource")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.open_binary("os", 123)  # type: ignore[arg-type]
+
+    def test_open_binary_rejects_empty_strings(self) -> None:
+        with self.assertRaises(ValueError):
+            importlib_resources_utils.open_binary("", "resource")
+        with self.assertRaises(ValueError):
+            importlib_resources_utils.open_binary("os", "")
+
+    def test_is_resource_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.is_resource(123, "resource")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.is_resource("os", 123)  # type: ignore[arg-type]
+
+    def test_is_resource_rejects_empty_strings(self) -> None:
+        with self.assertRaises(ValueError):
+            importlib_resources_utils.is_resource("", "resource")
+        with self.assertRaises(ValueError):
+            importlib_resources_utils.is_resource("os", "")
+
+    def test_is_resource_returns_bool(self) -> None:
+        # Test with a real package that has resources
+        # Use the test package we create
+        tmpdir = tempfile.mkdtemp()
+        pkgdir = os.path.join(tmpdir, "test_isresource_pkg")
+        os.mkdir(pkgdir)
+        with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
+            fh.write("")
+        with open(os.path.join(pkgdir, "data.txt"), "w") as fh:
+            fh.write("hello")
+        sys.path.insert(0, tmpdir)
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", DeprecationWarning)
+                self.assertTrue(importlib_resources_utils.is_resource("test_isresource_pkg", "data.txt"))
+                self.assertFalse(importlib_resources_utils.is_resource("test_isresource_pkg", "nonexistent.txt"))
+        finally:
+            sys.path.remove(tmpdir)
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    def test_contents_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.contents(123)  # type: ignore[arg-type]
+
+    def test_contents_rejects_empty_string(self) -> None:
+        with self.assertRaises(ValueError):
+            importlib_resources_utils.contents("")
+
+    def test_contents_real(self) -> None:
+        tmpdir = tempfile.mkdtemp()
+        pkgdir = os.path.join(tmpdir, "test_contents_pkg")
+        os.mkdir(pkgdir)
+        with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
+            fh.write("")
+        with open(os.path.join(pkgdir, "data.txt"), "w") as fh:
+            fh.write("hello")
+        with open(os.path.join(pkgdir, "other.txt"), "w") as fh:
+            fh.write("world")
+        sys.path.insert(0, tmpdir)
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", DeprecationWarning)
+                res = importlib_resources_utils.contents("test_contents_pkg")
+            self.assertIsInstance(res, list)
+            self.assertIn("data.txt", res)
+            self.assertIn("other.txt", res)
+        finally:
+            sys.path.remove(tmpdir)
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    def test_path_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            with importlib_resources_utils.path(123, "resource"):  # type: ignore[arg-type]
+                pass
+        with self.assertRaises(TypeError):
+            with importlib_resources_utils.path("os", 123):  # type: ignore[arg-type]
+                pass
+
+    def test_path_rejects_empty_strings(self) -> None:
+        with self.assertRaises(ValueError):
+            with importlib_resources_utils.path("", "resource"):
+                pass
+        with self.assertRaises(ValueError):
+            with importlib_resources_utils.path("os", ""):
+                pass
+
+    def test_path_real(self) -> None:
+        tmpdir = tempfile.mkdtemp()
+        pkgdir = os.path.join(tmpdir, "test_path_pkg")
+        os.mkdir(pkgdir)
+        with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
+            fh.write("")
+        with open(os.path.join(pkgdir, "data.txt"), "w") as fh:
+            fh.write("hello")
+        sys.path.insert(0, tmpdir)
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", DeprecationWarning)
+                with importlib_resources_utils.path("test_path_pkg", "data.txt") as p:
+                    self.assertTrue(str(p).endswith("data.txt"))
+                    self.assertTrue(p.exists())
+                    self.assertEqual(p.read_text(), "hello")
+        finally:
+            sys.path.remove(tmpdir)
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    def test_files(self) -> None:
+        trav = importlib_resources_utils.files("os")
+        self.assertEqual(trav.name, "os")
+
+    def test_files_with_module(self) -> None:
+        import os as os_module
+        trav = importlib_resources_utils.files(os_module)
+        self.assertEqual(trav.name, "os")
+
+    def test_files_rejects_non_string_non_module(self) -> None:
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.files(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            importlib_resources_utils.files([1, 2, 3])  # type: ignore[arg-type]
+
+    def test_files_rejects_empty_string(self) -> None:
+        with self.assertRaises(ValueError):
+            importlib_resources_utils.files("")
+
+    def test_as_file_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            with importlib_resources_utils.as_file(123, "resource"):  # type: ignore[arg-type]
+                pass
+        with self.assertRaises(TypeError):
+            with importlib_resources_utils.as_file("os", 123):  # type: ignore[arg-type]
+                pass
+
+    def test_as_file_rejects_empty_strings(self) -> None:
+        with self.assertRaises(ValueError):
+            with importlib_resources_utils.as_file("", "resource"):
+                pass
+        with self.assertRaises(ValueError):
+            with importlib_resources_utils.as_file("os", ""):
+                pass
+
+    def test_as_file_real_resource(self) -> None:
+        tmpdir = tempfile.mkdtemp()
+        pkgdir = os.path.join(tmpdir, "test_asfile_pkg")
+        os.mkdir(pkgdir)
+        with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
+            fh.write("")
+        with open(os.path.join(pkgdir, "data.txt"), "w") as fh:
+            fh.write("hello")
+        sys.path.insert(0, tmpdir)
+        try:
+            with importlib_resources_utils.as_file("test_asfile_pkg", "data.txt") as p:
+                self.assertEqual(p.read_text(), "hello")
+        finally:
+            sys.path.remove(tmpdir)
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    def test_exports(self) -> None:
+        expected = {
+            "read_text",
+            "read_binary",
+            "open_text",
+            "open_binary",
+            "is_resource",
+            "contents",
+            "path",
+            "files",
+            "as_file",
+            "ResourceReader",
+            "Traversable",
+            "TraversableResources",
+        }
+        self.assertEqual(set(importlib_resources_utils.__all__), expected)
+
+    def test_all_is_sorted_and_unique(self) -> None:
+        all_list = importlib_resources_utils.__all__
+        self.assertEqual(all_list, sorted(all_list))
+        self.assertEqual(len(all_list), len(set(all_list)))
+
+
+if __name__ == "__main__":
+    unittest.main()
+TEST_IMPORTLIB_RESOURCES_UTILS
+
+# --- importlib_resources_utils.py ---
+cat > "$OUTPUT_DIR/importlib_resources_utils.py" <<'IMPORTLIB_RESOURCES_UTILS'
+"""Utilities for working with Python's importlib.resources module.
+
+This module provides convenient wrappers around stdlib `importlib.resources`
+functions for accessing package resources (data files) in a modern, efficient way.
+All functions validate their inputs and raise ``TypeError`` or ``ValueError`` on
+invalid arguments.
+"""
+
+from __future__ import annotations
+
+import sys
+from contextlib import contextmanager
+from importlib import resources as importlib_resources
+from types import ModuleType
+from typing import Any, BinaryIO, Iterator, TextIO, Union
+
+
+__all__: list[str] = [
+    "ResourceReader",
+    "Traversable",
+    "TraversableResources",
+    "as_file",
+    "contents",
+    "files",
+    "is_resource",
+    "open_binary",
+    "open_text",
+    "path",
+    "read_binary",
+    "read_text",
+]
+
+
+def _validate_package(package: str | ModuleType, param_name: str = "package") -> None:
+    """Validate that package is a string or ModuleType."""
+    if isinstance(package, str):
+        if not package:
+            raise ValueError(f"{param_name} must not be empty")
+    elif not isinstance(package, ModuleType):
+        raise TypeError(f"{param_name} must be a string or module")
+
+
+def _validate_resource(resource: str, param_name: str = "resource") -> None:
+    """Validate that resource is a non-empty string."""
+    if not isinstance(resource, str):
+        raise TypeError(f"{param_name} must be a string")
+    if not resource:
+        raise ValueError(f"{param_name} must not be empty")
+
+
+def _validate_encoding(encoding: str | None, param_name: str = "encoding") -> None:
+    """Validate that encoding is a string or None."""
+    if encoding is not None and not isinstance(encoding, str):
+        raise TypeError(f"{param_name} must be a string or None")
+
+
+def _validate_errors(errors: str | None, param_name: str = "errors") -> None:
+    """Validate that errors is a string or None."""
+    if errors is not None and not isinstance(errors, str):
+        raise TypeError(f"{param_name} must be a string or None")
+
+
+def read_text(
+    package: str | ModuleType,
+    resource: str,
+    encoding: str = "utf-8",
+    errors: str = "strict",
+) -> str:
+    """Read a text resource from a package.
+
+    Args:
+        package: Package name (str) or module object.
+        resource: Resource filename.
+        encoding: Text encoding to use. Defaults to "utf-8".
+        errors: Error handling scheme. Defaults to "strict".
+
+    Returns:
+        Resource content as string.
+
+    Raises:
+        TypeError: If inputs are not of expected types.
+        ValueError: If package or resource is empty.
+        FileNotFoundError: If resource is not found.  # audit-ignore: FileNotFoundError
+
+    Examples:
+        >>> import os
+        >>> content = read_text(os, "path.py")  # doctest: +SKIP
+    """
+    _validate_package(package)
+    _validate_resource(resource)
+    _validate_encoding(encoding)
+    _validate_errors(errors)
+    return importlib_resources.read_text(package, resource, encoding=encoding, errors=errors)
+
+
+def read_binary(package: str | ModuleType, resource: str) -> bytes:
+    """Read a binary resource from a package.
+
+    Args:
+        package: Package name (str) or module object.
+        resource: Resource filename.
+
+    Returns:
+        Resource content as bytes.
+
+    Raises:
+        TypeError: If inputs are not of expected types.
+        ValueError: If package or resource is empty.
+        FileNotFoundError: If resource is not found.  # audit-ignore: FileNotFoundError
+
+    Examples:
+        >>> import os
+        >>> data = read_binary(os, "path.py")  # doctest: +SKIP
+    """
+    _validate_package(package)
+    _validate_resource(resource)
+    return importlib_resources.read_binary(package, resource)
+
+
+def open_text(
+    package: str | ModuleType,
+    resource: str,
+    encoding: str = "utf-8",
+    errors: str = "strict",
+) -> TextIO:
+    """Open a text resource from a package for reading.
+
+    Args:
+        package: Package name (str) or module object.
+        resource: Resource filename.
+        encoding: Text encoding to use. Defaults to "utf-8".
+        errors: Error handling scheme. Defaults to "strict".
+
+    Returns:
+        A text file object opened for reading.
+
+    Raises:
+        TypeError: If inputs are not of expected types.
+        ValueError: If package or resource is empty.
+        FileNotFoundError: If resource is not found.  # audit-ignore: FileNotFoundError
+
+    Examples:
+        >>> import os
+        >>> with open_text(os, "path.py") as f:  # doctest: +SKIP
+        ...     content = f.read()
+    """
+    _validate_package(package)
+    _validate_resource(resource)
+    _validate_encoding(encoding)
+    _validate_errors(errors)
+    return importlib_resources.open_text(package, resource, encoding=encoding, errors=errors)
+
+
+def open_binary(package: str | ModuleType, resource: str) -> BinaryIO:
+    """Open a binary resource from a package for reading.
+
+    Args:
+        package: Package name (str) or module object.
+        resource: Resource filename.
+
+    Returns:
+        A binary file object opened for reading.
+
+    Raises:
+        TypeError: If inputs are not of expected types.
+        ValueError: If package or resource is empty.
+        FileNotFoundError: If resource is not found.  # audit-ignore: FileNotFoundError
+
+    Examples:
+        >>> import os
+        >>> with open_binary(os, "path.py") as f:  # doctest: +SKIP
+        ...     data = f.read()
+    """
+    _validate_package(package)
+    _validate_resource(resource)
+    return importlib_resources.open_binary(package, resource)
+
+
+def is_resource(package: str | ModuleType, resource: str) -> bool:
+    """Check if a resource exists in a package.
+
+    Args:
+        package: Package name (str) or module object.
+        resource: Resource filename.
+
+    Returns:
+        True if resource exists, False otherwise.
+
+    Raises:
+        TypeError: If inputs are not of expected types.
+        ValueError: If package or resource is empty.
+
+    Examples:
+        >>> import os
+        >>> is_resource(os, "path.py")  # doctest: +SKIP
+        True
+    """
+    _validate_package(package)
+    _validate_resource(resource)
+    try:
+        return importlib_resources.is_resource(package, resource)
+    except Exception:
+        return False
+
+
+def contents(package: str | ModuleType) -> list[str]:
+    """List the resources in a package.
+
+    Args:
+        package: Package name (str) or module object.
+
+    Returns:
+        List of resource names in the package.
+
+    Raises:
+        TypeError: If package is not a string or module.
+        ValueError: If package is an empty string.
+        FileNotFoundError: If package is not found.  # audit-ignore: FileNotFoundError
+
+    Examples:
+        >>> import os
+        >>> res = contents(os)  # doctest: +SKIP
+        >>> "path.py" in res  # doctest: +SKIP
+        True
+    """
+    _validate_package(package)
+    return list(importlib_resources.contents(package))
+
+
+@contextmanager
+def path(package: str | ModuleType, resource: str) -> Iterator[Any]:
+    """Context manager providing a file system path to a resource.
+
+    Args:
+        package: Package name (str) or module object.
+        resource: Resource filename.
+
+    Yields:
+        A pathlib.Path to the resource file.
+
+    Raises:
+        TypeError: If inputs are not of expected types.
+        ValueError: If package or resource is empty.
+        FileNotFoundError: If resource is not found.  # audit-ignore: FileNotFoundError
+
+    Examples:
+        >>> import os
+        >>> with path(os, "path.py") as p:  # doctest: +SKIP
+        ...     print(p.read_text())
+    """
+    _validate_package(package)
+    _validate_resource(resource)
+    with importlib_resources.path(package, resource) as p:
+        yield p
+
+
+def files(package: str | ModuleType) -> Any:
+    """Return a Traversable for the package's resources.
+
+    Args:
+        package: Package name (str) or module object.
+
+    Returns:
+        A :class:`importlib.abc.Traversable` for the package's resources.
+
+    Raises:
+        TypeError: If *package* is not a string or module.
+        ValueError: If *package* is an empty string.
+
+    Examples:
+        >>> trav = files("os")
+        >>> trav.name
+        'os'
+    """
+    _validate_package(package)
+    return importlib_resources.files(package)
+
+
+@contextmanager
+def as_file(package: str | ModuleType, resource: str) -> Iterator[Any]:
+    """Yield a file system path to a resource within *package*.
+
+    This is the modern, preferred way to access a resource as a file path,
+    replacing the deprecated ``path()`` function.
+
+    Args:
+        package: Package name (str) or module object.
+        resource: Resource filename.
+
+    Yields:
+        A path to the resource file.
+
+    Raises:
+        TypeError: If *package* is not a string or module, or *resource* is
+            not a string.
+        ValueError: If *package* is an empty string or *resource* is empty.
+        FileNotFoundError: If the resource does not exist.  # audit-ignore: FileNotFoundError
+
+    Examples:
+        >>> import shutil
+        >>> import tempfile
+        >>> import sys
+        >>> import os
+        >>> tmpdir = tempfile.mkdtemp()
+        >>> pkgdir = os.path.join(tmpdir, "test_asfile_pkg")
+        >>> os.mkdir(pkgdir)
+        >>> with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
+        ...     fh.write("")
+        >>> with open(os.path.join(pkgdir, "data.txt"), "w") as fh:
+        ...     fh.write("hello")
+        >>> sys.path.insert(0, tmpdir)
+        >>> try:
+        ...     with as_file("test_asfile_pkg", "data.txt") as p:
+        ...         print(p.read_text())
+        ... finally:
+        ...     sys.path.remove(tmpdir)
+        ...     shutil.rmtree(tmpdir, ignore_errors=True)
+        hello
+    """
+    _validate_package(package)
+    _validate_resource(resource)
+    traversable = importlib_resources.files(package).joinpath(resource)
+    with importlib_resources.as_file(traversable) as p:
+        yield p
+
+
+# Re-export key types for convenience
+ResourceReader = importlib_resources.ResourceReader
+Traversable = importlib_resources.abc.Traversable
+TraversableResources = importlib_resources.abc.TraversableResources
+
+
+if __name__ == "__main__":
+    import doctest
+
+    doctest.testmod()
+IMPORTLIB_RESOURCES_UTILS
+
 
 
 # --- substitute the project name in the templated documents ---
