@@ -276,6 +276,8 @@ The following modules and their tests are included:
 - `tests/test_imghdr_utils.py` —
 - `importlib_metadata_utils.py` —
 - `tests/test_importlib_metadata_utils.py` —
+- `importlib_resources_utils.py` —
+- `tests/test_importlib_resources_utils.py` —
 - `importlib_utils.py` —
 - `tests/test_importlib_utils.py` —
 - `ini_utils.py` —

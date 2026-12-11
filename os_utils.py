@@ -48,6 +48,7 @@ __all__: list[str] = [
     "get_umask",
     "get_user_home",
     "get_username",
+    "getxattr",
     "is_executable",
     "is_linux",
     "is_macos",
@@ -55,6 +56,7 @@ __all__: list[str] = [
     "isatty",
     "link",
     "listdir",
+    "listxattr",
     "lseek",
     "lstat",
     "major",
@@ -75,6 +77,7 @@ __all__: list[str] = [
     "realpath",
     "remove",
     "removedirs",
+    "removexattr",
     "rename",
     "renames",
     "replace",
@@ -84,6 +87,7 @@ __all__: list[str] = [
     "set_env_var",
     "set_inheritable",
     "set_umask",
+    "setxattr",
     "stat",
     "strerror",
     "symlink",
@@ -2926,6 +2930,138 @@ def waitstatus_to_exitcode(status: int) -> int:
             "waitstatus_to_exitcode is not available on this platform"
         )
     return os.waitstatus_to_exitcode(status)
+
+
+def listxattr(path: str) -> list[str]:
+    """Return the list of extended attributes of the file at *path*.
+
+    Delegates to :func:`os.listxattr`. Only available on platforms that
+    support extended attributes (Linux, macOS, and others).
+
+    Args:
+        path: Path of the file to inspect.
+
+    Returns:
+        A list of the extended attribute names of *path*.
+
+    Raises:
+        TypeError: If *path* is not a string.
+        NotImplementedError: If the platform does not support listxattr.
+        OSError: If *path* does not exist.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("x")
+        ...     listxattr(f)
+        []
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not hasattr(os, "listxattr"):
+        raise NotImplementedError("listxattr is not available on this platform")
+    return os.listxattr(path)
+
+
+def getxattr(path: str, attribute: str) -> bytes:
+    """Return the value of the extended attribute *attribute* of *path*.
+
+    Delegates to :func:`os.getxattr`.
+
+    Args:
+        path: Path of the file to inspect.
+        attribute: Name of the extended attribute.
+
+    Returns:
+        The value of the attribute as bytes.
+
+    Raises:
+        TypeError: If *path* is not a string or *attribute* is not a string.
+        NotImplementedError: If the platform does not support getxattr.
+        OSError: If the file does not exist or the attribute is not set.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("x")
+        ...     os.setxattr(f, "user.kilo", b"value")
+        ...     getxattr(f, "user.kilo")
+        b'value'
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(attribute, str):
+        raise TypeError("attribute must be a string")
+    if not hasattr(os, "getxattr"):
+        raise NotImplementedError("getxattr is not available on this platform")
+    return os.getxattr(path, attribute)
+
+
+def setxattr(path: str, attribute: str, value: bytes | bytearray | memoryview) -> None:
+    """Set the extended attribute *attribute* of the file at *path* to *value*.
+
+    Delegates to :func:`os.setxattr`.
+
+    Args:
+        path: Path of the file to set the attribute on.
+        attribute: Name of the extended attribute.
+        value: The value to set; a bytes-like object.
+
+    Raises:
+        TypeError: If *path* is not a string, *attribute* is not a string,
+            or *value* is not bytes-like.
+        NotImplementedError: If the platform does not support setxattr.
+        OSError: If the file does not exist or the attribute cannot be set.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("x")
+        ...     setxattr(f, "user.kilo", b"value")
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(attribute, str):
+        raise TypeError("attribute must be a string")
+    if not isinstance(value, (bytes, bytearray, memoryview)):
+        raise TypeError("value must be bytes-like")
+    if not hasattr(os, "setxattr"):
+        raise NotImplementedError("setxattr is not available on this platform")
+    os.setxattr(path, attribute, value)
+
+
+def removexattr(path: str, attribute: str) -> None:
+    """Remove the extended attribute *attribute* from the file at *path*.
+
+    Delegates to :func:`os.removexattr`.
+
+    Args:
+        path: Path of the file to modify.
+        attribute: Name of the extended attribute.
+
+    Raises:
+        TypeError: If *path* is not a string or *attribute* is not a string.
+        NotImplementedError: If the platform does not support removexattr.
+        OSError: If the file does not exist or the attribute is not set.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("x")
+        ...     os.setxattr(f, "user.kilo", b"value")
+        ...     removexattr(f, "user.kilo")
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(attribute, str):
+        raise TypeError("attribute must be a string")
+    if not hasattr(os, "removexattr"):
+        raise NotImplementedError("removexattr is not available on this platform")
+    os.removexattr(path, attribute)
 
 
 if __name__ == "__main__":

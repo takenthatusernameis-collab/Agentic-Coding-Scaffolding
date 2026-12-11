@@ -42,6 +42,7 @@ from os_utils import (
     get_username,
     getloadavg,
     getlogin,
+    getxattr,
     is_executable,
     is_linux,
     is_macos,
@@ -49,6 +50,7 @@ from os_utils import (
     isatty,
     link,
     listdir,
+    listxattr,
     lseek,
     lstat,
     major,
@@ -69,6 +71,7 @@ from os_utils import (
     realpath,
     remove,
     removedirs,
+    removexattr,
     rename,
     renames,
     replace,
@@ -78,6 +81,7 @@ from os_utils import (
     set_env_var,
     set_inheritable,
     set_umask,
+    setxattr,
     stat,
     strerror,
     symlink,
@@ -2824,3 +2828,157 @@ class TestFtruncate(unittest.TestCase):
         finally:
             os.close(read_fd)
             os.close(write_fd)
+
+
+class TestListxattr(unittest.TestCase):
+    def test_listxattr_empty(self) -> None:
+        if not hasattr(os, "listxattr"):
+            self.skipTest("listxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            self.assertEqual(listxattr(f), [])
+
+    def test_listxattr_includes_set_attribute(self) -> None:
+        if not hasattr(os, "listxattr"):
+            self.skipTest("listxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            os.setxattr(f, "user.kilo", b"value")
+            self.assertEqual(listxattr(f), ["user.kilo"])
+
+    def test_listxattr_missing_file(self) -> None:
+        if not hasattr(os, "listxattr"):
+            self.skipTest("listxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "missing.txt")
+            with self.assertRaises(FileNotFoundError):
+                listxattr(missing)
+
+    def test_listxattr_type_error_path(self) -> None:
+        if not hasattr(os, "listxattr"):
+            self.skipTest("listxattr not available on this platform")
+        for bad in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(path=bad):
+                with self.assertRaises(TypeError):
+                    listxattr(bad)  # type: ignore[arg-type]
+
+
+class TestGetxattr(unittest.TestCase):
+    def test_getxattr_returns_value(self) -> None:
+        if not hasattr(os, "getxattr"):
+            self.skipTest("getxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            os.setxattr(f, "user.kilo", b"value")
+            self.assertEqual(getxattr(f, "user.kilo"), b"value")
+
+    def test_getxattr_missing_attribute(self) -> None:
+        if not hasattr(os, "getxattr"):
+            self.skipTest("getxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            with self.assertRaises(OSError):
+                getxattr(f, "user.missing")
+
+    def test_getxattr_missing_file(self) -> None:
+        if not hasattr(os, "getxattr"):
+            self.skipTest("getxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "missing.txt")
+            with self.assertRaises(FileNotFoundError):
+                getxattr(missing, "user.kilo")
+
+    def test_getxattr_type_error_arguments(self) -> None:
+        if not hasattr(os, "getxattr"):
+            self.skipTest("getxattr not available on this platform")
+        for bad_path in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(path=bad_path):
+                with self.assertRaises(TypeError):
+                    getxattr(bad_path, "user.kilo")  # type: ignore[arg-type]
+        for bad_attribute in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(attribute=bad_attribute):
+                with self.assertRaises(TypeError):
+                    getxattr("x", bad_attribute)  # type: ignore[arg-type]
+
+
+class TestSetxattr(unittest.TestCase):
+    def test_setxattr_sets_value(self) -> None:
+        if not hasattr(os, "setxattr"):
+            self.skipTest("setxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            setxattr(f, "user.kilo", b"value")
+            self.assertEqual(getxattr(f, "user.kilo"), b"value")
+            self.assertIn("user.kilo", listxattr(f))
+
+    def test_setxattr_bytes_like_values(self) -> None:
+        if not hasattr(os, "setxattr"):
+            self.skipTest("setxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            setxattr(f, "user.bytearray", bytearray(b"bb"))
+            setxattr(f, "user.memoryview", memoryview(b"mm"))
+            self.assertEqual(getxattr(f, "user.bytearray"), b"bb")
+            self.assertEqual(getxattr(f, "user.memoryview"), b"mm")
+
+    def test_setxattr_type_error_value(self) -> None:
+        if not hasattr(os, "setxattr"):
+            self.skipTest("setxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            for bad in ["text", 1, None, True, ["a"]]:
+                with self.subTest(value=bad):
+                    with self.assertRaises(TypeError):
+                        setxattr(f, "user.kilo", bad)  # type: ignore[arg-type]
+
+    def test_setxattr_type_error_arguments(self) -> None:
+        if not hasattr(os, "setxattr"):
+            self.skipTest("setxattr not available on this platform")
+        for bad_path in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(path=bad_path):
+                with self.assertRaises(TypeError):
+                    setxattr(bad_path, "user.kilo", b"x")  # type: ignore[arg-type]
+        for bad_attribute in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(attribute=bad_attribute):
+                with self.assertRaises(TypeError):
+                    setxattr("x", bad_attribute, b"x")  # type: ignore[arg-type]
+
+
+class TestRemovexattr(unittest.TestCase):
+    def test_removexattr_removes_attribute(self) -> None:
+        if not hasattr(os, "removexattr"):
+            self.skipTest("removexattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            os.setxattr(f, "user.kilo", b"value")
+            removexattr(f, "user.kilo")
+            self.assertEqual(listxattr(f), [])
+
+    def test_removexattr_missing_attribute(self) -> None:
+        if not hasattr(os, "removexattr"):
+            self.skipTest("removexattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            with self.assertRaises(OSError):
+                removexattr(f, "user.missing")
+
+    def test_removexattr_type_error_arguments(self) -> None:
+        if not hasattr(os, "removexattr"):
+            self.skipTest("removexattr not available on this platform")
+        for bad_path in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(path=bad_path):
+                with self.assertRaises(TypeError):
+                    removexattr(bad_path, "user.kilo")  # type: ignore[arg-type]
+        for bad_attribute in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(attribute=bad_attribute):
+                with self.assertRaises(TypeError):
+                    removexattr("x", bad_attribute)  # type: ignore[arg-type]

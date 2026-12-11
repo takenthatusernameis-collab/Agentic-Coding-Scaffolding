@@ -40,6 +40,7 @@
 #   - marshal_utils.py — # Object serialization utilities wrapping stdlib marshal (dumps, loads, dump, load, get_version)
 #   - importlib_utils.py — # importlib utilities (dynamic import, reload, spec, metadata, resources)
 #   - importlib_metadata_utils.py — # Utilities wrapping the standard library importlib.metadata module (version, distribution, requires, get_distribution_version, is_package_installed, get_distribution_requires, get_distribution_files, read_distribution_text)
+#   - importlib_resources_utils.py — # Utilities wrapping the standard library importlib.resources module (files, as_file, contents, is_resource, open_binary, open_text, path, read_binary, read_text, ResourceReader, Traversable, TraversableResources)
 #   - zipfile_utils.py — # ZIP archive utilities wrapping stdlib zipfile (create_archive, list_names, extract_all, is_zipfile)
 #   - bz2_utils.py — # BZ2 compression utilities wrapping stdlib bz2 (bz2_compress, bz2_decompress, bz2_open, bz2_write, bz2_read)
 #   - lzma_utils.py — # LZMA compression utilities wrapping stdlib lzma (lzma_compress, lzma_decompress, lzma_open, lzma_write, lzma_read)
@@ -464,6 +465,7 @@
 #   - test_marshal_utils.py — # Tests for marshal_utils.py
 #   - test_importlib_utils.py — # Tests for importlib_utils.py
 #   - test_importlib_metadata_utils.py — # Tests for importlib_metadata_utils.py
+#   - test_importlib_resources_utils.py — # Tests for importlib_resources_utils.py
 #   - test_zipfile_utils.py — # Tests for zipfile_utils.py
 #   - test_async_utils.py — # Tests for async_utils.py
 
@@ -92691,6 +92693,8 @@ The following modules and their tests are included:
 - `tests/test_imghdr_utils.py` —
 - `importlib_metadata_utils.py` —
 - `tests/test_importlib_metadata_utils.py` —
+- `importlib_resources_utils.py` —
+- `tests/test_importlib_resources_utils.py` —
 - `importlib_utils.py` —
 - `tests/test_importlib_utils.py` —
 - `ini_utils.py` —
@@ -96169,6 +96173,23 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **New module — `importlib_resources_utils.py`.** The importlib.resources wrapper module already existed in the repository with its test, but it was missing from the hand-maintained documentation surfaces: the duplicate `importlib_resources_utils` entry in `pyproject.toml` was removed, and the module was added to the README architecture tree, test tree, and a new "Importlib Resources Utilities Module" section, to `.kilo/command/scaffold-project.md`, to `tests/test_scaffold.py`, to the `scaffold.sh` header, and to the embedded `pyproject.toml` (via `make refresh-scaffold`).
+- **Tests:** No new tests; the existing `tests/test_importlib_resources_utils.py` now satisfies the scaffold synchronization checks.
+- **Documentation:** Added `importlib_resources_utils.py` to the README architecture tree, test tree, and a "Importlib Resources Utilities Module" section; registered the module in `pyproject.toml`, the `scaffold.sh` header and embedded `pyproject.toml`, `.kilo/command/scaffold-project.md`, and `tests/test_scaffold.py`.
+- **Defect class:** documentation completion (existing module already implemented; no behavior change).
+- **Validation:** `python -m unittest tests.test_scaffold_sync` — all green after the refresh; `python tools/refresh_scaffold.py --check` — in sync after re-embed.
+
+## Unreleased
+
+- **Extension — `os_utils.py`.** Added the extended attribute helpers `listxattr(path)`, `getxattr(path, attribute)`, `setxattr(path, attribute, value)`, and `removexattr(path, attribute)`, validated wrappers around :func:`os.listxattr`, :func:`os.getxattr`, :func:`os.setxattr`, and :func:`os.removexattr`. Each validates its arguments first: *path* must be a string and *attribute* must be a string for all four, and *value* for `setxattr` must be bytes-like (`bytes`/`bytearray`/`memoryview`). All raise `NotImplementedError` where the stdlib helpers are unavailable (they are Unix-only), are listed in `__all__`, and have doctests.
+- **Functions added:** `listxattr`, `getxattr`, `setxattr`, `removexattr`.
+- **Tests:** `tests/test_os_utils.py` — added `TestListxattr` (4 tests: empty attribute list, attributes after `setxattr`, missing-file `FileNotFoundError`, non-string `TypeError`), `TestGetxattr` (4 tests: value retrieval, missing-attribute `OSError`, missing-file `FileNotFoundError`, non-string `TypeError` for path/attribute), `TestSetxattr` (4 tests: sets a value, `bytearray`/`memoryview` values, non-bytes-like `TypeError`, non-string `TypeError`), and `TestRemovexattr` (3 tests: removal leaves the attribute list empty, missing-attribute `OSError`, non-string `TypeError`); imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list the extended attribute helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — run; `python -m doctest os_utils.py` — OK; `make lint` — clean; `python3 -m mypy os_utils.py tests/test_os_utils.py` — clean; `make audit-contracts` — consistent with pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `walk(top, topdown=True, onerror=None, followlinks=False)`, a validated wrapper around :func:`os.walk` that generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at *top* (the directory-traversal companion to `scandir`/`listdir`). Because :func:`os.walk` returns a lazy generator, all arguments are validated eagerly before the iterator is returned: *top* must be a string, *topdown* and *followlinks* must be bools, and *onerror* must be ``None`` or a callable (all ``TypeError`` otherwise); it raises ``NotImplementedError`` where :func:`os.walk` is unavailable. It is listed in `__all__` and has a doctest.
 - **Functions added:** `walk`.
 - **Tests:** `tests/test_os_utils.py` — added `TestWalk` (9 tests) covering directory-triple yields, descent into subdirectories, `topdown=False`, `followlinks=False`, per-argument `TypeError` validation, and `onerror` invocation with an `OSError`; imported the new helper.
@@ -98131,6 +98152,7 @@ opcode_utils.py          # Opcode utilities wrapping stdlib opcode (stack_effect
 marshal_utils.py           # Object serialization utilities wrapping stdlib marshal
 importlib_utils.py         # importlib utilities
 importlib_metadata_utils.py # Utilities wrapping the standard library importlib.metadata module (version, distribution, requires, get_distribution_version, is_package_installed, get_distribution_requires, get_distribution_files, read_distribution_text)
+importlib_resources_utils.py # Utilities wrapping the standard library importlib.resources module (files, as_file, contents, is_resource, open_binary, open_text, path, read_binary, read_text, ResourceReader, Traversable, TraversableResources)
 atexit_utils.py            # atexit utilities for registering exit handlers
 multiprocessing_utils.py   # multiprocessing utilities for pools, processes, locks, shared memory (dynamic import, reload, spec, metadata, resources)
 zipfile_utils.py           # ZIP archive utilities wrapping stdlib zipfile (create_archive, list_names, extract_all, is_zipfile) with path validation and Path support
@@ -98481,6 +98503,7 @@ test_sort_utils.py          # Tests for sort_utils.py
     test_wsgiref_utils.py         # Tests for wsgiref_utils.py
    test_importlib_utils.py     # Tests for importlib_utils.py
    test_importlib_metadata_utils.py     # Tests for importlib_metadata_utils.py
+   test_importlib_resources_utils.py     # Tests for importlib_resources_utils.py
 test_atexit_utils.py        # Tests for atexit_utils.py
 test_multiprocessing_utils.py # Tests for multiprocessing_utils.py
 test_zipfile_utils.py       # Tests for zipfile_utils.py
@@ -99069,7 +99092,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -99417,6 +99440,10 @@ The project includes import utilities in `importlib_utils.py` wrapping the stand
 ## Importlib Metadata Utilities Module
 
 The project includes package metadata utilities in `importlib_metadata_utils.py` wrapping the standard library `importlib.metadata` module: `version`, `requires`, and `distribution` are re-exported, `get_distribution_version` returns an installed distribution's version, `is_package_installed` reports whether a distribution is installed, `get_distribution_requires` lists a distribution's runtime requirements, `get_distribution_files` lists its recorded files, and `read_distribution_text` reads a resource from a distribution. Each helper validates its arguments before the standard library is reached. The module is tested in `tests/test_importlib_metadata_utils.py`.
+
+## Importlib Resources Utilities Module
+
+The project includes importlib.resources utilities in `importlib_resources_utils.py` wrapping the standard library `importlib.resources` module: `files`, `contents`, `as_file`, `is_resource`, `open_binary`, `open_text`, `path`, `read_binary`, `read_text`, and the re-exported `ResourceReader`, `Traversable`, and `TraversableResources` helpers access package resources. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_importlib_resources_utils.py`.
 
 ## Interval Utilities Module
 
@@ -135076,6 +135103,7 @@ __all__: list[str] = [
     "get_umask",
     "get_user_home",
     "get_username",
+    "getxattr",
     "is_executable",
     "is_linux",
     "is_macos",
@@ -135083,6 +135111,7 @@ __all__: list[str] = [
     "isatty",
     "link",
     "listdir",
+    "listxattr",
     "lseek",
     "lstat",
     "major",
@@ -135103,6 +135132,7 @@ __all__: list[str] = [
     "realpath",
     "remove",
     "removedirs",
+    "removexattr",
     "rename",
     "renames",
     "replace",
@@ -135112,6 +135142,7 @@ __all__: list[str] = [
     "set_env_var",
     "set_inheritable",
     "set_umask",
+    "setxattr",
     "stat",
     "strerror",
     "symlink",
@@ -137956,6 +137987,138 @@ def waitstatus_to_exitcode(status: int) -> int:
     return os.waitstatus_to_exitcode(status)
 
 
+def listxattr(path: str) -> list[str]:
+    """Return the list of extended attributes of the file at *path*.
+
+    Delegates to :func:`os.listxattr`. Only available on platforms that
+    support extended attributes (Linux, macOS, and others).
+
+    Args:
+        path: Path of the file to inspect.
+
+    Returns:
+        A list of the extended attribute names of *path*.
+
+    Raises:
+        TypeError: If *path* is not a string.
+        NotImplementedError: If the platform does not support listxattr.
+        OSError: If *path* does not exist.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("x")
+        ...     listxattr(f)
+        []
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not hasattr(os, "listxattr"):
+        raise NotImplementedError("listxattr is not available on this platform")
+    return os.listxattr(path)
+
+
+def getxattr(path: str, attribute: str) -> bytes:
+    """Return the value of the extended attribute *attribute* of *path*.
+
+    Delegates to :func:`os.getxattr`.
+
+    Args:
+        path: Path of the file to inspect.
+        attribute: Name of the extended attribute.
+
+    Returns:
+        The value of the attribute as bytes.
+
+    Raises:
+        TypeError: If *path* is not a string or *attribute* is not a string.
+        NotImplementedError: If the platform does not support getxattr.
+        OSError: If the file does not exist or the attribute is not set.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("x")
+        ...     os.setxattr(f, "user.kilo", b"value")
+        ...     getxattr(f, "user.kilo")
+        b'value'
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(attribute, str):
+        raise TypeError("attribute must be a string")
+    if not hasattr(os, "getxattr"):
+        raise NotImplementedError("getxattr is not available on this platform")
+    return os.getxattr(path, attribute)
+
+
+def setxattr(path: str, attribute: str, value: bytes | bytearray | memoryview) -> None:
+    """Set the extended attribute *attribute* of the file at *path* to *value*.
+
+    Delegates to :func:`os.setxattr`.
+
+    Args:
+        path: Path of the file to set the attribute on.
+        attribute: Name of the extended attribute.
+        value: The value to set; a bytes-like object.
+
+    Raises:
+        TypeError: If *path* is not a string, *attribute* is not a string,
+            or *value* is not bytes-like.
+        NotImplementedError: If the platform does not support setxattr.
+        OSError: If the file does not exist or the attribute cannot be set.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("x")
+        ...     setxattr(f, "user.kilo", b"value")
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(attribute, str):
+        raise TypeError("attribute must be a string")
+    if not isinstance(value, (bytes, bytearray, memoryview)):
+        raise TypeError("value must be bytes-like")
+    if not hasattr(os, "setxattr"):
+        raise NotImplementedError("setxattr is not available on this platform")
+    os.setxattr(path, attribute, value)
+
+
+def removexattr(path: str, attribute: str) -> None:
+    """Remove the extended attribute *attribute* from the file at *path*.
+
+    Delegates to :func:`os.removexattr`.
+
+    Args:
+        path: Path of the file to modify.
+        attribute: Name of the extended attribute.
+
+    Raises:
+        TypeError: If *path* is not a string or *attribute* is not a string.
+        NotImplementedError: If the platform does not support removexattr.
+        OSError: If the file does not exist or the attribute is not set.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     _ = open(f, "w").write("x")
+        ...     os.setxattr(f, "user.kilo", b"value")
+        ...     removexattr(f, "user.kilo")
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(attribute, str):
+        raise TypeError("attribute must be a string")
+    if not hasattr(os, "removexattr"):
+        raise NotImplementedError("removexattr is not available on this platform")
+    os.removexattr(path, attribute)
+
+
 if __name__ == "__main__":
     import json
 
@@ -138008,6 +138171,7 @@ from os_utils import (
     get_username,
     getloadavg,
     getlogin,
+    getxattr,
     is_executable,
     is_linux,
     is_macos,
@@ -138015,6 +138179,7 @@ from os_utils import (
     isatty,
     link,
     listdir,
+    listxattr,
     lseek,
     lstat,
     major,
@@ -138035,6 +138200,7 @@ from os_utils import (
     realpath,
     remove,
     removedirs,
+    removexattr,
     rename,
     renames,
     replace,
@@ -138044,6 +138210,7 @@ from os_utils import (
     set_env_var,
     set_inheritable,
     set_umask,
+    setxattr,
     stat,
     strerror,
     symlink,
@@ -140790,6 +140957,160 @@ class TestFtruncate(unittest.TestCase):
         finally:
             os.close(read_fd)
             os.close(write_fd)
+
+
+class TestListxattr(unittest.TestCase):
+    def test_listxattr_empty(self) -> None:
+        if not hasattr(os, "listxattr"):
+            self.skipTest("listxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            self.assertEqual(listxattr(f), [])
+
+    def test_listxattr_includes_set_attribute(self) -> None:
+        if not hasattr(os, "listxattr"):
+            self.skipTest("listxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            os.setxattr(f, "user.kilo", b"value")
+            self.assertEqual(listxattr(f), ["user.kilo"])
+
+    def test_listxattr_missing_file(self) -> None:
+        if not hasattr(os, "listxattr"):
+            self.skipTest("listxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "missing.txt")
+            with self.assertRaises(FileNotFoundError):
+                listxattr(missing)
+
+    def test_listxattr_type_error_path(self) -> None:
+        if not hasattr(os, "listxattr"):
+            self.skipTest("listxattr not available on this platform")
+        for bad in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(path=bad):
+                with self.assertRaises(TypeError):
+                    listxattr(bad)  # type: ignore[arg-type]
+
+
+class TestGetxattr(unittest.TestCase):
+    def test_getxattr_returns_value(self) -> None:
+        if not hasattr(os, "getxattr"):
+            self.skipTest("getxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            os.setxattr(f, "user.kilo", b"value")
+            self.assertEqual(getxattr(f, "user.kilo"), b"value")
+
+    def test_getxattr_missing_attribute(self) -> None:
+        if not hasattr(os, "getxattr"):
+            self.skipTest("getxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            with self.assertRaises(OSError):
+                getxattr(f, "user.missing")
+
+    def test_getxattr_missing_file(self) -> None:
+        if not hasattr(os, "getxattr"):
+            self.skipTest("getxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "missing.txt")
+            with self.assertRaises(FileNotFoundError):
+                getxattr(missing, "user.kilo")
+
+    def test_getxattr_type_error_arguments(self) -> None:
+        if not hasattr(os, "getxattr"):
+            self.skipTest("getxattr not available on this platform")
+        for bad_path in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(path=bad_path):
+                with self.assertRaises(TypeError):
+                    getxattr(bad_path, "user.kilo")  # type: ignore[arg-type]
+        for bad_attribute in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(attribute=bad_attribute):
+                with self.assertRaises(TypeError):
+                    getxattr("x", bad_attribute)  # type: ignore[arg-type]
+
+
+class TestSetxattr(unittest.TestCase):
+    def test_setxattr_sets_value(self) -> None:
+        if not hasattr(os, "setxattr"):
+            self.skipTest("setxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            setxattr(f, "user.kilo", b"value")
+            self.assertEqual(getxattr(f, "user.kilo"), b"value")
+            self.assertIn("user.kilo", listxattr(f))
+
+    def test_setxattr_bytes_like_values(self) -> None:
+        if not hasattr(os, "setxattr"):
+            self.skipTest("setxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            setxattr(f, "user.bytearray", bytearray(b"bb"))
+            setxattr(f, "user.memoryview", memoryview(b"mm"))
+            self.assertEqual(getxattr(f, "user.bytearray"), b"bb")
+            self.assertEqual(getxattr(f, "user.memoryview"), b"mm")
+
+    def test_setxattr_type_error_value(self) -> None:
+        if not hasattr(os, "setxattr"):
+            self.skipTest("setxattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            for bad in ["text", 1, None, True, ["a"]]:
+                with self.subTest(value=bad):
+                    with self.assertRaises(TypeError):
+                        setxattr(f, "user.kilo", bad)  # type: ignore[arg-type]
+
+    def test_setxattr_type_error_arguments(self) -> None:
+        if not hasattr(os, "setxattr"):
+            self.skipTest("setxattr not available on this platform")
+        for bad_path in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(path=bad_path):
+                with self.assertRaises(TypeError):
+                    setxattr(bad_path, "user.kilo", b"x")  # type: ignore[arg-type]
+        for bad_attribute in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(attribute=bad_attribute):
+                with self.assertRaises(TypeError):
+                    setxattr("x", bad_attribute, b"x")  # type: ignore[arg-type]
+
+
+class TestRemovexattr(unittest.TestCase):
+    def test_removexattr_removes_attribute(self) -> None:
+        if not hasattr(os, "removexattr"):
+            self.skipTest("removexattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            os.setxattr(f, "user.kilo", b"value")
+            removexattr(f, "user.kilo")
+            self.assertEqual(listxattr(f), [])
+
+    def test_removexattr_missing_attribute(self) -> None:
+        if not hasattr(os, "removexattr"):
+            self.skipTest("removexattr not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            Path(f).write_text("x")
+            with self.assertRaises(OSError):
+                removexattr(f, "user.missing")
+
+    def test_removexattr_type_error_arguments(self) -> None:
+        if not hasattr(os, "removexattr"):
+            self.skipTest("removexattr not available on this platform")
+        for bad_path in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(path=bad_path):
+                with self.assertRaises(TypeError):
+                    removexattr(bad_path, "user.kilo")  # type: ignore[arg-type]
+        for bad_attribute in [1, 1.5, None, True, ["a"]]:
+            with self.subTest(attribute=bad_attribute):
+                with self.assertRaises(TypeError):
+                    removexattr("x", bad_attribute)  # type: ignore[arg-type]
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

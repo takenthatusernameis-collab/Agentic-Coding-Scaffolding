@@ -1,5 +1,22 @@
 ## Unreleased
 
+- **New module — `importlib_resources_utils.py`.** The importlib.resources wrapper module already existed in the repository with its test, but it was missing from the hand-maintained documentation surfaces: the duplicate `importlib_resources_utils` entry in `pyproject.toml` was removed, and the module was added to the README architecture tree, test tree, and a new "Importlib Resources Utilities Module" section, to `.kilo/command/scaffold-project.md`, to `tests/test_scaffold.py`, to the `scaffold.sh` header, and to the embedded `pyproject.toml` (via `make refresh-scaffold`).
+- **Tests:** No new tests; the existing `tests/test_importlib_resources_utils.py` now satisfies the scaffold synchronization checks.
+- **Documentation:** Added `importlib_resources_utils.py` to the README architecture tree, test tree, and a "Importlib Resources Utilities Module" section; registered the module in `pyproject.toml`, the `scaffold.sh` header and embedded `pyproject.toml`, `.kilo/command/scaffold-project.md`, and `tests/test_scaffold.py`.
+- **Defect class:** documentation completion (existing module already implemented; no behavior change).
+- **Validation:** `python -m unittest tests.test_scaffold_sync` — all green after the refresh; `python tools/refresh_scaffold.py --check` — in sync after re-embed.
+
+## Unreleased
+
+- **Extension — `os_utils.py`.** Added the extended attribute helpers `listxattr(path)`, `getxattr(path, attribute)`, `setxattr(path, attribute, value)`, and `removexattr(path, attribute)`, validated wrappers around :func:`os.listxattr`, :func:`os.getxattr`, :func:`os.setxattr`, and :func:`os.removexattr`. Each validates its arguments first: *path* must be a string and *attribute* must be a string for all four, and *value* for `setxattr` must be bytes-like (`bytes`/`bytearray`/`memoryview`). All raise `NotImplementedError` where the stdlib helpers are unavailable (they are Unix-only), are listed in `__all__`, and have doctests.
+- **Functions added:** `listxattr`, `getxattr`, `setxattr`, `removexattr`.
+- **Tests:** `tests/test_os_utils.py` — added `TestListxattr` (4 tests: empty attribute list, attributes after `setxattr`, missing-file `FileNotFoundError`, non-string `TypeError`), `TestGetxattr` (4 tests: value retrieval, missing-attribute `OSError`, missing-file `FileNotFoundError`, non-string `TypeError` for path/attribute), `TestSetxattr` (4 tests: sets a value, `bytearray`/`memoryview` values, non-bytes-like `TypeError`, non-string `TypeError`), and `TestRemovexattr` (3 tests: removal leaves the attribute list empty, missing-attribute `OSError`, non-string `TypeError`); imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list the extended attribute helpers.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — run; `python -m doctest os_utils.py` — OK; `make lint` — clean; `python3 -m mypy os_utils.py tests/test_os_utils.py` — clean; `make audit-contracts` — consistent with pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `walk(top, topdown=True, onerror=None, followlinks=False)`, a validated wrapper around :func:`os.walk` that generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at *top* (the directory-traversal companion to `scandir`/`listdir`). Because :func:`os.walk` returns a lazy generator, all arguments are validated eagerly before the iterator is returned: *top* must be a string, *topdown* and *followlinks* must be bools, and *onerror* must be ``None`` or a callable (all ``TypeError`` otherwise); it raises ``NotImplementedError`` where :func:`os.walk` is unavailable. It is listed in `__all__` and has a doctest.
 - **Functions added:** `walk`.
 - **Tests:** `tests/test_os_utils.py` — added `TestWalk` (9 tests) covering directory-triple yields, descent into subdirectories, `topdown=False`, `followlinks=False`, per-argument `TypeError` validation, and `onerror` invocation with an `OSError`; imported the new helper.

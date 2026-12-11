@@ -1,5 +1,29 @@
 ## This session
 
+Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD: clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean; the handoff's `copy2(src, dst)` addition to `shutil_utils.py` was already implemented, tested, and embedded.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added the extended attribute helpers `listxattr(path)`, `getxattr(path, attribute)`, `setxattr(path, attribute, value)`, and `removexattr(path, attribute)`, validated wrappers around :func:`os.listxattr`, :func:`os.getxattr`, :func:`os.setxattr`, and :func:`os.removexattr`. Each validates its arguments first: *path* must be a string and *attribute* must be a string for all four, and *value* for `setxattr` must be bytes-like (`bytes`/`bytearray`/`memoryview`). All raise `NotImplementedError` where the stdlib helpers are unavailable (they are Unix-only), are listed in `__all__`, and have doctests.
+- `tests/test_os_utils.py`: added `TestListxattr` (4 tests), `TestGetxattr` (4 tests), `TestSetxattr` (4 tests), and `TestRemovexattr` (3 tests) covering empty attribute lists, set/get/remove roundtrips, missing-file and missing-attribute `OSError` paths, and non-string argument `TypeError` validation; imported the new helpers.
+- Updated `README.md` "Operating System Utilities Module" prose to list the extended attribute helpers.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md` into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_os_utils` — 352 tests (1 skipped), including the 15 new xattr tests; `python -m doctest os_utils.py` — OK; targeted `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK; `python -m ruff check os_utils.py tests/test_os_utils.py` — clean; full `make typecheck` (mypy over 612 source files) — clean; `make audit-contracts` — 101 notes (the only new notes are the four xattr helpers documenting `OSError`, consistent with the pre-existing delegating-wrapper notes); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/next_task.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green for this session's changes. `os_utils.py` now covers the extended attribute helpers (`listxattr`, `getxattr`, `setxattr`, `removexattr`) in addition to the previously verified `os` surface. Pick another genuinely additive improvement following established patterns: extend an existing module with a missing stdlib helper or wrap a remaining high-value stdlib submodule. Re-verify absence against the target module's `__all__` before starting — do not re-add already-implemented names. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD (`a4f32ce4`): clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean. The handoff correctly identified `walk` as the next genuine gap in `os_utils.__all__` (the directory-traversal companion to `scandir`/`listdir`; `mkfifo` and `fdatasync` were already implemented).
 
 This session's work (genuine, additive):

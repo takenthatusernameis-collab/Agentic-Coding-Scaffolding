@@ -345,6 +345,8 @@ class TestScaffoldKiloJson(unittest.TestCase):
             "tests/test_importlib_utils.py",
             "importlib_metadata_utils.py",
             "tests/test_importlib_metadata_utils.py",
+            "importlib_resources_utils.py",
+            "tests/test_importlib_resources_utils.py",
             "ini_utils.py",
             "tests/test_ini_utils.py",
             "inspect_utils.py",
