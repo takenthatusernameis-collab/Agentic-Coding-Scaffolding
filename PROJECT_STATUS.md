@@ -1,5 +1,29 @@
 ## This session
 
+Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD (`ff7aa847`): clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean, so genuine additive work was performed rather than a re-verification loop. The previous session added `lseek`; the next genuine `os` gaps verified absent from `os_utils.__all__` were `read`/`write` raw-descriptor I/O and `waitstatus_to_exitcode` (the pure decode of a `waitpid` status).
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `read(fd, n)`, `write(fd, data)`, and `waitstatus_to_exitcode(status)`, validated wrappers around :func:`os.read`, :func:`os.write`, and :func:`os.waitstatus_to_exitcode`. `read` validates *fd* and *n* (`TypeError` for a non-int including `bool`; `ValueError` for a negative value) and returns up to *n* bytes; `write` validates *fd* and requires *data* to be bytes-like (`bytes`/`bytearray`/`memoryview`) and returns the byte count; `waitstatus_to_exitcode` validates *status* (`TypeError` for a non-int including `bool`; `ValueError` for a negative status, with the stopped-process `ValueError` delegated to the stdlib). All raise `NotImplementedError` where the stdlib helpers are unavailable, are listed in `__all__`, and have doctests.
+- `tests/test_os_utils.py`: added `TestRead` (8 tests), `TestWrite` (7 tests), and `TestWaitstatusToExitcode` (6 tests) covering pipe/file roundtrips, partial reads, zero-length reads, EOF, `bytearray`/`memoryview` writes, stdlib equivalence, POSIX signal/stopped decoding, and per-argument `TypeError`/`ValueError`/`OSError` paths; imported the new helpers.
+- Updated `README.md` "Operating System Utilities Module" prose to list `read`, `write`, and `waitstatus_to_exitcode`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, and `CHANGELOG.md` into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_os_utils` — 274 passed (1 skipped), including the 21 new `TestRead`/`TestWrite`/`TestWaitstatusToExitcode` tests; `python -m doctest os_utils.py` — OK; `make test` — OK (targeted selection); `python -m unittest discover tests/` — 14570 passed (5 skipped); `make lint` — clean; `make typecheck` — clean (610 source files); `make audit-contracts` — 85 notes (the only new notes are `read`/`write` documenting `OSError`, consistent with the pre-existing delegating-wrapper notes for `lseek`/`fsync`/`pipe`/`dup`/`close`; `waitstatus_to_exitcode` adds none because its `ValueError` is raised directly); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK (26 tests). No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/next_task.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green for this session's changes (targeted tests, full suite, doctests, contract audit, lint, type check, scaffold sync, public API). Suggested follow-up: pick another genuinely additive improvement following established patterns. Verified-still-missing `os` candidates (checked against `os_utils.__all__` this session): `pread(fd, n, offset)`/`pwrite(fd, data, offset)` positional fd I/O (companions to `read`/`write`/`lseek`), `ftruncate(fd, length)` (fd companion to `truncate`), and `fsencode`/`fsdecode` (pure path codecs). Re-verify absence against `__all__` before starting. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD (`883726fcc03f`): clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean, so genuine additive work was performed rather than a re-verification loop. The previous session added `close`/`closerange`; the next genuine `os` gap verified absent from `os_utils.__all__` was `lseek(fd, offset, whence)` (the fd positional companion to `stat`/`lstat`/`fstat`).
 
 This session's work (genuine, additive):

@@ -55,6 +55,7 @@ from os_utils import (
     mkfifo,
     pipe,
     pipe2,
+    read,
     readlink,
     realpath,
     remove,
@@ -77,6 +78,8 @@ from os_utils import (
     unset_env_var,
     urandom,
     utime,
+    waitstatus_to_exitcode,
+    write,
 )
 
 
@@ -1227,6 +1230,153 @@ class TestLseek(unittest.TestCase):
             lseek(-1, 0)
 
 
+class TestRead(unittest.TestCase):
+    def test_read_from_pipe_partial_and_rest(self) -> None:
+        if not hasattr(os, "read"):
+            self.skipTest("read not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            _ = os.write(write_fd, b"hello")
+            self.assertEqual(read(read_fd, 2), b"he")
+            self.assertEqual(read(read_fd, 10), b"llo")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_read_zero_bytes_returns_empty(self) -> None:
+        if not hasattr(os, "read"):
+            self.skipTest("read not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            self.assertEqual(read(read_fd, 0), b"")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_read_at_eof_returns_empty(self) -> None:
+        if not hasattr(os, "read"):
+            self.skipTest("read not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                _ = lseek(fd, 0, os.SEEK_END)
+                self.assertEqual(read(fd, 2), b"")
+            finally:
+                os.close(fd)
+
+    def test_read_type_error_fd(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    read(bad, 1)  # type: ignore[arg-type]
+
+    def test_read_type_error_n(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in ["1", 1.5, None, True]:
+                with self.subTest(n=bad):
+                    with self.assertRaises(TypeError):
+                        read(read_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_read_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            read(-1, 1)
+
+    def test_read_value_error_negative_n(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            with self.assertRaises(ValueError):
+                read(read_fd, -1)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_read_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "read"):
+            self.skipTest("read not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                read(fd, 1)
+
+
+class TestWrite(unittest.TestCase):
+    def test_write_to_file_returns_count_and_content(self) -> None:
+        if not hasattr(os, "write"):
+            self.skipTest("write not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+            try:
+                self.assertEqual(write(fd, b"hello"), 5)
+            finally:
+                os.close(fd)
+            self.assertEqual(Path(f).read_bytes(), b"hello")
+
+    def test_write_via_pipe_roundtrip(self) -> None:
+        if not hasattr(os, "write"):
+            self.skipTest("write not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            self.assertEqual(write(write_fd, b"data"), 4)
+            self.assertEqual(read(read_fd, 4), b"data")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_write_accepts_bytearray_and_memoryview(self) -> None:
+        if not hasattr(os, "write"):
+            self.skipTest("write not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+            try:
+                self.assertEqual(write(fd, bytearray(b"ab")), 2)
+                self.assertEqual(write(fd, memoryview(b"cd")), 2)
+                self.assertEqual(write(fd, b""), 0)
+            finally:
+                os.close(fd)
+            self.assertEqual(Path(f).read_bytes(), b"abcd")
+
+    def test_write_type_error_fd(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    write(bad, b"x")  # type: ignore[arg-type]
+
+    def test_write_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            write(-1, b"x")
+
+    def test_write_type_error_data(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in ["x", 123, None, 1.5]:
+                with self.subTest(data=bad):
+                    with self.assertRaises(TypeError):
+                        write(write_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_write_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "write"):
+            self.skipTest("write not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                write(fd, b"x")
+
+
 class TestUtime(unittest.TestCase):
     def _make_file(self, tmp: str) -> str:
         path = os.path.join(tmp, "file.txt")
@@ -1946,3 +2096,48 @@ class TestGetSetInheritable(unittest.TestCase):
             os.close(fd)
             with self.assertRaises(OSError):
                 set_inheritable(fd, True)
+
+
+class TestWaitstatusToExitcode(unittest.TestCase):
+    def test_exit_codes(self) -> None:
+        if not hasattr(os, "waitstatus_to_exitcode"):
+            self.skipTest("waitstatus_to_exitcode not available on this platform")
+        self.assertEqual(waitstatus_to_exitcode(0), 0)
+        self.assertEqual(waitstatus_to_exitcode(256), 1)
+        self.assertEqual(waitstatus_to_exitcode(512), 2)
+
+    def test_matches_stdlib(self) -> None:
+        if not hasattr(os, "waitstatus_to_exitcode"):
+            self.skipTest("waitstatus_to_exitcode not available on this platform")
+        for status in (0, 256, 512, 32512):
+            with self.subTest(status=status):
+                self.assertEqual(
+                    waitstatus_to_exitcode(status),
+                    os.waitstatus_to_exitcode(status),
+                )
+
+    def test_signaled_process_is_negative_on_posix(self) -> None:
+        if not hasattr(os, "waitstatus_to_exitcode"):
+            self.skipTest("waitstatus_to_exitcode not available on this platform")
+        if os.name != "posix":
+            self.skipTest("signal decoding is POSIX-specific")
+        self.assertEqual(waitstatus_to_exitcode(9), -9)
+        self.assertEqual(waitstatus_to_exitcode(9), os.waitstatus_to_exitcode(9))
+
+    def test_stopped_status_raises_value_error_on_posix(self) -> None:
+        if not hasattr(os, "waitstatus_to_exitcode"):
+            self.skipTest("waitstatus_to_exitcode not available on this platform")
+        if os.name != "posix":
+            self.skipTest("stopped-status decoding is POSIX-specific")
+        with self.assertRaises(ValueError):
+            waitstatus_to_exitcode(0x7F)
+
+    def test_type_error_status(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(status=bad):
+                with self.assertRaises(TypeError):
+                    waitstatus_to_exitcode(bad)  # type: ignore[arg-type]
+
+    def test_value_error_negative_status(self) -> None:
+        with self.assertRaises(ValueError):
+            waitstatus_to_exitcode(-1)

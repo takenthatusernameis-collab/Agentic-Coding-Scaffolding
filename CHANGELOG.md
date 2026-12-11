@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `read(fd, n)`, `write(fd, data)`, and `waitstatus_to_exitcode(status)`, validated wrappers around :func:`os.read`, :func:`os.write`, and :func:`os.waitstatus_to_exitcode` for raw-descriptor I/O and for decoding a ``waitpid`` status to an exit code. `read` validates *fd* and *n* (`TypeError` for a non-int including `bool`; `ValueError` for a negative value) and returns up to *n* bytes; `write` validates *fd* and requires *data* to be bytes-like (`bytes`/`bytearray`/`memoryview`) and returns the byte count; `waitstatus_to_exitcode` validates *status* (`TypeError` for a non-int including `bool`; `ValueError` for a negative status or a stopped-process status). All raise `NotImplementedError` where the stdlib helpers are unavailable, are listed in `__all__`, and have doctests.
+- **Functions added:** `read`, `write`, `waitstatus_to_exitcode`.
+- **Tests:** `tests/test_os_utils.py` — added `TestRead` (8 tests), `TestWrite` (7 tests), and `TestWaitstatusToExitcode` (6 tests) covering pipe/file roundtrips, partial reads, zero-length reads, EOF, bytearray/memoryview writes, stdlib equivalence, POSIX signal/stopped decoding, and the `TypeError`/`ValueError`/`OSError` paths; imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `read`, `write`, and `waitstatus_to_exitcode`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `lseek(fd, offset, whence=os.SEEK_SET)`, a validated wrapper around :func:`os.lseek` that sets the current position of an open file descriptor *fd* to *offset* relative to *whence* (:data:`os.SEEK_SET`/`:data:`os.SEEK_CUR`/`:data:`os.SEEK_END`) and returns the new absolute position as a byte offset from the start of the file. It validates *fd* (`TypeError` for a non-int including `bool`; `ValueError` for a negative descriptor), *offset* (`TypeError` for a non-int including `bool`), and *whence* (`TypeError` for a non-int including `bool`), raises `NotImplementedError` where :func:`os.lseek` is unavailable, is listed in `__all__`, and has a doctest.
 - **Functions added:** `lseek`.
 - **Tests:** `tests/test_os_utils.py` — added `TestLseek` (6 tests) covering seek-to-start/end, relative `SEEK_CUR` seeks, per-argument `TypeError` validation, negative-fd `ValueError`, and the default-whence signature; imported the new helper.

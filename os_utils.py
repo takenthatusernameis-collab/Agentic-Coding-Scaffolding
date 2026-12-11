@@ -61,6 +61,7 @@ __all__: list[str] = [
     "makedirs",
     "pipe",
     "pipe2",
+    "read",
     "readlink",
     "realpath",
     "remove",
@@ -83,6 +84,8 @@ __all__: list[str] = [
     "unset_env_var",
     "urandom",
     "utime",
+    "waitstatus_to_exitcode",
+    "write",
 ]
 
 
@@ -1428,6 +1431,105 @@ def lseek(fd: int, offset: int, whence: int = os.SEEK_SET) -> int:
     return os.lseek(fd, offset, whence)
 
 
+def read(fd: int, n: int) -> bytes:
+    """Read up to *n* bytes from the file descriptor *fd*.
+
+    Delegates to :func:`os.read`, which reads at most *n* bytes from *fd*
+    and returns them as a :class:`bytes` object. Fewer than *n* bytes may
+    be returned (for example at end-of-file, or from a pipe with less data
+    available), and an empty :class:`bytes` object signals end-of-file on
+    a regular file. The companion to `write` and to the position set by
+    `lseek`.
+
+    Args:
+        fd: Open file descriptor to read from (a non-negative int).
+        n: Maximum number of bytes to read (a non-negative int; ``0``
+            returns an empty :class:`bytes` object without reading).
+
+    Returns:
+        Up to *n* bytes read from *fd*.
+
+    Raises:
+        TypeError: If ``fd`` or ``n`` is not an int (including ``bool``).
+        ValueError: If ``fd`` or ``n`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for reading.
+        NotImplementedError: If the platform does not support ``read``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_RDWR | os.O_CREAT)
+        ...     try:
+        ...         _ = os.write(fd, b"hello")
+        ...         _ = lseek(fd, 0, os.SEEK_SET)
+        ...         read(fd, 2)
+        ...     finally:
+        ...         os.close(fd)
+        b'he'
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(n, int) or isinstance(n, bool):
+        raise TypeError("n must be an integer")
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    if not hasattr(os, "read"):
+        raise NotImplementedError("read is not available on this platform")
+    return os.read(fd, n)
+
+
+def write(fd: int, data: bytes | bytearray | memoryview) -> int:
+    """Write *data* to the file descriptor *fd* and return the count written.
+
+    Delegates to :func:`os.write`, which writes the bytes-like object
+    *data* (:class:`bytes`, :class:`bytearray`, or :class:`memoryview`) to
+    *fd* and returns the number of bytes written; fewer than
+    ``len(data)`` bytes may be written (for example to a non-blocking pipe
+    with a full buffer), so callers needing a complete write should check
+    the return value. The companion to `read`; pair with `lseek` to choose
+    where in a file the data lands.
+
+    Args:
+        fd: Open file descriptor to write to (a non-negative int).
+        data: Bytes-like object to write.
+
+    Returns:
+        The number of bytes written (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``), or *data*
+            is not bytes-like.
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for writing.
+        NotImplementedError: If the platform does not support ``write``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+        ...     try:
+        ...         write(fd, b"hello")
+        ...     finally:
+        ...         os.close(fd)
+        5
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(data, (bytes, bytearray, memoryview)):
+        raise TypeError("data must be bytes-like (bytes, bytearray, memoryview)")
+    if not hasattr(os, "write"):
+        raise NotImplementedError("write is not available on this platform")
+    return os.write(fd, data)
+
+
 def utime(path: str, times: Optional[Sequence[float]] = None) -> None:
     """Set the access and modification times of the file at *path*.
 
@@ -2195,6 +2297,47 @@ def ttyname(fd: int) -> str:
     if not hasattr(os, "ttyname"):
         raise NotImplementedError("ttyname is not available on this platform")
     return os.ttyname(fd)
+
+
+def waitstatus_to_exitcode(status: int) -> int:
+    """Convert a ``waitpid`` status to an exit code.
+
+    Delegates to :func:`os.waitstatus_to_exitcode`: on Unix it returns the
+    exit code of a normally exited process, or the negated signal number
+    if the process was killed by a signal; on Windows it returns *status*
+    shifted right by eight bits. A pure decode of the integer status
+    reported by :func:`os.waitpid` (and related ``wait`` calls), with no
+    process interaction.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        The decoded exit code (an int; negative on Unix when the process
+        was terminated by a signal).
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative, or the process neither
+            exited nor was signaled (for example a stopped process).
+        NotImplementedError: If the platform does not support
+            ``waitstatus_to_exitcode``.
+
+    Examples:
+        >>> waitstatus_to_exitcode(0)
+        0
+        >>> waitstatus_to_exitcode(256)
+        1
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "waitstatus_to_exitcode"):
+        raise NotImplementedError(
+            "waitstatus_to_exitcode is not available on this platform"
+        )
+    return os.waitstatus_to_exitcode(status)
 
 
 if __name__ == "__main__":

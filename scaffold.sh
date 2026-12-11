@@ -96123,6 +96123,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `read(fd, n)`, `write(fd, data)`, and `waitstatus_to_exitcode(status)`, validated wrappers around :func:`os.read`, :func:`os.write`, and :func:`os.waitstatus_to_exitcode` for raw-descriptor I/O and for decoding a ``waitpid`` status to an exit code. `read` validates *fd* and *n* (`TypeError` for a non-int including `bool`; `ValueError` for a negative value) and returns up to *n* bytes; `write` validates *fd* and requires *data* to be bytes-like (`bytes`/`bytearray`/`memoryview`) and returns the byte count; `waitstatus_to_exitcode` validates *status* (`TypeError` for a non-int including `bool`; `ValueError` for a negative status or a stopped-process status). All raise `NotImplementedError` where the stdlib helpers are unavailable, are listed in `__all__`, and have doctests.
+- **Functions added:** `read`, `write`, `waitstatus_to_exitcode`.
+- **Tests:** `tests/test_os_utils.py` — added `TestRead` (8 tests), `TestWrite` (7 tests), and `TestWaitstatusToExitcode` (6 tests) covering pipe/file roundtrips, partial reads, zero-length reads, EOF, bytearray/memoryview writes, stdlib equivalence, POSIX signal/stopped decoding, and the `TypeError`/`ValueError`/`OSError` paths; imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `read`, `write`, and `waitstatus_to_exitcode`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `lseek(fd, offset, whence=os.SEEK_SET)`, a validated wrapper around :func:`os.lseek` that sets the current position of an open file descriptor *fd* to *offset* relative to *whence* (:data:`os.SEEK_SET`/`:data:`os.SEEK_CUR`/`:data:`os.SEEK_END`) and returns the new absolute position as a byte offset from the start of the file. It validates *fd* (`TypeError` for a non-int including `bool`; `ValueError` for a negative descriptor), *offset* (`TypeError` for a non-int including `bool`), and *whence* (`TypeError` for a non-int including `bool`), raises `NotImplementedError` where :func:`os.lseek` is unavailable, is listed in `__all__`, and has a doctest.
 - **Functions added:** `lseek`.
 - **Tests:** `tests/test_os_utils.py` — added `TestLseek` (6 tests) covering seek-to-start/end, relative `SEEK_CUR` seeks, per-argument `TypeError` validation, negative-fd `ValueError`, and the default-whence signature; imported the new helper.
@@ -98973,7 +98981,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134993,6 +135001,7 @@ __all__: list[str] = [
     "makedirs",
     "pipe",
     "pipe2",
+    "read",
     "readlink",
     "realpath",
     "remove",
@@ -135015,6 +135024,8 @@ __all__: list[str] = [
     "unset_env_var",
     "urandom",
     "utime",
+    "waitstatus_to_exitcode",
+    "write",
 ]
 
 
@@ -136360,6 +136371,105 @@ def lseek(fd: int, offset: int, whence: int = os.SEEK_SET) -> int:
     return os.lseek(fd, offset, whence)
 
 
+def read(fd: int, n: int) -> bytes:
+    """Read up to *n* bytes from the file descriptor *fd*.
+
+    Delegates to :func:`os.read`, which reads at most *n* bytes from *fd*
+    and returns them as a :class:`bytes` object. Fewer than *n* bytes may
+    be returned (for example at end-of-file, or from a pipe with less data
+    available), and an empty :class:`bytes` object signals end-of-file on
+    a regular file. The companion to `write` and to the position set by
+    `lseek`.
+
+    Args:
+        fd: Open file descriptor to read from (a non-negative int).
+        n: Maximum number of bytes to read (a non-negative int; ``0``
+            returns an empty :class:`bytes` object without reading).
+
+    Returns:
+        Up to *n* bytes read from *fd*.
+
+    Raises:
+        TypeError: If ``fd`` or ``n`` is not an int (including ``bool``).
+        ValueError: If ``fd`` or ``n`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for reading.
+        NotImplementedError: If the platform does not support ``read``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_RDWR | os.O_CREAT)
+        ...     try:
+        ...         _ = os.write(fd, b"hello")
+        ...         _ = lseek(fd, 0, os.SEEK_SET)
+        ...         read(fd, 2)
+        ...     finally:
+        ...         os.close(fd)
+        b'he'
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(n, int) or isinstance(n, bool):
+        raise TypeError("n must be an integer")
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    if not hasattr(os, "read"):
+        raise NotImplementedError("read is not available on this platform")
+    return os.read(fd, n)
+
+
+def write(fd: int, data: bytes | bytearray | memoryview) -> int:
+    """Write *data* to the file descriptor *fd* and return the count written.
+
+    Delegates to :func:`os.write`, which writes the bytes-like object
+    *data* (:class:`bytes`, :class:`bytearray`, or :class:`memoryview`) to
+    *fd* and returns the number of bytes written; fewer than
+    ``len(data)`` bytes may be written (for example to a non-blocking pipe
+    with a full buffer), so callers needing a complete write should check
+    the return value. The companion to `read`; pair with `lseek` to choose
+    where in a file the data lands.
+
+    Args:
+        fd: Open file descriptor to write to (a non-negative int).
+        data: Bytes-like object to write.
+
+    Returns:
+        The number of bytes written (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``), or *data*
+            is not bytes-like.
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for writing.
+        NotImplementedError: If the platform does not support ``write``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+        ...     try:
+        ...         write(fd, b"hello")
+        ...     finally:
+        ...         os.close(fd)
+        5
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(data, (bytes, bytearray, memoryview)):
+        raise TypeError("data must be bytes-like (bytes, bytearray, memoryview)")
+    if not hasattr(os, "write"):
+        raise NotImplementedError("write is not available on this platform")
+    return os.write(fd, data)
+
+
 def utime(path: str, times: Optional[Sequence[float]] = None) -> None:
     """Set the access and modification times of the file at *path*.
 
@@ -137129,6 +137239,47 @@ def ttyname(fd: int) -> str:
     return os.ttyname(fd)
 
 
+def waitstatus_to_exitcode(status: int) -> int:
+    """Convert a ``waitpid`` status to an exit code.
+
+    Delegates to :func:`os.waitstatus_to_exitcode`: on Unix it returns the
+    exit code of a normally exited process, or the negated signal number
+    if the process was killed by a signal; on Windows it returns *status*
+    shifted right by eight bits. A pure decode of the integer status
+    reported by :func:`os.waitpid` (and related ``wait`` calls), with no
+    process interaction.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        The decoded exit code (an int; negative on Unix when the process
+        was terminated by a signal).
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative, or the process neither
+            exited nor was signaled (for example a stopped process).
+        NotImplementedError: If the platform does not support
+            ``waitstatus_to_exitcode``.
+
+    Examples:
+        >>> waitstatus_to_exitcode(0)
+        0
+        >>> waitstatus_to_exitcode(256)
+        1
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "waitstatus_to_exitcode"):
+        raise NotImplementedError(
+            "waitstatus_to_exitcode is not available on this platform"
+        )
+    return os.waitstatus_to_exitcode(status)
+
+
 if __name__ == "__main__":
     import json
 
@@ -137194,6 +137345,7 @@ from os_utils import (
     mkfifo,
     pipe,
     pipe2,
+    read,
     readlink,
     realpath,
     remove,
@@ -137216,6 +137368,8 @@ from os_utils import (
     unset_env_var,
     urandom,
     utime,
+    waitstatus_to_exitcode,
+    write,
 )
 
 
@@ -138366,6 +138520,153 @@ class TestLseek(unittest.TestCase):
             lseek(-1, 0)
 
 
+class TestRead(unittest.TestCase):
+    def test_read_from_pipe_partial_and_rest(self) -> None:
+        if not hasattr(os, "read"):
+            self.skipTest("read not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            _ = os.write(write_fd, b"hello")
+            self.assertEqual(read(read_fd, 2), b"he")
+            self.assertEqual(read(read_fd, 10), b"llo")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_read_zero_bytes_returns_empty(self) -> None:
+        if not hasattr(os, "read"):
+            self.skipTest("read not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            self.assertEqual(read(read_fd, 0), b"")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_read_at_eof_returns_empty(self) -> None:
+        if not hasattr(os, "read"):
+            self.skipTest("read not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                _ = lseek(fd, 0, os.SEEK_END)
+                self.assertEqual(read(fd, 2), b"")
+            finally:
+                os.close(fd)
+
+    def test_read_type_error_fd(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    read(bad, 1)  # type: ignore[arg-type]
+
+    def test_read_type_error_n(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in ["1", 1.5, None, True]:
+                with self.subTest(n=bad):
+                    with self.assertRaises(TypeError):
+                        read(read_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_read_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            read(-1, 1)
+
+    def test_read_value_error_negative_n(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            with self.assertRaises(ValueError):
+                read(read_fd, -1)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_read_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "read"):
+            self.skipTest("read not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                read(fd, 1)
+
+
+class TestWrite(unittest.TestCase):
+    def test_write_to_file_returns_count_and_content(self) -> None:
+        if not hasattr(os, "write"):
+            self.skipTest("write not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+            try:
+                self.assertEqual(write(fd, b"hello"), 5)
+            finally:
+                os.close(fd)
+            self.assertEqual(Path(f).read_bytes(), b"hello")
+
+    def test_write_via_pipe_roundtrip(self) -> None:
+        if not hasattr(os, "write"):
+            self.skipTest("write not available on this platform")
+        read_fd, write_fd = pipe()
+        try:
+            self.assertEqual(write(write_fd, b"data"), 4)
+            self.assertEqual(read(read_fd, 4), b"data")
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_write_accepts_bytearray_and_memoryview(self) -> None:
+        if not hasattr(os, "write"):
+            self.skipTest("write not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+            try:
+                self.assertEqual(write(fd, bytearray(b"ab")), 2)
+                self.assertEqual(write(fd, memoryview(b"cd")), 2)
+                self.assertEqual(write(fd, b""), 0)
+            finally:
+                os.close(fd)
+            self.assertEqual(Path(f).read_bytes(), b"abcd")
+
+    def test_write_type_error_fd(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    write(bad, b"x")  # type: ignore[arg-type]
+
+    def test_write_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            write(-1, b"x")
+
+    def test_write_type_error_data(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in ["x", 123, None, 1.5]:
+                with self.subTest(data=bad):
+                    with self.assertRaises(TypeError):
+                        write(write_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_write_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "write"):
+            self.skipTest("write not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                write(fd, b"x")
+
+
 class TestUtime(unittest.TestCase):
     def _make_file(self, tmp: str) -> str:
         path = os.path.join(tmp, "file.txt")
@@ -139085,6 +139386,51 @@ class TestGetSetInheritable(unittest.TestCase):
             os.close(fd)
             with self.assertRaises(OSError):
                 set_inheritable(fd, True)
+
+
+class TestWaitstatusToExitcode(unittest.TestCase):
+    def test_exit_codes(self) -> None:
+        if not hasattr(os, "waitstatus_to_exitcode"):
+            self.skipTest("waitstatus_to_exitcode not available on this platform")
+        self.assertEqual(waitstatus_to_exitcode(0), 0)
+        self.assertEqual(waitstatus_to_exitcode(256), 1)
+        self.assertEqual(waitstatus_to_exitcode(512), 2)
+
+    def test_matches_stdlib(self) -> None:
+        if not hasattr(os, "waitstatus_to_exitcode"):
+            self.skipTest("waitstatus_to_exitcode not available on this platform")
+        for status in (0, 256, 512, 32512):
+            with self.subTest(status=status):
+                self.assertEqual(
+                    waitstatus_to_exitcode(status),
+                    os.waitstatus_to_exitcode(status),
+                )
+
+    def test_signaled_process_is_negative_on_posix(self) -> None:
+        if not hasattr(os, "waitstatus_to_exitcode"):
+            self.skipTest("waitstatus_to_exitcode not available on this platform")
+        if os.name != "posix":
+            self.skipTest("signal decoding is POSIX-specific")
+        self.assertEqual(waitstatus_to_exitcode(9), -9)
+        self.assertEqual(waitstatus_to_exitcode(9), os.waitstatus_to_exitcode(9))
+
+    def test_stopped_status_raises_value_error_on_posix(self) -> None:
+        if not hasattr(os, "waitstatus_to_exitcode"):
+            self.skipTest("waitstatus_to_exitcode not available on this platform")
+        if os.name != "posix":
+            self.skipTest("stopped-status decoding is POSIX-specific")
+        with self.assertRaises(ValueError):
+            waitstatus_to_exitcode(0x7F)
+
+    def test_type_error_status(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(status=bad):
+                with self.assertRaises(TypeError):
+                    waitstatus_to_exitcode(bad)  # type: ignore[arg-type]
+
+    def test_value_error_negative_status(self) -> None:
+        with self.assertRaises(ValueError):
+            waitstatus_to_exitcode(-1)
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---
