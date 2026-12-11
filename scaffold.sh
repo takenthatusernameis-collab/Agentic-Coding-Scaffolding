@@ -94217,12 +94217,12 @@ def copy2(src: Union[str, Path], dst: Union[str, Path]) -> str:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.TemporaryDirectory() as tmp:
-        ...     src = os.path.join(tmp, "src.txt")
-        ...     dst = os.path.join(tmp, "dst.txt")
-        ...     _ = open(src, "w").write("x")
-        ...     copy2(src, dst)
-        '...dst.txt'
+        >>> src = os.path.join(tempfile.gettempdir(), "kilo_copy2_src.txt")
+        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_copy2_dst.txt")
+        >>> _ = open(src, "w").write("x")
+        >>> copy2(src, dst)  # doctest: +ELLIPSIS
+        '.../kilo_copy2_dst.txt'
+        >>> os.remove(src); os.remove(dst)
     """
     if not isinstance(src, (str, Path)):
         raise TypeError("src must be a str or Path")
