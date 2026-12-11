@@ -10,7 +10,7 @@ import math
 import os
 import platform
 import shutil
-from typing import Any, Dict, Iterator, Optional, Sequence
+from typing import Any, Callable, Dict, Iterator, Optional, Sequence
 
 __all__: list[str] = [
     "access",
@@ -93,6 +93,7 @@ __all__: list[str] = [
     "unset_env_var",
     "urandom",
     "utime",
+    "walk",
     "waitstatus_to_exitcode",
     "write",
     "writev",
@@ -2068,6 +2069,63 @@ def utime(path: str, times: Optional[Sequence[float]] = None) -> None:
         if not math.isfinite(value):
             raise ValueError("times elements must be finite")
     os.utime(path, (float(atime), float(mtime)))
+
+
+def walk(
+    top: str,
+    topdown: bool = True,
+    onerror: Optional[Callable[[OSError], None]] = None,
+    followlinks: bool = False,
+) -> Iterator[tuple[str, list[str], list[str]]]:
+    """Generate the file names in a directory tree rooted at *top*.
+
+    Delegates to :func:`os.walk`, which walks the directory tree rooted at
+    *top* (including *top* itself, if it is a directory) and yields a
+    ``(dirpath, dirnames, filenames)`` triple for each directory in the tree.
+    Because :func:`os.walk` returns a lazy generator, all arguments are
+    validated eagerly before the iterator is returned so that invalid input
+    fails fast instead of failing partway through iteration.
+
+    Args:
+        top: Root directory of the tree walk.
+        topdown: If ``True`` (the default), the triple for a directory is
+            generated before the triples for any of its subdirectories;
+            otherwise directories are generated bottom-up.
+        onerror: Optional callable invoked with an :class:`OSError` when
+            :func:`os.walk` cannot read a directory. By default errors are
+            ignored.
+        followlinks: If ``True``, symbolic links to directories are followed.
+
+    Returns:
+        An iterator of ``(dirpath, dirnames, filenames)`` triples, one per
+        directory in the tree rooted at *top*.
+
+    Raises:
+        TypeError: If ``top`` is not a string, ``topdown`` or ``followlinks``
+            is not a bool, or ``onerror`` is not ``None`` or a callable.
+        NotImplementedError: If the platform does not support ``os.walk``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     open(os.path.join(tmp, "a.txt"), "w").close()
+        ...     os.mkdir(os.path.join(tmp, "sub"))
+        ...     open(os.path.join(tmp, "sub", "b.txt"), "w").close()
+        ...     result = list(walk(tmp))
+        ...     result[0][0] == tmp and "sub" in result[0][1] and "a.txt" in result[0][2]
+        True
+    """
+    if not isinstance(top, str):
+        raise TypeError("top must be a string")
+    if not isinstance(topdown, bool):
+        raise TypeError("topdown must be a bool")
+    if onerror is not None and not callable(onerror):
+        raise TypeError("onerror must be None or a callable")
+    if not isinstance(followlinks, bool):
+        raise TypeError("followlinks must be a bool")
+    if not hasattr(os, "walk"):
+        raise NotImplementedError("walk is not available on this platform")
+    return os.walk(top, topdown=topdown, onerror=onerror, followlinks=followlinks)
 
 
 def truncate(path: str, length: int) -> None:

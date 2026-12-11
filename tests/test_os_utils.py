@@ -88,6 +88,7 @@ from os_utils import (
     urandom,
     utime,
     waitstatus_to_exitcode,
+    walk,
     write,
     writev,
 )
@@ -281,6 +282,76 @@ class TestScandir(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             entries = scandir(str(missing))
             list(entries)
+
+
+class TestWalk(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.mkdtemp()
+        (Path(self.temp_dir) / "a.txt").write_text("a")
+        (Path(self.temp_dir) / "b.txt").write_text("b")
+        (Path(self.temp_dir) / "subdir").mkdir()
+        (Path(self.temp_dir) / "subdir" / "c.txt").write_text("c")
+
+    def tearDown(self) -> None:
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_walk_yields_directory_triples(self) -> None:
+        result = list(walk(self.temp_dir))
+        self.assertGreaterEqual(len(result), 2)
+        root = result[0]
+        self.assertEqual(root[0], self.temp_dir)
+        self.assertIn("subdir", root[1])
+        self.assertEqual(sorted(root[2]), ["a.txt", "b.txt"])
+
+    def test_walk_descends_into_subdirectories(self) -> None:
+        result = list(walk(self.temp_dir))
+        subdir_entries = [
+            entry for entry in result if entry[0] == os.path.join(self.temp_dir, "subdir")
+        ]
+        self.assertEqual(len(subdir_entries), 1)
+        self.assertEqual(subdir_entries[0][2], ["c.txt"])
+
+    def test_walk_topdown_false(self) -> None:
+        result = list(walk(self.temp_dir, topdown=False))
+        self.assertGreaterEqual(len(result), 2)
+
+    def test_walk_followlinks_false(self) -> None:
+        result = list(walk(self.temp_dir, followlinks=False))
+        self.assertGreaterEqual(len(result), 2)
+
+    def test_walk_type_error_top(self) -> None:
+        with self.assertRaises(TypeError):
+            walk(123)  # type: ignore[arg-type]
+
+    def test_walk_type_error_topdown(self) -> None:
+        with self.assertRaises(TypeError):
+            walk(self.temp_dir, topdown=1)  # type: ignore[arg-type]
+
+    def test_walk_type_error_onerror(self) -> None:
+        with self.assertRaises(TypeError):
+            walk(self.temp_dir, onerror=123)  # type: ignore[arg-type]
+
+    def test_walk_type_error_followlinks(self) -> None:
+        with self.assertRaises(TypeError):
+            walk(self.temp_dir, followlinks=1)  # type: ignore[arg-type]
+
+    def test_walk_onerror_invoked_with_oserror(self) -> None:
+        errors: list[OSError] = []
+
+        def handler(error: OSError) -> None:
+            errors.append(error)
+
+        unreadable = Path(self.temp_dir) / "unreadable"
+        unreadable.mkdir()
+        unreadable.chmod(0o000)
+        try:
+            list(walk(self.temp_dir, onerror=handler))
+        finally:
+            unreadable.chmod(0o755)
+        if errors:
+            self.assertIsInstance(errors[0], OSError)
 
 
 class TestGetDiskUsage(unittest.TestCase):

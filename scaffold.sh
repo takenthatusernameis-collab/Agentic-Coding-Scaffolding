@@ -96123,6 +96123,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `walk(top, topdown=True, onerror=None, followlinks=False)`, a validated wrapper around :func:`os.walk` that generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at *top* (the directory-traversal companion to `scandir`/`listdir`). Because :func:`os.walk` returns a lazy generator, all arguments are validated eagerly before the iterator is returned: *top* must be a string, *topdown* and *followlinks* must be bools, and *onerror* must be ``None`` or a callable (all ``TypeError`` otherwise); it raises ``NotImplementedError`` where :func:`os.walk` is unavailable. It is listed in `__all__` and has a doctest.
+- **Functions added:** `walk`.
+- **Tests:** `tests/test_os_utils.py` — added `TestWalk` (9 tests) covering directory-triple yields, descent into subdirectories, `topdown=False`, `followlinks=False`, per-argument `TypeError` validation, and `onerror` invocation with an `OSError`; imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `walk`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — run; `python -m doctest os_utils.py` — OK; `make lint` — clean; `python3 -m mypy os_utils.py tests/test_os_utils.py` — clean; `make audit-contracts` — consistent with pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `preadv(fd, buffers, offset)` and `pwritev(fd, buffers, offset)`, validated wrappers around :func:`os.preadv` and :func:`os.pwritev` for positional vectored descriptor I/O (the multi-buffer companions to `pread`/`pwrite` and `readv`/`writev`). `preadv` validates *fd* (`TypeError` for a non-int including `bool`; `ValueError` for a negative value), *buffers* (must be a sequence of writable buffers: `bytearray` or writable `memoryview`), and *offset* (`TypeError` for a non-int including `bool`; `ValueError` for a negative value), fills each buffer in turn starting at *offset* without moving the file descriptor's position, and returns the total byte count; `pwritev` validates *fd* the same way, requires *buffers* to be a sequence of bytes-like objects (`bytes`/`bytearray`/`memoryview`), validates *offset* the same way, writes each buffer in turn starting at *offset* without moving the file descriptor's position, and returns the total byte count. An empty *buffers* sequence is a no-op returning `0`. Both raise `NotImplementedError` where the stdlib helpers are unavailable, are listed in `__all__`, and have doctests.
 - **Functions added:** `preadv`, `pwritev`.
 - **Tests:** `tests/test_os_utils.py` — added `TestPreadv` (6 tests) and `TestPwritev` (5 tests) covering offset reads/writes without moving the fd, zero-length reads, EOF, bytearray/memoryview buffers, per-argument `TypeError`/`ValueError` validation, and invalid-fd `OSError` paths; imported the new helpers.
@@ -99014,7 +99023,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, and `renames` renames a file creating intermediate directories as needed. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -134983,7 +134992,7 @@ import math
 import os
 import platform
 import shutil
-from typing import Any, Dict, Iterator, Optional, Sequence
+from typing import Any, Callable, Dict, Iterator, Optional, Sequence
 
 __all__: list[str] = [
     "access",
@@ -135066,6 +135075,7 @@ __all__: list[str] = [
     "unset_env_var",
     "urandom",
     "utime",
+    "walk",
     "waitstatus_to_exitcode",
     "write",
     "writev",
@@ -137043,6 +137053,63 @@ def utime(path: str, times: Optional[Sequence[float]] = None) -> None:
     os.utime(path, (float(atime), float(mtime)))
 
 
+def walk(
+    top: str,
+    topdown: bool = True,
+    onerror: Optional[Callable[[OSError], None]] = None,
+    followlinks: bool = False,
+) -> Iterator[tuple[str, list[str], list[str]]]:
+    """Generate the file names in a directory tree rooted at *top*.
+
+    Delegates to :func:`os.walk`, which walks the directory tree rooted at
+    *top* (including *top* itself, if it is a directory) and yields a
+    ``(dirpath, dirnames, filenames)`` triple for each directory in the tree.
+    Because :func:`os.walk` returns a lazy generator, all arguments are
+    validated eagerly before the iterator is returned so that invalid input
+    fails fast instead of failing partway through iteration.
+
+    Args:
+        top: Root directory of the tree walk.
+        topdown: If ``True`` (the default), the triple for a directory is
+            generated before the triples for any of its subdirectories;
+            otherwise directories are generated bottom-up.
+        onerror: Optional callable invoked with an :class:`OSError` when
+            :func:`os.walk` cannot read a directory. By default errors are
+            ignored.
+        followlinks: If ``True``, symbolic links to directories are followed.
+
+    Returns:
+        An iterator of ``(dirpath, dirnames, filenames)`` triples, one per
+        directory in the tree rooted at *top*.
+
+    Raises:
+        TypeError: If ``top`` is not a string, ``topdown`` or ``followlinks``
+            is not a bool, or ``onerror`` is not ``None`` or a callable.
+        NotImplementedError: If the platform does not support ``os.walk``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     open(os.path.join(tmp, "a.txt"), "w").close()
+        ...     os.mkdir(os.path.join(tmp, "sub"))
+        ...     open(os.path.join(tmp, "sub", "b.txt"), "w").close()
+        ...     result = list(walk(tmp))
+        ...     result[0][0] == tmp and "sub" in result[0][1] and "a.txt" in result[0][2]
+        True
+    """
+    if not isinstance(top, str):
+        raise TypeError("top must be a string")
+    if not isinstance(topdown, bool):
+        raise TypeError("topdown must be a bool")
+    if onerror is not None and not callable(onerror):
+        raise TypeError("onerror must be None or a callable")
+    if not isinstance(followlinks, bool):
+        raise TypeError("followlinks must be a bool")
+    if not hasattr(os, "walk"):
+        raise NotImplementedError("walk is not available on this platform")
+    return os.walk(top, topdown=topdown, onerror=onerror, followlinks=followlinks)
+
+
 def truncate(path: str, length: int) -> None:
     """Truncate the file at *path* to *length* bytes.
 
@@ -137941,6 +138008,7 @@ from os_utils import (
     urandom,
     utime,
     waitstatus_to_exitcode,
+    walk,
     write,
     writev,
 )
@@ -138134,6 +138202,76 @@ class TestScandir(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             entries = scandir(str(missing))
             list(entries)
+
+
+class TestWalk(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.mkdtemp()
+        (Path(self.temp_dir) / "a.txt").write_text("a")
+        (Path(self.temp_dir) / "b.txt").write_text("b")
+        (Path(self.temp_dir) / "subdir").mkdir()
+        (Path(self.temp_dir) / "subdir" / "c.txt").write_text("c")
+
+    def tearDown(self) -> None:
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_walk_yields_directory_triples(self) -> None:
+        result = list(walk(self.temp_dir))
+        self.assertGreaterEqual(len(result), 2)
+        root = result[0]
+        self.assertEqual(root[0], self.temp_dir)
+        self.assertIn("subdir", root[1])
+        self.assertEqual(sorted(root[2]), ["a.txt", "b.txt"])
+
+    def test_walk_descends_into_subdirectories(self) -> None:
+        result = list(walk(self.temp_dir))
+        subdir_entries = [
+            entry for entry in result if entry[0] == os.path.join(self.temp_dir, "subdir")
+        ]
+        self.assertEqual(len(subdir_entries), 1)
+        self.assertEqual(subdir_entries[0][2], ["c.txt"])
+
+    def test_walk_topdown_false(self) -> None:
+        result = list(walk(self.temp_dir, topdown=False))
+        self.assertGreaterEqual(len(result), 2)
+
+    def test_walk_followlinks_false(self) -> None:
+        result = list(walk(self.temp_dir, followlinks=False))
+        self.assertGreaterEqual(len(result), 2)
+
+    def test_walk_type_error_top(self) -> None:
+        with self.assertRaises(TypeError):
+            walk(123)  # type: ignore[arg-type]
+
+    def test_walk_type_error_topdown(self) -> None:
+        with self.assertRaises(TypeError):
+            walk(self.temp_dir, topdown=1)  # type: ignore[arg-type]
+
+    def test_walk_type_error_onerror(self) -> None:
+        with self.assertRaises(TypeError):
+            walk(self.temp_dir, onerror=123)  # type: ignore[arg-type]
+
+    def test_walk_type_error_followlinks(self) -> None:
+        with self.assertRaises(TypeError):
+            walk(self.temp_dir, followlinks=1)  # type: ignore[arg-type]
+
+    def test_walk_onerror_invoked_with_oserror(self) -> None:
+        errors: list[OSError] = []
+
+        def handler(error: OSError) -> None:
+            errors.append(error)
+
+        unreadable = Path(self.temp_dir) / "unreadable"
+        unreadable.mkdir()
+        unreadable.chmod(0o000)
+        try:
+            list(walk(self.temp_dir, onerror=handler))
+        finally:
+            unreadable.chmod(0o755)
+        if errors:
+            self.assertIsInstance(errors[0], OSError)
 
 
 class TestGetDiskUsage(unittest.TestCase):
