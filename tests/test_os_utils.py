@@ -60,7 +60,9 @@ from os_utils import (
     pipe,
     pipe2,
     pread,
+    preadv,
     pwrite,
+    pwritev,
     read,
     readlink,
     readv,
@@ -2529,6 +2531,161 @@ class TestPwrite(unittest.TestCase):
             os.close(fd)
             with self.assertRaises(OSError):
                 pwrite(fd, b"x", 0)
+
+
+class TestPreadv(unittest.TestCase):
+    def test_preadv_reads_at_offset_without_moving_fd(self) -> None:
+        if not hasattr(os, "preadv"):
+            self.skipTest("preadv not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello world")
+                _ = lseek(fd, 0, os.SEEK_SET)
+                first, second = bytearray(5), bytearray(6)
+                self.assertEqual(preadv(fd, [first, second], 6), 5)
+                self.assertEqual(bytes(first), b"world")
+                self.assertEqual(bytes(second), b"\x00" * 6)
+                # preadv does not move the file offset
+                self.assertEqual(os.read(fd, 5), b"hello")
+            finally:
+                os.close(fd)
+
+    def test_preadv_zero_bytes_returns_empty(self) -> None:
+        if not hasattr(os, "preadv"):
+            self.skipTest("preadv not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                first = bytearray(5)
+                # Reading from offset beyond EOF returns empty
+                self.assertEqual(preadv(fd, [first], 10), 0)
+            finally:
+                os.close(fd)
+
+    def test_preadv_at_eof_returns_empty(self) -> None:
+        if not hasattr(os, "preadv"):
+            self.skipTest("preadv not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hi")
+                first = bytearray(5)
+                self.assertEqual(preadv(fd, [first], 10), 0)
+            finally:
+                os.close(fd)
+
+    def test_preadv_type_error(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in ["1", 1.5, None, True]:
+                with self.subTest(fd=bad):
+                    with self.assertRaises(TypeError):
+                        preadv(bad, [], 0)  # type: ignore[arg-type]
+                with self.subTest(offset=bad):
+                    with self.assertRaises(TypeError):
+                        preadv(read_fd, [bytearray(1)], bad)  # type: ignore[arg-type]
+            for bad in [123, None, "ab", b"ab", [b"ab"], [memoryview(b"ab")], ["ab"]]:
+                with self.subTest(buffers=bad):
+                    with self.assertRaises(TypeError):
+                        preadv(read_fd, bad, 0)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_preadv_value_error_negative(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            with self.assertRaises(ValueError):
+                preadv(-1, [bytearray(1)], 0)
+            with self.assertRaises(ValueError):
+                preadv(read_fd, [bytearray(1)], -1)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_preadv_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "preadv"):
+            self.skipTest("preadv not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                preadv(fd, [bytearray(1)], 0)
+
+
+class TestPwritev(unittest.TestCase):
+    def test_pwritev_writes_at_offset_and_returns_count(self) -> None:
+        if not hasattr(os, "pwritev"):
+            self.skipTest("pwritev not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                self.assertEqual(pwritev(fd, [b"XYZ"], 2), 3)
+                _ = lseek(fd, 0, os.SEEK_SET)
+                self.assertEqual(os.read(fd, 10), b"heXYZ")
+            finally:
+                os.close(fd)
+
+    def test_pwritev_accepts_bytearray_and_memoryview(self) -> None:
+        if not hasattr(os, "pwritev"):
+            self.skipTest("pwritev not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                self.assertEqual(pwritev(fd, [bytearray(b"XY"), memoryview(b"Z")], 1), 3)
+                _ = lseek(fd, 0, os.SEEK_SET)
+                self.assertEqual(os.read(fd, 10), b"hXYZo")
+            finally:
+                os.close(fd)
+
+    def test_pwritev_type_error(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in ["1", 1.5, None, True]:
+                with self.subTest(fd=bad):
+                    with self.assertRaises(TypeError):
+                        pwritev(bad, [b"x"], 0)  # type: ignore[arg-type]
+                with self.subTest(offset=bad):
+                    with self.assertRaises(TypeError):
+                        pwritev(write_fd, [b"x"], bad)  # type: ignore[arg-type]
+            for bad in [123, None, "ab", b"ab", ["ab"], [123]]:
+                with self.subTest(buffers=bad):
+                    with self.assertRaises(TypeError):
+                        pwritev(write_fd, bad, 0)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pwritev_value_error_negative(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            with self.assertRaises(ValueError):
+                pwritev(-1, [b"x"], 0)
+            with self.assertRaises(ValueError):
+                pwritev(write_fd, [b"x"], -1)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pwritev_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "pwritev"):
+            self.skipTest("pwritev not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                pwritev(fd, [b"x"], 0)
 
 
 class TestFtruncate(unittest.TestCase):

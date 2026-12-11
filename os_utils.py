@@ -66,7 +66,9 @@ __all__: list[str] = [
     "pipe",
     "pipe2",
     "pread",
+    "preadv",
     "pwrite",
+    "pwritev",
     "read",
     "readv",
     "readlink",
@@ -1743,6 +1745,144 @@ def pwrite(fd: int, data: bytes | bytearray | memoryview, offset: int) -> int:
     if not hasattr(os, "pwrite"):
         raise NotImplementedError("pwrite is not available on this platform")
     return os.pwrite(fd, data, offset)
+
+
+def preadv(fd: int, buffers: Sequence[bytearray | memoryview], offset: int) -> int:
+    """Read into each buffer in *buffers* from *fd* at *offset* and return the count read.
+
+    Delegates to :func:`os.preadv`, which transfers data from *fd* into each
+    writable buffer (:class:`bytearray` or writable :class:`memoryview`) in
+    *buffers* in turn — filling the first buffer before moving on to the
+    next — and returns the total number of bytes read, which may be less
+    than the combined capacity of *buffers* (for example at end-of-file).
+    An empty *buffers* sequence reads nothing and returns ``0``. The
+    positional vectored companion to `pread` and `readv`.
+
+    Args:
+        fd: Open file descriptor to read from (a non-negative int).
+        buffers: Sequence of writable buffers to read into.
+        offset: Byte offset in the file at which to read (a non-negative int).
+
+    Returns:
+        The number of bytes read (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``), if
+            *buffers* is not a sequence of writable buffers, or if a
+            buffer is not a :class:`bytearray` or writable
+            :class:`memoryview`; or if ``offset`` is not an int.
+        ValueError: If ``fd`` or ``offset`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for reading.
+        NotImplementedError: If the platform does not support ``preadv``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_RDWR | os.O_CREAT)
+        ...     try:
+        ...         _ = os.write(fd, b"hello world")
+        ...         first, second = bytearray(5), bytearray(6)
+        ...         _ = preadv(fd, [first, second], 0)
+        ...         (bytes(first), bytes(second))
+        ...     finally:
+        ...         os.close(fd)
+        (b'hello', b' world')
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if isinstance(buffers, (str, bytes, bytearray, memoryview)) or not isinstance(
+        buffers, Sequence
+    ):
+        raise TypeError(
+            "buffers must be a sequence of writable buffers "
+            "(bytearray or writable memoryview)"
+        )
+    for buffer in buffers:
+        if isinstance(buffer, bytearray):
+            continue
+        if isinstance(buffer, memoryview) and not buffer.readonly:
+            continue
+        raise TypeError(
+            "buffers must be a sequence of writable buffers "
+            "(bytearray or writable memoryview)"
+        )
+    if not isinstance(offset, int) or isinstance(offset, bool):
+        raise TypeError("offset must be an integer")
+    if offset < 0:
+        raise ValueError("offset must be non-negative")
+    if not hasattr(os, "preadv"):
+        raise NotImplementedError("preadv is not available on this platform")
+    return os.preadv(fd, buffers, offset)  # type: ignore[arg-type]
+
+
+def pwritev(fd: int, buffers: Sequence[bytes | bytearray | memoryview], offset: int) -> int:
+    """Write each buffer in *buffers* to *fd* at *offset* and return the count written.
+
+    Delegates to :func:`os.pwritev`, which writes the contents of every
+    bytes-like object (:class:`bytes`, :class:`bytearray`, or
+    :class:`memoryview`) in *buffers* to *fd* starting at *offset* with a
+    single system call and returns the total number of bytes written; fewer
+    than the combined length of *buffers* may be written (for example to a
+    non-blocking file descriptor), so callers needing a complete write should
+    check the return value. An empty *buffers* sequence writes nothing and
+    returns ``0``. The positional vectored companion to `pwrite` and `writev`.
+
+    Args:
+        fd: Open file descriptor to write to (a non-negative int).
+        buffers: Sequence of bytes-like objects to write.
+        offset: Byte offset in the file at which to write (a non-negative int).
+
+    Returns:
+        The number of bytes written (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``), if
+            *buffers* is not a sequence of bytes-like objects, or if a
+            buffer is not bytes-like; or if ``offset`` is not an int.
+        ValueError: If ``fd`` or ``offset`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for writing.
+        NotImplementedError: If the platform does not support ``pwritev``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+        ...     try:
+        ...         pwritev(fd, [b"hello ", bytearray(b"world")], 0)
+        ...     finally:
+        ...         os.close(fd)
+        11
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if isinstance(buffers, (str, bytes, bytearray, memoryview)) or not isinstance(
+        buffers, Sequence
+    ):
+        raise TypeError(
+            "buffers must be a sequence of bytes-like objects "
+            "(bytes, bytearray, memoryview)"
+        )
+    for buffer in buffers:
+        if not isinstance(buffer, (bytes, bytearray, memoryview)):
+            raise TypeError(
+                "buffers must be a sequence of bytes-like objects "
+                "(bytes, bytearray, memoryview)"
+            )
+    if not isinstance(offset, int) or isinstance(offset, bool):
+        raise TypeError("offset must be an integer")
+    if offset < 0:
+        raise ValueError("offset must be non-negative")
+    if not hasattr(os, "pwritev"):
+        raise NotImplementedError("pwritev is not available on this platform")
+    return os.pwritev(fd, buffers, offset)  # type: ignore[arg-type]
 
 
 def readv(fd: int, buffers: Sequence[bytearray | memoryview]) -> int:
