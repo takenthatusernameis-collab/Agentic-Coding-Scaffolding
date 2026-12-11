@@ -24,6 +24,7 @@ __all__: list[str] = [
     "expand_path",
     "find_executable",
     "fspath",
+    "fchdir",
     "fdatasync",
     "fsdecode",
     "fsencode",
