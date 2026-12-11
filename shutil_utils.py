@@ -16,6 +16,7 @@ __all__: list[str] = [
     "copy_file",
     "copyfile",
     "copy",
+    "copy2",
     "copymode",
     "copystat",
     "copy_tree",
@@ -56,6 +57,43 @@ def copy(src: Union[str, Path], dst: Union[str, Path]) -> str:
     dst = Path(dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     return str(shutil.copy(src, dst))
+
+
+def copy2(src: Union[str, Path], dst: Union[str, Path]) -> str:
+    """Copy ``src`` to ``dst`` including metadata and return the destination path.
+
+    Unlike :func:`copy`, file status (permission bits, access/modification
+    times) is copied along with the contents, mirroring :func:`shutil.copy2`.
+
+    Args:
+        src: Source path.
+        dst: Destination path.
+
+    Returns:
+        The destination path as a string.
+
+    Raises:
+        TypeError: If *src* or *dst* is not a str or Path.
+        FileNotFoundError: If *src* does not exist.  # audit-ignore: FileNotFoundError
+        OSError: on other I/O errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "src.txt")
+        ...     dst = os.path.join(tmp, "dst.txt")
+        ...     _ = open(src, "w").write("x")
+        ...     copy2(src, dst)
+        '...dst.txt'
+    """
+    if not isinstance(src, (str, Path)):
+        raise TypeError("src must be a str or Path")
+    if not isinstance(dst, (str, Path)):
+        raise TypeError("dst must be a str or Path")
+    src = Path(src)
+    dst = Path(dst)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    return str(shutil.copy2(src, dst))
 
 
 def copystat(src: Union[str, Path], dst: Union[str, Path]) -> None:
