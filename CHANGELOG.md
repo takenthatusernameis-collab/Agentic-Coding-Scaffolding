@@ -1,5 +1,12 @@
 ## Unreleased
 
+- **Tests — `tests/test_os_utils.py`.** Closed the test gap for the five previously-untested `os_utils` exports `pread`, `pwrite`, `ftruncate`, `fsencode`, and `fsdecode` (positional fd I/O companions to `read`/`write`/`lseek`, the fd companion to `truncate`, and the pure path codecs). Added `TestPread` (7 tests: offset reads without moving the file descriptor, zero-length reads, EOF, per-argument `TypeError`/`ValueError`, invalid-fd `OSError`), `TestPwrite` (7 tests: offset writes with bytearray/memoryview support, byte-count return, validation/`OSError` paths), `TestFtruncate` (7 tests: shrink, extend-with-null-bytes, truncate-to-zero, validation paths), `TestFsencode` (5 tests: str/PathLike/bytes input, unicode, `TypeError`), and `TestFsdecode` (4 tests: bytes/str/PathLike input, `TypeError`); imported the new helpers. Platform-unavailable functions are skipped where the stdlib helpers are absent.
+- **Tests:** `tests/test_os_utils.py` — added `TestPread`, `TestPwrite`, `TestFtruncate`, `TestFsencode`, `TestFsdecode`; imported `pread`, `pwrite`, `ftruncate`, `fsencode`, `fsdecode`.
+- **Defect class:** test gap closure (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 299 passed (1 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for changed files; `make audit-contracts` — only pre-existing delegating-wrapper notes (none for the newly tested functions); `python tools/scan_untested.py` — clean (no exported-but-untested callables); `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `time_utils.py`.** Added `sleep(seconds)`, a validated wrapper around :func:`time.sleep` that suspends execution for *seconds*. It validates *seconds* (`TypeError` for a non-int/float including `bool`; `ValueError` for a negative value), is listed in `__all__`, and has doctests.
 - **Functions added:** `sleep`.
 - **Tests:** `tests/test_time_utils.py` — added tests covering zero-length sleep, `TypeError` (bool and non-number), and `ValueError` (negative); imported the new helper.

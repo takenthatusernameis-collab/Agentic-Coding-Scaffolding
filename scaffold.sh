@@ -96123,6 +96123,13 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Tests — `tests/test_os_utils.py`.** Closed the test gap for the five previously-untested `os_utils` exports `pread`, `pwrite`, `ftruncate`, `fsencode`, and `fsdecode` (positional fd I/O companions to `read`/`write`/`lseek`, the fd companion to `truncate`, and the pure path codecs). Added `TestPread` (7 tests: offset reads without moving the file descriptor, zero-length reads, EOF, per-argument `TypeError`/`ValueError`, invalid-fd `OSError`), `TestPwrite` (7 tests: offset writes with bytearray/memoryview support, byte-count return, validation/`OSError` paths), `TestFtruncate` (7 tests: shrink, extend-with-null-bytes, truncate-to-zero, validation paths), `TestFsencode` (5 tests: str/PathLike/bytes input, unicode, `TypeError`), and `TestFsdecode` (4 tests: bytes/str/PathLike input, `TypeError`); imported the new helpers. Platform-unavailable functions are skipped where the stdlib helpers are absent.
+- **Tests:** `tests/test_os_utils.py` — added `TestPread`, `TestPwrite`, `TestFtruncate`, `TestFsencode`, `TestFsdecode`; imported `pread`, `pwrite`, `ftruncate`, `fsencode`, `fsdecode`.
+- **Defect class:** test gap closure (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 299 passed (1 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for changed files; `make audit-contracts` — only pre-existing delegating-wrapper notes (none for the newly tested functions); `python tools/scan_untested.py` — clean (no exported-but-untested callables); `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `time_utils.py`.** Added `sleep(seconds)`, a validated wrapper around :func:`time.sleep` that suspends execution for *seconds*. It validates *seconds* (`TypeError` for a non-int/float including `bool`; `ValueError` for a negative value), is listed in `__all__`, and has doctests.
 - **Functions added:** `sleep`.
 - **Tests:** `tests/test_time_utils.py` — added tests covering zero-length sleep, `TypeError` (bool and non-number), and `ValueError` (negative); imported the new helper.
@@ -134973,8 +134980,11 @@ __all__: list[str] = [
     "find_executable",
     "fspath",
     "fdatasync",
+    "fsdecode",
+    "fsencode",
     "fsync",
     "fstat",
+    "ftruncate",
     "get_cpu_count",
     "get_cwd",
     "get_disk_usage",
@@ -135009,6 +135019,8 @@ __all__: list[str] = [
     "makedirs",
     "pipe",
     "pipe2",
+    "pread",
+    "pwrite",
     "read",
     "readlink",
     "realpath",
@@ -135573,6 +135585,61 @@ def fspath(path: str | os.PathLike[str]) -> str:
         '/tmp'
     """
     return os.fspath(path)
+
+
+def fsencode(path: str | os.PathLike[str]) -> bytes:
+    """Encode the path-like *path* to bytes using the filesystem encoding.
+
+    Delegates to :func:`os.fsencode`, which encodes *path* (a str or an
+    object implementing ``__fspath__``) using the filesystem encoding and
+    error handler. The companion to `fsdecode`.
+
+    Args:
+        path: A path-like object (str or os.PathLike).
+
+    Returns:
+        The encoded filesystem path as bytes.
+
+    Raises:
+        TypeError: If ``path`` is not a string or path-like object.
+        UnicodeEncodeError: If *path* cannot be encoded with the filesystem
+            encoding.
+
+    Examples:
+        >>> fsencode("/tmp")
+        b'/tmp'
+        >>> from pathlib import Path
+        >>> fsencode(Path("/tmp"))
+        b'/tmp'
+    """
+    return os.fsencode(path)
+
+
+def fsdecode(path: bytes | os.PathLike[bytes] | str) -> str:
+    """Decode *path* to a str using the filesystem encoding.
+
+    Delegates to :func:`os.fsdecode`, which decodes *path* (bytes, a str
+    returned unchanged, or an object implementing ``__fspath__``) using the
+    filesystem encoding and error handler. The companion to `fsencode`.
+
+    Args:
+        path: A path-like object (bytes, str, or os.PathLike).
+
+    Returns:
+        The decoded filesystem path as a string.
+
+    Raises:
+        TypeError: If ``path`` is not bytes, a string, or a path-like object.
+        UnicodeDecodeError: If *path* cannot be decoded with the filesystem
+            encoding.
+
+    Examples:
+        >>> fsdecode(b"/tmp")
+        '/tmp'
+        >>> fsdecode("/tmp")
+        '/tmp'
+    """
+    return os.fsdecode(path)
 
 
 def chdir(path: str) -> None:
@@ -136478,6 +136545,119 @@ def write(fd: int, data: bytes | bytearray | memoryview) -> int:
     return os.write(fd, data)
 
 
+def pread(fd: int, n: int, offset: int) -> bytes:
+    """Read up to *n* bytes from the file descriptor *fd* at *offset*.
+
+    Delegates to :func:`os.pread`, which reads at most *n* bytes from *fd*
+    starting at *offset* without changing the file offset of *fd*. Fewer
+    than *n* bytes may be returned (for example at end-of-file), and an
+    empty :class:`bytes` object signals end-of-file on a regular file. The
+    companion to `pwrite`; pair with `lseek` to choose where in a file the
+    data lands.
+
+    Args:
+        fd: Open file descriptor to read from (a non-negative int).
+        n: Maximum number of bytes to read (a non-negative int; ``0``
+            returns an empty :class:`bytes` object without reading).
+        offset: Byte offset in the file at which to read (a non-negative int).
+
+    Returns:
+        Up to *n* bytes read from *fd* at *offset*.
+
+    Raises:
+        TypeError: If ``fd``, ``n``, or ``offset`` is not an int (including
+            ``bool``).
+        ValueError: If ``fd``, ``n``, or ``offset`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for reading.
+        NotImplementedError: If the platform does not support ``pread``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_RDWR | os.O_CREAT)
+        ...     try:
+        ...         _ = os.write(fd, b"hello world")
+        ...         _ = lseek(fd, 0, os.SEEK_SET)
+        ...         pread(fd, 5, 6)
+        ...     finally:
+        ...         os.close(fd)
+        b'world'
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(n, int) or isinstance(n, bool):
+        raise TypeError("n must be an integer")
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    if not isinstance(offset, int) or isinstance(offset, bool):
+        raise TypeError("offset must be an integer")
+    if offset < 0:
+        raise ValueError("offset must be non-negative")
+    if not hasattr(os, "pread"):
+        raise NotImplementedError("pread is not available on this platform")
+    return os.pread(fd, n, offset)
+
+
+def pwrite(fd: int, data: bytes | bytearray | memoryview, offset: int) -> int:
+    """Write *data* to the file descriptor *fd* at *offset* and return the count written.
+
+    Delegates to :func:`os.pwrite`, which writes the bytes-like object
+    *data* (:class:`bytes`, :class:`bytearray`, or :class:`memoryview`) to
+    *fd* starting at *offset* without changing the file offset of *fd*, and
+    returns the number of bytes written; fewer than ``len(data)`` bytes may
+    be written (for example to a non-blocking file descriptor), so callers
+    needing a complete write should check the return value. The companion to
+    `pread`.
+
+    Args:
+        fd: Open file descriptor to write to (a non-negative int).
+        data: Bytes-like object to write.
+        offset: Byte offset in the file at which to write (a non-negative int).
+
+    Returns:
+        The number of bytes written (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` or ``offset`` is not an int (including ``bool``),
+            or *data* is not bytes-like.
+        ValueError: If ``fd`` or ``offset`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for writing.
+        NotImplementedError: If the platform does not support ``pwrite``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_RDWR | os.O_CREAT)
+        ...     try:
+        ...         _ = os.write(fd, b"hello")
+        ...         _ = pwrite(fd, b"XYZ", 2)
+        ...         _ = lseek(fd, 0, os.SEEK_SET)
+        ...         os.read(fd, 10)
+        ...     finally:
+        ...         os.close(fd)
+        b'heXYZ'
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(data, (bytes, bytearray, memoryview)):
+        raise TypeError("data must be bytes-like (bytes, bytearray, memoryview)")
+    if not isinstance(offset, int) or isinstance(offset, bool):
+        raise TypeError("offset must be an integer")
+    if offset < 0:
+        raise ValueError("offset must be non-negative")
+    if not hasattr(os, "pwrite"):
+        raise NotImplementedError("pwrite is not available on this platform")
+    return os.pwrite(fd, data, offset)
+
+
 def utime(path: str, times: Optional[Sequence[float]] = None) -> None:
     """Set the access and modification times of the file at *path*.
 
@@ -136569,6 +136749,52 @@ def truncate(path: str, length: int) -> None:
     if length < 0:
         raise ValueError("length must be non-negative")
     os.truncate(path, length)
+
+
+def ftruncate(fd: int, length: int) -> None:
+    """Truncate the file corresponding to the file descriptor *fd* to *length* bytes.
+
+    Delegates to :func:`os.ftruncate`, the file-descriptor companion to
+    `truncate`. Shrinking discards the content past *length* bytes; growing
+    extends the file with null bytes, as does the underlying system call.
+    Unlike `truncate`, this operates on an open file descriptor rather than
+    a path.
+
+    Args:
+        fd: Open file descriptor to truncate (a non-negative int).
+        length: New length of the file in bytes (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` or ``length`` is not an int (including ``bool``).
+        ValueError: If ``fd`` or ``length`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support ``ftruncate``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_RDWR | os.O_CREAT)
+        ...     try:
+        ...         _ = os.write(fd, b"data")
+        ...         ftruncate(fd, 2)
+        ...         _ = lseek(fd, 0, os.SEEK_SET)
+        ...         os.read(fd, 10)
+        ...     finally:
+        ...         os.close(fd)
+        b'da'
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(length, int) or isinstance(length, bool):
+        raise TypeError("length must be an integer")
+    if length < 0:
+        raise ValueError("length must be non-negative")
+    if not hasattr(os, "ftruncate"):
+        raise NotImplementedError("ftruncate is not available on this platform")
+    os.ftruncate(fd, length)
 
 
 def fsync(fd: int) -> None:
@@ -137316,9 +137542,12 @@ from os_utils import (
     expand_path,
     fdatasync,
     find_executable,
+    fsdecode,
+    fsencode,
     fspath,
     fstat,
     fsync,
+    ftruncate,
     get_blocking,
     get_cpu_count,
     get_cwd,
@@ -137353,6 +137582,8 @@ from os_utils import (
     mkfifo,
     pipe,
     pipe2,
+    pread,
+    pwrite,
     read,
     readlink,
     realpath,
@@ -139439,6 +139670,267 @@ class TestWaitstatusToExitcode(unittest.TestCase):
     def test_value_error_negative_status(self) -> None:
         with self.assertRaises(ValueError):
             waitstatus_to_exitcode(-1)
+
+
+class TestFsencode(unittest.TestCase):
+    def test_fsencode_str_returns_bytes(self) -> None:
+        self.assertEqual(fsencode("/tmp"), b"/tmp")
+        self.assertIsInstance(fsencode("/tmp"), bytes)
+
+    def test_fsencode_pathlike_returns_bytes(self) -> None:
+        from pathlib import Path
+
+        self.assertEqual(fsencode(Path("/tmp")), b"/tmp")
+
+    def test_fsencode_bytes_returned_unchanged(self) -> None:
+        self.assertEqual(fsencode(b"/tmp"), b"/tmp")  # type: ignore[arg-type]
+
+    def test_fsencode_unicode(self) -> None:
+        self.assertEqual(fsencode("/tmp/café"), "/tmp/café".encode())
+
+    def test_fsencode_type_error(self) -> None:
+        for bad in [1, 1.5, None, True, ["a"], {"a": 1}]:
+            with self.subTest(path=bad):
+                with self.assertRaises(TypeError):
+                    fsencode(bad)  # type: ignore[arg-type]
+
+
+class TestFsdecode(unittest.TestCase):
+    def test_fsdecode_bytes_returns_str(self) -> None:
+        self.assertEqual(fsdecode(b"/tmp"), "/tmp")
+        self.assertIsInstance(fsdecode(b"/tmp"), str)
+
+    def test_fsdecode_str_returned_unchanged(self) -> None:
+        self.assertEqual(fsdecode("/tmp"), "/tmp")
+
+    def test_fsdecode_pathlike_returns_str(self) -> None:
+        from pathlib import Path
+
+        self.assertEqual(fsdecode(Path("/tmp")), "/tmp")  # type: ignore[arg-type]
+
+    def test_fsdecode_type_error(self) -> None:
+        for bad in [1, 1.5, None, True, ["a"], {"a": 1}]:
+            with self.subTest(path=bad):
+                with self.assertRaises(TypeError):
+                    fsdecode(bad)  # type: ignore[arg-type]
+
+
+class TestPread(unittest.TestCase):
+    def test_pread_reads_at_offset_without_moving_fd(self) -> None:
+        if not hasattr(os, "pread"):
+            self.skipTest("pread not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello world")
+                _ = lseek(fd, 0, os.SEEK_SET)
+                self.assertEqual(pread(fd, 5, 6), b"world")
+                # pread does not move the file offset
+                self.assertEqual(os.read(fd, 5), b"hello")
+            finally:
+                os.close(fd)
+
+    def test_pread_zero_bytes_returns_empty(self) -> None:
+        if not hasattr(os, "pread"):
+            self.skipTest("pread not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                self.assertEqual(pread(fd, 0, 0), b"")
+            finally:
+                os.close(fd)
+
+    def test_pread_at_eof_returns_empty(self) -> None:
+        if not hasattr(os, "pread"):
+            self.skipTest("pread not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hi")
+                self.assertEqual(pread(fd, 5, 10), b"")
+            finally:
+                os.close(fd)
+
+    def test_pread_type_error(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in ["1", 1.5, None, True]:
+                with self.subTest(fd=bad):
+                    with self.assertRaises(TypeError):
+                        pread(bad, 1, 0)  # type: ignore[arg-type]
+                with self.subTest(n=bad):
+                    with self.assertRaises(TypeError):
+                        pread(read_fd, bad, 0)  # type: ignore[arg-type]
+                with self.subTest(offset=bad):
+                    with self.assertRaises(TypeError):
+                        pread(read_fd, 1, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pread_value_error_negative(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            with self.assertRaises(ValueError):
+                pread(-1, 1, 0)
+            with self.assertRaises(ValueError):
+                pread(read_fd, -1, 0)
+            with self.assertRaises(ValueError):
+                pread(read_fd, 1, -1)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pread_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "pread"):
+            self.skipTest("pread not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                pread(fd, 1, 0)
+
+
+class TestPwrite(unittest.TestCase):
+    def test_pwrite_writes_at_offset_and_returns_count(self) -> None:
+        if not hasattr(os, "pwrite"):
+            self.skipTest("pwrite not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                self.assertEqual(pwrite(fd, b"XYZ", 2), 3)
+                _ = lseek(fd, 0, os.SEEK_SET)
+                self.assertEqual(os.read(fd, 10), b"heXYZ")
+            finally:
+                os.close(fd)
+
+    def test_pwrite_accepts_bytearray_and_memoryview(self) -> None:
+        if not hasattr(os, "pwrite"):
+            self.skipTest("pwrite not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                self.assertEqual(pwrite(fd, bytearray(b"XY"), 1), 2)
+                self.assertEqual(pwrite(fd, memoryview(b"Z"), 3), 1)
+                _ = lseek(fd, 0, os.SEEK_SET)
+                self.assertEqual(os.read(fd, 10), b"hXYZo")
+            finally:
+                os.close(fd)
+
+    def test_pwrite_type_error(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in ["1", 1.5, None, True]:
+                with self.subTest(fd=bad):
+                    with self.assertRaises(TypeError):
+                        pwrite(bad, b"x", 0)  # type: ignore[arg-type]
+                with self.subTest(offset=bad):
+                    with self.assertRaises(TypeError):
+                        pwrite(write_fd, b"x", bad)  # type: ignore[arg-type]
+            for bad in ["x", 123, None, 1.5]:
+                with self.subTest(data=bad):
+                    with self.assertRaises(TypeError):
+                        pwrite(write_fd, bad, 0)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pwrite_value_error_negative(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            with self.assertRaises(ValueError):
+                pwrite(-1, b"x", 0)
+            with self.assertRaises(ValueError):
+                pwrite(write_fd, b"x", -1)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pwrite_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "pwrite"):
+            self.skipTest("pwrite not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                pwrite(fd, b"x", 0)
+
+
+class TestFtruncate(unittest.TestCase):
+    def test_ftruncate_shrinks_file(self) -> None:
+        if not hasattr(os, "ftruncate"):
+            self.skipTest("ftruncate not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"data")
+                ftruncate(fd, 2)
+                _ = lseek(fd, 0, os.SEEK_SET)
+                self.assertEqual(os.read(fd, 10), b"da")
+            finally:
+                os.close(fd)
+
+    def test_ftruncate_extends_file_with_null_bytes(self) -> None:
+        if not hasattr(os, "ftruncate"):
+            self.skipTest("ftruncate not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"data")
+                ftruncate(fd, 6)
+                self.assertEqual(lseek(fd, 0, os.SEEK_END), 6)
+            finally:
+                os.close(fd)
+
+    def test_ftruncate_to_zero(self) -> None:
+        if not hasattr(os, "ftruncate"):
+            self.skipTest("ftruncate not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"data")
+                ftruncate(fd, 0)
+                self.assertEqual(lseek(fd, 0, os.SEEK_END), 0)
+            finally:
+                os.close(fd)
+
+    def test_ftruncate_type_error(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in ["1", 1.5, None, True]:
+                with self.subTest(fd=bad):
+                    with self.assertRaises(TypeError):
+                        ftruncate(bad, 1)  # type: ignore[arg-type]
+                with self.subTest(length=bad):
+                    with self.assertRaises(TypeError):
+                        ftruncate(read_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_ftruncate_value_error_negative(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            with self.assertRaises(ValueError):
+                ftruncate(-1, 1)
+            with self.assertRaises(ValueError):
+                ftruncate(read_fd, -1)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

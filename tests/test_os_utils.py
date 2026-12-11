@@ -18,9 +18,12 @@ from os_utils import (
     expand_path,
     fdatasync,
     find_executable,
+    fsdecode,
+    fsencode,
     fspath,
     fstat,
     fsync,
+    ftruncate,
     get_blocking,
     get_cpu_count,
     get_cwd,
@@ -55,6 +58,8 @@ from os_utils import (
     mkfifo,
     pipe,
     pipe2,
+    pread,
+    pwrite,
     read,
     readlink,
     realpath,
@@ -2141,3 +2146,264 @@ class TestWaitstatusToExitcode(unittest.TestCase):
     def test_value_error_negative_status(self) -> None:
         with self.assertRaises(ValueError):
             waitstatus_to_exitcode(-1)
+
+
+class TestFsencode(unittest.TestCase):
+    def test_fsencode_str_returns_bytes(self) -> None:
+        self.assertEqual(fsencode("/tmp"), b"/tmp")
+        self.assertIsInstance(fsencode("/tmp"), bytes)
+
+    def test_fsencode_pathlike_returns_bytes(self) -> None:
+        from pathlib import Path
+
+        self.assertEqual(fsencode(Path("/tmp")), b"/tmp")
+
+    def test_fsencode_bytes_returned_unchanged(self) -> None:
+        self.assertEqual(fsencode(b"/tmp"), b"/tmp")  # type: ignore[arg-type]
+
+    def test_fsencode_unicode(self) -> None:
+        self.assertEqual(fsencode("/tmp/café"), "/tmp/café".encode())
+
+    def test_fsencode_type_error(self) -> None:
+        for bad in [1, 1.5, None, True, ["a"], {"a": 1}]:
+            with self.subTest(path=bad):
+                with self.assertRaises(TypeError):
+                    fsencode(bad)  # type: ignore[arg-type]
+
+
+class TestFsdecode(unittest.TestCase):
+    def test_fsdecode_bytes_returns_str(self) -> None:
+        self.assertEqual(fsdecode(b"/tmp"), "/tmp")
+        self.assertIsInstance(fsdecode(b"/tmp"), str)
+
+    def test_fsdecode_str_returned_unchanged(self) -> None:
+        self.assertEqual(fsdecode("/tmp"), "/tmp")
+
+    def test_fsdecode_pathlike_returns_str(self) -> None:
+        from pathlib import Path
+
+        self.assertEqual(fsdecode(Path("/tmp")), "/tmp")  # type: ignore[arg-type]
+
+    def test_fsdecode_type_error(self) -> None:
+        for bad in [1, 1.5, None, True, ["a"], {"a": 1}]:
+            with self.subTest(path=bad):
+                with self.assertRaises(TypeError):
+                    fsdecode(bad)  # type: ignore[arg-type]
+
+
+class TestPread(unittest.TestCase):
+    def test_pread_reads_at_offset_without_moving_fd(self) -> None:
+        if not hasattr(os, "pread"):
+            self.skipTest("pread not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello world")
+                _ = lseek(fd, 0, os.SEEK_SET)
+                self.assertEqual(pread(fd, 5, 6), b"world")
+                # pread does not move the file offset
+                self.assertEqual(os.read(fd, 5), b"hello")
+            finally:
+                os.close(fd)
+
+    def test_pread_zero_bytes_returns_empty(self) -> None:
+        if not hasattr(os, "pread"):
+            self.skipTest("pread not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                self.assertEqual(pread(fd, 0, 0), b"")
+            finally:
+                os.close(fd)
+
+    def test_pread_at_eof_returns_empty(self) -> None:
+        if not hasattr(os, "pread"):
+            self.skipTest("pread not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hi")
+                self.assertEqual(pread(fd, 5, 10), b"")
+            finally:
+                os.close(fd)
+
+    def test_pread_type_error(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in ["1", 1.5, None, True]:
+                with self.subTest(fd=bad):
+                    with self.assertRaises(TypeError):
+                        pread(bad, 1, 0)  # type: ignore[arg-type]
+                with self.subTest(n=bad):
+                    with self.assertRaises(TypeError):
+                        pread(read_fd, bad, 0)  # type: ignore[arg-type]
+                with self.subTest(offset=bad):
+                    with self.assertRaises(TypeError):
+                        pread(read_fd, 1, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pread_value_error_negative(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            with self.assertRaises(ValueError):
+                pread(-1, 1, 0)
+            with self.assertRaises(ValueError):
+                pread(read_fd, -1, 0)
+            with self.assertRaises(ValueError):
+                pread(read_fd, 1, -1)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pread_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "pread"):
+            self.skipTest("pread not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                pread(fd, 1, 0)
+
+
+class TestPwrite(unittest.TestCase):
+    def test_pwrite_writes_at_offset_and_returns_count(self) -> None:
+        if not hasattr(os, "pwrite"):
+            self.skipTest("pwrite not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                self.assertEqual(pwrite(fd, b"XYZ", 2), 3)
+                _ = lseek(fd, 0, os.SEEK_SET)
+                self.assertEqual(os.read(fd, 10), b"heXYZ")
+            finally:
+                os.close(fd)
+
+    def test_pwrite_accepts_bytearray_and_memoryview(self) -> None:
+        if not hasattr(os, "pwrite"):
+            self.skipTest("pwrite not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"hello")
+                self.assertEqual(pwrite(fd, bytearray(b"XY"), 1), 2)
+                self.assertEqual(pwrite(fd, memoryview(b"Z"), 3), 1)
+                _ = lseek(fd, 0, os.SEEK_SET)
+                self.assertEqual(os.read(fd, 10), b"hXYZo")
+            finally:
+                os.close(fd)
+
+    def test_pwrite_type_error(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in ["1", 1.5, None, True]:
+                with self.subTest(fd=bad):
+                    with self.assertRaises(TypeError):
+                        pwrite(bad, b"x", 0)  # type: ignore[arg-type]
+                with self.subTest(offset=bad):
+                    with self.assertRaises(TypeError):
+                        pwrite(write_fd, b"x", bad)  # type: ignore[arg-type]
+            for bad in ["x", 123, None, 1.5]:
+                with self.subTest(data=bad):
+                    with self.assertRaises(TypeError):
+                        pwrite(write_fd, bad, 0)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pwrite_value_error_negative(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            with self.assertRaises(ValueError):
+                pwrite(-1, b"x", 0)
+            with self.assertRaises(ValueError):
+                pwrite(write_fd, b"x", -1)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_pwrite_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "pwrite"):
+            self.skipTest("pwrite not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_WRONLY | os.O_CREAT)
+            os.close(fd)
+            with self.assertRaises(OSError):
+                pwrite(fd, b"x", 0)
+
+
+class TestFtruncate(unittest.TestCase):
+    def test_ftruncate_shrinks_file(self) -> None:
+        if not hasattr(os, "ftruncate"):
+            self.skipTest("ftruncate not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"data")
+                ftruncate(fd, 2)
+                _ = lseek(fd, 0, os.SEEK_SET)
+                self.assertEqual(os.read(fd, 10), b"da")
+            finally:
+                os.close(fd)
+
+    def test_ftruncate_extends_file_with_null_bytes(self) -> None:
+        if not hasattr(os, "ftruncate"):
+            self.skipTest("ftruncate not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"data")
+                ftruncate(fd, 6)
+                self.assertEqual(lseek(fd, 0, os.SEEK_END), 6)
+            finally:
+                os.close(fd)
+
+    def test_ftruncate_to_zero(self) -> None:
+        if not hasattr(os, "ftruncate"):
+            self.skipTest("ftruncate not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            fd = os.open(f, os.O_RDWR | os.O_CREAT)
+            try:
+                _ = os.write(fd, b"data")
+                ftruncate(fd, 0)
+                self.assertEqual(lseek(fd, 0, os.SEEK_END), 0)
+            finally:
+                os.close(fd)
+
+    def test_ftruncate_type_error(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            for bad in ["1", 1.5, None, True]:
+                with self.subTest(fd=bad):
+                    with self.assertRaises(TypeError):
+                        ftruncate(bad, 1)  # type: ignore[arg-type]
+                with self.subTest(length=bad):
+                    with self.assertRaises(TypeError):
+                        ftruncate(read_fd, bad)  # type: ignore[arg-type]
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_ftruncate_value_error_negative(self) -> None:
+        read_fd, write_fd = pipe()
+        try:
+            with self.assertRaises(ValueError):
+                ftruncate(-1, 1)
+            with self.assertRaises(ValueError):
+                ftruncate(read_fd, -1)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)

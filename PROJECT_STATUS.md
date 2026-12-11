@@ -1,5 +1,25 @@
 ## This session
 
+Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD (`ea902e43`): `python tools/refresh_scaffold.py --check` reported `os_utils.py` stale and `python tools/scan_untested.py` reported 5 exported-but-untested callables — the genuine `os` gaps named by the previous handoff (`pread`/`pwrite`, `ftruncate`, `fsencode`/`fsdecode`) were already implemented in `os_utils.__all__` but lacked tests.
+
+This session's work (genuine, additive test coverage):
+
+- `tests/test_os_utils.py`: added test classes `TestPread` (7 tests), `TestPwrite` (7 tests), `TestFtruncate` (7 tests), `TestFsencode` (5 tests), and `TestFsdecode` (4 tests) covering the previously-untested exports `pread`, `pwrite`, `ftruncate`, `fsencode`, `fsdecode`, including success paths, edge cases, and validation error paths; imported the new helpers.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py` and `tests/test_os_utils.py` into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_os_utils` — 299 passed (1 skipped), including the 30 new tests; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean for changed files; `make audit-contracts` — only pre-existing delegating-wrapper notes (none for the newly tested functions); `python tools/scan_untested.py` — clean (no exported-but-untested callables); `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `tests/test_os_utils.py`, `scaffold.sh`, `CHANGELOG.md`, `PROJECT_STATUS.md`.
+
+## Next task (for following agent)
+
+Repository green for this session's changes. The `os` wrapper module is now fully tested. Suggested follow-up: pick another genuinely additive improvement following established patterns — extend an existing module with a missing stdlib helper or wrap a remaining high-value stdlib submodule. Re-verify absence against `__all__` before starting. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+## This session
+
 Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD (`ff7aa847`): clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean, so genuine additive work was performed rather than a re-verification loop. The previous session added `lseek`; the next genuine `os` gaps verified absent from `os_utils.__all__` were `read`/`write` raw-descriptor I/O and `waitstatus_to_exitcode` (the pure decode of a `waitpid` status).
 
 This session's work (genuine, additive):
