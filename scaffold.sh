@@ -5419,6 +5419,7 @@ py-modules = [
     "gettext_utils",
     "importlib_metadata_utils",
     "importlib_utils",
+    "importlib_resources_utils",
     "dis_utils",
     "ssl_utils",
     "pkgutil_utils",
@@ -220296,9 +220297,9 @@ def as_file(package: str | ModuleType, resource: str) -> Iterator[Any]:
         >>> pkgdir = os.path.join(tmpdir, "test_asfile_pkg")
         >>> os.mkdir(pkgdir)
         >>> with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
-        ...     fh.write("")
+        ...     _ = fh.write("")
         >>> with open(os.path.join(pkgdir, "data.txt"), "w") as fh:
-        ...     fh.write("hello")
+        ...     _ = fh.write("hello")
         >>> sys.path.insert(0, tmpdir)
         >>> try:
         ...     with as_file("test_asfile_pkg", "data.txt") as p:

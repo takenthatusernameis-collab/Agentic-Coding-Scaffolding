@@ -270,6 +270,7 @@ py-modules = [
     "importlib_metadata_utils",
     "importlib_resources_utils",
     "importlib_utils",
+    "importlib_resources_utils",
     "dis_utils",
     "ssl_utils",
     "pkgutil_utils",
