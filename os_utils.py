@@ -718,6 +718,45 @@ def chdir(path: str) -> None:
     os.chdir(path)
 
 
+def fchdir(fd: int) -> None:
+    """Change the current working directory to the directory referred to by *fd*.
+
+    Delegates to :func:`os.fchdir`. The file descriptor must refer to a
+    directory and is typically obtained by opening a directory with
+    :func:`os.open` using the :data:`os.O_RDONLY` flag.
+
+    Args:
+        fd: File descriptor referring to a directory (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or does not
+            refer to a directory.
+        NotImplementedError: If the platform does not support ``fchdir``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     fd = os.open(tmp, os.O_RDONLY)
+        ...     try:
+        ...         original = os.getcwd()
+        ...         fchdir(fd)
+        ...         get_cwd() == os.path.abspath(tmp)
+        ...     finally:
+        ...         os.close(fd)
+        ...         chdir(original)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "fchdir"):
+        raise NotImplementedError("fchdir is not available on this platform")
+    os.fchdir(fd)
+
+
 def chmod(path: str, mode: int) -> None:
     """Change the permission bits (mode) of the file at *path*.
 

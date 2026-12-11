@@ -16,6 +16,7 @@ from os_utils import (
     dup,
     dup2,
     expand_path,
+    fchdir,
     fdatasync,
     find_executable,
     fsdecode,
@@ -619,6 +620,46 @@ class TestChdir(unittest.TestCase):
     def test_chdir_not_found(self):
         with self.assertRaises(FileNotFoundError):
             chdir("/nonexistent/os_utils/path/xyz")
+
+
+class TestFchdir(unittest.TestCase):
+    def test_fchdir_changes_cwd(self) -> None:
+        if not hasattr(os, "fchdir"):
+            self.skipTest("fchdir not available on this platform")
+        import tempfile
+        original = get_cwd()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                fd = os.open(tmp, os.O_RDONLY)
+                try:
+                    fchdir(fd)
+                    self.assertEqual(get_cwd(), os.path.abspath(tmp))
+                finally:
+                    os.close(fd)
+        finally:
+            chdir(original)
+
+    def test_fchdir_type_error(self) -> None:
+        if not hasattr(os, "fchdir"):
+            self.skipTest("fchdir not available on this platform")
+        with self.assertRaises(TypeError):
+            fchdir("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fchdir(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fchdir(True)  # type: ignore[arg-type]
+
+    def test_fchdir_value_error_negative(self) -> None:
+        if not hasattr(os, "fchdir"):
+            self.skipTest("fchdir not available on this platform")
+        with self.assertRaises(ValueError):
+            fchdir(-1)
+
+    def test_fchdir_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "fchdir"):
+            self.skipTest("fchdir not available on this platform")
+        with self.assertRaises(OSError):
+            fchdir(999999)
 
 
 class TestListdir(unittest.TestCase):

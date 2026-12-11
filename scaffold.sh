@@ -134988,6 +134988,7 @@ __all__: list[str] = [
     "expand_path",
     "find_executable",
     "fspath",
+    "fchdir",
     "fdatasync",
     "fsdecode",
     "fsencode",
@@ -135679,6 +135680,45 @@ def chdir(path: str) -> None:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     os.chdir(path)
+
+
+def fchdir(fd: int) -> None:
+    """Change the current working directory to the directory referred to by *fd*.
+
+    Delegates to :func:`os.fchdir`. The file descriptor must refer to a
+    directory and is typically obtained by opening a directory with
+    :func:`os.open` using the :data:`os.O_RDONLY` flag.
+
+    Args:
+        fd: File descriptor referring to a directory (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or does not
+            refer to a directory.
+        NotImplementedError: If the platform does not support ``fchdir``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     fd = os.open(tmp, os.O_RDONLY)
+        ...     try:
+        ...         original = os.getcwd()
+        ...         fchdir(fd)
+        ...         get_cwd() == os.path.abspath(tmp)
+        ...     finally:
+        ...         os.close(fd)
+        ...         chdir(original)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "fchdir"):
+        raise NotImplementedError("fchdir is not available on this platform")
+    os.fchdir(fd)
 
 
 def chmod(path: str, mode: int) -> None:
@@ -137680,6 +137720,7 @@ from os_utils import (
     dup,
     dup2,
     expand_path,
+    fchdir,
     fdatasync,
     find_executable,
     fsdecode,
@@ -138283,6 +138324,46 @@ class TestChdir(unittest.TestCase):
     def test_chdir_not_found(self):
         with self.assertRaises(FileNotFoundError):
             chdir("/nonexistent/os_utils/path/xyz")
+
+
+class TestFchdir(unittest.TestCase):
+    def test_fchdir_changes_cwd(self) -> None:
+        if not hasattr(os, "fchdir"):
+            self.skipTest("fchdir not available on this platform")
+        import tempfile
+        original = get_cwd()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                fd = os.open(tmp, os.O_RDONLY)
+                try:
+                    fchdir(fd)
+                    self.assertEqual(get_cwd(), os.path.abspath(tmp))
+                finally:
+                    os.close(fd)
+        finally:
+            chdir(original)
+
+    def test_fchdir_type_error(self) -> None:
+        if not hasattr(os, "fchdir"):
+            self.skipTest("fchdir not available on this platform")
+        with self.assertRaises(TypeError):
+            fchdir("1")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fchdir(1.5)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fchdir(True)  # type: ignore[arg-type]
+
+    def test_fchdir_value_error_negative(self) -> None:
+        if not hasattr(os, "fchdir"):
+            self.skipTest("fchdir not available on this platform")
+        with self.assertRaises(ValueError):
+            fchdir(-1)
+
+    def test_fchdir_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "fchdir"):
+            self.skipTest("fchdir not available on this platform")
+        with self.assertRaises(OSError):
+            fchdir(999999)
 
 
 class TestListdir(unittest.TestCase):
