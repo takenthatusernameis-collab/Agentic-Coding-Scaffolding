@@ -25,8 +25,11 @@ __all__: list[str] = [
     "find_executable",
     "fspath",
     "fdatasync",
+    "fsdecode",
+    "fsencode",
     "fsync",
     "fstat",
+    "ftruncate",
     "get_cpu_count",
     "get_cwd",
     "get_disk_usage",
@@ -61,6 +64,8 @@ __all__: list[str] = [
     "makedirs",
     "pipe",
     "pipe2",
+    "pread",
+    "pwrite",
     "read",
     "readlink",
     "realpath",
@@ -625,6 +630,61 @@ def fspath(path: str | os.PathLike[str]) -> str:
         '/tmp'
     """
     return os.fspath(path)
+
+
+def fsencode(path: str | os.PathLike[str]) -> bytes:
+    """Encode the path-like *path* to bytes using the filesystem encoding.
+
+    Delegates to :func:`os.fsencode`, which encodes *path* (a str or an
+    object implementing ``__fspath__``) using the filesystem encoding and
+    error handler. The companion to `fsdecode`.
+
+    Args:
+        path: A path-like object (str or os.PathLike).
+
+    Returns:
+        The encoded filesystem path as bytes.
+
+    Raises:
+        TypeError: If ``path`` is not a string or path-like object.
+        UnicodeEncodeError: If *path* cannot be encoded with the filesystem
+            encoding.
+
+    Examples:
+        >>> fsencode("/tmp")
+        b'/tmp'
+        >>> from pathlib import Path
+        >>> fsencode(Path("/tmp"))
+        b'/tmp'
+    """
+    return os.fsencode(path)
+
+
+def fsdecode(path: bytes | os.PathLike[bytes] | str) -> str:
+    """Decode *path* to a str using the filesystem encoding.
+
+    Delegates to :func:`os.fsdecode`, which decodes *path* (bytes, a str
+    returned unchanged, or an object implementing ``__fspath__``) using the
+    filesystem encoding and error handler. The companion to `fsencode`.
+
+    Args:
+        path: A path-like object (bytes, str, or os.PathLike).
+
+    Returns:
+        The decoded filesystem path as a string.
+
+    Raises:
+        TypeError: If ``path`` is not bytes, a string, or a path-like object.
+        UnicodeDecodeError: If *path* cannot be decoded with the filesystem
+            encoding.
+
+    Examples:
+        >>> fsdecode(b"/tmp")
+        '/tmp'
+        >>> fsdecode("/tmp")
+        '/tmp'
+    """
+    return os.fsdecode(path)
 
 
 def chdir(path: str) -> None:
@@ -1530,6 +1590,119 @@ def write(fd: int, data: bytes | bytearray | memoryview) -> int:
     return os.write(fd, data)
 
 
+def pread(fd: int, n: int, offset: int) -> bytes:
+    """Read up to *n* bytes from the file descriptor *fd* at *offset*.
+
+    Delegates to :func:`os.pread`, which reads at most *n* bytes from *fd*
+    starting at *offset* without changing the file offset of *fd*. Fewer
+    than *n* bytes may be returned (for example at end-of-file), and an
+    empty :class:`bytes` object signals end-of-file on a regular file. The
+    companion to `pwrite`; pair with `lseek` to choose where in a file the
+    data lands.
+
+    Args:
+        fd: Open file descriptor to read from (a non-negative int).
+        n: Maximum number of bytes to read (a non-negative int; ``0``
+            returns an empty :class:`bytes` object without reading).
+        offset: Byte offset in the file at which to read (a non-negative int).
+
+    Returns:
+        Up to *n* bytes read from *fd* at *offset*.
+
+    Raises:
+        TypeError: If ``fd``, ``n``, or ``offset`` is not an int (including
+            ``bool``).
+        ValueError: If ``fd``, ``n``, or ``offset`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for reading.
+        NotImplementedError: If the platform does not support ``pread``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_RDWR | os.O_CREAT)
+        ...     try:
+        ...         _ = os.write(fd, b"hello world")
+        ...         _ = lseek(fd, 0, os.SEEK_SET)
+        ...         pread(fd, 5, 6)
+        ...     finally:
+        ...         os.close(fd)
+        b'world'
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(n, int) or isinstance(n, bool):
+        raise TypeError("n must be an integer")
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    if not isinstance(offset, int) or isinstance(offset, bool):
+        raise TypeError("offset must be an integer")
+    if offset < 0:
+        raise ValueError("offset must be non-negative")
+    if not hasattr(os, "pread"):
+        raise NotImplementedError("pread is not available on this platform")
+    return os.pread(fd, n, offset)
+
+
+def pwrite(fd: int, data: bytes | bytearray | memoryview, offset: int) -> int:
+    """Write *data* to the file descriptor *fd* at *offset* and return the count written.
+
+    Delegates to :func:`os.pwrite`, which writes the bytes-like object
+    *data* (:class:`bytes`, :class:`bytearray`, or :class:`memoryview`) to
+    *fd* starting at *offset* without changing the file offset of *fd*, and
+    returns the number of bytes written; fewer than ``len(data)`` bytes may
+    be written (for example to a non-blocking file descriptor), so callers
+    needing a complete write should check the return value. The companion to
+    `pread`.
+
+    Args:
+        fd: Open file descriptor to write to (a non-negative int).
+        data: Bytes-like object to write.
+        offset: Byte offset in the file at which to write (a non-negative int).
+
+    Returns:
+        The number of bytes written (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` or ``offset`` is not an int (including ``bool``),
+            or *data* is not bytes-like.
+        ValueError: If ``fd`` or ``offset`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor, or is not
+            open for writing.
+        NotImplementedError: If the platform does not support ``pwrite``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_RDWR | os.O_CREAT)
+        ...     try:
+        ...         _ = os.write(fd, b"hello")
+        ...         _ = pwrite(fd, b"XYZ", 2)
+        ...         _ = lseek(fd, 0, os.SEEK_SET)
+        ...         os.read(fd, 10)
+        ...     finally:
+        ...         os.close(fd)
+        b'heXYZ'
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(data, (bytes, bytearray, memoryview)):
+        raise TypeError("data must be bytes-like (bytes, bytearray, memoryview)")
+    if not isinstance(offset, int) or isinstance(offset, bool):
+        raise TypeError("offset must be an integer")
+    if offset < 0:
+        raise ValueError("offset must be non-negative")
+    if not hasattr(os, "pwrite"):
+        raise NotImplementedError("pwrite is not available on this platform")
+    return os.pwrite(fd, data, offset)
+
+
 def utime(path: str, times: Optional[Sequence[float]] = None) -> None:
     """Set the access and modification times of the file at *path*.
 
@@ -1621,6 +1794,52 @@ def truncate(path: str, length: int) -> None:
     if length < 0:
         raise ValueError("length must be non-negative")
     os.truncate(path, length)
+
+
+def ftruncate(fd: int, length: int) -> None:
+    """Truncate the file corresponding to the file descriptor *fd* to *length* bytes.
+
+    Delegates to :func:`os.ftruncate`, the file-descriptor companion to
+    `truncate`. Shrinking discards the content past *length* bytes; growing
+    extends the file with null bytes, as does the underlying system call.
+    Unlike `truncate`, this operates on an open file descriptor rather than
+    a path.
+
+    Args:
+        fd: Open file descriptor to truncate (a non-negative int).
+        length: New length of the file in bytes (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` or ``length`` is not an int (including ``bool``).
+        ValueError: If ``fd`` or ``length`` is negative.
+        OSError: If ``fd`` is not a valid open file descriptor.
+        NotImplementedError: If the platform does not support ``ftruncate``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(f, os.O_RDWR | os.O_CREAT)
+        ...     try:
+        ...         _ = os.write(fd, b"data")
+        ...         ftruncate(fd, 2)
+        ...         _ = lseek(fd, 0, os.SEEK_SET)
+        ...         os.read(fd, 10)
+        ...     finally:
+        ...         os.close(fd)
+        b'da'
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(length, int) or isinstance(length, bool):
+        raise TypeError("length must be an integer")
+    if length < 0:
+        raise ValueError("length must be non-negative")
+    if not hasattr(os, "ftruncate"):
+        raise NotImplementedError("ftruncate is not available on this platform")
+    os.ftruncate(fd, length)
 
 
 def fsync(fd: int) -> None:
