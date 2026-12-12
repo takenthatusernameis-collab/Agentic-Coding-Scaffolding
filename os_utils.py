@@ -40,6 +40,8 @@ __all__: list[str] = [
     "get_inheritable",
     "getloadavg",
     "getlogin",
+    "getgroups",
+    "getpgrp_wrap_placeholder",
     "get_pid",
     "get_platform_info",
     "get_ppid",
