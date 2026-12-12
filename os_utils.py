@@ -41,7 +41,6 @@ __all__: list[str] = [
     "getloadavg",
     "getlogin",
     "getgroups",
-    "getpgrp_wrap_placeholder",
     "get_pid",
     "get_platform_info",
     "get_ppid",
@@ -416,6 +415,31 @@ def getpgrp() -> int:
     if not hasattr(os, "getpgrp"):
         raise NotImplementedError("getpgrp is not available on this platform")
     return os.getpgrp()
+
+
+def getgroups() -> list[int]:
+    """Return the supplementary group IDs of the calling process.
+
+    Delegates to :func:`os.getgroups`, which returns the list of
+    supplementary group IDs (the groups the calling process belongs to in
+    addition to its effective group ID). Only available on Unix.
+
+    Returns:
+        A list of int group IDs.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``getgroups``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getgroups"):
+        ...     groups = getgroups()
+        ...     groups == os.getgroups()
+        True
+    """
+    if not hasattr(os, "getgroups"):
+        raise NotImplementedError("getgroups is not available on this platform")
+    return list(os.getgroups())
 
 
 def get_uid() -> int:

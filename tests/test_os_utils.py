@@ -41,6 +41,7 @@ from os_utils import (
     get_umask,
     get_user_home,
     get_username,
+    getgroups,
     getloadavg,
     getlogin,
     getpgrp,
@@ -3138,3 +3139,25 @@ class TestNice(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 nice(0)
+
+
+class TestGetgroups(unittest.TestCase):
+    def test_getgroups_returns_supplementary_group_ids(self) -> None:
+        if not hasattr(os, "getgroups"):
+            self.skipTest("getgroups not available on this platform")
+        result = getgroups()
+        self.assertIsInstance(result, list)
+        self.assertTrue(all(isinstance(gid, int) for gid in result))
+        self.assertEqual(result, os.getgroups())
+
+    def test_getgroups_delegates_to_os_getgroups(self) -> None:
+        if not hasattr(os, "getgroups"):
+            self.skipTest("getgroups not available on this platform")
+        with mock.patch.object(os, "getgroups", return_value=[0, 27]) as mocked:
+            self.assertEqual(getgroups(), [0, 27])
+        mocked.assert_called_once_with()
+
+    def test_getgroups_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getgroups()

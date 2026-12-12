@@ -96173,6 +96173,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `getgroups()`, a wrapper around :func:`os.getgroups` that returns the list of supplementary group IDs of the calling process (as a fresh `list[int]`). It raises ``NotImplementedError`` where :func:`os.getgroups` is unavailable (Unix-only), is listed in `__all__`, and has a doctest. (The previous checkpoint had added only the `"getgroups"` and a `"getpgrp_wrap_placeholder"` entry to `__all__` with no implementation, no tests, and a stale scaffold embed; this entry completes that work and removes the placeholder.)
+- **Functions added:** `getgroups`.
+- **Tests:** `tests/test_os_utils.py` — added `TestGetgroups` (3 tests: supplementary group ID list round-trip against :func:`os.getgroups`, delegation to :func:`os.getgroups`, and the unavailable-platform ``NotImplementedError`` path); imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `getgroups`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers), plus completion of an incomplete prior checkpoint.
+- **Validation:** `python -m unittest tests.test_os_utils` — 374 passed (1 skipped); `python -m unittest discover tests/` — 14697 passed (5 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean (after `ruff --fix` sorted the `getgroups` test import); `make typecheck` — clean (612 source files); `make audit-contracts` — 101 pre-existing notes, no new notes for `getgroups`; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `getpgrp()`, `setsid()`, `waitpid(pid, options=0)`, and `nice(increment)` — validated wrappers around :func:`os.getpgrp`, :func:`os.setsid`, :func:`os.waitpid`, and :func:`os.nice` (process-group/session identity, waiting for a child process, and adjusting process niceness). `getpgrp()`/`setsid()` delegate directly; `waitpid` requires non-negative int *pid*/*options* (``TypeError``/``ValueError``, ``bool`` rejected); `nice` requires an int *increment* and documents `OSError` (with an ``# audit-ignore: OSError`` marker) for the unprivileged-decrease case. All raise ``NotImplementedError`` where the stdlib helpers are unavailable (Unix-only), are listed in `__all__`, and have doctests. (`getpgrp`/`setsid`/`waitpid` and their tests landed in the previous checkpoint without documentation or scaffold re-embed; this entry completes that work and adds `nice`. Two ruff defects from that checkpoint — the unsorted `getpgrp` test import and an unused `proc` variable in `TestWaitpid` — were also fixed.)
 - **Functions added:** `getpgrp`, `setsid`, `waitpid`, `nice`.
 - **Tests:** `tests/test_os_utils.py` — added `TestGetpgrp` (2 tests), `TestSetsid` (3 tests), `TestWaitpid` (7 tests), and `TestNice` (5 tests: `nice(0)` returns the current niceness, niceness increase in a child process, delegation to :func:`os.nice`, per-argument ``TypeError`` validation, and the unavailable-platform ``NotImplementedError`` path); imported the new helpers.
@@ -99113,7 +99122,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getgroups` returns the list of supplementary group IDs of the calling process, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135116,6 +135125,7 @@ __all__: list[str] = [
     "get_inheritable",
     "getloadavg",
     "getlogin",
+    "getgroups",
     "get_pid",
     "get_platform_info",
     "get_ppid",
@@ -135490,6 +135500,31 @@ def getpgrp() -> int:
     if not hasattr(os, "getpgrp"):
         raise NotImplementedError("getpgrp is not available on this platform")
     return os.getpgrp()
+
+
+def getgroups() -> list[int]:
+    """Return the supplementary group IDs of the calling process.
+
+    Delegates to :func:`os.getgroups`, which returns the list of
+    supplementary group IDs (the groups the calling process belongs to in
+    addition to its effective group ID). Only available on Unix.
+
+    Returns:
+        A list of int group IDs.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``getgroups``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getgroups"):
+        ...     groups = getgroups()
+        ...     groups == os.getgroups()
+        True
+    """
+    if not hasattr(os, "getgroups"):
+        raise NotImplementedError("getgroups is not available on this platform")
+    return list(os.getgroups())
 
 
 def get_uid() -> int:
@@ -138343,6 +138378,7 @@ from os_utils import (
     get_umask,
     get_user_home,
     get_username,
+    getgroups,
     getloadavg,
     getlogin,
     getpgrp,
@@ -141440,6 +141476,28 @@ class TestNice(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 nice(0)
+
+
+class TestGetgroups(unittest.TestCase):
+    def test_getgroups_returns_supplementary_group_ids(self) -> None:
+        if not hasattr(os, "getgroups"):
+            self.skipTest("getgroups not available on this platform")
+        result = getgroups()
+        self.assertIsInstance(result, list)
+        self.assertTrue(all(isinstance(gid, int) for gid in result))
+        self.assertEqual(result, os.getgroups())
+
+    def test_getgroups_delegates_to_os_getgroups(self) -> None:
+        if not hasattr(os, "getgroups"):
+            self.skipTest("getgroups not available on this platform")
+        with mock.patch.object(os, "getgroups", return_value=[0, 27]) as mocked:
+            self.assertEqual(getgroups(), [0, 27])
+        mocked.assert_called_once_with()
+
+    def test_getgroups_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getgroups()
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---
