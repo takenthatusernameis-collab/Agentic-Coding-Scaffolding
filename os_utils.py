@@ -3739,7 +3739,7 @@ def removexattr(path: str, attribute: str) -> None:
     os.removexattr(path, attribute)
 
 
-def confstr(name: str | int) -> str:
+def confstr(name: str | int) -> str | None:
     """Return the value of the configuration string identified by *name*.
 
     Delegates to :func:`os.confstr`, which returns the value of a
