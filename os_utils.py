@@ -49,7 +49,9 @@ __all__: list[str] = [
     "get_umask",
     "get_user_home",
     "get_username",
+    "getpgid",
     "getpgrp",
+    "getsid",
     "getxattr",
     "is_executable",
     "is_linux",
@@ -90,6 +92,7 @@ __all__: list[str] = [
     "set_env_var",
     "set_inheritable",
     "set_umask",
+    "setpgid",
     "setsid",
     "setxattr",
     "stat",
@@ -440,6 +443,122 @@ def getgroups() -> list[int]:
     if not hasattr(os, "getgroups"):
         raise NotImplementedError("getgroups is not available on this platform")
     return list(os.getgroups())
+
+
+def getpgid(pid: int) -> int:
+    """Return the process group ID of the process identified by *pid*.
+
+    Delegates to :func:`os.getpgid`. A *pid* of ``0`` selects the calling
+    process (so ``getpgid(0)`` matches :func:`getpgrp`). Only available on
+    Unix.
+
+    Args:
+        pid: The process ID to query, or ``0`` for the calling process.
+
+    Returns:
+        The process group ID (a non-negative int).
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``getpgid``.
+        OSError: If no such process exists.  # audit-ignore: OSError
+            Delegated to :func:`os.getpgid`, which raises
+            :class:`ProcessLookupError` for an unknown *pid*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getpgid"):
+        ...     getpgid(0) == os.getpgrp()
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "getpgid"):
+        raise NotImplementedError("getpgid is not available on this platform")
+    return os.getpgid(pid)
+
+
+def setpgid(pid: int, pgrp: int) -> None:
+    """Set the process group ID of the process identified by *pid* to *pgrp*.
+
+    Delegates to :func:`os.setpgid`. A *pid* of ``0`` selects the calling
+    process and a *pgrp* of ``0`` makes the target process a group leader
+    (so ``setpgid(0, 0)`` places the calling process in a new process
+    group led by itself). Only available on Unix.
+
+    Args:
+        pid: The process ID to modify, or ``0`` for the calling process.
+        pgrp: The target process group ID, or ``0`` for the target
+            process's own ID.
+
+    Raises:
+        TypeError: If *pid* or *pgrp* is not an int (including ``bool``).
+        ValueError: If *pid* or *pgrp* is negative.
+        NotImplementedError: If the platform does not support ``setpgid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setpgid`, which raises
+            :class:`OSError` (for example :class:`PermissionError` when
+            moving a process across sessions, or
+            :class:`ProcessLookupError` for an unknown *pid*).
+
+    Examples:
+        >>> import subprocess
+        >>> import sys
+        >>> result = subprocess.run(
+        ...     [sys.executable, "-c", "import os_utils; os_utils.setpgid(0, 0)"]
+        ... )
+        >>> result.returncode == 0
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not isinstance(pgrp, int) or isinstance(pgrp, bool):
+        raise TypeError("pgrp must be an integer")
+    if pgrp < 0:
+        raise ValueError("pgrp must be non-negative")
+    if not hasattr(os, "setpgid"):
+        raise NotImplementedError("setpgid is not available on this platform")
+    os.setpgid(pid, pgrp)
+
+
+def getsid(pid: int) -> int:
+    """Return the session ID of the process identified by *pid*.
+
+    Delegates to :func:`os.getsid`. A *pid* of ``0`` selects the calling
+    process. Only available on Unix.
+
+    Args:
+        pid: The process ID to query, or ``0`` for the calling process.
+
+    Returns:
+        The session ID (a non-negative int).
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``getsid``.
+        OSError: If no such process exists.  # audit-ignore: OSError
+            Delegated to :func:`os.getsid`, which raises
+            :class:`ProcessLookupError` for an unknown *pid*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getsid"):
+        ...     getsid(0) == os.getsid(0)
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "getsid"):
+        raise NotImplementedError("getsid is not available on this platform")
+    return os.getsid(pid)
 
 
 def get_uid() -> int:

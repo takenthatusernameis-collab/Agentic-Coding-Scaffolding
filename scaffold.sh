@@ -96173,6 +96173,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `getpgid(pid)`, `setpgid(pid, pgrp)`, and `getsid(pid)` — validated wrappers around :func:`os.getpgid`, :func:`os.setpgid`, and :func:`os.getsid` (the per-process companions to the existing `getpgrp()`/`setsid()`). Each requires int arguments (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value); a *pid* of ``0`` selects the calling process, and a *pgrp* of ``0`` selects the target process's own ID. All raise ``NotImplementedError`` where the stdlib helpers are unavailable (Unix-only), document delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), are listed in `__all__`, and have doctests.
+- **Functions added:** `getpgid`, `setpgid`, `getsid`.
+- **Tests:** `tests/test_os_utils.py` — added `TestGetpgid` (6 tests), `TestSetpgid` (7 tests, including making a child process a group leader), and `TestGetsid` (6 tests), covering stdlib round-trips, delegation via mock, per-argument `TypeError`/`ValueError` validation, and the unavailable-platform ``NotImplementedError`` path; imported the new helpers (ruff-sorted).
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `getpgid`, `setpgid`, and `getsid`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 393 passed (1 skipped); `python -m unittest discover tests/` — 14716 passed (5 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (612 source files); `make audit-contracts` — 101 pre-existing notes, no new notes for the three helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `getgroups()`, a wrapper around :func:`os.getgroups` that returns the list of supplementary group IDs of the calling process (as a fresh `list[int]`). It raises ``NotImplementedError`` where :func:`os.getgroups` is unavailable (Unix-only), is listed in `__all__`, and has a doctest. (The previous checkpoint had added only the `"getgroups"` and a `"getpgrp_wrap_placeholder"` entry to `__all__` with no implementation, no tests, and a stale scaffold embed; this entry completes that work and removes the placeholder.)
 - **Functions added:** `getgroups`.
 - **Tests:** `tests/test_os_utils.py` — added `TestGetgroups` (3 tests: supplementary group ID list round-trip against :func:`os.getgroups`, delegation to :func:`os.getgroups`, and the unavailable-platform ``NotImplementedError`` path); imported the new helper.
@@ -99122,7 +99131,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getgroups` returns the list of supplementary group IDs of the calling process, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135134,7 +135143,9 @@ __all__: list[str] = [
     "get_umask",
     "get_user_home",
     "get_username",
+    "getpgid",
     "getpgrp",
+    "getsid",
     "getxattr",
     "is_executable",
     "is_linux",
@@ -135175,6 +135186,7 @@ __all__: list[str] = [
     "set_env_var",
     "set_inheritable",
     "set_umask",
+    "setpgid",
     "setsid",
     "setxattr",
     "stat",
@@ -135525,6 +135537,122 @@ def getgroups() -> list[int]:
     if not hasattr(os, "getgroups"):
         raise NotImplementedError("getgroups is not available on this platform")
     return list(os.getgroups())
+
+
+def getpgid(pid: int) -> int:
+    """Return the process group ID of the process identified by *pid*.
+
+    Delegates to :func:`os.getpgid`. A *pid* of ``0`` selects the calling
+    process (so ``getpgid(0)`` matches :func:`getpgrp`). Only available on
+    Unix.
+
+    Args:
+        pid: The process ID to query, or ``0`` for the calling process.
+
+    Returns:
+        The process group ID (a non-negative int).
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``getpgid``.
+        OSError: If no such process exists.  # audit-ignore: OSError
+            Delegated to :func:`os.getpgid`, which raises
+            :class:`ProcessLookupError` for an unknown *pid*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getpgid"):
+        ...     getpgid(0) == os.getpgrp()
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "getpgid"):
+        raise NotImplementedError("getpgid is not available on this platform")
+    return os.getpgid(pid)
+
+
+def setpgid(pid: int, pgrp: int) -> None:
+    """Set the process group ID of the process identified by *pid* to *pgrp*.
+
+    Delegates to :func:`os.setpgid`. A *pid* of ``0`` selects the calling
+    process and a *pgrp* of ``0`` makes the target process a group leader
+    (so ``setpgid(0, 0)`` places the calling process in a new process
+    group led by itself). Only available on Unix.
+
+    Args:
+        pid: The process ID to modify, or ``0`` for the calling process.
+        pgrp: The target process group ID, or ``0`` for the target
+            process's own ID.
+
+    Raises:
+        TypeError: If *pid* or *pgrp* is not an int (including ``bool``).
+        ValueError: If *pid* or *pgrp* is negative.
+        NotImplementedError: If the platform does not support ``setpgid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setpgid`, which raises
+            :class:`OSError` (for example :class:`PermissionError` when
+            moving a process across sessions, or
+            :class:`ProcessLookupError` for an unknown *pid*).
+
+    Examples:
+        >>> import subprocess
+        >>> import sys
+        >>> result = subprocess.run(
+        ...     [sys.executable, "-c", "import os_utils; os_utils.setpgid(0, 0)"]
+        ... )
+        >>> result.returncode == 0
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not isinstance(pgrp, int) or isinstance(pgrp, bool):
+        raise TypeError("pgrp must be an integer")
+    if pgrp < 0:
+        raise ValueError("pgrp must be non-negative")
+    if not hasattr(os, "setpgid"):
+        raise NotImplementedError("setpgid is not available on this platform")
+    os.setpgid(pid, pgrp)
+
+
+def getsid(pid: int) -> int:
+    """Return the session ID of the process identified by *pid*.
+
+    Delegates to :func:`os.getsid`. A *pid* of ``0`` selects the calling
+    process. Only available on Unix.
+
+    Args:
+        pid: The process ID to query, or ``0`` for the calling process.
+
+    Returns:
+        The session ID (a non-negative int).
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``getsid``.
+        OSError: If no such process exists.  # audit-ignore: OSError
+            Delegated to :func:`os.getsid`, which raises
+            :class:`ProcessLookupError` for an unknown *pid*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getsid"):
+        ...     getsid(0) == os.getsid(0)
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "getsid"):
+        raise NotImplementedError("getsid is not available on this platform")
+    return os.getsid(pid)
 
 
 def get_uid() -> int:
@@ -138381,7 +138509,9 @@ from os_utils import (
     getgroups,
     getloadavg,
     getlogin,
+    getpgid,
     getpgrp,
+    getsid,
     getxattr,
     is_executable,
     is_linux,
@@ -138422,6 +138552,7 @@ from os_utils import (
     set_env_var,
     set_inheritable,
     set_umask,
+    setpgid,
     setsid,
     setxattr,
     stat,
@@ -141498,6 +141629,129 @@ class TestGetgroups(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 getgroups()
+
+
+class TestGetpgid(unittest.TestCase):
+    def test_getpgid_zero_returns_calling_process_group(self) -> None:
+        if not hasattr(os, "getpgid"):
+            self.skipTest("getpgid not available on this platform")
+        result = getpgid(0)
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.getpgid(0))
+        self.assertEqual(result, os.getpgrp())
+
+    def test_getpgid_for_own_pid(self) -> None:
+        if not hasattr(os, "getpgid"):
+            self.skipTest("getpgid not available on this platform")
+        self.assertEqual(getpgid(os.getpid()), os.getpgrp())
+
+    def test_getpgid_delegates_to_os_getpgid(self) -> None:
+        if not hasattr(os, "getpgid"):
+            self.skipTest("getpgid not available on this platform")
+        with mock.patch.object(os, "getpgid", return_value=1234) as mocked:
+            self.assertEqual(getpgid(0), 1234)
+        mocked.assert_called_once_with(0)
+
+    def test_getpgid_type_error(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    getpgid(bad_pid)  # type: ignore[arg-type]
+
+    def test_getpgid_value_error_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            getpgid(-1)
+
+    def test_getpgid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getpgid(0)
+
+
+class TestSetpgid(unittest.TestCase):
+    def test_setpgid_makes_child_group_leader(self) -> None:
+        if not hasattr(os, "setpgid"):
+            self.skipTest("setpgid not available on this platform")
+        import subprocess
+        import sys
+
+        script = (
+            "import os, os_utils; "
+            "os_utils.setpgid(0, 0); "
+            "print(os.getpgrp() == os.getpid())"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", script], capture_output=True, text=True, check=True
+        )
+        self.assertEqual(result.stdout.strip(), "True")
+
+    def test_setpgid_delegates_to_os_setpgid(self) -> None:
+        if not hasattr(os, "setpgid"):
+            self.skipTest("setpgid not available on this platform")
+        with mock.patch.object(os, "setpgid") as mocked:
+            setpgid(0, 0)
+        mocked.assert_called_once_with(0, 0)
+
+    def test_setpgid_type_error_pid(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    setpgid(bad_pid, 0)  # type: ignore[arg-type]
+
+    def test_setpgid_type_error_pgrp(self) -> None:
+        for bad_pgrp in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pgrp=bad_pgrp):
+                with self.assertRaises(TypeError):
+                    setpgid(0, bad_pgrp)  # type: ignore[arg-type]
+
+    def test_setpgid_value_error_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            setpgid(-1, 0)
+
+    def test_setpgid_value_error_negative_pgrp(self) -> None:
+        with self.assertRaises(ValueError):
+            setpgid(0, -1)
+
+    def test_setpgid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setpgid(0, 0)
+
+
+class TestGetsid(unittest.TestCase):
+    def test_getsid_zero_returns_calling_process_session(self) -> None:
+        if not hasattr(os, "getsid"):
+            self.skipTest("getsid not available on this platform")
+        result = getsid(0)
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.getsid(0))
+
+    def test_getsid_for_own_pid(self) -> None:
+        if not hasattr(os, "getsid"):
+            self.skipTest("getsid not available on this platform")
+        self.assertEqual(getsid(os.getpid()), os.getsid(0))
+
+    def test_getsid_delegates_to_os_getsid(self) -> None:
+        if not hasattr(os, "getsid"):
+            self.skipTest("getsid not available on this platform")
+        with mock.patch.object(os, "getsid", return_value=4321) as mocked:
+            self.assertEqual(getsid(0), 4321)
+        mocked.assert_called_once_with(0)
+
+    def test_getsid_type_error(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    getsid(bad_pid)  # type: ignore[arg-type]
+
+    def test_getsid_value_error_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            getsid(-1)
+
+    def test_getsid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getsid(0)
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

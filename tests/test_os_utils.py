@@ -44,7 +44,9 @@ from os_utils import (
     getgroups,
     getloadavg,
     getlogin,
+    getpgid,
     getpgrp,
+    getsid,
     getxattr,
     is_executable,
     is_linux,
@@ -85,6 +87,7 @@ from os_utils import (
     set_env_var,
     set_inheritable,
     set_umask,
+    setpgid,
     setsid,
     setxattr,
     stat,
@@ -3161,3 +3164,126 @@ class TestGetgroups(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 getgroups()
+
+
+class TestGetpgid(unittest.TestCase):
+    def test_getpgid_zero_returns_calling_process_group(self) -> None:
+        if not hasattr(os, "getpgid"):
+            self.skipTest("getpgid not available on this platform")
+        result = getpgid(0)
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.getpgid(0))
+        self.assertEqual(result, os.getpgrp())
+
+    def test_getpgid_for_own_pid(self) -> None:
+        if not hasattr(os, "getpgid"):
+            self.skipTest("getpgid not available on this platform")
+        self.assertEqual(getpgid(os.getpid()), os.getpgrp())
+
+    def test_getpgid_delegates_to_os_getpgid(self) -> None:
+        if not hasattr(os, "getpgid"):
+            self.skipTest("getpgid not available on this platform")
+        with mock.patch.object(os, "getpgid", return_value=1234) as mocked:
+            self.assertEqual(getpgid(0), 1234)
+        mocked.assert_called_once_with(0)
+
+    def test_getpgid_type_error(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    getpgid(bad_pid)  # type: ignore[arg-type]
+
+    def test_getpgid_value_error_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            getpgid(-1)
+
+    def test_getpgid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getpgid(0)
+
+
+class TestSetpgid(unittest.TestCase):
+    def test_setpgid_makes_child_group_leader(self) -> None:
+        if not hasattr(os, "setpgid"):
+            self.skipTest("setpgid not available on this platform")
+        import subprocess
+        import sys
+
+        script = (
+            "import os, os_utils; "
+            "os_utils.setpgid(0, 0); "
+            "print(os.getpgrp() == os.getpid())"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", script], capture_output=True, text=True, check=True
+        )
+        self.assertEqual(result.stdout.strip(), "True")
+
+    def test_setpgid_delegates_to_os_setpgid(self) -> None:
+        if not hasattr(os, "setpgid"):
+            self.skipTest("setpgid not available on this platform")
+        with mock.patch.object(os, "setpgid") as mocked:
+            setpgid(0, 0)
+        mocked.assert_called_once_with(0, 0)
+
+    def test_setpgid_type_error_pid(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    setpgid(bad_pid, 0)  # type: ignore[arg-type]
+
+    def test_setpgid_type_error_pgrp(self) -> None:
+        for bad_pgrp in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pgrp=bad_pgrp):
+                with self.assertRaises(TypeError):
+                    setpgid(0, bad_pgrp)  # type: ignore[arg-type]
+
+    def test_setpgid_value_error_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            setpgid(-1, 0)
+
+    def test_setpgid_value_error_negative_pgrp(self) -> None:
+        with self.assertRaises(ValueError):
+            setpgid(0, -1)
+
+    def test_setpgid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setpgid(0, 0)
+
+
+class TestGetsid(unittest.TestCase):
+    def test_getsid_zero_returns_calling_process_session(self) -> None:
+        if not hasattr(os, "getsid"):
+            self.skipTest("getsid not available on this platform")
+        result = getsid(0)
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.getsid(0))
+
+    def test_getsid_for_own_pid(self) -> None:
+        if not hasattr(os, "getsid"):
+            self.skipTest("getsid not available on this platform")
+        self.assertEqual(getsid(os.getpid()), os.getsid(0))
+
+    def test_getsid_delegates_to_os_getsid(self) -> None:
+        if not hasattr(os, "getsid"):
+            self.skipTest("getsid not available on this platform")
+        with mock.patch.object(os, "getsid", return_value=4321) as mocked:
+            self.assertEqual(getsid(0), 4321)
+        mocked.assert_called_once_with(0)
+
+    def test_getsid_type_error(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    getsid(bad_pid)  # type: ignore[arg-type]
+
+    def test_getsid_value_error_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            getsid(-1)
+
+    def test_getsid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getsid(0)

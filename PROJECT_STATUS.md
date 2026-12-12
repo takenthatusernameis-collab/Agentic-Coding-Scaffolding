@@ -1,5 +1,29 @@
 ## This session
 
+Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md` (add a remaining verified-absent `os_utils` candidate). Baseline delta at HEAD (`79c3246f`): clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean; `getpgid`, `setpgid`, `getsid`, `tcgetpgrp`, `tcsetpgrp`, `kill`, `killpg`, `getpriority`, `setpriority`, and `setgroups` were all verified absent from `os_utils.__all__` before starting (and present in stdlib `os`).
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `getpgid(pid)`, `setpgid(pid, pgrp)`, and `getsid(pid)`, validated wrappers around :func:`os.getpgid`, :func:`os.setpgid`, and :func:`os.getsid` (the per-process companions to the existing `getpgrp()`/`setsid()` wrappers). Each validates its arguments first (`TypeError` for a non-int including `bool`; `ValueError` for a negative value — the `waitpid` pattern); a *pid* of `0` selects the calling process and a *pgrp* of `0` selects the target process's own ID. All raise `NotImplementedError` where the stdlib helpers are unavailable (Unix-only), document delegated `OSError` with `# audit-ignore: OSError` markers, are listed in `__all__`, and have doctests (the `setpgid` doctest runs in a subprocess, like `setsid`).
+- `tests/test_os_utils.py`: added `TestGetpgid` (6 tests), `TestSetpgid` (7 tests, including making a child process a group leader via subprocess), and `TestGetsid` (6 tests) covering stdlib round-trips, delegation via mock, per-argument `TypeError`/`ValueError` validation, and the unavailable-platform `NotImplementedError` path; imported the new helpers (ruff-sorted after `--fix`).
+- Updated `README.md` "Operating System Utilities Module" prose to list `getpgid`, `setpgid`, and `getsid` alongside `getpgrp`/`getgroups`/`setsid`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md` into `scaffold.sh`. Verified still-absent candidates for the next handoff: `tcgetpgrp`, `tcsetpgrp`, `kill`, `killpg`, `getpriority`, `setpriority`, `setgroups` (none in `os_utils.__all__` or as attributes; all present in stdlib `os` on this platform).
+
+## Verification
+
+`python -m unittest tests.test_os_utils` — 393 passed (1 skipped); `python -m unittest discover tests/` — 14716 passed (5 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (612 source files; one mypy error in the new test — `assertIsNone(setpgid(...))` on a `-> None` function — was found and fixed); `make audit-contracts` — 101 pre-existing notes, no new notes for the three helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/next_task.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (full suite, doctests, contract audit, lint, type check, scaffold sync). `os_utils.py` now also covers `getpgid`, `setpgid`, and `getsid`. Pick another genuinely additive improvement following established patterns — extend an existing module with a missing stdlib helper (verified-absent `os_utils` candidates: `os.tcgetpgrp()`/`os.tcsetpgrp()` (note: terminal-dependent; `tcgetpgrp` raises `OSError` when stdin is not a tty — test in a subprocess with a pty or accept the `OSError` path), `os.kill()`/`os.killpg()`, `os.getpriority()`/`os.setpriority()`, `os.setgroups()`) or wrap a remaining high-value stdlib submodule. Re-verify absence against the target module's `__all__` before starting — do not re-add already-implemented names, and if a predecessor left a dangling `__all__` entry, complete or remove it. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md` (add a remaining verified-absent `os_utils` candidate such as `os.getgroups()`). Baseline at HEAD (`eeb9773e`): NOT clean — the previous checkpoint had added only `"getgroups"` and a `"getpgrp_wrap_placeholder"` entry to `os_utils.__all__` with no implementation, no tests, and a stale scaffold embed (`refresh_scaffold.py --check` reported `os_utils.py` stale; `scan_untested.py` did not flag the dangling names). This session completed that work.
 
 This session's work (genuine, additive):
