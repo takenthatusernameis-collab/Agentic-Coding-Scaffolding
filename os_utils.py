@@ -97,6 +97,7 @@ __all__: list[str] = [
     "setgroups",
     "set_umask",
     "setpgid",
+    "setpgrp",
     "setpriority",
     "setsid",
     "setxattr",
@@ -1046,6 +1047,29 @@ def nice(increment: int) -> int:
     if not hasattr(os, "nice"):
         raise NotImplementedError("nice is not available on this platform")
     return os.nice(increment)
+
+
+def setpgrp() -> None:
+    """Put the calling process in a new process group.
+
+    Delegates to :func:`os.setpgrp`. Only available on Unix. Equivalent to
+    ``setpgid(0, 0)``.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``setpgrp``.
+
+    Examples:
+        >>> import subprocess
+        >>> import sys
+        >>> result = subprocess.run(
+        ...     [sys.executable, "-c", "import os; os.setpgrp()"]
+        ... )
+        >>> result.returncode == 0
+        True
+    """
+    if not hasattr(os, "setpgrp"):
+        raise NotImplementedError("setpgrp is not available on this platform")
+    os.setpgrp()
 
 
 def setsid() -> None:

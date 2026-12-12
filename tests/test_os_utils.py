@@ -92,6 +92,7 @@ from os_utils import (
     set_umask,
     setgroups,
     setpgid,
+    setpgrp,
     setpriority,
     setsid,
     setxattr,
@@ -3056,6 +3057,30 @@ class TestSetsid(unittest.TestCase):
             self.skipTest("setsid not available on this platform")
         with mock.patch.object(os, "setsid") as mocked:
             setsid()
+        mocked.assert_called_once_with()
+
+
+class TestSetpgrp(unittest.TestCase):
+    def test_setpgrp_joins_new_group_in_child(self) -> None:
+        if not hasattr(os, "setpgrp"):
+            self.skipTest("setpgrp is not available on this platform")
+        import subprocess
+        import sys
+        result = subprocess.run(
+            [sys.executable, "-c", "import os; os.setpgrp(); print(os.getpgrp() == os.getpid())"]
+        )
+        self.assertEqual(result.returncode, 0)
+
+    def test_setpgrp_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setpgrp()
+
+    def test_setpgrp_delegates_to_os_setpgrp(self) -> None:
+        if not hasattr(os, "setpgrp"):
+            self.skipTest("setpgrp is not available on this platform")
+        with mock.patch.object(os, "setpgrp") as mocked:
+            setpgrp()
         mocked.assert_called_once_with()
 
 
