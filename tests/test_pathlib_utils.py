@@ -62,12 +62,14 @@ from pathlib_utils import (
     unlink,
     walk,
     with_name,
+    with_segments,
     with_stem,
     with_suffix,
     write_bytes,
     write_lines,
     write_text,
 )
+from pathlib_utils import open as pathlib_open
 
 
 def test_write_read_bytes(tmp_path):
@@ -842,5 +844,78 @@ def test_walk_is_junction_lchmod(tmp_path):
         pass
     try:
         lchmod(123, 0o755)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+
+
+def test_open(tmp_path):
+    p = tmp_path / "hello.txt"
+    # Write using open
+    f = pathlib_open(p, "w", encoding="utf-8")
+    f.write("world")
+    f.close()
+    # Read using open
+    f = pathlib_open(p, "r", encoding="utf-8")
+    assert f.read() == "world"
+    f.close()
+    # Test binary mode
+    p2 = tmp_path / "data.bin"
+    f = pathlib_open(p2, "wb")
+    f.write(b"binary")
+    f.close()
+    f = pathlib_open(p2, "rb")
+    assert f.read() == b"binary"
+    f.close()
+
+
+def test_open_accepts_string_path(tmp_path):
+    p = tmp_path / "test.txt"
+    f = pathlib_open(str(p), "w", encoding="utf-8")
+    f.write("x")
+    f.close()
+    f = pathlib_open(str(p), "r", encoding="utf-8")
+    assert f.read() == "x"
+    f.close()
+
+
+def test_open_type_errors(tmp_path):
+    p = tmp_path / "test.txt"
+    try:
+        pathlib_open(123, "r")  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        pathlib_open(p, 123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_with_segments(tmp_path):
+    p = with_segments("home", "user", "docs", "file.txt")
+    assert p == Path("home/user/docs/file.txt")
+    # Single segment
+    p = with_segments("base")
+    assert p == Path("base")
+    # No segments returns current directory
+    p = with_segments()
+    assert p == Path(".")
+
+
+def test_with_segments_accepts_path_objects(tmp_path):
+    p = with_segments(Path("home"), Path("user"), Path("file.txt"))
+    assert p == Path("home/user/file.txt")
+
+
+def test_with_segments_type_errors(tmp_path):
+    try:
+        with_segments(123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        with_segments("a", 123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
     except TypeError:
         pass

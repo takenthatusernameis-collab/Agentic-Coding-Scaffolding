@@ -96173,6 +96173,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `pathlib_utils.py`.** Added `open(path, mode="r", buffering=-1, encoding=None, errors=None, newline=None)` — a validated wrapper around :meth:`pathlib.Path.open` that opens the file and returns a file object. It validates *path* (must be ``str`` or :class:`Path`) and *mode* (must be ``str``), raises ``TypeError`` for invalid types, documents delegated ``OSError`` (with ``# audit-ignore: OSError``), is listed in `__all__`, and has doctests. Added `with_segments(*pathsegments)` — a validated wrapper around :func:`pathlib.Path` constructor (equivalent to :meth:`pathlib.PurePath.with_segments` on an instance, Python 3.12+) that constructs a new :class:`Path` from the given segments. It validates each segment (``str`` or :class:`Path`), raises ``TypeError`` for invalid types, is listed in `__all__`, and has tests. Fixed the duplicate `"symlink_to"` entry in `__all__` (dangling entry cleanup).
+- **Functions added:** `open`, `with_segments`.
+- **Tests:** `tests/test_pathlib_utils.py` — added `test_open`, `test_open_accepts_string_path`, `test_open_type_errors`, `test_with_segments`, `test_with_segments_accepts_path_objects`, and `test_with_segments_type_errors` (6 tests); imported the new helpers (ruff-sorted).
+- **Documentation:** Updated `README.md` "Path Manipulation Utilities Module" prose to list `open` and `with_segments`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers), plus completion of an incomplete prior checkpoint (duplicate `__all__` entry removed).
+- **Validation:** `python -m pytest tests/test_pathlib_utils.py` — 89 passed; `python -m pytest tests/` — 15571 passed (5 skipped); `python -m doctest pathlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean on modified files (pre-existing error in `os_utils.py:3780` unrelated); `make audit-contracts` — 101 pre-existing notes, no new notes for the new helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added the `sched_*` family of validated wrappers around the stdlib `os` scheduling helpers: `sched_yield()`, `sched_getaffinity(pid)`, `sched_setaffinity(pid, mask)`, `sched_getscheduler(pid)`, `sched_setscheduler(pid, policy, param)`, `sched_getparam(pid)`, `sched_setparam(pid, param)`, `sched_rr_get_interval(pid)`, and `sched_get_priority_min(policy)`/`sched_get_priority_max(policy)`. The re-verification showed these stdlib names are present in `os` on this platform (the previous handoff listed them as verified-absent), so the wrappers complete the family in `os_utils`. Each validates its arguments (``TypeError`` for a wrong type including ``bool``; ``ValueError`` for a negative *pid*/*policy*), raises ``NotImplementedError`` where the stdlib helpers are unavailable, documents delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), is listed in `__all__`, and has doctests. `sched_setaffinity` requires *mask* to be a set/frozenset/list/tuple of ints and `sched_setscheduler`/`sched_setparam` require *param* to be a ``posix.sched_param`` instance (as returned by `sched_getparam`).
 - **Functions added:** `sched_yield`, `sched_getaffinity`, `sched_setaffinity`, `sched_getscheduler`, `sched_setscheduler`, `sched_getparam`, `sched_setparam`, `sched_rr_get_interval`, `sched_get_priority_min`, `sched_get_priority_max`.
 - **Tests:** `tests/test_os_utils.py` — added `TestSchedFamily` (30 tests) covering stdlib round-trips, delegation via mock, per-argument ``TypeError``/``ValueError`` validation, the `mask`/``param`` type checks, a `sched_setaffinity`/`sched_setscheduler`/`sched_setparam` round-trip, and the unavailable-platform ``NotImplementedError`` path; imported the new helpers (ruff-sorted).
@@ -98216,7 +98225,7 @@ copyreg_utils.py          # Pickle support registration utilities wrapping stdli
 fileinput_utils.py        # File input iteration utilities wrapping stdlib fileinput (read_lines, count_lines, filenames)
 fnmatch_utils.py          # Filename pattern matching utilities wrapping stdlib fnmatch (match, match_case, filter_names, translate)
 getpass_utils.py          # Secure password input utilities wrapping stdlib getpass (getpass, getuser)
-pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent, mkdir, touch, unlink, rename, replace, resolve, absolute, expanduser, match, iterdir, with_name, with_suffix, with_stem, relative_to, is_relative_to, stat, is_symlink, readlink, symlink_to, owner, group, cwd, home, chmod, rmdir, is_absolute, lstat, samefile, hardlink_to)
+pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent, mkdir, touch, unlink, rename, replace, resolve, absolute, expanduser, match, iterdir, with_name, with_suffix, with_stem, with_segments, relative_to, is_relative_to, stat, is_symlink, readlink, symlink_to, owner, group, cwd, home, chmod, rmdir, is_absolute, lstat, samefile, hardlink_to, open)
 runpy_utils.py            # Python module execution utilities wrapping stdlib runpy (run_module, run_path)
 tarfile_utils.py          # Tar archive utilities wrapping stdlib tarfile (tarfile_open, tarfile_add, tarfile_list, tarfile_extract, tarfile_extractall, tarfile_create)
 types_utils.py            # Dynamic type creation utilities wrapping stdlib types (new_class, new_function, is_function, is_method, is_generator, is_coroutine, is_lambda, simple_namespace)
@@ -98898,7 +98907,7 @@ The project includes a path manipulation utilities module in `path_utils.py` wit
 
 ## Pathlib Utilities Module
 
-The project includes path manipulation utilities in `pathlib_utils.py` wrapping the standard library `pathlib` module: `ensure_dir` creates a directory (and parents) if missing and returns it, `join` joins path parts into a `Path`, `exists`, `is_file`, and `is_dir` test filesystem entries, `read_text` and `write_text` read/write text files (creating parent directories as needed), `glob` and `rglob` return sorted `Path` lists matching a pattern, and `suffix`, `stem`, and `parent` expose common `Path` attributes. The module also exposes `stat` (the `os.stat_result` for a path), `is_symlink`, `readlink`, and `symlink_to` for inspecting and creating symbolic links, plus `chmod`, `rmdir`, `is_absolute`, `lstat`, `samefile`, and `hardlink_to` for permission changes, directory removal, absolute-path checks, non-dereferencing stat, same-file comparison, and hard-link creation. The module is tested in `tests/test_pathlib_utils.py`.
+The project includes path manipulation utilities in `pathlib_utils.py` wrapping the standard library `pathlib` module: `ensure_dir` creates a directory (and parents) if missing and returns it, `join` joins path parts into a `Path`, `exists`, `is_file`, and `is_dir` test filesystem entries, `read_text` and `write_text` read/write text files (creating parent directories as needed), `glob` and `rglob` return sorted `Path` lists matching a pattern, and `suffix`, `stem`, and `parent` expose common `Path` attributes. The module also exposes `stat` (the `os.stat_result` for a path), `is_symlink`, `readlink`, and `symlink_to` for inspecting and creating symbolic links, plus `chmod`, `rmdir`, `is_absolute`, `lstat`, `samefile`, and `hardlink_to` for permission changes, directory removal, absolute-path checks, non-dereferencing stat, same-file comparison, and hard-link creation. `open` opens a file and returns a file object (a wrapper around `Path.open`), and `with_segments` constructs a new `Path` from the given path segments (a wrapper around `Path` constructor, equivalent to `PurePath.with_segments`). The module is tested in `tests/test_pathlib_utils.py`.
 
 ## Color Utilities Module
 
@@ -143609,6 +143618,7 @@ __all__ = [
     "with_name",
     "with_suffix",
     "with_stem",
+    "with_segments",
     "relative_to",
     "is_relative_to",
     "stat",
@@ -143620,7 +143630,6 @@ __all__ = [
     "is_mount",
     "is_reserved",
     "readlink",
-    "symlink_to",
     "symlink_to",
     "owner",
     "group",
@@ -143645,6 +143654,7 @@ __all__ = [
     "walk",
     "is_junction",
     "lchmod",
+    "open",
 ]
 
 
@@ -144588,6 +144598,86 @@ def lchmod(path: Union[str, Path], mode: int) -> None:
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a str or Path")
     Path(path).lchmod(mode)
+
+
+def open(
+    path: Union[str, Path],
+    mode: str = "r",
+    buffering: int = -1,
+    encoding: str | None = None,
+    errors: str | None = None,
+    newline: str | None = None,
+):
+    """Open the file pointed to by *path* and return a file object.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.open`. The returned
+    file object is the same as that returned by the built-in :func:`open`
+    function.
+
+    Args:
+        path: Path to the file to open.
+        mode: File mode (e.g. ``"r"``, ``"w"``, ``"rb"``, ``"a"``).
+        buffering: Buffering policy (default ``-1`` for system default).
+        encoding: Text encoding (text mode only).
+        errors: How to handle encoding/decoding errors.
+        newline: Newline mode (text mode only).
+
+    Returns:
+        A file object.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`, or if
+            *mode* is not a ``str``.
+        OSError: If the file cannot be opened (e.g. does not exist for reading,
+            permission denied).
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "hello.txt"
+        ...     f = open(p, "w", encoding="utf-8")
+        ...     _ = f.write("world")
+        ...     f.close()
+        ...     f = open(p, "r", encoding="utf-8")
+        ...     f.read()
+        'world'
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    if not isinstance(mode, str):
+        raise TypeError("mode must be a str")
+    return Path(path).open(mode, buffering, encoding, errors, newline)
+
+
+def with_segments(*pathsegments: Union[str, Path]) -> Path:
+    """Return a new path constructed from the given path segments.
+
+    A thin, validated wrapper around :func:`pathlib.Path` constructor
+    (equivalent to :meth:`pathlib.PurePath.with_segments` on an instance,
+    Python 3.12+). Creates a new :class:`Path` from the provided
+    *pathsegments*.
+
+    Args:
+        *pathsegments: One or more path segments to combine.
+
+    Returns:
+        A new :class:`Path` constructed from the segments.
+
+    Raises:
+        TypeError: If any *pathsegments* is not a ``str`` or :class:`Path`.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> p = with_segments("home", "user", "docs", "file.txt")
+        >>> str(p)
+        'home/user/docs/file.txt'
+    """
+    for seg in pathsegments:
+        if not isinstance(seg, (str, Path)):
+            raise TypeError("pathsegments must be str or Path")
+    return Path(*pathsegments)
 PATHLIB_UTILS
 
 # --- tests/test_pathlib_utils.py ---
@@ -144656,12 +144746,14 @@ from pathlib_utils import (
     unlink,
     walk,
     with_name,
+    with_segments,
     with_stem,
     with_suffix,
     write_bytes,
     write_lines,
     write_text,
 )
+from pathlib_utils import open as pathlib_open
 
 
 def test_write_read_bytes(tmp_path):
@@ -145436,6 +145528,79 @@ def test_walk_is_junction_lchmod(tmp_path):
         pass
     try:
         lchmod(123, 0o755)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+
+
+def test_open(tmp_path):
+    p = tmp_path / "hello.txt"
+    # Write using open
+    f = pathlib_open(p, "w", encoding="utf-8")
+    f.write("world")
+    f.close()
+    # Read using open
+    f = pathlib_open(p, "r", encoding="utf-8")
+    assert f.read() == "world"
+    f.close()
+    # Test binary mode
+    p2 = tmp_path / "data.bin"
+    f = pathlib_open(p2, "wb")
+    f.write(b"binary")
+    f.close()
+    f = pathlib_open(p2, "rb")
+    assert f.read() == b"binary"
+    f.close()
+
+
+def test_open_accepts_string_path(tmp_path):
+    p = tmp_path / "test.txt"
+    f = pathlib_open(str(p), "w", encoding="utf-8")
+    f.write("x")
+    f.close()
+    f = pathlib_open(str(p), "r", encoding="utf-8")
+    assert f.read() == "x"
+    f.close()
+
+
+def test_open_type_errors(tmp_path):
+    p = tmp_path / "test.txt"
+    try:
+        pathlib_open(123, "r")  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        pathlib_open(p, 123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_with_segments(tmp_path):
+    p = with_segments("home", "user", "docs", "file.txt")
+    assert p == Path("home/user/docs/file.txt")
+    # Single segment
+    p = with_segments("base")
+    assert p == Path("base")
+    # No segments returns current directory
+    p = with_segments()
+    assert p == Path(".")
+
+
+def test_with_segments_accepts_path_objects(tmp_path):
+    p = with_segments(Path("home"), Path("user"), Path("file.txt"))
+    assert p == Path("home/user/file.txt")
+
+
+def test_with_segments_type_errors(tmp_path):
+    try:
+        with_segments(123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        with_segments("a", 123)  # type: ignore[arg-type]
+        assert False, "Expected TypeError"
     except TypeError:
         pass
 TEST_PATHLIB_UTILS

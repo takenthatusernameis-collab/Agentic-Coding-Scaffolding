@@ -37,6 +37,7 @@ __all__ = [
     "with_name",
     "with_suffix",
     "with_stem",
+    "with_segments",
     "relative_to",
     "is_relative_to",
     "stat",
@@ -48,7 +49,6 @@ __all__ = [
     "is_mount",
     "is_reserved",
     "readlink",
-    "symlink_to",
     "symlink_to",
     "owner",
     "group",
@@ -73,6 +73,7 @@ __all__ = [
     "walk",
     "is_junction",
     "lchmod",
+    "open",
 ]
 
 
@@ -1016,3 +1017,83 @@ def lchmod(path: Union[str, Path], mode: int) -> None:
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a str or Path")
     Path(path).lchmod(mode)
+
+
+def open(
+    path: Union[str, Path],
+    mode: str = "r",
+    buffering: int = -1,
+    encoding: str | None = None,
+    errors: str | None = None,
+    newline: str | None = None,
+):
+    """Open the file pointed to by *path* and return a file object.
+
+    A thin, validated wrapper around :meth:`pathlib.Path.open`. The returned
+    file object is the same as that returned by the built-in :func:`open`
+    function.
+
+    Args:
+        path: Path to the file to open.
+        mode: File mode (e.g. ``"r"``, ``"w"``, ``"rb"``, ``"a"``).
+        buffering: Buffering policy (default ``-1`` for system default).
+        encoding: Text encoding (text mode only).
+        errors: How to handle encoding/decoding errors.
+        newline: Newline mode (text mode only).
+
+    Returns:
+        A file object.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`, or if
+            *mode* is not a ``str``.
+        OSError: If the file cannot be opened (e.g. does not exist for reading,
+            permission denied).
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "hello.txt"
+        ...     f = open(p, "w", encoding="utf-8")
+        ...     _ = f.write("world")
+        ...     f.close()
+        ...     f = open(p, "r", encoding="utf-8")
+        ...     f.read()
+        'world'
+    """
+    if not isinstance(path, (str, Path)):
+        raise TypeError("path must be a str or Path")
+    if not isinstance(mode, str):
+        raise TypeError("mode must be a str")
+    return Path(path).open(mode, buffering, encoding, errors, newline)
+
+
+def with_segments(*pathsegments: Union[str, Path]) -> Path:
+    """Return a new path constructed from the given path segments.
+
+    A thin, validated wrapper around :func:`pathlib.Path` constructor
+    (equivalent to :meth:`pathlib.PurePath.with_segments` on an instance,
+    Python 3.12+). Creates a new :class:`Path` from the provided
+    *pathsegments*.
+
+    Args:
+        *pathsegments: One or more path segments to combine.
+
+    Returns:
+        A new :class:`Path` constructed from the segments.
+
+    Raises:
+        TypeError: If any *pathsegments* is not a ``str`` or :class:`Path`.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> p = with_segments("home", "user", "docs", "file.txt")
+        >>> str(p)
+        'home/user/docs/file.txt'
+    """
+    for seg in pathsegments:
+        if not isinstance(seg, (str, Path)):
+            raise TypeError("pathsegments must be str or Path")
+    return Path(*pathsegments)

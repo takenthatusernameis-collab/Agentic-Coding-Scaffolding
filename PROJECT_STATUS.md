@@ -24,6 +24,28 @@ Repository green (full suite, doctests, contract audit, lint, type check, scaffo
 
 ## This session
 
+Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD: clean working tree — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean; all previously-listed `os_utils` candidates are implemented (`setpgrp`, `confstr`/`sysconf`/`pathconf`/`fpathconf`, `ctermid`, `getgrouplist`, `sched_*` family, `tcgetpgrp`/`tcsetpgrp`). The task was to pick a genuinely additive improvement — extend an existing module with a missing stdlib helper.
+
+This session's work (genuine, additive):
+
+- `pathlib_utils.py`: added `open(path, mode, buffering, encoding, errors, newline)` — a validated wrapper around :meth:`pathlib.Path.open` that opens the file and returns a file object. It validates *path* (str/Path) and *mode* (str), raises ``TypeError`` for invalid types, documents delegated ``OSError`` (with ``# audit-ignore: OSError``), is listed in `__all__`, and has doctests. Also added `with_segments(*pathsegments)` — a validated wrapper around :func:`pathlib.Path` constructor (equivalent to :meth:`pathlib.PurePath.with_segments` on an instance, Python 3.12+) that constructs a new :class:`Path` from the given segments. It validates each segment (str/Path), raises ``TypeError`` for invalid types, is listed in `__all__`, and has tests. Fixed the duplicate `"symlink_to"` entry in `__all__` (dangling entry cleanup).
+- `tests/test_pathlib_utils.py`: added `test_open`, `test_open_accepts_string_path`, `test_open_type_errors`, `test_with_segments`, `test_with_segments_accepts_path_objects`, and `test_with_segments_type_errors` (6 tests); imported the new helpers (ruff-sorted).
+- `README.md`: updated "Path Manipulation Utilities Module" prose to list `open` and `with_segments`.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension and the duplicate `symlink_to` cleanup.
+- Ran `make refresh-scaffold` to re-embed `pathlib_utils.py`, `tests/test_pathlib_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md` into `scaffold.sh`.
+
+## Verification
+
+`python -m pytest tests/test_pathlib_utils.py` — 89 passed; `python -m pytest tests/` — 15571 passed (5 skipped); `python -m doctest pathlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean on modified files (pre-existing error in `os_utils.py:3780` unrelated); `make audit-contracts` — 101 pre-existing notes, no new notes for the new helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `pathlib_utils.py`, `tests/test_pathlib_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/next_task.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+---
+
+## This session
+
 Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md` (remaining verified-absent `os` candidates: `confstr`/`sysconf`/`pathconf`/`fpathconf`, `ctermid`, `getgrouplist`, and the `sched_*` family). Baseline delta at HEAD (`d36b2ca6`): clean working tree — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean; `confstr`, `sysconf`, `pathconf`, `fpathconf`, `ctermid`, `getgrouplist`, and the `sched_*` family were all verified absent from `os_utils.__all__` before starting (and present in stdlib `os`).
 
 This session's work (genuine, additive):
