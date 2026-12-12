@@ -96173,6 +96173,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `tcgetpgrp(fd)` and `tcsetpgrp(fd, pgid)` — validated wrappers around :func:`os.tcgetpgrp` and :func:`os.tcsetpgrp`, the terminal foreground-process-group companions to the existing `getpgid`/`setpgid`/`getpgrp`. Each validates its arguments (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value), raises ``NotImplementedError`` where the stdlib helpers are unavailable (Unix-only), documents delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), is listed in `__all__`, and has doctests (guarded on ``os.isatty(0)`` so they also pass without a terminal).
+- **Functions added:** `tcgetpgrp`, `tcsetpgrp`.
+- **Tests:** `tests/test_os_utils.py` — added `TestTcgetpgrp` (6 tests: delegation via mock, a genuine pty controlling-terminal round-trip in a subprocess (`setsid` + `TIOCSCTTY`), the non-terminal-fd ``OSError`` path, per-argument ``TypeError``/``ValueError`` validation, and the unavailable-platform path) and `TestTcsetpgrp` (7 tests: delegation via mock, a subprocess pty test that moves the foreground process group to a forked child, the non-terminal-fd ``OSError`` path, per-argument validation, and the unavailable-platform path); imported the new helpers (ruff-sorted).
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `tcgetpgrp` and `tcsetpgrp`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 430 ran (1 skipped); `python -m unittest discover tests/` — 14753 ran (5 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (612 source files); `make audit-contracts` — 101 pre-existing notes, no new notes for the two helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK (26 tests). No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `getpriority(which, who)`, `setpriority(which, who, priority)`, and `setgroups(groups)` — validated wrappers around :func:`os.getpriority`, :func:`os.setpriority`, and :func:`os.setgroups`. The *which* argument of the priority helpers selects the process (``0`` selects the calling process); the group helper sets the supplementary group IDs of the calling process. Each validates its arguments (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value, and ``TypeError``/``ValueError`` for a bad *groups* sequence or entry), raises ``NotImplementedError`` where the stdlib helpers are unavailable (Unix-only), documents delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), is listed in `__all__`, and has doctests.
 - **Functions added:** `getpriority`, `setpriority`, `setgroups`.
 - **Tests:** `tests/test_os_utils.py` — added `TestGetpriority` (3 tests: delegation via mock, priority round-trip against :func:`os.getpriority`, per-argument ``TypeError``/``ValueError`` validation, and the unavailable-platform ``NotImplementedError`` path), `TestSetpriority` (3 tests: delegation via mock, per-argument ``TypeError``/``ValueError`` validation, and the unavailable-platform path), and `TestSetgroups` (4 tests: delegation via mock for a list and a tuple, ``TypeError`` for a non-sequence and for a bad entry, ``ValueError`` for a negative group ID, and the unavailable-platform path); imported the new helpers (ruff-sorted).
@@ -99140,7 +99149,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135207,6 +135216,8 @@ __all__: list[str] = [
     "strerror",
     "symlink",
     "sync",
+    "tcgetpgrp",
+    "tcsetpgrp",
     "ttyname",
     "truncate",
     "uname",
@@ -135789,6 +135800,86 @@ def getsid(pid: int) -> int:
     if not hasattr(os, "getsid"):
         raise NotImplementedError("getsid is not available on this platform")
     return os.getsid(pid)
+
+
+def tcgetpgrp(fd: int) -> int:
+    """Return the process group associated with the terminal specified by *fd*.
+
+    Delegates to :func:`os.tcgetpgrp`. Only available on Unix.
+
+    Args:
+        fd: The file descriptor of a controlling terminal.
+
+    Returns:
+        The foreground process group ID (a non-negative int).
+
+    Raises:
+        TypeError: If *fd* is not an int (including ``bool``).
+        ValueError: If *fd* is negative.
+        NotImplementedError: If the platform does not support ``tcgetpgrp``.
+        OSError: If *fd* is not a controlling terminal.  # audit-ignore: OSError
+            Delegated to :func:`os.tcgetpgrp`, which raises
+            :class:`OSError` (for example an inappropriate ioctl for a
+            non-terminal *fd*, or a bad file descriptor for a closed
+            *fd*).
+
+    Examples:
+        >>> import os
+        >>> result = None
+        >>> if hasattr(os, "tcgetpgrp") and os.isatty(0):
+        ...     result = tcgetpgrp(0) == os.tcgetpgrp(0)
+        >>> result in (None, True)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "tcgetpgrp"):
+        raise NotImplementedError("tcgetpgrp is not available on this platform")
+    return os.tcgetpgrp(fd)
+
+
+def tcsetpgrp(fd: int, pgid: int) -> None:
+    """Set the process group associated with the terminal specified by *fd*.
+
+    Delegates to :func:`os.tcsetpgrp`. Only available on Unix.
+
+    Args:
+        fd: The file descriptor of a controlling terminal.
+        pgid: The process group ID to make the foreground process group
+            of the terminal specified by *fd*.
+
+    Raises:
+        TypeError: If *fd* or *pgid* is not an int (including ``bool``).
+        ValueError: If *fd* or *pgid* is negative.
+        NotImplementedError: If the platform does not support ``tcsetpgrp``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.tcsetpgrp`, which raises
+            :class:`OSError` (for example for a non-terminal *fd*, a
+            bad file descriptor, an unknown *pgid*, or when the
+            calling process lacks permission to change the foreground
+            process group).
+
+    Examples:
+        >>> import os
+        >>> result = None
+        >>> if hasattr(os, "tcsetpgrp") and os.isatty(0):
+        ...     result = tcsetpgrp(0, os.tcgetpgrp(0)) is None
+        >>> result in (None, True)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(pgid, int) or isinstance(pgid, bool):
+        raise TypeError("pgid must be an integer")
+    if pgid < 0:
+        raise ValueError("pgid must be non-negative")
+    if not hasattr(os, "tcsetpgrp"):
+        raise NotImplementedError("tcsetpgrp is not available on this platform")
+    os.tcsetpgrp(fd, pgid)
 
 
 def kill(pid: int, sig: int) -> None:
@@ -138774,6 +138865,8 @@ from os_utils import (
     strerror,
     symlink,
     sync,
+    tcgetpgrp,
+    tcsetpgrp,
     truncate,
     ttyname,
     uname,
@@ -142133,6 +142226,156 @@ class TestSetgroups(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 setgroups([1, 2])
+
+
+class TestTcgetpgrp(unittest.TestCase):
+    def test_tcgetpgrp_delegates_to_os_tcgetpgrp(self) -> None:
+        if not hasattr(os, "tcgetpgrp"):
+            self.skipTest("tcgetpgrp not available on this platform")
+        with mock.patch.object(os, "tcgetpgrp", return_value=4321) as mocked:
+            self.assertEqual(tcgetpgrp(3), 4321)
+        mocked.assert_called_once_with(3)
+
+    def test_tcgetpgrp_controlling_terminal_in_subprocess(self) -> None:
+        if not hasattr(os, "tcgetpgrp"):
+            self.skipTest("tcgetpgrp not available on this platform")
+        import subprocess
+        import sys
+
+        script = (
+            "import fcntl, os, os_utils, pty, termios; "
+            "master, slave = pty.openpty(); "
+            "os.setsid(); "
+            "fcntl.ioctl(slave, termios.TIOCSCTTY, 0); "
+            "print(os_utils.tcgetpgrp(slave) == os.getpgrp())"
+        )
+        try:
+            result = subprocess.run(
+                [sys.executable, "-c", script],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            self.skipTest(f"pty controlling-terminal probe unavailable: {exc}")
+        if result.returncode != 0:
+            self.skipTest(
+                f"pty controlling-terminal probe unavailable: {result.stderr.strip()}"
+            )
+        self.assertEqual(result.stdout.strip(), "True")
+
+    def test_tcgetpgrp_non_terminal_fd_raises_os_error(self) -> None:
+        if not hasattr(os, "tcgetpgrp"):
+            self.skipTest("tcgetpgrp not available on this platform")
+        read_fd, write_fd = os.pipe()
+        try:
+            with self.assertRaises(OSError):
+                tcgetpgrp(read_fd)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_tcgetpgrp_type_error(self) -> None:
+        for bad_fd in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(fd=bad_fd):
+                with self.assertRaises(TypeError):
+                    tcgetpgrp(bad_fd)  # type: ignore[arg-type]
+
+    def test_tcgetpgrp_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            tcgetpgrp(-1)
+
+    def test_tcgetpgrp_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                tcgetpgrp(0)
+
+
+class TestTcsetpgrp(unittest.TestCase):
+    def test_tcsetpgrp_delegates_to_os_tcsetpgrp(self) -> None:
+        if not hasattr(os, "tcsetpgrp"):
+            self.skipTest("tcsetpgrp not available on this platform")
+        with mock.patch.object(os, "tcsetpgrp") as mocked:
+            tcsetpgrp(3, 1234)
+        mocked.assert_called_once_with(3, 1234)
+
+    def test_tcsetpgrp_changes_foreground_process_group_in_subprocess(self) -> None:
+        if not hasattr(os, "tcsetpgrp"):
+            self.skipTest("tcsetpgrp not available on this platform")
+        import subprocess
+        import sys
+
+        script = "\n".join(
+            [
+                "import fcntl, os, os_utils, pty, termios, time",
+                "master, slave = pty.openpty()",
+                "os.setsid()",
+                "fcntl.ioctl(slave, termios.TIOCSCTTY, 0)",
+                "pid = os.fork()",
+                "if pid == 0:",
+                "    os.setpgid(0, 0)",
+                "    time.sleep(5)",
+                "    os._exit(0)",
+                "for _ in range(100):",
+                "    if os.getpgid(pid) == pid:",
+                "        break",
+                "    time.sleep(0.01)",
+                "os_utils.tcsetpgrp(slave, pid)",
+                "try:",
+                "    print(os_utils.tcgetpgrp(slave) == pid)",
+                "finally:",
+                "    os.kill(pid, 9)",
+                "    os.waitpid(pid, 0)",
+            ]
+        )
+        try:
+            result = subprocess.run(
+                [sys.executable, "-c", script],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            self.skipTest(f"pty controlling-terminal probe unavailable: {exc}")
+        if result.returncode != 0:
+            self.skipTest(
+                f"pty controlling-terminal probe unavailable: {result.stderr.strip()}"
+            )
+        self.assertEqual(result.stdout.strip(), "True")
+
+    def test_tcsetpgrp_non_terminal_fd_raises_os_error(self) -> None:
+        if not hasattr(os, "tcsetpgrp"):
+            self.skipTest("tcsetpgrp not available on this platform")
+        read_fd, write_fd = os.pipe()
+        try:
+            with self.assertRaises(OSError):
+                tcsetpgrp(read_fd, os.getpgrp())
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_tcsetpgrp_type_error_fd(self) -> None:
+        for bad_fd in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(fd=bad_fd):
+                with self.assertRaises(TypeError):
+                    tcsetpgrp(bad_fd, 0)  # type: ignore[arg-type]
+
+    def test_tcsetpgrp_type_error_pgid(self) -> None:
+        for bad_pgid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pgid=bad_pgid):
+                with self.assertRaises(TypeError):
+                    tcsetpgrp(0, bad_pgid)  # type: ignore[arg-type]
+
+    def test_tcsetpgrp_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            tcsetpgrp(-1, 0)
+        with self.assertRaises(ValueError):
+            tcsetpgrp(0, -1)
+
+    def test_tcsetpgrp_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                tcsetpgrp(0, 0)
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

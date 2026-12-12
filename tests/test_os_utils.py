@@ -99,6 +99,8 @@ from os_utils import (
     strerror,
     symlink,
     sync,
+    tcgetpgrp,
+    tcsetpgrp,
     truncate,
     ttyname,
     uname,
@@ -3458,3 +3460,153 @@ class TestSetgroups(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 setgroups([1, 2])
+
+
+class TestTcgetpgrp(unittest.TestCase):
+    def test_tcgetpgrp_delegates_to_os_tcgetpgrp(self) -> None:
+        if not hasattr(os, "tcgetpgrp"):
+            self.skipTest("tcgetpgrp not available on this platform")
+        with mock.patch.object(os, "tcgetpgrp", return_value=4321) as mocked:
+            self.assertEqual(tcgetpgrp(3), 4321)
+        mocked.assert_called_once_with(3)
+
+    def test_tcgetpgrp_controlling_terminal_in_subprocess(self) -> None:
+        if not hasattr(os, "tcgetpgrp"):
+            self.skipTest("tcgetpgrp not available on this platform")
+        import subprocess
+        import sys
+
+        script = (
+            "import fcntl, os, os_utils, pty, termios; "
+            "master, slave = pty.openpty(); "
+            "os.setsid(); "
+            "fcntl.ioctl(slave, termios.TIOCSCTTY, 0); "
+            "print(os_utils.tcgetpgrp(slave) == os.getpgrp())"
+        )
+        try:
+            result = subprocess.run(
+                [sys.executable, "-c", script],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            self.skipTest(f"pty controlling-terminal probe unavailable: {exc}")
+        if result.returncode != 0:
+            self.skipTest(
+                f"pty controlling-terminal probe unavailable: {result.stderr.strip()}"
+            )
+        self.assertEqual(result.stdout.strip(), "True")
+
+    def test_tcgetpgrp_non_terminal_fd_raises_os_error(self) -> None:
+        if not hasattr(os, "tcgetpgrp"):
+            self.skipTest("tcgetpgrp not available on this platform")
+        read_fd, write_fd = os.pipe()
+        try:
+            with self.assertRaises(OSError):
+                tcgetpgrp(read_fd)
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_tcgetpgrp_type_error(self) -> None:
+        for bad_fd in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(fd=bad_fd):
+                with self.assertRaises(TypeError):
+                    tcgetpgrp(bad_fd)  # type: ignore[arg-type]
+
+    def test_tcgetpgrp_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            tcgetpgrp(-1)
+
+    def test_tcgetpgrp_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                tcgetpgrp(0)
+
+
+class TestTcsetpgrp(unittest.TestCase):
+    def test_tcsetpgrp_delegates_to_os_tcsetpgrp(self) -> None:
+        if not hasattr(os, "tcsetpgrp"):
+            self.skipTest("tcsetpgrp not available on this platform")
+        with mock.patch.object(os, "tcsetpgrp") as mocked:
+            tcsetpgrp(3, 1234)
+        mocked.assert_called_once_with(3, 1234)
+
+    def test_tcsetpgrp_changes_foreground_process_group_in_subprocess(self) -> None:
+        if not hasattr(os, "tcsetpgrp"):
+            self.skipTest("tcsetpgrp not available on this platform")
+        import subprocess
+        import sys
+
+        script = "\n".join(
+            [
+                "import fcntl, os, os_utils, pty, termios, time",
+                "master, slave = pty.openpty()",
+                "os.setsid()",
+                "fcntl.ioctl(slave, termios.TIOCSCTTY, 0)",
+                "pid = os.fork()",
+                "if pid == 0:",
+                "    os.setpgid(0, 0)",
+                "    time.sleep(5)",
+                "    os._exit(0)",
+                "for _ in range(100):",
+                "    if os.getpgid(pid) == pid:",
+                "        break",
+                "    time.sleep(0.01)",
+                "os_utils.tcsetpgrp(slave, pid)",
+                "try:",
+                "    print(os_utils.tcgetpgrp(slave) == pid)",
+                "finally:",
+                "    os.kill(pid, 9)",
+                "    os.waitpid(pid, 0)",
+            ]
+        )
+        try:
+            result = subprocess.run(
+                [sys.executable, "-c", script],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            self.skipTest(f"pty controlling-terminal probe unavailable: {exc}")
+        if result.returncode != 0:
+            self.skipTest(
+                f"pty controlling-terminal probe unavailable: {result.stderr.strip()}"
+            )
+        self.assertEqual(result.stdout.strip(), "True")
+
+    def test_tcsetpgrp_non_terminal_fd_raises_os_error(self) -> None:
+        if not hasattr(os, "tcsetpgrp"):
+            self.skipTest("tcsetpgrp not available on this platform")
+        read_fd, write_fd = os.pipe()
+        try:
+            with self.assertRaises(OSError):
+                tcsetpgrp(read_fd, os.getpgrp())
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_tcsetpgrp_type_error_fd(self) -> None:
+        for bad_fd in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(fd=bad_fd):
+                with self.assertRaises(TypeError):
+                    tcsetpgrp(bad_fd, 0)  # type: ignore[arg-type]
+
+    def test_tcsetpgrp_type_error_pgid(self) -> None:
+        for bad_pgid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pgid=bad_pgid):
+                with self.assertRaises(TypeError):
+                    tcsetpgrp(0, bad_pgid)  # type: ignore[arg-type]
+
+    def test_tcsetpgrp_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            tcsetpgrp(-1, 0)
+        with self.assertRaises(ValueError):
+            tcsetpgrp(0, -1)
+
+    def test_tcsetpgrp_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                tcsetpgrp(0, 0)

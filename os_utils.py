@@ -104,6 +104,8 @@ __all__: list[str] = [
     "strerror",
     "symlink",
     "sync",
+    "tcgetpgrp",
+    "tcsetpgrp",
     "ttyname",
     "truncate",
     "uname",
@@ -686,6 +688,86 @@ def getsid(pid: int) -> int:
     if not hasattr(os, "getsid"):
         raise NotImplementedError("getsid is not available on this platform")
     return os.getsid(pid)
+
+
+def tcgetpgrp(fd: int) -> int:
+    """Return the process group associated with the terminal specified by *fd*.
+
+    Delegates to :func:`os.tcgetpgrp`. Only available on Unix.
+
+    Args:
+        fd: The file descriptor of a controlling terminal.
+
+    Returns:
+        The foreground process group ID (a non-negative int).
+
+    Raises:
+        TypeError: If *fd* is not an int (including ``bool``).
+        ValueError: If *fd* is negative.
+        NotImplementedError: If the platform does not support ``tcgetpgrp``.
+        OSError: If *fd* is not a controlling terminal.  # audit-ignore: OSError
+            Delegated to :func:`os.tcgetpgrp`, which raises
+            :class:`OSError` (for example an inappropriate ioctl for a
+            non-terminal *fd*, or a bad file descriptor for a closed
+            *fd*).
+
+    Examples:
+        >>> import os
+        >>> result = None
+        >>> if hasattr(os, "tcgetpgrp") and os.isatty(0):
+        ...     result = tcgetpgrp(0) == os.tcgetpgrp(0)
+        >>> result in (None, True)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "tcgetpgrp"):
+        raise NotImplementedError("tcgetpgrp is not available on this platform")
+    return os.tcgetpgrp(fd)
+
+
+def tcsetpgrp(fd: int, pgid: int) -> None:
+    """Set the process group associated with the terminal specified by *fd*.
+
+    Delegates to :func:`os.tcsetpgrp`. Only available on Unix.
+
+    Args:
+        fd: The file descriptor of a controlling terminal.
+        pgid: The process group ID to make the foreground process group
+            of the terminal specified by *fd*.
+
+    Raises:
+        TypeError: If *fd* or *pgid* is not an int (including ``bool``).
+        ValueError: If *fd* or *pgid* is negative.
+        NotImplementedError: If the platform does not support ``tcsetpgrp``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.tcsetpgrp`, which raises
+            :class:`OSError` (for example for a non-terminal *fd*, a
+            bad file descriptor, an unknown *pgid*, or when the
+            calling process lacks permission to change the foreground
+            process group).
+
+    Examples:
+        >>> import os
+        >>> result = None
+        >>> if hasattr(os, "tcsetpgrp") and os.isatty(0):
+        ...     result = tcsetpgrp(0, os.tcgetpgrp(0)) is None
+        >>> result in (None, True)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(pgid, int) or isinstance(pgid, bool):
+        raise TypeError("pgid must be an integer")
+    if pgid < 0:
+        raise ValueError("pgid must be non-negative")
+    if not hasattr(os, "tcsetpgrp"):
+        raise NotImplementedError("tcsetpgrp is not available on this platform")
+    os.tcsetpgrp(fd, pgid)
 
 
 def kill(pid: int, sig: int) -> None:
