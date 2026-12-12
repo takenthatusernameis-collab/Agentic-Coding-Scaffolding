@@ -19,6 +19,7 @@ __all__: list[str] = [
     "chown",
     "close",
     "closerange",
+    "confstr",
     "dup",
     "dup2",
     "expand_path",
@@ -31,6 +32,7 @@ __all__: list[str] = [
     "fsync",
     "fstat",
     "ftruncate",
+    "fpathconf",
     "get_cpu_count",
     "get_cwd",
     "get_disk_usage",
@@ -73,6 +75,7 @@ __all__: list[str] = [
     "mkfifo",
     "makedirs",
     "nice",
+    "pathconf",
     "pipe",
     "pipe2",
     "pread",
@@ -105,6 +108,7 @@ __all__: list[str] = [
     "strerror",
     "symlink",
     "sync",
+    "sysconf",
     "tcgetpgrp",
     "tcsetpgrp",
     "ttyname",
@@ -3666,6 +3670,192 @@ def removexattr(path: str, attribute: str) -> None:
     if not hasattr(os, "removexattr"):
         raise NotImplementedError("removexattr is not available on this platform")
     os.removexattr(path, attribute)
+
+
+def confstr(name: str | int) -> str:
+    """Return the value of the configuration string identified by *name*.
+
+    Delegates to :func:`os.confstr`, which returns the value of a
+    string-valued system configuration variable (such as ``CS_PATH``, the
+    standard search path for commands). The *name* is either a string
+    naming the variable (for example ``"CS_PATH"``; see
+    :data:`os.confstr_names`) or the corresponding non-negative integer
+    code. Only available on Unix.
+
+    Args:
+        name: Configuration variable name, or its integer code.
+
+    Returns:
+        The configuration value as a string.
+
+    Raises:
+        TypeError: If *name* is neither a string nor an int (including
+            ``bool``).
+        ValueError: If *name* is a negative int, or an unrecognized
+            string name (delegated to :func:`os.confstr`).
+        NotImplementedError: If the platform does not support ``confstr``.
+        OSError: If *name* is an unknown integer code.  # audit-ignore: OSError
+            Delegated to :func:`os.confstr`, which raises
+            :class:`OSError` for an integer code it does not recognize.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "confstr"):
+        ...     confstr("CS_PATH") == os.confstr("CS_PATH")
+        True
+    """
+    if not isinstance(name, (str, int)) or isinstance(name, bool):
+        raise TypeError("name must be a string or an integer")
+    if isinstance(name, int) and name < 0:
+        raise ValueError("name must be non-negative")
+    if not hasattr(os, "confstr"):
+        raise NotImplementedError("confstr is not available on this platform")
+    return os.confstr(name)
+
+
+def sysconf(name: str | int) -> int:
+    """Return the value of the system configuration variable identified by *name*.
+
+    Delegates to :func:`os.sysconf`, which returns the value of an
+    integer-valued system configuration limit or option (such as
+    ``SC_PAGESIZE`` or ``SC_OPEN_MAX``). The *name* is either a string
+    naming the variable (see :data:`os.sysconf_names`) or the
+    corresponding non-negative integer code. A returned value of ``-1``
+    means the value could not be determined or is indeterminate (the
+    stdlib behaviour, passed through unchanged). Only available on Unix.
+
+    Args:
+        name: Configuration variable name, or its integer code.
+
+    Returns:
+        The configuration value as an int.
+
+    Raises:
+        TypeError: If *name* is neither a string nor an int (including
+            ``bool``).
+        ValueError: If *name* is a negative int, or an unrecognized
+            string name (delegated to :func:`os.sysconf`).
+        NotImplementedError: If the platform does not support ``sysconf``.
+        OSError: If *name* is an unknown integer code.  # audit-ignore: OSError
+            Delegated to :func:`os.sysconf`, which raises
+            :class:`OSError` for an integer code it does not recognize.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sysconf"):
+        ...     sysconf("SC_PAGESIZE") == os.sysconf("SC_PAGESIZE")
+        True
+    """
+    if not isinstance(name, (str, int)) or isinstance(name, bool):
+        raise TypeError("name must be a string or an integer")
+    if isinstance(name, int) and name < 0:
+        raise ValueError("name must be non-negative")
+    if not hasattr(os, "sysconf"):
+        raise NotImplementedError("sysconf is not available on this platform")
+    return os.sysconf(name)
+
+
+def pathconf(path: str, name: str | int) -> int:
+    """Return the value of the configuration limit *name* for the path *path*.
+
+    Delegates to :func:`os.pathconf`, which returns the value of a
+    system configuration option or limit applicable to the file or
+    directory at *path* (such as ``PC_NAME_MAX`` or ``PC_PATH_MAX``).
+    The *name* is either a string naming the variable (see
+    :data:`os.pathconf_names`) or the corresponding non-negative integer
+    code. A returned value of ``-1`` means the limit is indeterminate
+    (the stdlib behaviour, passed through unchanged); use `fpathconf`
+    to query by open file descriptor instead. Only available on Unix.
+
+    Args:
+        path: Path of the file or directory to query.
+        name: Configuration variable name, or its integer code.
+
+    Returns:
+        The configuration value as an int.
+
+    Raises:
+        TypeError: If *path* is not a string, or *name* is neither a
+            string nor an int (including ``bool``).
+        ValueError: If *name* is a negative int, or an unrecognized
+            string name (delegated to :func:`os.pathconf`).
+        NotImplementedError: If the platform does not support ``pathconf``.
+        OSError: If *path* does not exist, or *name* is an unknown
+            integer code.  # audit-ignore: OSError
+            Delegated to :func:`os.pathconf`, which raises
+            :class:`FileNotFoundError` for a missing *path* and
+            :class:`OSError` for an unknown integer code.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "pathconf"):
+        ...     pathconf(".", "PC_NAME_MAX") == os.pathconf(".", "PC_NAME_MAX")
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(name, (str, int)) or isinstance(name, bool):
+        raise TypeError("name must be a string or an integer")
+    if isinstance(name, int) and name < 0:
+        raise ValueError("name must be non-negative")
+    if not hasattr(os, "pathconf"):
+        raise NotImplementedError("pathconf is not available on this platform")
+    return os.pathconf(path, name)
+
+
+def fpathconf(fd: int, name: str | int) -> int:
+    """Return the value of the configuration limit *name* for the descriptor *fd*.
+
+    Delegates to :func:`os.fpathconf`, which returns the value of a
+    system configuration option or limit applicable to the open file
+    described by *fd* (such as ``PC_NAME_MAX``). The *name* is either a
+    string naming the variable (see :data:`os.pathconf_names`) or the
+    corresponding non-negative integer code. A returned value of ``-1``
+    means the limit is indeterminate (the stdlib behaviour, passed
+    through unchanged); use `pathconf` to query by path instead. Only
+    available on Unix.
+
+    Args:
+        fd: Open file descriptor to query (a non-negative int).
+        name: Configuration variable name, or its integer code.
+
+    Returns:
+        The configuration value as an int.
+
+    Raises:
+        TypeError: If *fd* is not an int (including ``bool``), or *name*
+            is neither a string nor an int (including ``bool``).
+        ValueError: If *fd* or *name* (as an int) is negative, or an
+            unrecognized string *name* (delegated to
+            :func:`os.fpathconf`).
+        NotImplementedError: If the platform does not support ``fpathconf``.
+        OSError: If *fd* is not a valid open file descriptor, or *name*
+            is an unknown integer code.  # audit-ignore: OSError
+            Delegated to :func:`os.fpathconf`, which raises
+            :class:`OSError` for a bad descriptor or code.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "fpathconf"):
+        ...     fd = os.open(".", os.O_RDONLY)
+        ...     try:
+        ...         result = fpathconf(fd, "PC_NAME_MAX") == os.fpathconf(fd, "PC_NAME_MAX")
+        ...     finally:
+        ...         os.close(fd)
+        ...     result
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(name, (str, int)) or isinstance(name, bool):
+        raise TypeError("name must be a string or an integer")
+    if isinstance(name, int) and name < 0:
+        raise ValueError("name must be non-negative")
+    if not hasattr(os, "fpathconf"):
+        raise NotImplementedError("fpathconf is not available on this platform")
+    return os.fpathconf(fd, name)
 
 
 if __name__ == "__main__":

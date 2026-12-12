@@ -96173,6 +96173,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `confstr(name)`, `sysconf(name)`, `pathconf(path, name)`, and `fpathconf(fd, name)` — validated wrappers around :func:`os.confstr`, :func:`os.sysconf`, :func:`os.pathconf`, and :func:`os.fpathconf`, the system-configuration query family. Each *name* is a string naming the variable (for example ``"CS_PATH"``, ``"SC_PAGESIZE"``, or ``"PC_NAME_MAX"``) or its non-negative integer code; `pathconf` requires a string *path* and `fpathconf` a non-negative int *fd*. Each validates its arguments (``TypeError`` for a wrong type including ``bool``; ``ValueError`` for a negative integer *name*/*fd*), raises ``NotImplementedError`` where the stdlib helpers are unavailable (Unix-only), documents delegated ``ValueError`` for unrecognized string names and delegated ``OSError`` (with ``# audit-ignore: OSError`` markers) for unknown integer codes / missing paths / bad descriptors, is listed in `__all__`, and has doctests comparing against the stdlib. A stdlib ``-1`` (indeterminate) result is passed through unchanged.
+- **Functions added:** `confstr`, `sysconf`, `pathconf`, `fpathconf`.
+- **Tests:** `tests/test_os_utils.py` — added `TestConfstr` (7 tests), `TestSysconf` (7 tests), `TestPathconf` (9 tests), and `TestFpathconf` (10 tests) covering stdlib round-trips (string-name and integer-code forms), delegation via mock, per-argument ``TypeError``/``ValueError`` validation, unrecognized-name ``ValueError``, missing-path ``FileNotFoundError``, unknown-code / closed-fd ``OSError`` paths, and the unavailable-platform ``NotImplementedError`` path; imported the new helpers (ruff-sorted after `--fix`).
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `confstr`, `sysconf`, `pathconf`, and `fpathconf`; also completed the previous checkpoint's documentation for `setpgrp` (code/tests landed at `d36b2ca6` without a README/CHANGELOG mention).
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 466 passed (1 skipped); `python -m unittest discover tests/` — 14789 passed (5 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 101 pre-existing notes, no new notes for the four helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `tcgetpgrp(fd)` and `tcsetpgrp(fd, pgid)` — validated wrappers around :func:`os.tcgetpgrp` and :func:`os.tcsetpgrp`, the terminal foreground-process-group companions to the existing `getpgid`/`setpgid`/`getpgrp`. Each validates its arguments (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value), raises ``NotImplementedError`` where the stdlib helpers are unavailable (Unix-only), documents delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), is listed in `__all__`, and has doctests (guarded on ``os.isatty(0)`` so they also pass without a terminal).
 - **Functions added:** `tcgetpgrp`, `tcsetpgrp`.
 - **Tests:** `tests/test_os_utils.py` — added `TestTcgetpgrp` (6 tests: delegation via mock, a genuine pty controlling-terminal round-trip in a subprocess (`setsid` + `TIOCSCTTY`), the non-terminal-fd ``OSError`` path, per-argument ``TypeError``/``ValueError`` validation, and the unavailable-platform path) and `TestTcsetpgrp` (7 tests: delegation via mock, a subprocess pty test that moves the foreground process group to a forked child, the non-terminal-fd ``OSError`` path, per-argument validation, and the unavailable-platform path); imported the new helpers (ruff-sorted).
@@ -99149,7 +99158,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135131,6 +135140,7 @@ __all__: list[str] = [
     "chown",
     "close",
     "closerange",
+    "confstr",
     "dup",
     "dup2",
     "expand_path",
@@ -135143,6 +135153,7 @@ __all__: list[str] = [
     "fsync",
     "fstat",
     "ftruncate",
+    "fpathconf",
     "get_cpu_count",
     "get_cwd",
     "get_disk_usage",
@@ -135185,6 +135196,7 @@ __all__: list[str] = [
     "mkfifo",
     "makedirs",
     "nice",
+    "pathconf",
     "pipe",
     "pipe2",
     "pread",
@@ -135217,6 +135229,7 @@ __all__: list[str] = [
     "strerror",
     "symlink",
     "sync",
+    "sysconf",
     "tcgetpgrp",
     "tcsetpgrp",
     "ttyname",
@@ -138780,6 +138793,192 @@ def removexattr(path: str, attribute: str) -> None:
     os.removexattr(path, attribute)
 
 
+def confstr(name: str | int) -> str:
+    """Return the value of the configuration string identified by *name*.
+
+    Delegates to :func:`os.confstr`, which returns the value of a
+    string-valued system configuration variable (such as ``CS_PATH``, the
+    standard search path for commands). The *name* is either a string
+    naming the variable (for example ``"CS_PATH"``; see
+    :data:`os.confstr_names`) or the corresponding non-negative integer
+    code. Only available on Unix.
+
+    Args:
+        name: Configuration variable name, or its integer code.
+
+    Returns:
+        The configuration value as a string.
+
+    Raises:
+        TypeError: If *name* is neither a string nor an int (including
+            ``bool``).
+        ValueError: If *name* is a negative int, or an unrecognized
+            string name (delegated to :func:`os.confstr`).
+        NotImplementedError: If the platform does not support ``confstr``.
+        OSError: If *name* is an unknown integer code.  # audit-ignore: OSError
+            Delegated to :func:`os.confstr`, which raises
+            :class:`OSError` for an integer code it does not recognize.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "confstr"):
+        ...     confstr("CS_PATH") == os.confstr("CS_PATH")
+        True
+    """
+    if not isinstance(name, (str, int)) or isinstance(name, bool):
+        raise TypeError("name must be a string or an integer")
+    if isinstance(name, int) and name < 0:
+        raise ValueError("name must be non-negative")
+    if not hasattr(os, "confstr"):
+        raise NotImplementedError("confstr is not available on this platform")
+    return os.confstr(name)
+
+
+def sysconf(name: str | int) -> int:
+    """Return the value of the system configuration variable identified by *name*.
+
+    Delegates to :func:`os.sysconf`, which returns the value of an
+    integer-valued system configuration limit or option (such as
+    ``SC_PAGESIZE`` or ``SC_OPEN_MAX``). The *name* is either a string
+    naming the variable (see :data:`os.sysconf_names`) or the
+    corresponding non-negative integer code. A returned value of ``-1``
+    means the value could not be determined or is indeterminate (the
+    stdlib behaviour, passed through unchanged). Only available on Unix.
+
+    Args:
+        name: Configuration variable name, or its integer code.
+
+    Returns:
+        The configuration value as an int.
+
+    Raises:
+        TypeError: If *name* is neither a string nor an int (including
+            ``bool``).
+        ValueError: If *name* is a negative int, or an unrecognized
+            string name (delegated to :func:`os.sysconf`).
+        NotImplementedError: If the platform does not support ``sysconf``.
+        OSError: If *name* is an unknown integer code.  # audit-ignore: OSError
+            Delegated to :func:`os.sysconf`, which raises
+            :class:`OSError` for an integer code it does not recognize.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sysconf"):
+        ...     sysconf("SC_PAGESIZE") == os.sysconf("SC_PAGESIZE")
+        True
+    """
+    if not isinstance(name, (str, int)) or isinstance(name, bool):
+        raise TypeError("name must be a string or an integer")
+    if isinstance(name, int) and name < 0:
+        raise ValueError("name must be non-negative")
+    if not hasattr(os, "sysconf"):
+        raise NotImplementedError("sysconf is not available on this platform")
+    return os.sysconf(name)
+
+
+def pathconf(path: str, name: str | int) -> int:
+    """Return the value of the configuration limit *name* for the path *path*.
+
+    Delegates to :func:`os.pathconf`, which returns the value of a
+    system configuration option or limit applicable to the file or
+    directory at *path* (such as ``PC_NAME_MAX`` or ``PC_PATH_MAX``).
+    The *name* is either a string naming the variable (see
+    :data:`os.pathconf_names`) or the corresponding non-negative integer
+    code. A returned value of ``-1`` means the limit is indeterminate
+    (the stdlib behaviour, passed through unchanged); use `fpathconf`
+    to query by open file descriptor instead. Only available on Unix.
+
+    Args:
+        path: Path of the file or directory to query.
+        name: Configuration variable name, or its integer code.
+
+    Returns:
+        The configuration value as an int.
+
+    Raises:
+        TypeError: If *path* is not a string, or *name* is neither a
+            string nor an int (including ``bool``).
+        ValueError: If *name* is a negative int, or an unrecognized
+            string name (delegated to :func:`os.pathconf`).
+        NotImplementedError: If the platform does not support ``pathconf``.
+        OSError: If *path* does not exist, or *name* is an unknown
+            integer code.  # audit-ignore: OSError
+            Delegated to :func:`os.pathconf`, which raises
+            :class:`FileNotFoundError` for a missing *path* and
+            :class:`OSError` for an unknown integer code.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "pathconf"):
+        ...     pathconf(".", "PC_NAME_MAX") == os.pathconf(".", "PC_NAME_MAX")
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(name, (str, int)) or isinstance(name, bool):
+        raise TypeError("name must be a string or an integer")
+    if isinstance(name, int) and name < 0:
+        raise ValueError("name must be non-negative")
+    if not hasattr(os, "pathconf"):
+        raise NotImplementedError("pathconf is not available on this platform")
+    return os.pathconf(path, name)
+
+
+def fpathconf(fd: int, name: str | int) -> int:
+    """Return the value of the configuration limit *name* for the descriptor *fd*.
+
+    Delegates to :func:`os.fpathconf`, which returns the value of a
+    system configuration option or limit applicable to the open file
+    described by *fd* (such as ``PC_NAME_MAX``). The *name* is either a
+    string naming the variable (see :data:`os.pathconf_names`) or the
+    corresponding non-negative integer code. A returned value of ``-1``
+    means the limit is indeterminate (the stdlib behaviour, passed
+    through unchanged); use `pathconf` to query by path instead. Only
+    available on Unix.
+
+    Args:
+        fd: Open file descriptor to query (a non-negative int).
+        name: Configuration variable name, or its integer code.
+
+    Returns:
+        The configuration value as an int.
+
+    Raises:
+        TypeError: If *fd* is not an int (including ``bool``), or *name*
+            is neither a string nor an int (including ``bool``).
+        ValueError: If *fd* or *name* (as an int) is negative, or an
+            unrecognized string *name* (delegated to
+            :func:`os.fpathconf`).
+        NotImplementedError: If the platform does not support ``fpathconf``.
+        OSError: If *fd* is not a valid open file descriptor, or *name*
+            is an unknown integer code.  # audit-ignore: OSError
+            Delegated to :func:`os.fpathconf`, which raises
+            :class:`OSError` for a bad descriptor or code.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "fpathconf"):
+        ...     fd = os.open(".", os.O_RDONLY)
+        ...     try:
+        ...         result = fpathconf(fd, "PC_NAME_MAX") == os.fpathconf(fd, "PC_NAME_MAX")
+        ...     finally:
+        ...         os.close(fd)
+        ...     result
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(name, (str, int)) or isinstance(name, bool):
+        raise TypeError("name must be a string or an integer")
+    if isinstance(name, int) and name < 0:
+        raise ValueError("name must be non-negative")
+    if not hasattr(os, "fpathconf"):
+        raise NotImplementedError("fpathconf is not available on this platform")
+    return os.fpathconf(fd, name)
+
+
 if __name__ == "__main__":
     import json
 
@@ -138804,12 +139003,14 @@ from os_utils import (
     chown,
     close,
     closerange,
+    confstr,
     dup,
     dup2,
     expand_path,
     fchdir,
     fdatasync,
     find_executable,
+    fpathconf,
     fsdecode,
     fsencode,
     fspath,
@@ -138858,6 +139059,7 @@ from os_utils import (
     mkdir,
     mkfifo,
     nice,
+    pathconf,
     pipe,
     pipe2,
     pread,
@@ -138890,6 +139092,7 @@ from os_utils import (
     strerror,
     symlink,
     sync,
+    sysconf,
     tcgetpgrp,
     tcsetpgrp,
     truncate,
@@ -142425,6 +142628,262 @@ class TestTcsetpgrp(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 tcsetpgrp(0, 0)
+
+
+class TestConfstr(unittest.TestCase):
+    def test_confstr_cs_path_matches_os(self) -> None:
+        if not hasattr(os, "confstr"):
+            self.skipTest("confstr not available on this platform")
+        if "CS_PATH" not in getattr(os, "confstr_names", {}):
+            self.skipTest("CS_PATH not a known configuration name")
+        result = confstr("CS_PATH")
+        self.assertIsInstance(result, str)
+        self.assertEqual(result, os.confstr("CS_PATH"))
+
+    def test_confstr_int_code_matches_string_name(self) -> None:
+        if not hasattr(os, "confstr"):
+            self.skipTest("confstr not available on this platform")
+        names = getattr(os, "confstr_names", {})
+        if "CS_PATH" not in names:
+            self.skipTest("CS_PATH not a known configuration name")
+        self.assertEqual(confstr(names["CS_PATH"]), confstr("CS_PATH"))
+
+    def test_confstr_delegates_to_os_confstr(self) -> None:
+        if not hasattr(os, "confstr"):
+            self.skipTest("confstr not available on this platform")
+        with mock.patch.object(os, "confstr", return_value="/bin:/usr/bin") as mocked:
+            self.assertEqual(confstr("CS_PATH"), "/bin:/usr/bin")
+        mocked.assert_called_once_with("CS_PATH")
+
+    def test_confstr_type_error(self) -> None:
+        for bad_name in [1.5, None, True, ["CS_PATH"], b"CS_PATH"]:
+            with self.subTest(name=bad_name):
+                with self.assertRaises(TypeError):
+                    confstr(bad_name)  # type: ignore[arg-type]
+
+    def test_confstr_value_error_negative_and_unknown_name(self) -> None:
+        with self.assertRaises(ValueError):
+            confstr(-1)
+        if hasattr(os, "confstr"):
+            with self.assertRaises(ValueError):
+                confstr("KILO_NO_SUCH_CONFIGURATION_NAME")
+
+    def test_confstr_unknown_int_code_raises_os_error(self) -> None:
+        if not hasattr(os, "confstr"):
+            self.skipTest("confstr not available on this platform")
+        with self.assertRaises(OSError):
+            confstr(999999)
+
+    def test_confstr_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                confstr("CS_PATH")
+
+
+class TestSysconf(unittest.TestCase):
+    def test_sysconf_sc_pagesize_matches_os(self) -> None:
+        if not hasattr(os, "sysconf"):
+            self.skipTest("sysconf not available on this platform")
+        if "SC_PAGESIZE" not in getattr(os, "sysconf_names", {}):
+            self.skipTest("SC_PAGESIZE not a known configuration name")
+        result = sysconf("SC_PAGESIZE")
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.sysconf("SC_PAGESIZE"))
+
+    def test_sysconf_int_code_matches_string_name(self) -> None:
+        if not hasattr(os, "sysconf"):
+            self.skipTest("sysconf not available on this platform")
+        names = getattr(os, "sysconf_names", {})
+        if "SC_PAGESIZE" not in names:
+            self.skipTest("SC_PAGESIZE not a known configuration name")
+        self.assertEqual(sysconf(names["SC_PAGESIZE"]), sysconf("SC_PAGESIZE"))
+
+    def test_sysconf_delegates_to_os_sysconf(self) -> None:
+        if not hasattr(os, "sysconf"):
+            self.skipTest("sysconf not available on this platform")
+        with mock.patch.object(os, "sysconf", return_value=4096) as mocked:
+            self.assertEqual(sysconf("SC_PAGESIZE"), 4096)
+        mocked.assert_called_once_with("SC_PAGESIZE")
+
+    def test_sysconf_type_error(self) -> None:
+        for bad_name in [1.5, None, True, ["SC_PAGESIZE"], b"SC_PAGESIZE"]:
+            with self.subTest(name=bad_name):
+                with self.assertRaises(TypeError):
+                    sysconf(bad_name)  # type: ignore[arg-type]
+
+    def test_sysconf_value_error_negative_and_unknown_name(self) -> None:
+        with self.assertRaises(ValueError):
+            sysconf(-1)
+        if hasattr(os, "sysconf"):
+            with self.assertRaises(ValueError):
+                sysconf("KILO_NO_SUCH_CONFIGURATION_NAME")
+
+    def test_sysconf_unknown_int_code_raises_os_error(self) -> None:
+        if not hasattr(os, "sysconf"):
+            self.skipTest("sysconf not available on this platform")
+        with self.assertRaises(OSError):
+            sysconf(999999)
+
+    def test_sysconf_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sysconf("SC_PAGESIZE")
+
+
+class TestPathconf(unittest.TestCase):
+    def test_pathconf_pc_name_max_matches_os(self) -> None:
+        if not hasattr(os, "pathconf"):
+            self.skipTest("pathconf not available on this platform")
+        if "PC_NAME_MAX" not in getattr(os, "pathconf_names", {}):
+            self.skipTest("PC_NAME_MAX not a known configuration name")
+        result = pathconf(".", "PC_NAME_MAX")
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.pathconf(".", "PC_NAME_MAX"))
+
+    def test_pathconf_int_code_matches_string_name(self) -> None:
+        if not hasattr(os, "pathconf"):
+            self.skipTest("pathconf not available on this platform")
+        names = getattr(os, "pathconf_names", {})
+        if "PC_NAME_MAX" not in names:
+            self.skipTest("PC_NAME_MAX not a known configuration name")
+        self.assertEqual(
+            pathconf(".", names["PC_NAME_MAX"]), pathconf(".", "PC_NAME_MAX")
+        )
+
+    def test_pathconf_delegates_to_os_pathconf(self) -> None:
+        if not hasattr(os, "pathconf"):
+            self.skipTest("pathconf not available on this platform")
+        with mock.patch.object(os, "pathconf", return_value=255) as mocked:
+            self.assertEqual(pathconf(".", "PC_NAME_MAX"), 255)
+        mocked.assert_called_once_with(".", "PC_NAME_MAX")
+
+    def test_pathconf_type_error_path(self) -> None:
+        for bad_path in [123, 1.5, None, True, b"."]:
+            with self.subTest(path=bad_path):
+                with self.assertRaises(TypeError):
+                    pathconf(bad_path, "PC_NAME_MAX")  # type: ignore[arg-type]
+
+    def test_pathconf_type_error_name(self) -> None:
+        for bad_name in [1.5, None, True, ["PC_NAME_MAX"], b"PC_NAME_MAX"]:
+            with self.subTest(name=bad_name):
+                with self.assertRaises(TypeError):
+                    pathconf(".", bad_name)  # type: ignore[arg-type]
+
+    def test_pathconf_value_error_negative_and_unknown_name(self) -> None:
+        with self.assertRaises(ValueError):
+            pathconf(".", -1)
+        if hasattr(os, "pathconf"):
+            with self.assertRaises(ValueError):
+                pathconf(".", "KILO_NO_SUCH_CONFIGURATION_NAME")
+
+    def test_pathconf_missing_path_raises_os_error(self) -> None:
+        if not hasattr(os, "pathconf"):
+            self.skipTest("pathconf not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "does-not-exist")
+            with self.assertRaises(FileNotFoundError):
+                pathconf(missing, "PC_NAME_MAX")
+
+    def test_pathconf_unknown_int_code_raises_os_error(self) -> None:
+        if not hasattr(os, "pathconf"):
+            self.skipTest("pathconf not available on this platform")
+        with self.assertRaises(OSError):
+            pathconf(".", 999999)
+
+    def test_pathconf_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                pathconf(".", "PC_NAME_MAX")
+
+
+class TestFpathconf(unittest.TestCase):
+    def test_fpathconf_pc_name_max_matches_os(self) -> None:
+        if not hasattr(os, "fpathconf"):
+            self.skipTest("fpathconf not available on this platform")
+        if "PC_NAME_MAX" not in getattr(os, "pathconf_names", {}):
+            self.skipTest("PC_NAME_MAX not a known configuration name")
+        fd = os.open(".", os.O_RDONLY)
+        try:
+            result = fpathconf(fd, "PC_NAME_MAX")
+            self.assertIsInstance(result, int)
+            self.assertEqual(result, os.fpathconf(fd, "PC_NAME_MAX"))
+        finally:
+            os.close(fd)
+
+    def test_fpathconf_int_code_matches_string_name(self) -> None:
+        if not hasattr(os, "fpathconf"):
+            self.skipTest("fpathconf not available on this platform")
+        names = getattr(os, "pathconf_names", {})
+        if "PC_NAME_MAX" not in names:
+            self.skipTest("PC_NAME_MAX not a known configuration name")
+        fd = os.open(".", os.O_RDONLY)
+        try:
+            self.assertEqual(
+                fpathconf(fd, names["PC_NAME_MAX"]), fpathconf(fd, "PC_NAME_MAX")
+            )
+        finally:
+            os.close(fd)
+
+    def test_fpathconf_delegates_to_os_fpathconf(self) -> None:
+        if not hasattr(os, "fpathconf"):
+            self.skipTest("fpathconf not available on this platform")
+        with mock.patch.object(os, "fpathconf", return_value=255) as mocked:
+            self.assertEqual(fpathconf(3, "PC_NAME_MAX"), 255)
+        mocked.assert_called_once_with(3, "PC_NAME_MAX")
+
+    def test_fpathconf_type_error_fd(self) -> None:
+        for bad_fd in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(fd=bad_fd):
+                with self.assertRaises(TypeError):
+                    fpathconf(bad_fd, "PC_NAME_MAX")  # type: ignore[arg-type]
+
+    def test_fpathconf_type_error_name(self) -> None:
+        for bad_name in [1.5, None, True, ["PC_NAME_MAX"], b"PC_NAME_MAX"]:
+            with self.subTest(name=bad_name):
+                with self.assertRaises(TypeError):
+                    fpathconf(0, bad_name)  # type: ignore[arg-type]
+
+    def test_fpathconf_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            fpathconf(-1, "PC_NAME_MAX")
+        with self.assertRaises(ValueError):
+            fpathconf(0, -1)
+
+    def test_fpathconf_unknown_name_raises_value_error(self) -> None:
+        if not hasattr(os, "fpathconf"):
+            self.skipTest("fpathconf not available on this platform")
+        fd = os.open(".", os.O_RDONLY)
+        try:
+            with self.assertRaises(ValueError):
+                fpathconf(fd, "KILO_NO_SUCH_CONFIGURATION_NAME")
+        finally:
+            os.close(fd)
+
+    def test_fpathconf_closed_fd_raises_os_error(self) -> None:
+        if not hasattr(os, "fpathconf"):
+            self.skipTest("fpathconf not available on this platform")
+        read_fd, write_fd = os.pipe()
+        os.close(read_fd)
+        try:
+            with self.assertRaises(OSError):
+                fpathconf(read_fd, "PC_NAME_MAX")
+        finally:
+            os.close(write_fd)
+
+    def test_fpathconf_unknown_int_code_raises_os_error(self) -> None:
+        if not hasattr(os, "fpathconf"):
+            self.skipTest("fpathconf not available on this platform")
+        fd = os.open(".", os.O_RDONLY)
+        try:
+            with self.assertRaises(OSError):
+                fpathconf(fd, 999999)
+        finally:
+            os.close(fd)
+
+    def test_fpathconf_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                fpathconf(0, "PC_NAME_MAX")
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

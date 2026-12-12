@@ -14,12 +14,14 @@ from os_utils import (
     chown,
     close,
     closerange,
+    confstr,
     dup,
     dup2,
     expand_path,
     fchdir,
     fdatasync,
     find_executable,
+    fpathconf,
     fsdecode,
     fsencode,
     fspath,
@@ -68,6 +70,7 @@ from os_utils import (
     mkdir,
     mkfifo,
     nice,
+    pathconf,
     pipe,
     pipe2,
     pread,
@@ -100,6 +103,7 @@ from os_utils import (
     strerror,
     symlink,
     sync,
+    sysconf,
     tcgetpgrp,
     tcsetpgrp,
     truncate,
@@ -3635,3 +3639,259 @@ class TestTcsetpgrp(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 tcsetpgrp(0, 0)
+
+
+class TestConfstr(unittest.TestCase):
+    def test_confstr_cs_path_matches_os(self) -> None:
+        if not hasattr(os, "confstr"):
+            self.skipTest("confstr not available on this platform")
+        if "CS_PATH" not in getattr(os, "confstr_names", {}):
+            self.skipTest("CS_PATH not a known configuration name")
+        result = confstr("CS_PATH")
+        self.assertIsInstance(result, str)
+        self.assertEqual(result, os.confstr("CS_PATH"))
+
+    def test_confstr_int_code_matches_string_name(self) -> None:
+        if not hasattr(os, "confstr"):
+            self.skipTest("confstr not available on this platform")
+        names = getattr(os, "confstr_names", {})
+        if "CS_PATH" not in names:
+            self.skipTest("CS_PATH not a known configuration name")
+        self.assertEqual(confstr(names["CS_PATH"]), confstr("CS_PATH"))
+
+    def test_confstr_delegates_to_os_confstr(self) -> None:
+        if not hasattr(os, "confstr"):
+            self.skipTest("confstr not available on this platform")
+        with mock.patch.object(os, "confstr", return_value="/bin:/usr/bin") as mocked:
+            self.assertEqual(confstr("CS_PATH"), "/bin:/usr/bin")
+        mocked.assert_called_once_with("CS_PATH")
+
+    def test_confstr_type_error(self) -> None:
+        for bad_name in [1.5, None, True, ["CS_PATH"], b"CS_PATH"]:
+            with self.subTest(name=bad_name):
+                with self.assertRaises(TypeError):
+                    confstr(bad_name)  # type: ignore[arg-type]
+
+    def test_confstr_value_error_negative_and_unknown_name(self) -> None:
+        with self.assertRaises(ValueError):
+            confstr(-1)
+        if hasattr(os, "confstr"):
+            with self.assertRaises(ValueError):
+                confstr("KILO_NO_SUCH_CONFIGURATION_NAME")
+
+    def test_confstr_unknown_int_code_raises_os_error(self) -> None:
+        if not hasattr(os, "confstr"):
+            self.skipTest("confstr not available on this platform")
+        with self.assertRaises(OSError):
+            confstr(999999)
+
+    def test_confstr_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                confstr("CS_PATH")
+
+
+class TestSysconf(unittest.TestCase):
+    def test_sysconf_sc_pagesize_matches_os(self) -> None:
+        if not hasattr(os, "sysconf"):
+            self.skipTest("sysconf not available on this platform")
+        if "SC_PAGESIZE" not in getattr(os, "sysconf_names", {}):
+            self.skipTest("SC_PAGESIZE not a known configuration name")
+        result = sysconf("SC_PAGESIZE")
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.sysconf("SC_PAGESIZE"))
+
+    def test_sysconf_int_code_matches_string_name(self) -> None:
+        if not hasattr(os, "sysconf"):
+            self.skipTest("sysconf not available on this platform")
+        names = getattr(os, "sysconf_names", {})
+        if "SC_PAGESIZE" not in names:
+            self.skipTest("SC_PAGESIZE not a known configuration name")
+        self.assertEqual(sysconf(names["SC_PAGESIZE"]), sysconf("SC_PAGESIZE"))
+
+    def test_sysconf_delegates_to_os_sysconf(self) -> None:
+        if not hasattr(os, "sysconf"):
+            self.skipTest("sysconf not available on this platform")
+        with mock.patch.object(os, "sysconf", return_value=4096) as mocked:
+            self.assertEqual(sysconf("SC_PAGESIZE"), 4096)
+        mocked.assert_called_once_with("SC_PAGESIZE")
+
+    def test_sysconf_type_error(self) -> None:
+        for bad_name in [1.5, None, True, ["SC_PAGESIZE"], b"SC_PAGESIZE"]:
+            with self.subTest(name=bad_name):
+                with self.assertRaises(TypeError):
+                    sysconf(bad_name)  # type: ignore[arg-type]
+
+    def test_sysconf_value_error_negative_and_unknown_name(self) -> None:
+        with self.assertRaises(ValueError):
+            sysconf(-1)
+        if hasattr(os, "sysconf"):
+            with self.assertRaises(ValueError):
+                sysconf("KILO_NO_SUCH_CONFIGURATION_NAME")
+
+    def test_sysconf_unknown_int_code_raises_os_error(self) -> None:
+        if not hasattr(os, "sysconf"):
+            self.skipTest("sysconf not available on this platform")
+        with self.assertRaises(OSError):
+            sysconf(999999)
+
+    def test_sysconf_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sysconf("SC_PAGESIZE")
+
+
+class TestPathconf(unittest.TestCase):
+    def test_pathconf_pc_name_max_matches_os(self) -> None:
+        if not hasattr(os, "pathconf"):
+            self.skipTest("pathconf not available on this platform")
+        if "PC_NAME_MAX" not in getattr(os, "pathconf_names", {}):
+            self.skipTest("PC_NAME_MAX not a known configuration name")
+        result = pathconf(".", "PC_NAME_MAX")
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.pathconf(".", "PC_NAME_MAX"))
+
+    def test_pathconf_int_code_matches_string_name(self) -> None:
+        if not hasattr(os, "pathconf"):
+            self.skipTest("pathconf not available on this platform")
+        names = getattr(os, "pathconf_names", {})
+        if "PC_NAME_MAX" not in names:
+            self.skipTest("PC_NAME_MAX not a known configuration name")
+        self.assertEqual(
+            pathconf(".", names["PC_NAME_MAX"]), pathconf(".", "PC_NAME_MAX")
+        )
+
+    def test_pathconf_delegates_to_os_pathconf(self) -> None:
+        if not hasattr(os, "pathconf"):
+            self.skipTest("pathconf not available on this platform")
+        with mock.patch.object(os, "pathconf", return_value=255) as mocked:
+            self.assertEqual(pathconf(".", "PC_NAME_MAX"), 255)
+        mocked.assert_called_once_with(".", "PC_NAME_MAX")
+
+    def test_pathconf_type_error_path(self) -> None:
+        for bad_path in [123, 1.5, None, True, b"."]:
+            with self.subTest(path=bad_path):
+                with self.assertRaises(TypeError):
+                    pathconf(bad_path, "PC_NAME_MAX")  # type: ignore[arg-type]
+
+    def test_pathconf_type_error_name(self) -> None:
+        for bad_name in [1.5, None, True, ["PC_NAME_MAX"], b"PC_NAME_MAX"]:
+            with self.subTest(name=bad_name):
+                with self.assertRaises(TypeError):
+                    pathconf(".", bad_name)  # type: ignore[arg-type]
+
+    def test_pathconf_value_error_negative_and_unknown_name(self) -> None:
+        with self.assertRaises(ValueError):
+            pathconf(".", -1)
+        if hasattr(os, "pathconf"):
+            with self.assertRaises(ValueError):
+                pathconf(".", "KILO_NO_SUCH_CONFIGURATION_NAME")
+
+    def test_pathconf_missing_path_raises_os_error(self) -> None:
+        if not hasattr(os, "pathconf"):
+            self.skipTest("pathconf not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "does-not-exist")
+            with self.assertRaises(FileNotFoundError):
+                pathconf(missing, "PC_NAME_MAX")
+
+    def test_pathconf_unknown_int_code_raises_os_error(self) -> None:
+        if not hasattr(os, "pathconf"):
+            self.skipTest("pathconf not available on this platform")
+        with self.assertRaises(OSError):
+            pathconf(".", 999999)
+
+    def test_pathconf_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                pathconf(".", "PC_NAME_MAX")
+
+
+class TestFpathconf(unittest.TestCase):
+    def test_fpathconf_pc_name_max_matches_os(self) -> None:
+        if not hasattr(os, "fpathconf"):
+            self.skipTest("fpathconf not available on this platform")
+        if "PC_NAME_MAX" not in getattr(os, "pathconf_names", {}):
+            self.skipTest("PC_NAME_MAX not a known configuration name")
+        fd = os.open(".", os.O_RDONLY)
+        try:
+            result = fpathconf(fd, "PC_NAME_MAX")
+            self.assertIsInstance(result, int)
+            self.assertEqual(result, os.fpathconf(fd, "PC_NAME_MAX"))
+        finally:
+            os.close(fd)
+
+    def test_fpathconf_int_code_matches_string_name(self) -> None:
+        if not hasattr(os, "fpathconf"):
+            self.skipTest("fpathconf not available on this platform")
+        names = getattr(os, "pathconf_names", {})
+        if "PC_NAME_MAX" not in names:
+            self.skipTest("PC_NAME_MAX not a known configuration name")
+        fd = os.open(".", os.O_RDONLY)
+        try:
+            self.assertEqual(
+                fpathconf(fd, names["PC_NAME_MAX"]), fpathconf(fd, "PC_NAME_MAX")
+            )
+        finally:
+            os.close(fd)
+
+    def test_fpathconf_delegates_to_os_fpathconf(self) -> None:
+        if not hasattr(os, "fpathconf"):
+            self.skipTest("fpathconf not available on this platform")
+        with mock.patch.object(os, "fpathconf", return_value=255) as mocked:
+            self.assertEqual(fpathconf(3, "PC_NAME_MAX"), 255)
+        mocked.assert_called_once_with(3, "PC_NAME_MAX")
+
+    def test_fpathconf_type_error_fd(self) -> None:
+        for bad_fd in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(fd=bad_fd):
+                with self.assertRaises(TypeError):
+                    fpathconf(bad_fd, "PC_NAME_MAX")  # type: ignore[arg-type]
+
+    def test_fpathconf_type_error_name(self) -> None:
+        for bad_name in [1.5, None, True, ["PC_NAME_MAX"], b"PC_NAME_MAX"]:
+            with self.subTest(name=bad_name):
+                with self.assertRaises(TypeError):
+                    fpathconf(0, bad_name)  # type: ignore[arg-type]
+
+    def test_fpathconf_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            fpathconf(-1, "PC_NAME_MAX")
+        with self.assertRaises(ValueError):
+            fpathconf(0, -1)
+
+    def test_fpathconf_unknown_name_raises_value_error(self) -> None:
+        if not hasattr(os, "fpathconf"):
+            self.skipTest("fpathconf not available on this platform")
+        fd = os.open(".", os.O_RDONLY)
+        try:
+            with self.assertRaises(ValueError):
+                fpathconf(fd, "KILO_NO_SUCH_CONFIGURATION_NAME")
+        finally:
+            os.close(fd)
+
+    def test_fpathconf_closed_fd_raises_os_error(self) -> None:
+        if not hasattr(os, "fpathconf"):
+            self.skipTest("fpathconf not available on this platform")
+        read_fd, write_fd = os.pipe()
+        os.close(read_fd)
+        try:
+            with self.assertRaises(OSError):
+                fpathconf(read_fd, "PC_NAME_MAX")
+        finally:
+            os.close(write_fd)
+
+    def test_fpathconf_unknown_int_code_raises_os_error(self) -> None:
+        if not hasattr(os, "fpathconf"):
+            self.skipTest("fpathconf not available on this platform")
+        fd = os.open(".", os.O_RDONLY)
+        try:
+            with self.assertRaises(OSError):
+                fpathconf(fd, 999999)
+        finally:
+            os.close(fd)
+
+    def test_fpathconf_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                fpathconf(0, "PC_NAME_MAX")
