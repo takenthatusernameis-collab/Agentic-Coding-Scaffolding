@@ -135152,6 +135152,8 @@ __all__: list[str] = [
     "is_macos",
     "is_windows",
     "isatty",
+    "kill",
+    "killpg",
     "link",
     "listdir",
     "listxattr",
@@ -135653,6 +135655,80 @@ def getsid(pid: int) -> int:
     if not hasattr(os, "getsid"):
         raise NotImplementedError("getsid is not available on this platform")
     return os.getsid(pid)
+
+
+def kill(pid: int, sig: int) -> None:
+    """Send signal *sig* to the process identified by *pid*.
+
+    Delegates to :func:`os.kill`. A *pid* of ``0`` targets every process in
+    the calling process's process group; a negative *pid* targets the process
+    group whose ID is ``-pid``. Only available on Unix.
+
+    Args:
+        pid: The process ID to signal, or ``0`` for the calling process's
+            process group, or a negative value for a process group.
+        sig: The signal to send (for example :data:`signal.SIGTERM`).
+
+    Raises:
+        TypeError: If *pid* or *sig* is not an int (including ``bool``).
+        NotImplementedError: If the platform does not support ``kill``.
+        OSError: If the signal cannot be delivered.  # audit-ignore: OSError
+            Delegated to :func:`os.kill`, which raises
+            :class:`ProcessLookupError` for an unknown *pid* and
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> import signal
+        >>> if hasattr(os, "kill"):
+        ...     os.getpid() > 0
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if not isinstance(sig, int) or isinstance(sig, bool):
+        raise TypeError("sig must be an integer")
+    if not hasattr(os, "kill"):
+        raise NotImplementedError("kill is not available on this platform")
+    os.kill(pid, sig)
+
+
+def killpg(pgid: int, sig: int) -> None:
+    """Send signal *sig* to every process in the process group *pgid*.
+
+    Delegates to :func:`os.killpg`. A *pgid* of ``0`` selects the calling
+    process's process group. Only available on Unix.
+
+    Args:
+        pgid: The process group ID to signal, or ``0`` for the calling
+            process's group.
+        sig: The signal to send (for example :data:`signal.SIGTERM`).
+
+    Raises:
+        TypeError: If *pgid* or *sig* is not an int (including ``bool``).
+        ValueError: If *pgid* is negative.
+        NotImplementedError: If the platform does not support ``killpg``.
+        OSError: If the signal cannot be delivered.  # audit-ignore: OSError
+            Delegated to :func:`os.killpg`, which raises
+            :class:`ProcessLookupError` for an unknown group and
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        ...
+        >>> if hasattr(os, "killpg"):
+        ...     True
+        True
+    """
+    if not isinstance(pgid, int) or isinstance(pgid, bool):
+        raise TypeError("pgid must be an integer")
+    if pgid < 0:
+        raise ValueError("pgid must be non-negative")
+    if not isinstance(sig, int) or isinstance(sig, bool):
+        raise TypeError("sig must be an integer")
+    if not hasattr(os, "killpg"):
+        raise NotImplementedError("killpg is not available on this platform")
+    os.killpg(pgid, sig)
 
 
 def get_uid() -> int:
@@ -138518,6 +138594,8 @@ from os_utils import (
     is_macos,
     is_windows,
     isatty,
+    kill,
+    killpg,
     link,
     listdir,
     listxattr,
@@ -141752,6 +141830,62 @@ class TestGetsid(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 getsid(0)
+
+
+class TestKill(unittest.TestCase):
+    def test_kill_delegates_to_os_kill(self) -> None:
+        if not hasattr(os, "kill"):
+            self.skipTest("kill not available on this platform")
+        with mock.patch.object(os, "kill") as mocked:
+            kill(1234, 0)  # type: ignore[arg-type]
+        mocked.assert_called_once_with(1234, 0)
+
+    def test_kill_type_error_pid(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    kill(bad_pid, 0)  # type: ignore[arg-type]
+
+    def test_kill_type_error_sig(self) -> None:
+        for bad_sig in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(sig=bad_sig):
+                with self.assertRaises(TypeError):
+                    kill(0, bad_sig)  # type: ignore[arg-type]
+
+    def test_kill_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                kill(0, 0)
+
+
+class TestKillpg(unittest.TestCase):
+    def test_killpg_delegates_to_os_killpg(self) -> None:
+        if not hasattr(os, "killpg"):
+            self.skipTest("killpg not available on this platform")
+        with mock.patch.object(os, "killpg") as mocked:
+            killpg(0, 0)  # type: ignore[arg-type]
+        mocked.assert_called_once_with(0, 0)
+
+    def test_killpg_type_error_pgid(self) -> None:
+        for bad_pgid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pgid=bad_pgid):
+                with self.assertRaises(TypeError):
+                    killpg(bad_pgid, 0)  # type: ignore[arg-type]
+
+    def test_killpg_type_error_sig(self) -> None:
+        for bad_sig in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(sig=bad_sig):
+                with self.assertRaises(TypeError):
+                    killpg(0, bad_sig)  # type: ignore[arg-type]
+
+    def test_killpg_value_error_negative_pgid(self) -> None:
+        with self.assertRaises(ValueError):
+            killpg(-1, 0)
+
+    def test_killpg_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                killpg(0, 0)
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

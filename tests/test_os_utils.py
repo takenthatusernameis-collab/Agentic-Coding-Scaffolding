@@ -53,6 +53,8 @@ from os_utils import (
     is_macos,
     is_windows,
     isatty,
+    kill,
+    killpg,
     link,
     listdir,
     listxattr,
@@ -3287,3 +3289,59 @@ class TestGetsid(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 getsid(0)
+
+
+class TestKill(unittest.TestCase):
+    def test_kill_delegates_to_os_kill(self) -> None:
+        if not hasattr(os, "kill"):
+            self.skipTest("kill not available on this platform")
+        with mock.patch.object(os, "kill") as mocked:
+            kill(1234, 0)  # type: ignore[arg-type]
+        mocked.assert_called_once_with(1234, 0)
+
+    def test_kill_type_error_pid(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    kill(bad_pid, 0)  # type: ignore[arg-type]
+
+    def test_kill_type_error_sig(self) -> None:
+        for bad_sig in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(sig=bad_sig):
+                with self.assertRaises(TypeError):
+                    kill(0, bad_sig)  # type: ignore[arg-type]
+
+    def test_kill_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                kill(0, 0)
+
+
+class TestKillpg(unittest.TestCase):
+    def test_killpg_delegates_to_os_killpg(self) -> None:
+        if not hasattr(os, "killpg"):
+            self.skipTest("killpg not available on this platform")
+        with mock.patch.object(os, "killpg") as mocked:
+            killpg(0, 0)  # type: ignore[arg-type]
+        mocked.assert_called_once_with(0, 0)
+
+    def test_killpg_type_error_pgid(self) -> None:
+        for bad_pgid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pgid=bad_pgid):
+                with self.assertRaises(TypeError):
+                    killpg(bad_pgid, 0)  # type: ignore[arg-type]
+
+    def test_killpg_type_error_sig(self) -> None:
+        for bad_sig in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(sig=bad_sig):
+                with self.assertRaises(TypeError):
+                    killpg(0, bad_sig)  # type: ignore[arg-type]
+
+    def test_killpg_value_error_negative_pgid(self) -> None:
+        with self.assertRaises(ValueError):
+            killpg(-1, 0)
+
+    def test_killpg_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                killpg(0, 0)
