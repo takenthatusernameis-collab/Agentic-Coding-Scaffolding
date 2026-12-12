@@ -247,7 +247,7 @@ class TestImportlibUtils(unittest.TestCase):
     def test_as_file_real_resource(self)-> None:
         import shutil
         tmpdir = tempfile.mkdtemp()
-        pkgdir = os.path.join(tmpdir, "test_asfile_pkg")
+        pkgdir = os.path.join(tmpdir, "test_asfile_pkg_utils")
         os.mkdir(pkgdir)
         with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
             fh.write("")
@@ -255,7 +255,7 @@ class TestImportlibUtils(unittest.TestCase):
             fh.write("hello")
         sys.path.insert(0, tmpdir)
         try:
-            with importlib_utils.as_file("test_asfile_pkg", "data.txt") as path:
+            with importlib_utils.as_file("test_asfile_pkg_utils", "data.txt") as path:
                 with open(path) as fh:
                     self.assertEqual(fh.read(), "hello")
         finally:

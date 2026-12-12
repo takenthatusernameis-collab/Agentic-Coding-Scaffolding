@@ -34,7 +34,6 @@ from os_utils import (
     get_gid,
     get_inheritable,
     get_pid,
-    getpgrp,
     get_platform_info,
     get_ppid,
     get_terminal_size,
@@ -44,6 +43,7 @@ from os_utils import (
     get_username,
     getloadavg,
     getlogin,
+    getpgrp,
     getxattr,
     is_executable,
     is_linux,
@@ -61,6 +61,7 @@ from os_utils import (
     minor,
     mkdir,
     mkfifo,
+    nice,
     pipe,
     pipe2,
     pread,
@@ -3059,7 +3060,7 @@ class TestWaitpid(unittest.TestCase):
     def test_waitpid_waits_for_any_child(self) -> None:
         import subprocess
         import sys
-        proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        subprocess.Popen([sys.executable, "-c", "pass"])
         pid, status = waitpid(0, 0)
         self.assertIsInstance(pid, int)
         self.assertGreaterEqual(pid, 0)
@@ -3089,3 +3090,51 @@ class TestWaitpid(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 waitpid(0, 0)
+
+
+class TestNice(unittest.TestCase):
+    def test_nice_zero_returns_current_niceness(self) -> None:
+        if not hasattr(os, "nice"):
+            self.skipTest("nice not available on this platform")
+        result = nice(0)
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.nice(0))
+        self.assertGreaterEqual(result, -20)
+        self.assertLessEqual(result, 19)
+
+    def test_nice_increases_niceness_in_child(self) -> None:
+        if not hasattr(os, "nice"):
+            self.skipTest("nice not available on this platform")
+        import subprocess
+        import sys
+
+        script = (
+            "import os, os_utils; "
+            "before = os.nice(0); "
+            "after = os_utils.nice(5); "
+            "print(before, after)"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", script], capture_output=True, text=True, check=True
+        )
+        before_text, after_text = result.stdout.split()
+        before, after = int(before_text), int(after_text)
+        self.assertEqual(after, min(19, before + 5))
+
+    def test_nice_delegates_to_os_nice(self) -> None:
+        if not hasattr(os, "nice"):
+            self.skipTest("nice not available on this platform")
+        with mock.patch.object(os, "nice", return_value=7) as mocked:
+            self.assertEqual(nice(3), 7)
+        mocked.assert_called_once_with(3)
+
+    def test_nice_type_error(self) -> None:
+        for bad_increment in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(increment=bad_increment):
+                with self.assertRaises(TypeError):
+                    nice(bad_increment)  # type: ignore[arg-type]
+
+    def test_nice_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                nice(0)

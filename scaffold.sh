@@ -5420,8 +5420,8 @@ py-modules = [
     "gc_utils",
     "gettext_utils",
     "importlib_metadata_utils",
-    "importlib_utils",
     "importlib_resources_utils",
+    "importlib_utils",
     "dis_utils",
     "ssl_utils",
     "pkgutil_utils",
@@ -8543,7 +8543,7 @@ class TestImportlibUtils(unittest.TestCase):
     def test_as_file_real_resource(self)-> None:
         import shutil
         tmpdir = tempfile.mkdtemp()
-        pkgdir = os.path.join(tmpdir, "test_asfile_pkg")
+        pkgdir = os.path.join(tmpdir, "test_asfile_pkg_utils")
         os.mkdir(pkgdir)
         with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
             fh.write("")
@@ -8551,7 +8551,7 @@ class TestImportlibUtils(unittest.TestCase):
             fh.write("hello")
         sys.path.insert(0, tmpdir)
         try:
-            with importlib_utils.as_file("test_asfile_pkg", "data.txt") as path:
+            with importlib_utils.as_file("test_asfile_pkg_utils", "data.txt") as path:
                 with open(path) as fh:
                     self.assertEqual(fh.read(), "hello")
         finally:
@@ -96173,6 +96173,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `getpgrp()`, `setsid()`, `waitpid(pid, options=0)`, and `nice(increment)` — validated wrappers around :func:`os.getpgrp`, :func:`os.setsid`, :func:`os.waitpid`, and :func:`os.nice` (process-group/session identity, waiting for a child process, and adjusting process niceness). `getpgrp()`/`setsid()` delegate directly; `waitpid` requires non-negative int *pid*/*options* (``TypeError``/``ValueError``, ``bool`` rejected); `nice` requires an int *increment* and documents `OSError` (with an ``# audit-ignore: OSError`` marker) for the unprivileged-decrease case. All raise ``NotImplementedError`` where the stdlib helpers are unavailable (Unix-only), are listed in `__all__`, and have doctests. (`getpgrp`/`setsid`/`waitpid` and their tests landed in the previous checkpoint without documentation or scaffold re-embed; this entry completes that work and adds `nice`. Two ruff defects from that checkpoint — the unsorted `getpgrp` test import and an unused `proc` variable in `TestWaitpid` — were also fixed.)
+- **Functions added:** `getpgrp`, `setsid`, `waitpid`, `nice`.
+- **Tests:** `tests/test_os_utils.py` — added `TestGetpgrp` (2 tests), `TestSetsid` (3 tests), `TestWaitpid` (7 tests), and `TestNice` (5 tests: `nice(0)` returns the current niceness, niceness increase in a child process, delegation to :func:`os.nice`, per-argument ``TypeError`` validation, and the unavailable-platform ``NotImplementedError`` path); imported the new helpers.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `waitpid`, `nice`, `getpgrp`, and `setsid`.
+- **Pre-existing defects fixed (found by the full-suite run):** the embedded `pyproject.toml` in `scaffold.sh` listed `importlib_utils` before `importlib_resources_utils`, opposite to `pyproject.toml` (swapped to match, fixing `tests.test_scaffold_sync`); the `as_file` doctest in `importlib_resources_utils.py` and `test_as_file_real_resource` in both importlib test modules all created a package named `test_asfile_pkg`, so `sys.modules` caching made later tests resolve into the first test's deleted temporary directory (unique package names per doctest/test); and the ruff errors in `importlib_resources_utils.py` (unused `sys`/`Union` imports, import formatting) and `tests/test_importlib_resources_utils.py` (two over-long lines) were fixed so `make lint` is green.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 371 passed (1 skipped); `python -m unittest discover tests/` — 14694 passed (5 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 101 pre-existing notes (no new notes for the four helpers); `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **New module — `importlib_resources_utils.py`.** ## Unreleased
 
 - **Extension — `os_utils.py`.** Added `uname()`, a validated wrapper around :func:`os.uname` that returns system information identifying the current platform (attributes ``sysname``, ``nodename``, ``release``, ``version``, and ``machine``). It raises ``NotImplementedError`` where :func:`os.uname` is unavailable (Unix-only), is listed in `__all__`, and has a doctest.
@@ -99103,7 +99113,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135114,6 +135124,7 @@ __all__: list[str] = [
     "get_umask",
     "get_user_home",
     "get_username",
+    "getpgrp",
     "getxattr",
     "is_executable",
     "is_linux",
@@ -135131,6 +135142,7 @@ __all__: list[str] = [
     "mkdir",
     "mkfifo",
     "makedirs",
+    "nice",
     "pipe",
     "pipe2",
     "pread",
@@ -135153,6 +135165,7 @@ __all__: list[str] = [
     "set_env_var",
     "set_inheritable",
     "set_umask",
+    "setsid",
     "setxattr",
     "stat",
     "strerror",
@@ -135165,6 +135178,7 @@ __all__: list[str] = [
     "urandom",
     "utime",
     "walk",
+    "waitpid",
     "waitstatus_to_exitcode",
     "write",
     "writev",
@@ -135457,6 +135471,27 @@ def get_ppid() -> int:
     return os.getppid()
 
 
+def getpgrp() -> int:
+    """Return the process group ID of the calling process.
+
+    Delegates to :func:`os.getpgrp`. Only available on Unix.
+
+    Returns:
+        The process group ID (a non-negative int).
+
+    Raises:
+        NotImplementedError: If the platform does not support ``getpgrp``.
+
+    Examples:
+        >>> import os
+        >>> getpgrp() == os.getpgrp()
+        True
+    """
+    if not hasattr(os, "getpgrp"):
+        raise NotImplementedError("getpgrp is not available on this platform")
+    return os.getpgrp()
+
+
 def get_uid() -> int:
     """Return the effective user ID of the current process.
 
@@ -135623,6 +135658,64 @@ def set_umask(mask: int) -> int:
     if mask < 0 or mask > 0o777:
         raise ValueError("mask must be between 0 and 0o777")
     return os.umask(mask)
+
+
+def nice(increment: int) -> int:
+    """Add *increment* to the calling process's niceness and return the new value.
+
+    Delegates to :func:`os.nice`. Niceness ranges from ``-20`` (highest
+    priority) to ``19`` (lowest priority); the kernel clamps the result to
+    that range. Only available on Unix.
+
+    Args:
+        increment: The amount to add to the process's niceness. May be
+            negative, but decreasing niceness (raising priority) requires
+            privilege.
+
+    Returns:
+        The new niceness value after applying *increment*.
+
+    Raises:
+        TypeError: If *increment* is not an int (including ``bool``).
+        NotImplementedError: If the platform does not support ``nice``.
+        OSError: If the increment cannot be applied.  # audit-ignore: OSError
+            For example a :class:`PermissionError` when decreasing
+            niceness without privilege.
+
+    Examples:
+        >>> value = nice(0)
+        >>> isinstance(value, int)
+        True
+        >>> -20 <= value <= 19
+        True
+    """
+    if not isinstance(increment, int) or isinstance(increment, bool):
+        raise TypeError("increment must be an integer")
+    if not hasattr(os, "nice"):
+        raise NotImplementedError("nice is not available on this platform")
+    return os.nice(increment)
+
+
+def setsid() -> None:
+    """Put the calling process in a new session.
+
+    Delegates to :func:`os.setsid`. Only available on Unix.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``setsid``.
+
+    Examples:
+        >>> import subprocess
+        >>> import sys
+        >>> result = subprocess.run(
+        ...     [sys.executable, "-c", "import os; os.setsid()"]
+        ... )
+        >>> result.returncode == 0
+        True
+    """
+    if not hasattr(os, "setsid"):
+        raise NotImplementedError("setsid is not available on this platform")
+    os.setsid()
 
 
 def urandom(n: int) -> bytes:
@@ -138027,6 +138120,46 @@ def waitstatus_to_exitcode(status: int) -> int:
     return os.waitstatus_to_exitcode(status)
 
 
+def waitpid(pid: int, options: int = 0) -> tuple[int, int]:
+    """Wait for a child process to exit and return its process ID and status.
+
+    Delegates to :func:`os.waitpid`. With ``options=0`` the call blocks until
+    the child exits; pass ``os.WNOHANG`` to avoid blocking.
+
+    Args:
+        pid: The child process ID, or ``0`` to wait for any child.
+        options: The wait flags (for example ``os.WNOHANG``).
+
+    Returns:
+        A ``(pid, status)`` tuple; *status* is ``0`` for a normally
+        exited child.
+
+    Raises:
+        TypeError: If *pid* or *options* is not an int (including ``bool``).
+        ValueError: If *pid* is negative, or *options* is negative.
+        NotImplementedError: If the platform does not support ``waitpid``.
+
+    Examples:
+        >>> import subprocess
+        >>> import sys
+        >>> proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        >>> pid, status = waitpid(proc.pid, 0)
+        >>> pid == proc.pid and status == 0
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not isinstance(options, int) or isinstance(options, bool):
+        raise TypeError("options must be an integer")
+    if options < 0:
+        raise ValueError("options must be non-negative")
+    if not hasattr(os, "waitpid"):
+        raise NotImplementedError("waitpid is not available on this platform")
+    return os.waitpid(pid, options)
+
+
 def listxattr(path: str) -> list[str]:
     """Return the list of extended attributes of the file at *path*.
 
@@ -138212,6 +138345,7 @@ from os_utils import (
     get_username,
     getloadavg,
     getlogin,
+    getpgrp,
     getxattr,
     is_executable,
     is_linux,
@@ -138229,6 +138363,7 @@ from os_utils import (
     minor,
     mkdir,
     mkfifo,
+    nice,
     pipe,
     pipe2,
     pread,
@@ -138251,6 +138386,7 @@ from os_utils import (
     set_env_var,
     set_inheritable,
     set_umask,
+    setsid,
     setxattr,
     stat,
     strerror,
@@ -138262,6 +138398,7 @@ from os_utils import (
     unset_env_var,
     urandom,
     utime,
+    waitpid,
     waitstatus_to_exitcode,
     walk,
     write,
@@ -141175,6 +141312,134 @@ class TestUname(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 uname()  # type: ignore[arg-type]
+
+
+class TestGetpgrp(unittest.TestCase):
+    def test_getpgrp_returns_process_group_id(self) -> None:
+        if not hasattr(os, "getpgrp"):
+            self.skipTest("getpgrp not available on this platform")
+        result = getpgrp()
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.getpgrp())
+
+    def test_getpgrp_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getpgrp()
+
+
+class TestSetsid(unittest.TestCase):
+    def test_setsid_joins_new_session_in_child(self) -> None:
+        if not hasattr(os, "setsid"):
+            self.skipTest("setsid not available on this platform")
+        import subprocess
+        import sys
+        result = subprocess.run([sys.executable, "-c", "import os; os.setsid()"])
+        self.assertEqual(result.returncode, 0)
+
+    def test_setsid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setsid()
+
+    def test_setsid_delegates_to_os_setsid(self) -> None:
+        if not hasattr(os, "setsid"):
+            self.skipTest("setsid not available on this platform")
+        with mock.patch.object(os, "setsid") as mocked:
+            setsid()
+        mocked.assert_called_once_with()
+
+
+class TestWaitpid(unittest.TestCase):
+    def test_waitpid_returns_child_pid_and_status(self) -> None:
+        import subprocess
+        import sys
+        proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        pid, status = waitpid(proc.pid, 0)
+        self.assertEqual(pid, proc.pid)
+        self.assertEqual(status, 0)
+
+    def test_waitpid_waits_for_any_child(self) -> None:
+        import subprocess
+        import sys
+        subprocess.Popen([sys.executable, "-c", "pass"])
+        pid, status = waitpid(0, 0)
+        self.assertIsInstance(pid, int)
+        self.assertGreaterEqual(pid, 0)
+        self.assertIsInstance(status, int)
+
+    def test_waitpid_type_error_pid(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    waitpid(bad_pid)  # type: ignore[arg-type]
+
+    def test_waitpid_type_error_options(self) -> None:
+        for bad_options in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(options=bad_options):
+                with self.assertRaises(TypeError):
+                    waitpid(0, bad_options)  # type: ignore[arg-type]
+
+    def test_waitpid_value_error_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            waitpid(-1)
+
+    def test_waitpid_value_error_negative_options(self) -> None:
+        with self.assertRaises(ValueError):
+            waitpid(0, -1)
+
+    def test_waitpid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                waitpid(0, 0)
+
+
+class TestNice(unittest.TestCase):
+    def test_nice_zero_returns_current_niceness(self) -> None:
+        if not hasattr(os, "nice"):
+            self.skipTest("nice not available on this platform")
+        result = nice(0)
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.nice(0))
+        self.assertGreaterEqual(result, -20)
+        self.assertLessEqual(result, 19)
+
+    def test_nice_increases_niceness_in_child(self) -> None:
+        if not hasattr(os, "nice"):
+            self.skipTest("nice not available on this platform")
+        import subprocess
+        import sys
+
+        script = (
+            "import os, os_utils; "
+            "before = os.nice(0); "
+            "after = os_utils.nice(5); "
+            "print(before, after)"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", script], capture_output=True, text=True, check=True
+        )
+        before_text, after_text = result.stdout.split()
+        before, after = int(before_text), int(after_text)
+        self.assertEqual(after, min(19, before + 5))
+
+    def test_nice_delegates_to_os_nice(self) -> None:
+        if not hasattr(os, "nice"):
+            self.skipTest("nice not available on this platform")
+        with mock.patch.object(os, "nice", return_value=7) as mocked:
+            self.assertEqual(nice(3), 7)
+        mocked.assert_called_once_with(3)
+
+    def test_nice_type_error(self) -> None:
+        for bad_increment in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(increment=bad_increment):
+                with self.assertRaises(TypeError):
+                    nice(bad_increment)  # type: ignore[arg-type]
+
+    def test_nice_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                nice(0)
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---
@@ -220268,8 +220533,14 @@ class TestImportlibResourcesUtils(unittest.TestCase):
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", DeprecationWarning)
-                self.assertTrue(importlib_resources_utils.is_resource("test_isresource_pkg", "data.txt"))
-                self.assertFalse(importlib_resources_utils.is_resource("test_isresource_pkg", "nonexistent.txt"))
+                self.assertTrue(
+                    importlib_resources_utils.is_resource("test_isresource_pkg", "data.txt")
+                )
+                self.assertFalse(
+                    importlib_resources_utils.is_resource(
+                        "test_isresource_pkg", "nonexistent.txt"
+                    )
+                )
         finally:
             sys.path.remove(tmpdir)
             shutil.rmtree(tmpdir, ignore_errors=True)
@@ -220377,7 +220648,7 @@ class TestImportlibResourcesUtils(unittest.TestCase):
 
     def test_as_file_real_resource(self) -> None:
         tmpdir = tempfile.mkdtemp()
-        pkgdir = os.path.join(tmpdir, "test_asfile_pkg")
+        pkgdir = os.path.join(tmpdir, "test_asfile_pkg_resources")
         os.mkdir(pkgdir)
         with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
             fh.write("")
@@ -220385,7 +220656,7 @@ class TestImportlibResourcesUtils(unittest.TestCase):
             fh.write("hello")
         sys.path.insert(0, tmpdir)
         try:
-            with importlib_resources_utils.as_file("test_asfile_pkg", "data.txt") as p:
+            with importlib_resources_utils.as_file("test_asfile_pkg_resources", "data.txt") as p:
                 self.assertEqual(p.read_text(), "hello")
         finally:
             sys.path.remove(tmpdir)
@@ -220430,12 +220701,10 @@ invalid arguments.
 
 from __future__ import annotations
 
-import sys
 from contextlib import contextmanager
 from importlib import resources as importlib_resources
 from types import ModuleType
-from typing import Any, BinaryIO, Iterator, TextIO, Union
-
+from typing import Any, BinaryIO, Iterator, TextIO
 
 __all__: list[str] = [
     "ResourceReader",
@@ -220724,7 +220993,7 @@ def as_file(package: str | ModuleType, resource: str) -> Iterator[Any]:
         >>> import sys
         >>> import os
         >>> tmpdir = tempfile.mkdtemp()
-        >>> pkgdir = os.path.join(tmpdir, "test_asfile_pkg")
+        >>> pkgdir = os.path.join(tmpdir, "test_asfile_pkg_doctest")
         >>> os.mkdir(pkgdir)
         >>> with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
         ...     _ = fh.write("")
@@ -220732,7 +221001,7 @@ def as_file(package: str | ModuleType, resource: str) -> Iterator[Any]:
         ...     _ = fh.write("hello")
         >>> sys.path.insert(0, tmpdir)
         >>> try:
-        ...     with as_file("test_asfile_pkg", "data.txt") as p:
+        ...     with as_file("test_asfile_pkg_doctest", "data.txt") as p:
         ...         print(p.read_text())
         ... finally:
         ...     sys.path.remove(tmpdir)

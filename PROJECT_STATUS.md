@@ -1,5 +1,30 @@
 ## This session
 
+Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD (`1415c82a`): NOT clean — the previous checkpoint had added `getpgrp()`/`setsid()`/`waitpid()` to `os_utils.py` plus tests but stopped before documentation and scaffold re-embed (`python tools/refresh_scaffold.py --check` reported `os_utils.py` and `tests/test_os_utils.py` stale, and ruff flagged an unsorted `getpgrp` import and an unused `proc` variable). This session completed that work and added the remaining named candidate `nice()` (verified absent from `os_utils.__all__` before starting; `os.getpgid`/`setpgid`/`getsid`/`tcgetpgrp`/`tcsetpgrp`/`getgroups`/`setgroups`/`kill`/`killpg`/`getpriority`/`setpriority` also verified absent for the next handoff).
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `nice(increment)`, a validated wrapper around :func:`os.nice` that adds *increment* to the calling process's niceness (kernel-clamped to -20..19) and returns the new value. It rejects non-int/`bool` increments with `TypeError`, raises `NotImplementedError` where :func:`os.nice` is unavailable (Unix-only), documents `OSError` with an ``# audit-ignore: OSError`` marker, is listed in `__all__`, and has a doctest. The `getpgrp()`/`setsid()`/`waitpid()` wrappers already in HEAD were verified (doctests + tests) and completed.
+- `tests/test_os_utils.py`: added `TestNice` (5 tests: `nice(0)` returns the current niceness, niceness increase in a child process, delegation to :func:`os.nice`, per-argument `TypeError` validation, unavailable-platform `NotImplementedError`); imported the new helper; fixed the unsorted `getpgrp` import and unused `proc` variable from the previous checkpoint.
+- Updated `README.md` "Operating System Utilities Module" prose to list `waitpid`, `nice`, `getpgrp`, and `setsid`.
+- Fixed pre-existing defects found by the full-suite run (all reproduced on pristine HEAD): swapped the `importlib_utils`/`importlib_resources_utils` order in the embedded `pyproject.toml` in `scaffold.sh` to match `pyproject.toml` (was failing `tests.test_scaffold_sync`); gave the `as_file` doctest and both importlib `test_as_file_real_resource` tests unique package names (`test_asfile_pkg_doctest`/`_resources`/`_utils`) because the shared `test_asfile_pkg` name made `sys.modules` caching resolve later tests into the first test's deleted temp directory; and fixed the 5 ruff errors in `importlib_resources_utils.py`/`tests/test_importlib_resources_utils.py` (unused imports, import formatting, long lines) so `make lint` is green.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension (covering all four functions).
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+## Verification
+
+`python -m unittest tests.test_os_utils` — 371 passed (1 skipped); `python -m unittest discover tests/` — 14694 passed (5 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 101 pre-existing notes, no new notes for the four helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/next_task.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green for this session's changes. `os_utils.py` now also covers `getpgrp`, `setsid`, `waitpid`, and `nice`. Pick another genuinely additive improvement following established patterns — extend an existing module with a missing stdlib helper (verified-absent `os_utils` candidates: `os.getpgid()`, `os.setpgid()`, `os.getsid()`, `os.tcgetpgrp()`, `os.tcsetpgrp()`, `os.getgroups()`, `os.kill()`, `os.getpriority()`/`os.setpriority()`) or wrap a remaining high-value stdlib submodule. Re-verify absence against the target module's `__all__` before starting — do not re-add already-implemented names. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD: clean — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean; `os.mkfifo` and `os.fdatasync` were already implemented, so genuine additive work targeted another still-missing `os` helper verified absent from `os_utils.__all__`.
 
 This session's work (genuine, additive):

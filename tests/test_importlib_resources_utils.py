@@ -96,8 +96,14 @@ class TestImportlibResourcesUtils(unittest.TestCase):
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", DeprecationWarning)
-                self.assertTrue(importlib_resources_utils.is_resource("test_isresource_pkg", "data.txt"))
-                self.assertFalse(importlib_resources_utils.is_resource("test_isresource_pkg", "nonexistent.txt"))
+                self.assertTrue(
+                    importlib_resources_utils.is_resource("test_isresource_pkg", "data.txt")
+                )
+                self.assertFalse(
+                    importlib_resources_utils.is_resource(
+                        "test_isresource_pkg", "nonexistent.txt"
+                    )
+                )
         finally:
             sys.path.remove(tmpdir)
             shutil.rmtree(tmpdir, ignore_errors=True)
@@ -205,7 +211,7 @@ class TestImportlibResourcesUtils(unittest.TestCase):
 
     def test_as_file_real_resource(self) -> None:
         tmpdir = tempfile.mkdtemp()
-        pkgdir = os.path.join(tmpdir, "test_asfile_pkg")
+        pkgdir = os.path.join(tmpdir, "test_asfile_pkg_resources")
         os.mkdir(pkgdir)
         with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
             fh.write("")
@@ -213,7 +219,7 @@ class TestImportlibResourcesUtils(unittest.TestCase):
             fh.write("hello")
         sys.path.insert(0, tmpdir)
         try:
-            with importlib_resources_utils.as_file("test_asfile_pkg", "data.txt") as p:
+            with importlib_resources_utils.as_file("test_asfile_pkg_resources", "data.txt") as p:
                 self.assertEqual(p.read_text(), "hello")
         finally:
             sys.path.remove(tmpdir)

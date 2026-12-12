@@ -8,12 +8,10 @@ invalid arguments.
 
 from __future__ import annotations
 
-import sys
 from contextlib import contextmanager
 from importlib import resources as importlib_resources
 from types import ModuleType
-from typing import Any, BinaryIO, Iterator, TextIO, Union
-
+from typing import Any, BinaryIO, Iterator, TextIO
 
 __all__: list[str] = [
     "ResourceReader",
@@ -302,7 +300,7 @@ def as_file(package: str | ModuleType, resource: str) -> Iterator[Any]:
         >>> import sys
         >>> import os
         >>> tmpdir = tempfile.mkdtemp()
-        >>> pkgdir = os.path.join(tmpdir, "test_asfile_pkg")
+        >>> pkgdir = os.path.join(tmpdir, "test_asfile_pkg_doctest")
         >>> os.mkdir(pkgdir)
         >>> with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
         ...     _ = fh.write("")
@@ -310,7 +308,7 @@ def as_file(package: str | ModuleType, resource: str) -> Iterator[Any]:
         ...     _ = fh.write("hello")
         >>> sys.path.insert(0, tmpdir)
         >>> try:
-        ...     with as_file("test_asfile_pkg", "data.txt") as p:
+        ...     with as_file("test_asfile_pkg_doctest", "data.txt") as p:
         ...         print(p.read_text())
         ... finally:
         ...     sys.path.remove(tmpdir)

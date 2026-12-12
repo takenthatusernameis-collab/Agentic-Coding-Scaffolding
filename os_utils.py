@@ -66,6 +66,7 @@ __all__: list[str] = [
     "mkdir",
     "mkfifo",
     "makedirs",
+    "nice",
     "pipe",
     "pipe2",
     "pread",
@@ -581,6 +582,42 @@ def set_umask(mask: int) -> int:
     if mask < 0 or mask > 0o777:
         raise ValueError("mask must be between 0 and 0o777")
     return os.umask(mask)
+
+
+def nice(increment: int) -> int:
+    """Add *increment* to the calling process's niceness and return the new value.
+
+    Delegates to :func:`os.nice`. Niceness ranges from ``-20`` (highest
+    priority) to ``19`` (lowest priority); the kernel clamps the result to
+    that range. Only available on Unix.
+
+    Args:
+        increment: The amount to add to the process's niceness. May be
+            negative, but decreasing niceness (raising priority) requires
+            privilege.
+
+    Returns:
+        The new niceness value after applying *increment*.
+
+    Raises:
+        TypeError: If *increment* is not an int (including ``bool``).
+        NotImplementedError: If the platform does not support ``nice``.
+        OSError: If the increment cannot be applied.  # audit-ignore: OSError
+            For example a :class:`PermissionError` when decreasing
+            niceness without privilege.
+
+    Examples:
+        >>> value = nice(0)
+        >>> isinstance(value, int)
+        True
+        >>> -20 <= value <= 19
+        True
+    """
+    if not isinstance(increment, int) or isinstance(increment, bool):
+        raise TypeError("increment must be an integer")
+    if not hasattr(os, "nice"):
+        raise NotImplementedError("nice is not available on this platform")
+    return os.nice(increment)
 
 
 def setsid() -> None:
