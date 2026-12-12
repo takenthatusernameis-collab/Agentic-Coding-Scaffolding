@@ -48,6 +48,7 @@ __all__: list[str] = [
     "get_umask",
     "get_user_home",
     "get_username",
+    "getpgrp",
     "getxattr",
     "is_executable",
     "is_linux",
@@ -87,6 +88,7 @@ __all__: list[str] = [
     "set_env_var",
     "set_inheritable",
     "set_umask",
+    "setsid",
     "setxattr",
     "stat",
     "strerror",
@@ -99,6 +101,7 @@ __all__: list[str] = [
     "urandom",
     "utime",
     "walk",
+    "waitpid",
     "waitstatus_to_exitcode",
     "write",
     "writev",
@@ -391,6 +394,27 @@ def get_ppid() -> int:
     return os.getppid()
 
 
+def getpgrp() -> int:
+    """Return the process group ID of the calling process.
+
+    Delegates to :func:`os.getpgrp`. Only available on Unix.
+
+    Returns:
+        The process group ID (a non-negative int).
+
+    Raises:
+        NotImplementedError: If the platform does not support ``getpgrp``.
+
+    Examples:
+        >>> import os
+        >>> getpgrp() == os.getpgrp()
+        True
+    """
+    if not hasattr(os, "getpgrp"):
+        raise NotImplementedError("getpgrp is not available on this platform")
+    return os.getpgrp()
+
+
 def get_uid() -> int:
     """Return the effective user ID of the current process.
 
@@ -557,6 +581,28 @@ def set_umask(mask: int) -> int:
     if mask < 0 or mask > 0o777:
         raise ValueError("mask must be between 0 and 0o777")
     return os.umask(mask)
+
+
+def setsid() -> None:
+    """Put the calling process in a new session.
+
+    Delegates to :func:`os.setsid`. Only available on Unix.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``setsid``.
+
+    Examples:
+        >>> import subprocess
+        >>> import sys
+        >>> result = subprocess.run(
+        ...     [sys.executable, "-c", "import os; os.setsid()"]
+        ... )
+        >>> result.returncode == 0
+        True
+    """
+    if not hasattr(os, "setsid"):
+        raise NotImplementedError("setsid is not available on this platform")
+    os.setsid()
 
 
 def urandom(n: int) -> bytes:
@@ -2959,6 +3005,46 @@ def waitstatus_to_exitcode(status: int) -> int:
             "waitstatus_to_exitcode is not available on this platform"
         )
     return os.waitstatus_to_exitcode(status)
+
+
+def waitpid(pid: int, options: int = 0) -> tuple[int, int]:
+    """Wait for a child process to exit and return its process ID and status.
+
+    Delegates to :func:`os.waitpid`. With ``options=0`` the call blocks until
+    the child exits; pass ``os.WNOHANG`` to avoid blocking.
+
+    Args:
+        pid: The child process ID, or ``0`` to wait for any child.
+        options: The wait flags (for example ``os.WNOHANG``).
+
+    Returns:
+        A ``(pid, status)`` tuple; *status* is ``0`` for a normally
+        exited child.
+
+    Raises:
+        TypeError: If *pid* or *options* is not an int (including ``bool``).
+        ValueError: If *pid* is negative, or *options* is negative.
+        NotImplementedError: If the platform does not support ``waitpid``.
+
+    Examples:
+        >>> import subprocess
+        >>> import sys
+        >>> proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        >>> pid, status = waitpid(proc.pid, 0)
+        >>> pid == proc.pid and status == 0
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not isinstance(options, int) or isinstance(options, bool):
+        raise TypeError("options must be an integer")
+    if options < 0:
+        raise ValueError("options must be non-negative")
+    if not hasattr(os, "waitpid"):
+        raise NotImplementedError("waitpid is not available on this platform")
+    return os.waitpid(pid, options)
 
 
 def listxattr(path: str) -> list[str]:

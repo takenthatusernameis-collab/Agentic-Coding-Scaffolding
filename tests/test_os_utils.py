@@ -34,6 +34,7 @@ from os_utils import (
     get_gid,
     get_inheritable,
     get_pid,
+    getpgrp,
     get_platform_info,
     get_ppid,
     get_terminal_size,
@@ -82,6 +83,7 @@ from os_utils import (
     set_env_var,
     set_inheritable,
     set_umask,
+    setsid,
     setxattr,
     stat,
     strerror,
@@ -93,6 +95,7 @@ from os_utils import (
     unset_env_var,
     urandom,
     utime,
+    waitpid,
     waitstatus_to_exitcode,
     walk,
     write,
@@ -3006,3 +3009,83 @@ class TestUname(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 uname()  # type: ignore[arg-type]
+
+
+class TestGetpgrp(unittest.TestCase):
+    def test_getpgrp_returns_process_group_id(self) -> None:
+        if not hasattr(os, "getpgrp"):
+            self.skipTest("getpgrp not available on this platform")
+        result = getpgrp()
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.getpgrp())
+
+    def test_getpgrp_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getpgrp()
+
+
+class TestSetsid(unittest.TestCase):
+    def test_setsid_joins_new_session_in_child(self) -> None:
+        if not hasattr(os, "setsid"):
+            self.skipTest("setsid not available on this platform")
+        import subprocess
+        import sys
+        result = subprocess.run([sys.executable, "-c", "import os; os.setsid()"])
+        self.assertEqual(result.returncode, 0)
+
+    def test_setsid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setsid()
+
+    def test_setsid_delegates_to_os_setsid(self) -> None:
+        if not hasattr(os, "setsid"):
+            self.skipTest("setsid not available on this platform")
+        with mock.patch.object(os, "setsid") as mocked:
+            setsid()
+        mocked.assert_called_once_with()
+
+
+class TestWaitpid(unittest.TestCase):
+    def test_waitpid_returns_child_pid_and_status(self) -> None:
+        import subprocess
+        import sys
+        proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        pid, status = waitpid(proc.pid, 0)
+        self.assertEqual(pid, proc.pid)
+        self.assertEqual(status, 0)
+
+    def test_waitpid_waits_for_any_child(self) -> None:
+        import subprocess
+        import sys
+        proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        pid, status = waitpid(0, 0)
+        self.assertIsInstance(pid, int)
+        self.assertGreaterEqual(pid, 0)
+        self.assertIsInstance(status, int)
+
+    def test_waitpid_type_error_pid(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    waitpid(bad_pid)  # type: ignore[arg-type]
+
+    def test_waitpid_type_error_options(self) -> None:
+        for bad_options in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(options=bad_options):
+                with self.assertRaises(TypeError):
+                    waitpid(0, bad_options)  # type: ignore[arg-type]
+
+    def test_waitpid_value_error_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            waitpid(-1)
+
+    def test_waitpid_value_error_negative_options(self) -> None:
+        with self.assertRaises(ValueError):
+            waitpid(0, -1)
+
+    def test_waitpid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                waitpid(0, 0)
