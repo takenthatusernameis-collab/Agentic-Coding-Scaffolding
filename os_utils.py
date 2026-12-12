@@ -44,6 +44,7 @@ __all__: list[str] = [
     "get_pid",
     "get_platform_info",
     "get_ppid",
+    "getpriority",
     "get_terminal_size",
     "get_uid",
     "get_umask",
@@ -93,8 +94,10 @@ __all__: list[str] = [
     "set_blocking",
     "set_env_var",
     "set_inheritable",
+    "setgroups",
     "set_umask",
     "setpgid",
+    "setpriority",
     "setsid",
     "setxattr",
     "stat",
@@ -445,6 +448,128 @@ def getgroups() -> list[int]:
     if not hasattr(os, "getgroups"):
         raise NotImplementedError("getgroups is not available on this platform")
     return list(os.getgroups())
+
+
+def getpriority(which: int, who: int) -> int:
+    """Return the program scheduling priority of the process selected by *which*.
+
+    Delegates to :func:`os.getpriority`. The *which* argument selects the
+    process (``0`` selects the calling process). Only available on Unix.
+
+    Args:
+        which: The process identifier to query, or ``0`` for the calling
+            process.
+        who: The second argument of :func:`os.getpriority`.
+
+    Returns:
+        The scheduling priority (a non-negative int).
+
+    Raises:
+        TypeError: If *which* or *who* is not an int (including ``bool``).
+        ValueError: If *which* or *who* is negative.
+        NotImplementedError: If the platform does not support ``getpriority``.
+        OSError: If no such process exists.  # audit-ignore: OSError
+            Delegated to :func:`os.getpriority`, which raises
+            :class:`ProcessLookupError` for an unknown *which*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getpriority"):
+        ...     getpriority(0, 0) == os.getpriority(0, 0)
+        True
+    """
+    if not isinstance(which, int) or isinstance(which, bool):
+        raise TypeError("which must be an integer")
+    if which < 0:
+        raise ValueError("which must be non-negative")
+    if not isinstance(who, int) or isinstance(who, bool):
+        raise TypeError("who must be an integer")
+    if who < 0:
+        raise ValueError("who must be non-negative")
+    if not hasattr(os, "getpriority"):
+        raise NotImplementedError("getpriority is not available on this platform")
+    return os.getpriority(which, who)
+
+
+def setpriority(which: int, who: int, priority: int) -> None:
+    """Set the program scheduling priority of the process selected by *which*.
+
+    Delegates to :func:`os.setpriority`. The *which* argument selects the
+    process (``0`` selects the calling process). Only available on Unix.
+
+    Args:
+        which: The process identifier to modify, or ``0`` for the calling
+            process.
+        who: The second argument of :func:`os.setpriority`.
+        priority: The new scheduling priority.
+
+    Raises:
+        TypeError: If *which*, *who*, or *priority* is not an int
+            (including ``bool``).
+        ValueError: If *which*, *who*, or *priority* is negative.
+        NotImplementedError: If the platform does not support ``setpriority``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setpriority`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "setpriority"):
+        ...     setpriority(0, 0, 0)
+        >>> setpriority(0, 0, 0) is None
+        True
+    """
+    if not isinstance(which, int) or isinstance(which, bool):
+        raise TypeError("which must be an integer")
+    if which < 0:
+        raise ValueError("which must be non-negative")
+    if not isinstance(who, int) or isinstance(who, bool):
+        raise TypeError("who must be an integer")
+    if who < 0:
+        raise ValueError("who must be non-negative")
+    if not isinstance(priority, int) or isinstance(priority, bool):
+        raise TypeError("priority must be an integer")
+    if priority < 0:
+        raise ValueError("priority must be non-negative")
+    if not hasattr(os, "setpriority"):
+        raise NotImplementedError("setpriority is not available on this platform")
+    os.setpriority(which, who, priority)
+
+
+def setgroups(groups: Sequence[int]) -> None:
+    """Set the supplementary group IDs of the calling process.
+
+    Delegates to :func:`os.setgroups`. Only available on Unix.
+
+    Args:
+        groups: The list of group IDs to set.
+
+    Raises:
+        TypeError: If *groups* is not a list or tuple, or contains a
+            non-int (including ``bool``).
+        ValueError: If a group ID is negative.
+        NotImplementedError: If the platform does not support ``setgroups``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setgroups`, which raises
+            :class:`PermissionError` when the new groups are not a
+            subset of the current ones.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "setgroups"):
+        ...     True
+        True
+    """
+    if not isinstance(groups, (list, tuple)):
+        raise TypeError("groups must be a list or tuple")
+    for group in groups:
+        if not isinstance(group, int) or isinstance(group, bool):
+            raise TypeError("each group must be an integer")
+        if group < 0:
+            raise ValueError("group IDs must be non-negative")
+    if not hasattr(os, "setgroups"):
+        raise NotImplementedError("setgroups is not available on this platform")
+    os.setgroups(list(groups))
 
 
 def getpgid(pid: int) -> int:

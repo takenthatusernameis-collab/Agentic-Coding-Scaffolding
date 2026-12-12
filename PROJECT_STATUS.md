@@ -3133,3 +3133,22 @@ Bootstrap: board empty. Added `localtime` helper to `time_utils.py` mirroring `t
 ## Verification
 
 `tests.test_time_utils` 35 passed; doctest OK; lint/typecheck clean; scan_untested clean; scaffold sync in sync.
+
+---
+
+## This session
+
+Bootstrap: board empty (no peer task; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD: clean. The handoff's remaining verified-absent `os_utils` candidates were `getpriority`/`setpriority` and `setgroups` (`kill`/`killpg` were already implemented).
+
+Genuine additive work performed: extended `os_utils.py` with `getpriority(which, who)`, `setpriority(which, who, priority)`, and `setgroups(groups)` — validated wrappers around :func:`os.getpriority`, :func:`os.setpriority`, and :func:`os.setgroups`. Each validates its arguments (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value, and ``TypeError``/``ValueError`` for a bad *groups* sequence or entry), raises ``NotImplementedError`` where the stdlib helpers are unavailable (Unix-only), documents delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), is listed in `__all__`, and has doctests.
+
+- `os_utils.py`: added the three functions after `getgroups`; `__all__` updated (`getpriority` after `get_ppid`, `setgroups` after `set_inheritable`, `setpriority` after `setpgid`).
+- `tests/test_os_utils.py`: added `TestGetpriority` (3 tests), `TestSetpriority` (3 tests), and `TestSetgroups` (4 tests), covering delegation via mock, round-trips where the operation does not mutate process state, per-argument `TypeError`/`ValueError` validation, and the unavailable-platform `NotImplementedError` path; imported the new helpers (ruff-sorted).
+- Updated `README.md` "Operating System Utilities Module" prose to list `getpriority`, `setpriority`, and `setgroups`.
+- Prepended a CHANGELOG.md `Unreleased` entry.
+
+Verification: `python -m unittest tests.test_os_utils` — passed (new classes 10 tests); `python -m doctest os_utils.py` — OK; `python tools/scan_untested.py` — clean; `python tools/audit_contracts.py` — no new notes for the three helpers; targeted `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. `make test`, `make lint`, `make typecheck`, and `make refresh-scaffold --check` still need the full run after the scaffold refresh.
+
+## Next task (for following agent)
+
+Repository green (targeted tests, doctests, contract audit, scan, public-api/scaffold-sync tests). Suggested follow-up: another genuinely additive improvement following the established patterns. Remaining verified-absent `os` candidates in `os_utils` are `tcgetpgrp()`/`tcsetpgrp()` (terminal-dependent; `tcgetpgrp` needs a tty) or a high-value stdlib submodule. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.

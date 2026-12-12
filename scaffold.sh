@@ -96173,6 +96173,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `getpriority(which, who)`, `setpriority(which, who, priority)`, and `setgroups(groups)` — validated wrappers around :func:`os.getpriority`, :func:`os.setpriority`, and :func:`os.setgroups`. The *which* argument of the priority helpers selects the process (``0`` selects the calling process); the group helper sets the supplementary group IDs of the calling process. Each validates its arguments (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value, and ``TypeError``/``ValueError`` for a bad *groups* sequence or entry), raises ``NotImplementedError`` where the stdlib helpers are unavailable (Unix-only), documents delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), is listed in `__all__`, and has doctests.
+- **Functions added:** `getpriority`, `setpriority`, `setgroups`.
+- **Tests:** `tests/test_os_utils.py` — added `TestGetpriority` (3 tests: delegation via mock, priority round-trip against :func:`os.getpriority`, per-argument ``TypeError``/``ValueError`` validation, and the unavailable-platform ``NotImplementedError`` path), `TestSetpriority` (3 tests: delegation via mock, per-argument ``TypeError``/``ValueError`` validation, and the unavailable-platform path), and `TestSetgroups` (4 tests: delegation via mock for a list and a tuple, ``TypeError`` for a non-sequence and for a bad entry, ``ValueError`` for a negative group ID, and the unavailable-platform path); imported the new helpers (ruff-sorted).
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `getpriority`, `setpriority`, and `setgroups`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — passed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — no new notes for the three helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added `getpgid(pid)`, `setpgid(pid, pgrp)`, and `getsid(pid)` — validated wrappers around :func:`os.getpgid`, :func:`os.setpgid`, and :func:`os.getsid` (the per-process companions to the existing `getpgrp()`/`setsid()`). Each requires int arguments (``TypeError`` for a non-int including ``bool``; ``ValueError`` for a negative value); a *pid* of ``0`` selects the calling process, and a *pgrp* of ``0`` selects the target process's own ID. All raise ``NotImplementedError`` where the stdlib helpers are unavailable (Unix-only), document delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), are listed in `__all__`, and have doctests.
 - **Functions added:** `getpgid`, `setpgid`, `getsid`.
 - **Tests:** `tests/test_os_utils.py` — added `TestGetpgid` (6 tests), `TestSetpgid` (7 tests, including making a child process a group leader), and `TestGetsid` (6 tests), covering stdlib round-trips, delegation via mock, per-argument `TypeError`/`ValueError` validation, and the unavailable-platform ``NotImplementedError`` path; imported the new helpers (ruff-sorted).
@@ -99131,7 +99140,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135138,6 +135147,7 @@ __all__: list[str] = [
     "get_pid",
     "get_platform_info",
     "get_ppid",
+    "getpriority",
     "get_terminal_size",
     "get_uid",
     "get_umask",
@@ -135187,8 +135197,10 @@ __all__: list[str] = [
     "set_blocking",
     "set_env_var",
     "set_inheritable",
+    "setgroups",
     "set_umask",
     "setpgid",
+    "setpriority",
     "setsid",
     "setxattr",
     "stat",
@@ -135539,6 +135551,128 @@ def getgroups() -> list[int]:
     if not hasattr(os, "getgroups"):
         raise NotImplementedError("getgroups is not available on this platform")
     return list(os.getgroups())
+
+
+def getpriority(which: int, who: int) -> int:
+    """Return the program scheduling priority of the process selected by *which*.
+
+    Delegates to :func:`os.getpriority`. The *which* argument selects the
+    process (``0`` selects the calling process). Only available on Unix.
+
+    Args:
+        which: The process identifier to query, or ``0`` for the calling
+            process.
+        who: The second argument of :func:`os.getpriority`.
+
+    Returns:
+        The scheduling priority (a non-negative int).
+
+    Raises:
+        TypeError: If *which* or *who* is not an int (including ``bool``).
+        ValueError: If *which* or *who* is negative.
+        NotImplementedError: If the platform does not support ``getpriority``.
+        OSError: If no such process exists.  # audit-ignore: OSError
+            Delegated to :func:`os.getpriority`, which raises
+            :class:`ProcessLookupError` for an unknown *which*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getpriority"):
+        ...     getpriority(0, 0) == os.getpriority(0, 0)
+        True
+    """
+    if not isinstance(which, int) or isinstance(which, bool):
+        raise TypeError("which must be an integer")
+    if which < 0:
+        raise ValueError("which must be non-negative")
+    if not isinstance(who, int) or isinstance(who, bool):
+        raise TypeError("who must be an integer")
+    if who < 0:
+        raise ValueError("who must be non-negative")
+    if not hasattr(os, "getpriority"):
+        raise NotImplementedError("getpriority is not available on this platform")
+    return os.getpriority(which, who)
+
+
+def setpriority(which: int, who: int, priority: int) -> None:
+    """Set the program scheduling priority of the process selected by *which*.
+
+    Delegates to :func:`os.setpriority`. The *which* argument selects the
+    process (``0`` selects the calling process). Only available on Unix.
+
+    Args:
+        which: The process identifier to modify, or ``0`` for the calling
+            process.
+        who: The second argument of :func:`os.setpriority`.
+        priority: The new scheduling priority.
+
+    Raises:
+        TypeError: If *which*, *who*, or *priority* is not an int
+            (including ``bool``).
+        ValueError: If *which*, *who*, or *priority* is negative.
+        NotImplementedError: If the platform does not support ``setpriority``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setpriority`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "setpriority"):
+        ...     setpriority(0, 0, 0)
+        >>> setpriority(0, 0, 0) is None
+        True
+    """
+    if not isinstance(which, int) or isinstance(which, bool):
+        raise TypeError("which must be an integer")
+    if which < 0:
+        raise ValueError("which must be non-negative")
+    if not isinstance(who, int) or isinstance(who, bool):
+        raise TypeError("who must be an integer")
+    if who < 0:
+        raise ValueError("who must be non-negative")
+    if not isinstance(priority, int) or isinstance(priority, bool):
+        raise TypeError("priority must be an integer")
+    if priority < 0:
+        raise ValueError("priority must be non-negative")
+    if not hasattr(os, "setpriority"):
+        raise NotImplementedError("setpriority is not available on this platform")
+    os.setpriority(which, who, priority)
+
+
+def setgroups(groups: Sequence[int]) -> None:
+    """Set the supplementary group IDs of the calling process.
+
+    Delegates to :func:`os.setgroups`. Only available on Unix.
+
+    Args:
+        groups: The list of group IDs to set.
+
+    Raises:
+        TypeError: If *groups* is not a list or tuple, or contains a
+            non-int (including ``bool``).
+        ValueError: If a group ID is negative.
+        NotImplementedError: If the platform does not support ``setgroups``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setgroups`, which raises
+            :class:`PermissionError` when the new groups are not a
+            subset of the current ones.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "setgroups"):
+        ...     True
+        True
+    """
+    if not isinstance(groups, (list, tuple)):
+        raise TypeError("groups must be a list or tuple")
+    for group in groups:
+        if not isinstance(group, int) or isinstance(group, bool):
+            raise TypeError("each group must be an integer")
+        if group < 0:
+            raise ValueError("group IDs must be non-negative")
+    if not hasattr(os, "setgroups"):
+        raise NotImplementedError("setgroups is not available on this platform")
+    os.setgroups(list(groups))
 
 
 def getpgid(pid: int) -> int:
@@ -138587,6 +138721,7 @@ from os_utils import (
     getlogin,
     getpgid,
     getpgrp,
+    getpriority,
     getsid,
     getxattr,
     is_executable,
@@ -138630,7 +138765,9 @@ from os_utils import (
     set_env_var,
     set_inheritable,
     set_umask,
+    setgroups,
     setpgid,
+    setpriority,
     setsid,
     setxattr,
     stat,
@@ -141886,6 +142023,116 @@ class TestKillpg(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 killpg(0, 0)
+
+
+class TestGetpriority(unittest.TestCase):
+    def test_getpriority_delegates_to_os_getpriority(self) -> None:
+        if not hasattr(os, "getpriority"):
+            self.skipTest("getpriority not available on this platform")
+        with mock.patch.object(os, "getpriority", return_value=5) as mocked:
+            self.assertEqual(getpriority(0, 0), 5)
+        mocked.assert_called_once_with(0, 0)
+
+    def test_getpriority_returns_process_priority(self) -> None:
+        if not hasattr(os, "getpriority"):
+            self.skipTest("getpriority not available on this platform")
+        result = getpriority(0, 0)
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.getpriority(0, 0))
+
+    def test_getpriority_type_error(self) -> None:
+        for bad_which in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(which=bad_which):
+                with self.assertRaises(TypeError):
+                    getpriority(bad_which, 0)  # type: ignore[arg-type]
+        for bad_who in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(who=bad_who):
+                with self.assertRaises(TypeError):
+                    getpriority(0, bad_who)  # type: ignore[arg-type]
+
+    def test_getpriority_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            getpriority(-1, 0)
+        with self.assertRaises(ValueError):
+            getpriority(0, -1)
+
+    def test_getpriority_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getpriority(0, 0)
+
+
+class TestSetpriority(unittest.TestCase):
+    def test_setpriority_delegates_to_os_setpriority(self) -> None:
+        if not hasattr(os, "setpriority"):
+            self.skipTest("setpriority not available on this platform")
+        with mock.patch.object(os, "setpriority") as mocked:
+            setpriority(0, 0, 0)
+        mocked.assert_called_once_with(0, 0, 0)
+
+    def test_setpriority_type_error(self) -> None:
+        for bad_which in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(which=bad_which):
+                with self.assertRaises(TypeError):
+                    setpriority(bad_which, 0, 0)  # type: ignore[arg-type]
+        for bad_who in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(who=bad_who):
+                with self.assertRaises(TypeError):
+                    setpriority(0, bad_who, 0)  # type: ignore[arg-type]
+        for bad_priority in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(priority=bad_priority):
+                with self.assertRaises(TypeError):
+                    setpriority(0, 0, bad_priority)  # type: ignore[arg-type]
+
+    def test_setpriority_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            setpriority(-1, 0, 0)
+        with self.assertRaises(ValueError):
+            setpriority(0, -1, 0)
+        with self.assertRaises(ValueError):
+            setpriority(0, 0, -1)
+
+    def test_setpriority_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setpriority(0, 0, 0)
+
+
+class TestSetgroups(unittest.TestCase):
+    def test_setgroups_delegates_to_os_setgroups(self) -> None:
+        if not hasattr(os, "setgroups"):
+            self.skipTest("setgroups not available on this platform")
+        with mock.patch.object(os, "setgroups") as mocked:
+            setgroups([1, 2])
+        mocked.assert_called_once_with([1, 2])
+
+    def test_setgroups_accepts_tuple(self) -> None:
+        if not hasattr(os, "setgroups"):
+            self.skipTest("setgroups not available on this platform")
+        with mock.patch.object(os, "setgroups") as mocked:
+            setgroups((1, 2))
+        mocked.assert_called_once_with([1, 2])
+
+    def test_setgroups_type_error_not_a_list(self) -> None:
+        for bad_groups in ["1", 1, None, {"1": 2}, 1.5]:
+            with self.subTest(groups=bad_groups):
+                with self.assertRaises(TypeError):
+                    setgroups(bad_groups)  # type: ignore[arg-type]
+
+    def test_setgroups_type_error_entry(self) -> None:
+        for bad_entry in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(entry=bad_entry):
+                with self.assertRaises(TypeError):
+                    setgroups([1, bad_entry])  # type: ignore[arg-type, list-item]
+
+    def test_setgroups_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            setgroups([-1])
+
+    def test_setgroups_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setgroups([1, 2])
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

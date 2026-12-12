@@ -46,6 +46,7 @@ from os_utils import (
     getlogin,
     getpgid,
     getpgrp,
+    getpriority,
     getsid,
     getxattr,
     is_executable,
@@ -89,7 +90,9 @@ from os_utils import (
     set_env_var,
     set_inheritable,
     set_umask,
+    setgroups,
     setpgid,
+    setpriority,
     setsid,
     setxattr,
     stat,
@@ -3345,3 +3348,113 @@ class TestKillpg(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 killpg(0, 0)
+
+
+class TestGetpriority(unittest.TestCase):
+    def test_getpriority_delegates_to_os_getpriority(self) -> None:
+        if not hasattr(os, "getpriority"):
+            self.skipTest("getpriority not available on this platform")
+        with mock.patch.object(os, "getpriority", return_value=5) as mocked:
+            self.assertEqual(getpriority(0, 0), 5)
+        mocked.assert_called_once_with(0, 0)
+
+    def test_getpriority_returns_process_priority(self) -> None:
+        if not hasattr(os, "getpriority"):
+            self.skipTest("getpriority not available on this platform")
+        result = getpriority(0, 0)
+        self.assertIsInstance(result, int)
+        self.assertEqual(result, os.getpriority(0, 0))
+
+    def test_getpriority_type_error(self) -> None:
+        for bad_which in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(which=bad_which):
+                with self.assertRaises(TypeError):
+                    getpriority(bad_which, 0)  # type: ignore[arg-type]
+        for bad_who in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(who=bad_who):
+                with self.assertRaises(TypeError):
+                    getpriority(0, bad_who)  # type: ignore[arg-type]
+
+    def test_getpriority_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            getpriority(-1, 0)
+        with self.assertRaises(ValueError):
+            getpriority(0, -1)
+
+    def test_getpriority_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getpriority(0, 0)
+
+
+class TestSetpriority(unittest.TestCase):
+    def test_setpriority_delegates_to_os_setpriority(self) -> None:
+        if not hasattr(os, "setpriority"):
+            self.skipTest("setpriority not available on this platform")
+        with mock.patch.object(os, "setpriority") as mocked:
+            setpriority(0, 0, 0)
+        mocked.assert_called_once_with(0, 0, 0)
+
+    def test_setpriority_type_error(self) -> None:
+        for bad_which in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(which=bad_which):
+                with self.assertRaises(TypeError):
+                    setpriority(bad_which, 0, 0)  # type: ignore[arg-type]
+        for bad_who in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(who=bad_who):
+                with self.assertRaises(TypeError):
+                    setpriority(0, bad_who, 0)  # type: ignore[arg-type]
+        for bad_priority in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(priority=bad_priority):
+                with self.assertRaises(TypeError):
+                    setpriority(0, 0, bad_priority)  # type: ignore[arg-type]
+
+    def test_setpriority_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            setpriority(-1, 0, 0)
+        with self.assertRaises(ValueError):
+            setpriority(0, -1, 0)
+        with self.assertRaises(ValueError):
+            setpriority(0, 0, -1)
+
+    def test_setpriority_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setpriority(0, 0, 0)
+
+
+class TestSetgroups(unittest.TestCase):
+    def test_setgroups_delegates_to_os_setgroups(self) -> None:
+        if not hasattr(os, "setgroups"):
+            self.skipTest("setgroups not available on this platform")
+        with mock.patch.object(os, "setgroups") as mocked:
+            setgroups([1, 2])
+        mocked.assert_called_once_with([1, 2])
+
+    def test_setgroups_accepts_tuple(self) -> None:
+        if not hasattr(os, "setgroups"):
+            self.skipTest("setgroups not available on this platform")
+        with mock.patch.object(os, "setgroups") as mocked:
+            setgroups((1, 2))
+        mocked.assert_called_once_with([1, 2])
+
+    def test_setgroups_type_error_not_a_list(self) -> None:
+        for bad_groups in ["1", 1, None, {"1": 2}, 1.5]:
+            with self.subTest(groups=bad_groups):
+                with self.assertRaises(TypeError):
+                    setgroups(bad_groups)  # type: ignore[arg-type]
+
+    def test_setgroups_type_error_entry(self) -> None:
+        for bad_entry in ["1", 1.5, None, True, ["1"]]:
+            with self.subTest(entry=bad_entry):
+                with self.assertRaises(TypeError):
+                    setgroups([1, bad_entry])  # type: ignore[arg-type, list-item]
+
+    def test_setgroups_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            setgroups([-1])
+
+    def test_setgroups_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setgroups([1, 2])
