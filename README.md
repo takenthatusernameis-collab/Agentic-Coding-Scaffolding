@@ -212,6 +212,7 @@ codeop_utils.py           # Utilities for compiling possibly-incomplete Python s
 copyreg_utils.py          # Pickle support registration utilities wrapping stdlib copyreg (add_extension, remove_extension, clear_extension_cache, constructor, dispatch_table, pickle)
 fileinput_utils.py        # File input iteration utilities wrapping stdlib fileinput (read_lines, count_lines, filenames)
 fnmatch_utils.py          # Filename pattern matching utilities wrapping stdlib fnmatch (match, match_case, filter_names, translate)
+future_utils.py           # Future feature utilities wrapping stdlib __future__ (feature_names, get_feature, all_features, has_feature, compiler_flag, compiler_flags, enabled_features, optional_release, mandatory_release, is_mandatory, FutureFeature, CO_* constants)
 getpass_utils.py          # Secure password input utilities wrapping stdlib getpass (getpass, getuser)
 pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent, mkdir, touch, unlink, rename, replace, resolve, absolute, expanduser, match, iterdir, with_name, with_suffix, with_stem, with_segments, relative_to, is_relative_to, stat, is_symlink, readlink, symlink_to, owner, group, cwd, home, chmod, rmdir, is_absolute, lstat, samefile, hardlink_to, open)
 runpy_utils.py            # Python module execution utilities wrapping stdlib runpy (run_module, run_path)
@@ -400,6 +401,7 @@ test_concurrent_futures_utils.py # Tests for concurrent_futures_utils.py
   test_fileinput_utils.py     # Tests for fileinput_utils.py
   test_fractions_utils.py     # Tests for fractions_utils.py
   test_fnmatch_utils.py       # Tests for fnmatch_utils.py
+  test_future_utils.py        # Tests for future_utils.py
 ftplib_utils.py            # Ftplib utilities wrapping stdlib ftplib (FTP, FTP_TLS, create_ftp, create_ftp_tls, connect_ftp, parse257, parse150, parse227, parse229)
   test_functools_utils.py     # Tests for functools_utils.py
   test_glob_utils.py          # Tests for glob_utils.py
@@ -1068,6 +1070,10 @@ The project includes an INI configuration utilities module in `ini_utils.py` for
 ## Filename Pattern Matching Utilities Module
 
 The project includes filename pattern matching utilities in `fnmatch_utils.py` wrapping the standard library `fnmatch` module: `match` tests whether a filename matches a shell-style pattern (case-normalized on the operating system), `match_case` is a case-sensitive variant, `filter_names` returns the subset of names matching a pattern, and `translate` converts a shell-style pattern to a regular expression. All functions validate their inputs and raise `TypeError` for invalid arguments. The module is tested in `tests/test_fnmatch_utils.py`.
+
+## Future Feature Utilities Module
+
+The project includes future feature utilities in `future_utils.py` wrapping the standard library `__future__` module: `feature_names` lists every feature, `get_feature` and `all_features` return `FutureFeature` records (name, compiler flag, optional and mandatory releases), `has_feature` tests membership, `compiler_flag` and `compiler_flags` return the flag (or combined flags) enabling one or more features, `enabled_features` decodes a code object's flags back into feature names, and `optional_release`, `mandatory_release`, and `is_mandatory` report a feature's release schedule. The `CO_*` code-object constants are re-exported. Feature names are matched case-insensitively, and all functions validate their inputs and raise `TypeError` or `ValueError` for invalid arguments. The module is tested in `tests/test_future_utils.py`.
 
 ## HTML Utilities Module
 

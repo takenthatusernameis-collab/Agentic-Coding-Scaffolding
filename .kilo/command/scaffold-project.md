@@ -216,6 +216,8 @@ The following modules and their tests are included:
 - `tests/test_fileinput_utils.py` —
 - `fnmatch_utils.py` —
 - `tests/test_fnmatch_utils.py` —
+- `future_utils.py` —
+- `tests/test_future_utils.py` —
 - `fractions_utils.py` —
 - `tests/test_fractions_utils.py` —
 - `ftplib_utils.py` —
