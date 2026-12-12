@@ -95,6 +95,16 @@ __all__: list[str] = [
     "renames",
     "replace",
     "rmdir",
+    "sched_get_priority_max",
+    "sched_get_priority_min",
+    "sched_getaffinity",
+    "sched_getparam",
+    "sched_getscheduler",
+    "sched_rr_get_interval",
+    "sched_setaffinity",
+    "sched_setparam",
+    "sched_setscheduler",
+    "sched_yield",
     "scandir",
     "set_blocking",
     "set_env_var",
@@ -3913,6 +3923,365 @@ def fpathconf(fd: int, name: str | int) -> int:
     if not hasattr(os, "fpathconf"):
         raise NotImplementedError("fpathconf is not available on this platform")
     return os.fpathconf(fd, name)
+
+
+def sched_yield() -> None:
+    """Yield the processor.
+
+    Delegates to :func:`os.sched_yield`. Only available on Unix.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``sched_yield``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_yield"):
+        ...     sched_yield() is None
+        True
+    """
+    if not hasattr(os, "sched_yield"):
+        raise NotImplementedError("sched_yield is not available on this platform")
+    os.sched_yield()
+
+
+def sched_getaffinity(pid: int) -> set[int]:
+    """Return the set of CPU IDs the process can run on.
+
+    Delegates to :func:`os.sched_getaffinity`. A *pid* of ``0``
+    selects the calling process.
+
+    Args:
+        pid: The process ID to query, or ``0`` for the calling process.
+
+    Returns:
+        A ``set`` of non-negative int CPU IDs.
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``sched_getaffinity``.
+        OSError: If *pid* does not identify a process.  # audit-ignore: OSError
+            Delegated to :func:`os.sched_getaffinity`, which raises
+            :class:`ProcessLookupError` for an unknown *pid*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_getaffinity"):
+        ...     sorted(sched_getaffinity(0)) == sorted(os.sched_getaffinity(0))
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "sched_getaffinity"):
+        raise NotImplementedError("sched_getaffinity is not available on this platform")
+    return os.sched_getaffinity(pid)
+
+
+def sched_setaffinity(
+    pid: int, mask: set[int] | frozenset[int] | list[int] | tuple[int, ...]
+) -> None:
+    """Set the CPU affinity of the process identified by *pid*.
+
+    Delegates to :func:`os.sched_setaffinity`. A *pid* of ``0``
+    selects the calling process.
+
+    Args:
+        pid: The process ID to modify, or ``0`` for the calling process.
+        mask: The new CPU IDs (a set, frozenset, list, or tuple of ints).
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``), or *mask*
+            is not a set/frozenset/list/tuple or contains a non-int
+            (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``sched_setaffinity``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_setaffinity"):
+        ...     sched_setaffinity(0, os.sched_getaffinity(0))
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not isinstance(mask, (set, frozenset, list, tuple)):
+        raise TypeError("mask must be a set, frozenset, list, or tuple of CPU IDs")
+    for entry in mask:
+        if not isinstance(entry, int) or isinstance(entry, bool):
+            raise TypeError("mask entries must be integers")
+    if not hasattr(os, "sched_setaffinity"):
+        raise NotImplementedError("sched_setaffinity is not available on this platform")
+    os.sched_setaffinity(pid, mask)
+
+
+def sched_getscheduler(pid: int) -> Optional[int]:
+    """Return the scheduler of the process identified by *pid*.
+
+    Delegates to :func:`os.sched_getscheduler`. A *pid* of ``0``
+    selects the calling process. Returns ``None`` when the process has
+    no scheduler.
+
+    Args:
+        pid: The process ID to query, or ``0`` for the calling process.
+
+    Returns:
+        The scheduler ID as an int, or ``None`` if the process has none.
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``sched_getscheduler``.
+        OSError: If *pid* does not identify a process.  # audit-ignore: OSError
+            Delegated to :func:`os.sched_getscheduler`, which raises
+            :class:`ProcessLookupError` for an unknown *pid*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_getscheduler"):
+        ...     sched_getscheduler(0) == os.sched_getscheduler(0)
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "sched_getscheduler"):
+        raise NotImplementedError("sched_getscheduler is not available on this platform")
+    return os.sched_getscheduler(pid)
+
+
+def sched_setscheduler(pid: int, policy: int, param: Any) -> None:
+    """Set the scheduler and parameters of the process identified by *pid*.
+
+    Delegates to :func:`os.sched_setscheduler`. A *pid* of ``0``
+    selects the calling process. *param* must be a ``posix.sched_param``
+    instance (for example the value returned by `sched_getparam`).
+
+    Args:
+        pid: The process ID to modify, or ``0`` for the calling process.
+        policy: The new scheduler ID (see `sched_getscheduler`).
+        param: A ``posix.sched_param`` instance.
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``), *policy* is
+            not an int (including ``bool``), or *param* is not a
+            ``posix.sched_param`` instance.
+        ValueError: If *pid* or *policy* is negative.
+        NotImplementedError: If the platform does not support ``sched_setscheduler``.
+        OSError: If *pid* does not identify a process or the change fails.
+            # audit-ignore: OSError
+            Delegated to :func:`os.sched_setscheduler`, which raises
+            :class:`ProcessLookupError` or :class:`OSError`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_setscheduler"):
+        ...     pid = os.getpid()
+        ...     policy = os.sched_getscheduler(pid)
+        ...     param = os.sched_getparam(pid)
+        ...     sched_setscheduler(pid, policy, param)
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not isinstance(policy, int) or isinstance(policy, bool):
+        raise TypeError("policy must be an integer")
+    if policy < 0:
+        raise ValueError("policy must be non-negative")
+    if not hasattr(os, "sched_setscheduler"):
+        raise NotImplementedError("sched_setscheduler is not available on this platform")
+    if not hasattr(param, "sched_priority"):
+        raise TypeError("param must be a sched_param instance (e.g. from sched_getparam)")
+    os.sched_setscheduler(pid, policy, param)
+
+
+def sched_getparam(pid: int) -> Any:
+    """Return the scheduling parameters of the process identified by *pid*.
+
+    Delegates to :func:`os.sched_getparam`. A *pid* of ``0``
+    selects the calling process. The result is a ``posix.sched_param``
+    instance (on platforms that provide it).
+
+    Args:
+        pid: The process ID to query, or ``0`` for the calling process.
+
+    Returns:
+        The process scheduling parameters as a ``posix.sched_param``-like object.
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``sched_getparam``.
+        OSError: If *pid* does not identify a process.  # audit-ignore: OSError
+            Delegated to :func:`os.sched_getparam`, which raises
+            :class:`ProcessLookupError` for an unknown *pid*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_getparam"):
+        ...     sched_getparam(0) == os.sched_getparam(0)
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "sched_getparam"):
+        raise NotImplementedError("sched_getparam is not available on this platform")
+    return os.sched_getparam(pid)
+
+
+def sched_setparam(pid: int, param: Any) -> None:
+    """Set the scheduling parameters of the process identified by *pid*.
+
+    Delegates to :func:`os.sched_setparam`. A *pid* of ``0``
+    selects the calling process. *param* must be a ``posix.sched_param``
+    instance (for example the value returned by `sched_getparam`).
+
+    Args:
+        pid: The process ID to modify, or ``0`` for the calling process.
+        param: A ``posix.sched_param`` instance.
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``), or *param*
+            is not a ``posix.sched_param`` instance.
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``sched_setparam``.
+        OSError: If *pid* does not identify a process or the change fails.
+            # audit-ignore: OSError
+            Delegated to :func:`os.sched_setparam`, which raises
+            :class:`ProcessLookupError` or :class:`OSError`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_setparam"):
+        ...     pid = os.getpid()
+        ...     sched_setparam(pid, os.sched_getparam(pid))
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "sched_setparam"):
+        raise NotImplementedError("sched_setparam is not available on this platform")
+    if not hasattr(param, "sched_priority"):
+        raise TypeError("param must be a sched_param instance (e.g. from sched_getparam)")
+    os.sched_setparam(pid, param)
+
+
+def sched_rr_get_interval(pid: int) -> float:
+    """Return the round-robin quantum of the process identified by *pid*.
+
+    Delegates to :func:`os.sched_rr_get_interval`. A *pid* of ``0``
+    selects the calling process.
+
+    Args:
+        pid: The process ID to query, or ``0`` for the calling process.
+
+    Returns:
+        The round-robin interval in seconds as a float.
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``sched_rr_get_interval``.
+        OSError: If *pid* does not identify a process.  # audit-ignore: OSError
+            Delegated to :func:`os.sched_rr_get_interval`, which raises
+            :class:`ProcessLookupError` for an unknown *pid*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_rr_get_interval"):
+        ...     isinstance(sched_rr_get_interval(0), float)
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "sched_rr_get_interval"):
+        raise NotImplementedError(
+            "sched_rr_get_interval is not available on this platform"
+        )
+    return os.sched_rr_get_interval(pid)
+
+
+def sched_get_priority_min(policy: int) -> int:
+    """Return the minimum priority of the given scheduler policy.
+
+    Delegates to :func:`os.sched_get_priority_min`.
+
+    Args:
+        policy: The scheduler policy ID (see `sched_getscheduler`).
+
+    Returns:
+        The minimum priority of *policy* as an int.
+
+    Raises:
+        TypeError: If *policy* is not an int (including ``bool``).
+        ValueError: If *policy* is negative.
+        NotImplementedError: If the platform does not support
+            ``sched_get_priority_min``.
+        OSError: If *policy* is not a valid policy.  # audit-ignore: OSError
+            Delegated to :func:`os.sched_get_priority_min`, which raises
+            :class:`OSError` for an invalid policy.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_get_priority_min"):
+        ...     sched_get_priority_min(0) == os.sched_get_priority_min(0)
+        True
+    """
+    if not isinstance(policy, int) or isinstance(policy, bool):
+        raise TypeError("policy must be an integer")
+    if policy < 0:
+        raise ValueError("policy must be non-negative")
+    if not hasattr(os, "sched_get_priority_min"):
+        raise NotImplementedError(
+            "sched_get_priority_min is not available on this platform"
+        )
+    return os.sched_get_priority_min(policy)
+
+
+def sched_get_priority_max(policy: int) -> int:
+    """Return the maximum priority of the given scheduler policy.
+
+    Delegates to :func:`os.sched_get_priority_max`.
+
+    Args:
+        policy: The scheduler policy ID (see `sched_getscheduler`).
+
+    Returns:
+        The maximum priority of *policy* as an int.
+
+    Raises:
+        TypeError: If *policy* is not an int (including ``bool``).
+        ValueError: If *policy* is negative.
+        NotImplementedError: If the platform does not support
+            ``sched_get_priority_max``.
+        OSError: If *policy* is not a valid policy.  # audit-ignore: OSError
+            Delegated to :func:`os.sched_get_priority_max`, which raises
+            :class:`OSError` for an invalid policy.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_get_priority_max"):
+        ...     sched_get_priority_max(0) == os.sched_get_priority_max(0)
+        True
+    """
+    if not isinstance(policy, int) or isinstance(policy, bool):
+        raise TypeError("policy must be an integer")
+    if policy < 0:
+        raise ValueError("policy must be non-negative")
+    if not hasattr(os, "sched_get_priority_max"):
+        raise NotImplementedError(
+            "sched_get_priority_max is not available on this platform"
+        )
+    return os.sched_get_priority_max(policy)
 
 
 if __name__ == "__main__":

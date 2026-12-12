@@ -96173,6 +96173,13 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added the `sched_*` family of validated wrappers around the stdlib `os` scheduling helpers: `sched_yield()`, `sched_getaffinity(pid)`, `sched_setaffinity(pid, mask)`, `sched_getscheduler(pid)`, `sched_setscheduler(pid, policy, param)`, `sched_getparam(pid)`, `sched_setparam(pid, param)`, `sched_rr_get_interval(pid)`, and `sched_get_priority_min(policy)`/`sched_get_priority_max(policy)`. The re-verification showed these stdlib names are present in `os` on this platform (the previous handoff listed them as verified-absent), so the wrappers complete the family in `os_utils`. Each validates its arguments (``TypeError`` for a wrong type including ``bool``; ``ValueError`` for a negative *pid*/*policy*), raises ``NotImplementedError`` where the stdlib helpers are unavailable, documents delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), is listed in `__all__`, and has doctests. `sched_setaffinity` requires *mask* to be a set/frozenset/list/tuple of ints and `sched_setscheduler`/`sched_setparam` require *param* to be a ``posix.sched_param`` instance (as returned by `sched_getparam`).
+- **Functions added:** `sched_yield`, `sched_getaffinity`, `sched_setaffinity`, `sched_getscheduler`, `sched_setscheduler`, `sched_getparam`, `sched_setparam`, `sched_rr_get_interval`, `sched_get_priority_min`, `sched_get_priority_max`.
+- **Tests:** `tests/test_os_utils.py` — added `TestSchedFamily` (30 tests) covering stdlib round-trips, delegation via mock, per-argument ``TypeError``/``ValueError`` validation, the `mask`/``param`` type checks, a `sched_setaffinity`/`sched_setscheduler`/`sched_setparam` round-trip, and the unavailable-platform ``NotImplementedError`` path; imported the new helpers (ruff-sorted).
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list the `sched_*` family.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 501 passed (1 skipped), including the 30 new tests; `python -m unittest discover tests/` — 14824 passed (5 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 101 pre-existing notes, no new notes for the sched helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
 - **Extension — `os_utils.py`.** Added `confstr(name)`, `sysconf(name)`, `pathconf(path, name)`, and `fpathconf(fd, name)` — validated wrappers around :func:`os.confstr`, :func:`os.sysconf`, :func:`os.pathconf`, and :func:`os.fpathconf`, the system-configuration query family. Each *name* is a string naming the variable (for example ``"CS_PATH"``, ``"SC_PAGESIZE"``, or ``"PC_NAME_MAX"``) or its non-negative integer code; `pathconf` requires a string *path* and `fpathconf` a non-negative int *fd*. Each validates its arguments (``TypeError`` for a wrong type including ``bool``; ``ValueError`` for a negative integer *name*/*fd*), raises ``NotImplementedError`` where the stdlib helpers are unavailable (Unix-only), documents delegated ``ValueError`` for unrecognized string names and delegated ``OSError`` (with ``# audit-ignore: OSError`` markers) for unknown integer codes / missing paths / bad descriptors, is listed in `__all__`, and has doctests comparing against the stdlib. A stdlib ``-1`` (indeterminate) result is passed through unchanged.
 - **Functions added:** `confstr`, `sysconf`, `pathconf`, `fpathconf`.
 - **Tests:** `tests/test_os_utils.py` — added `TestConfstr` (7 tests), `TestSysconf` (7 tests), `TestPathconf` (9 tests), and `TestFpathconf` (10 tests) covering stdlib round-trips (string-name and integer-code forms), delegation via mock, per-argument ``TypeError``/``ValueError`` validation, unrecognized-name ``ValueError``, missing-path ``FileNotFoundError``, unknown-code / closed-fd ``OSError`` paths, and the unavailable-platform ``NotImplementedError`` path; imported the new helpers (ruff-sorted after `--fix`).
@@ -99158,7 +99165,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135216,6 +135223,16 @@ __all__: list[str] = [
     "renames",
     "replace",
     "rmdir",
+    "sched_get_priority_max",
+    "sched_get_priority_min",
+    "sched_getaffinity",
+    "sched_getparam",
+    "sched_getscheduler",
+    "sched_rr_get_interval",
+    "sched_setaffinity",
+    "sched_setparam",
+    "sched_setscheduler",
+    "sched_yield",
     "scandir",
     "set_blocking",
     "set_env_var",
@@ -139036,6 +139053,365 @@ def fpathconf(fd: int, name: str | int) -> int:
     return os.fpathconf(fd, name)
 
 
+def sched_yield() -> None:
+    """Yield the processor.
+
+    Delegates to :func:`os.sched_yield`. Only available on Unix.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``sched_yield``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_yield"):
+        ...     sched_yield() is None
+        True
+    """
+    if not hasattr(os, "sched_yield"):
+        raise NotImplementedError("sched_yield is not available on this platform")
+    os.sched_yield()
+
+
+def sched_getaffinity(pid: int) -> set[int]:
+    """Return the set of CPU IDs the process can run on.
+
+    Delegates to :func:`os.sched_getaffinity`. A *pid* of ``0``
+    selects the calling process.
+
+    Args:
+        pid: The process ID to query, or ``0`` for the calling process.
+
+    Returns:
+        A ``set`` of non-negative int CPU IDs.
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``sched_getaffinity``.
+        OSError: If *pid* does not identify a process.  # audit-ignore: OSError
+            Delegated to :func:`os.sched_getaffinity`, which raises
+            :class:`ProcessLookupError` for an unknown *pid*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_getaffinity"):
+        ...     sorted(sched_getaffinity(0)) == sorted(os.sched_getaffinity(0))
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "sched_getaffinity"):
+        raise NotImplementedError("sched_getaffinity is not available on this platform")
+    return os.sched_getaffinity(pid)
+
+
+def sched_setaffinity(
+    pid: int, mask: set[int] | frozenset[int] | list[int] | tuple[int, ...]
+) -> None:
+    """Set the CPU affinity of the process identified by *pid*.
+
+    Delegates to :func:`os.sched_setaffinity`. A *pid* of ``0``
+    selects the calling process.
+
+    Args:
+        pid: The process ID to modify, or ``0`` for the calling process.
+        mask: The new CPU IDs (a set, frozenset, list, or tuple of ints).
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``), or *mask*
+            is not a set/frozenset/list/tuple or contains a non-int
+            (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``sched_setaffinity``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_setaffinity"):
+        ...     sched_setaffinity(0, os.sched_getaffinity(0))
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not isinstance(mask, (set, frozenset, list, tuple)):
+        raise TypeError("mask must be a set, frozenset, list, or tuple of CPU IDs")
+    for entry in mask:
+        if not isinstance(entry, int) or isinstance(entry, bool):
+            raise TypeError("mask entries must be integers")
+    if not hasattr(os, "sched_setaffinity"):
+        raise NotImplementedError("sched_setaffinity is not available on this platform")
+    os.sched_setaffinity(pid, mask)
+
+
+def sched_getscheduler(pid: int) -> Optional[int]:
+    """Return the scheduler of the process identified by *pid*.
+
+    Delegates to :func:`os.sched_getscheduler`. A *pid* of ``0``
+    selects the calling process. Returns ``None`` when the process has
+    no scheduler.
+
+    Args:
+        pid: The process ID to query, or ``0`` for the calling process.
+
+    Returns:
+        The scheduler ID as an int, or ``None`` if the process has none.
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``sched_getscheduler``.
+        OSError: If *pid* does not identify a process.  # audit-ignore: OSError
+            Delegated to :func:`os.sched_getscheduler`, which raises
+            :class:`ProcessLookupError` for an unknown *pid*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_getscheduler"):
+        ...     sched_getscheduler(0) == os.sched_getscheduler(0)
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "sched_getscheduler"):
+        raise NotImplementedError("sched_getscheduler is not available on this platform")
+    return os.sched_getscheduler(pid)
+
+
+def sched_setscheduler(pid: int, policy: int, param: Any) -> None:
+    """Set the scheduler and parameters of the process identified by *pid*.
+
+    Delegates to :func:`os.sched_setscheduler`. A *pid* of ``0``
+    selects the calling process. *param* must be a ``posix.sched_param``
+    instance (for example the value returned by `sched_getparam`).
+
+    Args:
+        pid: The process ID to modify, or ``0`` for the calling process.
+        policy: The new scheduler ID (see `sched_getscheduler`).
+        param: A ``posix.sched_param`` instance.
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``), *policy* is
+            not an int (including ``bool``), or *param* is not a
+            ``posix.sched_param`` instance.
+        ValueError: If *pid* or *policy* is negative.
+        NotImplementedError: If the platform does not support ``sched_setscheduler``.
+        OSError: If *pid* does not identify a process or the change fails.
+            # audit-ignore: OSError
+            Delegated to :func:`os.sched_setscheduler`, which raises
+            :class:`ProcessLookupError` or :class:`OSError`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_setscheduler"):
+        ...     pid = os.getpid()
+        ...     policy = os.sched_getscheduler(pid)
+        ...     param = os.sched_getparam(pid)
+        ...     sched_setscheduler(pid, policy, param)
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not isinstance(policy, int) or isinstance(policy, bool):
+        raise TypeError("policy must be an integer")
+    if policy < 0:
+        raise ValueError("policy must be non-negative")
+    if not hasattr(os, "sched_setscheduler"):
+        raise NotImplementedError("sched_setscheduler is not available on this platform")
+    if not hasattr(param, "sched_priority"):
+        raise TypeError("param must be a sched_param instance (e.g. from sched_getparam)")
+    os.sched_setscheduler(pid, policy, param)
+
+
+def sched_getparam(pid: int) -> Any:
+    """Return the scheduling parameters of the process identified by *pid*.
+
+    Delegates to :func:`os.sched_getparam`. A *pid* of ``0``
+    selects the calling process. The result is a ``posix.sched_param``
+    instance (on platforms that provide it).
+
+    Args:
+        pid: The process ID to query, or ``0`` for the calling process.
+
+    Returns:
+        The process scheduling parameters as a ``posix.sched_param``-like object.
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``sched_getparam``.
+        OSError: If *pid* does not identify a process.  # audit-ignore: OSError
+            Delegated to :func:`os.sched_getparam`, which raises
+            :class:`ProcessLookupError` for an unknown *pid*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_getparam"):
+        ...     sched_getparam(0) == os.sched_getparam(0)
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "sched_getparam"):
+        raise NotImplementedError("sched_getparam is not available on this platform")
+    return os.sched_getparam(pid)
+
+
+def sched_setparam(pid: int, param: Any) -> None:
+    """Set the scheduling parameters of the process identified by *pid*.
+
+    Delegates to :func:`os.sched_setparam`. A *pid* of ``0``
+    selects the calling process. *param* must be a ``posix.sched_param``
+    instance (for example the value returned by `sched_getparam`).
+
+    Args:
+        pid: The process ID to modify, or ``0`` for the calling process.
+        param: A ``posix.sched_param`` instance.
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``), or *param*
+            is not a ``posix.sched_param`` instance.
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``sched_setparam``.
+        OSError: If *pid* does not identify a process or the change fails.
+            # audit-ignore: OSError
+            Delegated to :func:`os.sched_setparam`, which raises
+            :class:`ProcessLookupError` or :class:`OSError`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_setparam"):
+        ...     pid = os.getpid()
+        ...     sched_setparam(pid, os.sched_getparam(pid))
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "sched_setparam"):
+        raise NotImplementedError("sched_setparam is not available on this platform")
+    if not hasattr(param, "sched_priority"):
+        raise TypeError("param must be a sched_param instance (e.g. from sched_getparam)")
+    os.sched_setparam(pid, param)
+
+
+def sched_rr_get_interval(pid: int) -> float:
+    """Return the round-robin quantum of the process identified by *pid*.
+
+    Delegates to :func:`os.sched_rr_get_interval`. A *pid* of ``0``
+    selects the calling process.
+
+    Args:
+        pid: The process ID to query, or ``0`` for the calling process.
+
+    Returns:
+        The round-robin interval in seconds as a float.
+
+    Raises:
+        TypeError: If *pid* is not an int (including ``bool``).
+        ValueError: If *pid* is negative.
+        NotImplementedError: If the platform does not support ``sched_rr_get_interval``.
+        OSError: If *pid* does not identify a process.  # audit-ignore: OSError
+            Delegated to :func:`os.sched_rr_get_interval`, which raises
+            :class:`ProcessLookupError` for an unknown *pid*.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_rr_get_interval"):
+        ...     isinstance(sched_rr_get_interval(0), float)
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not hasattr(os, "sched_rr_get_interval"):
+        raise NotImplementedError(
+            "sched_rr_get_interval is not available on this platform"
+        )
+    return os.sched_rr_get_interval(pid)
+
+
+def sched_get_priority_min(policy: int) -> int:
+    """Return the minimum priority of the given scheduler policy.
+
+    Delegates to :func:`os.sched_get_priority_min`.
+
+    Args:
+        policy: The scheduler policy ID (see `sched_getscheduler`).
+
+    Returns:
+        The minimum priority of *policy* as an int.
+
+    Raises:
+        TypeError: If *policy* is not an int (including ``bool``).
+        ValueError: If *policy* is negative.
+        NotImplementedError: If the platform does not support
+            ``sched_get_priority_min``.
+        OSError: If *policy* is not a valid policy.  # audit-ignore: OSError
+            Delegated to :func:`os.sched_get_priority_min`, which raises
+            :class:`OSError` for an invalid policy.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_get_priority_min"):
+        ...     sched_get_priority_min(0) == os.sched_get_priority_min(0)
+        True
+    """
+    if not isinstance(policy, int) or isinstance(policy, bool):
+        raise TypeError("policy must be an integer")
+    if policy < 0:
+        raise ValueError("policy must be non-negative")
+    if not hasattr(os, "sched_get_priority_min"):
+        raise NotImplementedError(
+            "sched_get_priority_min is not available on this platform"
+        )
+    return os.sched_get_priority_min(policy)
+
+
+def sched_get_priority_max(policy: int) -> int:
+    """Return the maximum priority of the given scheduler policy.
+
+    Delegates to :func:`os.sched_get_priority_max`.
+
+    Args:
+        policy: The scheduler policy ID (see `sched_getscheduler`).
+
+    Returns:
+        The maximum priority of *policy* as an int.
+
+    Raises:
+        TypeError: If *policy* is not an int (including ``bool``).
+        ValueError: If *policy* is negative.
+        NotImplementedError: If the platform does not support
+            ``sched_get_priority_max``.
+        OSError: If *policy* is not a valid policy.  # audit-ignore: OSError
+            Delegated to :func:`os.sched_get_priority_max`, which raises
+            :class:`OSError` for an invalid policy.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "sched_get_priority_max"):
+        ...     sched_get_priority_max(0) == os.sched_get_priority_max(0)
+        True
+    """
+    if not isinstance(policy, int) or isinstance(policy, bool):
+        raise TypeError("policy must be an integer")
+    if policy < 0:
+        raise ValueError("policy must be non-negative")
+    if not hasattr(os, "sched_get_priority_max"):
+        raise NotImplementedError(
+            "sched_get_priority_max is not available on this platform"
+        )
+    return os.sched_get_priority_max(policy)
+
+
 if __name__ == "__main__":
     import json
 
@@ -139061,6 +139437,7 @@ from os_utils import (
     close,
     closerange,
     confstr,
+    ctermid,
     dup,
     dup2,
     expand_path,
@@ -139089,9 +139466,8 @@ from os_utils import (
     get_umask,
     get_user_home,
     get_username,
-    getgroups,
     getgrouplist,
-    ctermid,
+    getgroups,
     getloadavg,
     getlogin,
     getpgid,
@@ -139137,6 +139513,16 @@ from os_utils import (
     replace,
     rmdir,
     scandir,
+    sched_get_priority_max,
+    sched_get_priority_min,
+    sched_getaffinity,
+    sched_getparam,
+    sched_getscheduler,
+    sched_rr_get_interval,
+    sched_setaffinity,
+    sched_setparam,
+    sched_setscheduler,
+    sched_yield,
     set_blocking,
     set_env_var,
     set_inheritable,
@@ -142975,6 +143361,211 @@ class TestFpathconf(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 fpathconf(0, "PC_NAME_MAX")
+
+
+class TestSchedFamily(unittest.TestCase):
+    def test_sched_yield_delegates_to_os(self) -> None:
+        if not hasattr(os, "sched_yield"):
+            self.skipTest("sched_yield not available on this platform")
+        with mock.patch.object(os, "sched_yield") as mocked:
+            sched_yield()
+        mocked.assert_called_once_with()
+
+    def test_sched_yield_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_yield()
+
+    def test_sched_getaffinity_matches_os(self) -> None:
+        if not hasattr(os, "sched_getaffinity"):
+            self.skipTest("sched_getaffinity not available on this platform")
+        result = sched_getaffinity(0)
+        self.assertIsInstance(result, set)
+        self.assertEqual(result, os.sched_getaffinity(0))
+
+    def test_sched_getaffinity_delegates_to_os(self) -> None:
+        with mock.patch.object(os, "sched_getaffinity", return_value={0, 1}) as mocked:
+            self.assertEqual(sched_getaffinity(0), {0, 1})
+        mocked.assert_called_once_with(0)
+
+    def test_sched_getaffinity_type_error(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["0"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    sched_getaffinity(bad_pid)  # type: ignore[arg-type]
+
+    def test_sched_getaffinity_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            sched_getaffinity(-1)
+
+    def test_sched_getaffinity_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_getaffinity(0)
+
+    def test_sched_setaffinity_sets_affinity(self) -> None:
+        if not hasattr(os, "sched_setaffinity"):
+            self.skipTest("sched_setaffinity not available on this platform")
+        sched_setaffinity(0, os.sched_getaffinity(0))
+        self.assertEqual(sched_getaffinity(0), os.sched_getaffinity(0))
+
+    def test_sched_setaffinity_type_error(self) -> None:
+        for bad_mask in [1, "x", None, [True], [1.5], ["0"]]:
+            with self.subTest(mask=bad_mask):
+                with self.assertRaises(TypeError):
+                    sched_setaffinity(0, bad_mask)  # type: ignore[arg-type]
+
+    def test_sched_setaffinity_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            sched_setaffinity(-1, {0})
+
+    def test_sched_setaffinity_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_setaffinity(0, {0})
+
+    def test_sched_getscheduler_matches_os(self) -> None:
+        if not hasattr(os, "sched_getscheduler"):
+            self.skipTest("sched_getscheduler not available on this platform")
+        self.assertEqual(sched_getscheduler(0), os.sched_getscheduler(0))
+
+    def test_sched_getscheduler_delegates_to_os(self) -> None:
+        with mock.patch.object(os, "sched_getscheduler", return_value=0) as mocked:
+            self.assertEqual(sched_getscheduler(0), 0)
+        mocked.assert_called_once_with(0)
+
+    def test_sched_getscheduler_type_error(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["0"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    sched_getscheduler(bad_pid)  # type: ignore[arg-type]
+
+    def test_sched_getscheduler_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            sched_getscheduler(-1)
+
+    def test_sched_getscheduler_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_getscheduler(0)
+
+    def test_sched_setscheduler_sets_policy(self) -> None:
+        sched_names = ("sched_setscheduler", "sched_getparam", "sched_getscheduler")
+        if not all(hasattr(os, name) for name in sched_names):
+            self.skipTest("sched_setscheduler family not available on this platform")
+        pid = os.getpid()
+        policy = os.sched_getscheduler(pid)
+        param = os.sched_getparam(pid)
+        sched_setscheduler(pid, policy, param)
+        self.assertEqual(os.sched_getscheduler(pid), policy)
+        self.assertEqual(os.sched_getparam(pid).sched_priority, param.sched_priority)
+
+    def test_sched_setscheduler_type_error(self) -> None:
+        for bad in ["x", None, 1.5, True]:
+            with self.subTest(policy=bad):
+                with self.assertRaises(TypeError):
+                    sched_setscheduler(0, bad, None)  # type: ignore[arg-type]
+        for bad_pid in ["1", None, True]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    sched_setscheduler(bad_pid, 0, None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            sched_setscheduler(0, 0, "x")  # type: ignore[arg-type]
+
+    def test_sched_setscheduler_negative_values(self) -> None:
+        with self.assertRaises(ValueError):
+            sched_setscheduler(-1, 0, None)
+        with self.assertRaises(ValueError):
+            sched_setscheduler(0, -1, None)
+
+    def test_sched_getparam_matches_os(self) -> None:
+        if not hasattr(os, "sched_getparam"):
+            self.skipTest("sched_getparam not available on this platform")
+        result = sched_getparam(0)
+        expected = os.sched_getparam(0)
+        self.assertEqual(result.sched_priority, expected.sched_priority)
+
+    def test_sched_setparam_sets_params(self) -> None:
+        if not hasattr(os, "sched_setparam"):
+            self.skipTest("sched_setparam not available on this platform")
+        pid = os.getpid()
+        param = os.sched_getparam(pid)
+        sched_setparam(pid, param)
+        self.assertEqual(os.sched_getparam(pid).sched_priority, param.sched_priority)
+
+    def test_sched_setparam_type_error(self) -> None:
+        for bad_pid in ["1", None, True]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    sched_setparam(bad_pid, None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            sched_setparam(0, "x")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            sched_setparam(-1, None)
+
+    def test_sched_rr_get_interval_returns_float(self) -> None:
+        if not hasattr(os, "sched_rr_get_interval"):
+            self.skipTest("sched_rr_get_interval not available on this platform")
+        result = sched_rr_get_interval(0)
+        self.assertIsInstance(result, float)
+        self.assertGreaterEqual(result, 0.0)
+
+    def test_sched_rr_get_interval_type_error(self) -> None:
+        for bad_pid in ["1", None, True]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    sched_rr_get_interval(bad_pid)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            sched_rr_get_interval(-1)
+
+    def test_sched_get_priority_min_matches_os(self) -> None:
+        if not hasattr(os, "sched_get_priority_min"):
+            self.skipTest("sched_get_priority_min not available on this platform")
+        self.assertEqual(sched_get_priority_min(0), os.sched_get_priority_min(0))
+
+    def test_sched_get_priority_max_matches_os(self) -> None:
+        if not hasattr(os, "sched_get_priority_max"):
+            self.skipTest("sched_get_priority_max not available on this platform")
+        self.assertEqual(sched_get_priority_max(0), os.sched_get_priority_max(0))
+
+    def test_sched_priority_type_error(self) -> None:
+        for bad_policy in ["x", None, 1.5, True]:
+            with self.subTest(policy=bad_policy):
+                with self.assertRaises(TypeError):
+                    sched_get_priority_min(bad_policy)  # type: ignore[arg-type]
+        for bad_policy in ["x", None, 1.5, True]:
+            with self.subTest(policy=bad_policy):
+                with self.assertRaises(TypeError):
+                    sched_get_priority_max(bad_policy)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            sched_get_priority_min(-1)
+        with self.assertRaises(ValueError):
+            sched_get_priority_max(-1)
+
+    def test_sched_priority_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_get_priority_min(0)
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_get_priority_max(0)
+
+
+    def test_sched_setparam_unavailable_platform(self) -> None:
+        class FakeParam:
+            sched_priority = 0
+
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_setparam(0, FakeParam())
+
+    def test_sched_setscheduler_unavailable_platform(self) -> None:
+        class FakeParam:
+            sched_priority = 0
+
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_setscheduler(0, 0, FakeParam())
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

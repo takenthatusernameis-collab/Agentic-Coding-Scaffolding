@@ -15,6 +15,7 @@ from os_utils import (
     close,
     closerange,
     confstr,
+    ctermid,
     dup,
     dup2,
     expand_path,
@@ -43,9 +44,8 @@ from os_utils import (
     get_umask,
     get_user_home,
     get_username,
-    getgroups,
     getgrouplist,
-    ctermid,
+    getgroups,
     getloadavg,
     getlogin,
     getpgid,
@@ -91,6 +91,16 @@ from os_utils import (
     replace,
     rmdir,
     scandir,
+    sched_get_priority_max,
+    sched_get_priority_min,
+    sched_getaffinity,
+    sched_getparam,
+    sched_getscheduler,
+    sched_rr_get_interval,
+    sched_setaffinity,
+    sched_setparam,
+    sched_setscheduler,
+    sched_yield,
     set_blocking,
     set_env_var,
     set_inheritable,
@@ -3929,3 +3939,208 @@ class TestFpathconf(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 fpathconf(0, "PC_NAME_MAX")
+
+
+class TestSchedFamily(unittest.TestCase):
+    def test_sched_yield_delegates_to_os(self) -> None:
+        if not hasattr(os, "sched_yield"):
+            self.skipTest("sched_yield not available on this platform")
+        with mock.patch.object(os, "sched_yield") as mocked:
+            sched_yield()
+        mocked.assert_called_once_with()
+
+    def test_sched_yield_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_yield()
+
+    def test_sched_getaffinity_matches_os(self) -> None:
+        if not hasattr(os, "sched_getaffinity"):
+            self.skipTest("sched_getaffinity not available on this platform")
+        result = sched_getaffinity(0)
+        self.assertIsInstance(result, set)
+        self.assertEqual(result, os.sched_getaffinity(0))
+
+    def test_sched_getaffinity_delegates_to_os(self) -> None:
+        with mock.patch.object(os, "sched_getaffinity", return_value={0, 1}) as mocked:
+            self.assertEqual(sched_getaffinity(0), {0, 1})
+        mocked.assert_called_once_with(0)
+
+    def test_sched_getaffinity_type_error(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["0"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    sched_getaffinity(bad_pid)  # type: ignore[arg-type]
+
+    def test_sched_getaffinity_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            sched_getaffinity(-1)
+
+    def test_sched_getaffinity_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_getaffinity(0)
+
+    def test_sched_setaffinity_sets_affinity(self) -> None:
+        if not hasattr(os, "sched_setaffinity"):
+            self.skipTest("sched_setaffinity not available on this platform")
+        sched_setaffinity(0, os.sched_getaffinity(0))
+        self.assertEqual(sched_getaffinity(0), os.sched_getaffinity(0))
+
+    def test_sched_setaffinity_type_error(self) -> None:
+        for bad_mask in [1, "x", None, [True], [1.5], ["0"]]:
+            with self.subTest(mask=bad_mask):
+                with self.assertRaises(TypeError):
+                    sched_setaffinity(0, bad_mask)  # type: ignore[arg-type]
+
+    def test_sched_setaffinity_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            sched_setaffinity(-1, {0})
+
+    def test_sched_setaffinity_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_setaffinity(0, {0})
+
+    def test_sched_getscheduler_matches_os(self) -> None:
+        if not hasattr(os, "sched_getscheduler"):
+            self.skipTest("sched_getscheduler not available on this platform")
+        self.assertEqual(sched_getscheduler(0), os.sched_getscheduler(0))
+
+    def test_sched_getscheduler_delegates_to_os(self) -> None:
+        with mock.patch.object(os, "sched_getscheduler", return_value=0) as mocked:
+            self.assertEqual(sched_getscheduler(0), 0)
+        mocked.assert_called_once_with(0)
+
+    def test_sched_getscheduler_type_error(self) -> None:
+        for bad_pid in ["1", 1.5, None, True, ["0"]]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    sched_getscheduler(bad_pid)  # type: ignore[arg-type]
+
+    def test_sched_getscheduler_negative_pid(self) -> None:
+        with self.assertRaises(ValueError):
+            sched_getscheduler(-1)
+
+    def test_sched_getscheduler_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_getscheduler(0)
+
+    def test_sched_setscheduler_sets_policy(self) -> None:
+        sched_names = ("sched_setscheduler", "sched_getparam", "sched_getscheduler")
+        if not all(hasattr(os, name) for name in sched_names):
+            self.skipTest("sched_setscheduler family not available on this platform")
+        pid = os.getpid()
+        policy = os.sched_getscheduler(pid)
+        param = os.sched_getparam(pid)
+        sched_setscheduler(pid, policy, param)
+        self.assertEqual(os.sched_getscheduler(pid), policy)
+        self.assertEqual(os.sched_getparam(pid).sched_priority, param.sched_priority)
+
+    def test_sched_setscheduler_type_error(self) -> None:
+        for bad in ["x", None, 1.5, True]:
+            with self.subTest(policy=bad):
+                with self.assertRaises(TypeError):
+                    sched_setscheduler(0, bad, None)  # type: ignore[arg-type]
+        for bad_pid in ["1", None, True]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    sched_setscheduler(bad_pid, 0, None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            sched_setscheduler(0, 0, "x")  # type: ignore[arg-type]
+
+    def test_sched_setscheduler_negative_values(self) -> None:
+        with self.assertRaises(ValueError):
+            sched_setscheduler(-1, 0, None)
+        with self.assertRaises(ValueError):
+            sched_setscheduler(0, -1, None)
+
+    def test_sched_getparam_matches_os(self) -> None:
+        if not hasattr(os, "sched_getparam"):
+            self.skipTest("sched_getparam not available on this platform")
+        result = sched_getparam(0)
+        expected = os.sched_getparam(0)
+        self.assertEqual(result.sched_priority, expected.sched_priority)
+
+    def test_sched_setparam_sets_params(self) -> None:
+        if not hasattr(os, "sched_setparam"):
+            self.skipTest("sched_setparam not available on this platform")
+        pid = os.getpid()
+        param = os.sched_getparam(pid)
+        sched_setparam(pid, param)
+        self.assertEqual(os.sched_getparam(pid).sched_priority, param.sched_priority)
+
+    def test_sched_setparam_type_error(self) -> None:
+        for bad_pid in ["1", None, True]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    sched_setparam(bad_pid, None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            sched_setparam(0, "x")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            sched_setparam(-1, None)
+
+    def test_sched_rr_get_interval_returns_float(self) -> None:
+        if not hasattr(os, "sched_rr_get_interval"):
+            self.skipTest("sched_rr_get_interval not available on this platform")
+        result = sched_rr_get_interval(0)
+        self.assertIsInstance(result, float)
+        self.assertGreaterEqual(result, 0.0)
+
+    def test_sched_rr_get_interval_type_error(self) -> None:
+        for bad_pid in ["1", None, True]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    sched_rr_get_interval(bad_pid)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            sched_rr_get_interval(-1)
+
+    def test_sched_get_priority_min_matches_os(self) -> None:
+        if not hasattr(os, "sched_get_priority_min"):
+            self.skipTest("sched_get_priority_min not available on this platform")
+        self.assertEqual(sched_get_priority_min(0), os.sched_get_priority_min(0))
+
+    def test_sched_get_priority_max_matches_os(self) -> None:
+        if not hasattr(os, "sched_get_priority_max"):
+            self.skipTest("sched_get_priority_max not available on this platform")
+        self.assertEqual(sched_get_priority_max(0), os.sched_get_priority_max(0))
+
+    def test_sched_priority_type_error(self) -> None:
+        for bad_policy in ["x", None, 1.5, True]:
+            with self.subTest(policy=bad_policy):
+                with self.assertRaises(TypeError):
+                    sched_get_priority_min(bad_policy)  # type: ignore[arg-type]
+        for bad_policy in ["x", None, 1.5, True]:
+            with self.subTest(policy=bad_policy):
+                with self.assertRaises(TypeError):
+                    sched_get_priority_max(bad_policy)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            sched_get_priority_min(-1)
+        with self.assertRaises(ValueError):
+            sched_get_priority_max(-1)
+
+    def test_sched_priority_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_get_priority_min(0)
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_get_priority_max(0)
+
+
+    def test_sched_setparam_unavailable_platform(self) -> None:
+        class FakeParam:
+            sched_priority = 0
+
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_setparam(0, FakeParam())
+
+    def test_sched_setscheduler_unavailable_platform(self) -> None:
+        class FakeParam:
+            sched_priority = 0
+
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sched_setscheduler(0, 0, FakeParam())

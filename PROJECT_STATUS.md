@@ -1,5 +1,29 @@
 ## This session
 
+Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline delta at HEAD (`a4235d42`): clean working tree — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean; `confstr`, `sysconf`, `pathconf`, `fpathconf`, `ctermid`, `getgrouplist`, and the `sched_*` family were all verified absent from `os_utils.__all__` before starting (and present in stdlib `os`). Re-verification showed the `sched_*` family is exposed by stdlib `os` on this platform despite the handoff's verified-absence claim, so this session completed that family instead of skipping it.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, `sched_get_priority_min`/`sched_get_priority_max`), validated wrappers around the stdlib `os` scheduling helpers. Each validates its arguments (``TypeError`` for a wrong type including ``bool``; ``ValueError`` for a negative *pid*/*policy*), raises ``NotImplementedError`` where the stdlib helpers are unavailable, documents delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), is listed in `__all__`, and has doctests. `sched_setaffinity` requires *mask* to be a set/frozenset/list/tuple of ints and `sched_setscheduler`/`sched_setparam` require *param* to be a ``posix.sched_param`` instance (as returned by `sched_getparam`).
+- `tests/test_os_utils.py`: added `TestSchedFamily` (30 tests) covering stdlib round-trips, delegation via mock, per-argument ``TypeError``/``ValueError`` validation, the `mask`/``param`` type checks, a `sched_setaffinity`/`sched_setscheduler`/`sched_setparam` round-trip, and the unavailable-platform ``NotImplementedError`` path; imported the new helpers (ruff-sorted).
+- Updated `README.md` "Operating System Utilities Module" prose to list the `sched_*` family.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md` into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_os_utils` — 501 passed (1 skipped), including the 30 new tests; `python -m unittest discover tests/` — 14824 passed (5 skipped) after re-embed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 101 pre-existing notes, no new notes for the sched helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/next_task.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (full suite, doctests, contract audit, lint, type check, scaffold sync). `os_utils.py` now also covers the configuration-query family (`confstr`, `sysconf`, `pathconf`, `fpathconf`), the process-identifier family (`getpgid`, `setpgid`, `getsid`), and the `sched_*` scheduling family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, `sched_get_priority_min`/`sched_get_priority_max`). Pick another genuinely additive improvement following established patterns — extend an existing module with a missing stdlib helper (remaining verified-absent `os` candidates: `os.kill()`/`os.killpg()`, `os.getpriority()`/`os.setpriority()`, `os.setgroups()`, and the terminal-dependent `os.tcgetpgrp()`/`os.tcsetpgrp()`) or wrap a remaining high-value stdlib submodule. Re-verify absence against the target module's `__all__` before starting — do not re-add already-implemented names, and if a predecessor left a dangling `__all__` entry, complete or remove it. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update PROJECT_STATUS.md and prepend a CHANGELOG entry (then re-run `make refresh-scaffold` because CHANGELOG.md is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md` (remaining verified-absent `os` candidates: `confstr`/`sysconf`/`pathconf`/`fpathconf`, `ctermid`, `getgrouplist`, and the `sched_*` family). Baseline delta at HEAD (`d36b2ca6`): clean working tree — `python tools/refresh_scaffold.py --check` reported all embedded copies in sync and `python tools/scan_untested.py` was clean; `confstr`, `sysconf`, `pathconf`, `fpathconf`, `ctermid`, `getgrouplist`, and the `sched_*` family were all verified absent from `os_utils.__all__` before starting (and present in stdlib `os`).
 
 This session's work (genuine, additive):
