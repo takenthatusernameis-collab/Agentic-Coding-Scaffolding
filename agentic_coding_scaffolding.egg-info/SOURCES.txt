@@ -123,6 +123,7 @@ id_utils.py
 imaplib_utils.py
 imghdr_utils.py
 importlib_metadata_utils.py
+importlib_resources_utils.py
 importlib_utils.py
 ini_utils.py
 inspect_utils.py
@@ -260,6 +261,7 @@ timezone_utils.py
 timing_utils.py
 token_utils.py
 tokenize_utils.py
+toml_utils.py
 tomllib_utils.py
 trace_utils.py
 traceback_utils.py
@@ -428,6 +430,7 @@ tests/test_id_utils.py
 tests/test_imaplib_utils.py
 tests/test_imghdr_utils.py
 tests/test_importlib_metadata_utils.py
+tests/test_importlib_resources_utils.py
 tests/test_importlib_utils.py
 tests/test_ini_utils.py
 tests/test_inspect_utils.py
@@ -570,6 +573,7 @@ tests/test_timezone_utils.py
 tests/test_timing_utils.py
 tests/test_token_utils.py
 tests/test_tokenize_utils.py
+tests/test_toml_utils.py
 tests/test_tomllib_utils.py
 tests/test_trace_utils.py
 tests/test_traceback_utils.py

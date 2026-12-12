@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import os_utils
 from os_utils import (
     access,
     chdir,
@@ -88,6 +89,7 @@ from os_utils import (
     sync,
     truncate,
     ttyname,
+    uname,
     unset_env_var,
     urandom,
     utime,
@@ -2982,3 +2984,25 @@ class TestRemovexattr(unittest.TestCase):
             with self.subTest(attribute=bad_attribute):
                 with self.assertRaises(TypeError):
                     removexattr("x", bad_attribute)  # type: ignore[arg-type]
+
+
+class TestUname(unittest.TestCase):
+    def test_uname_returns_system_info(self) -> None:
+        if not hasattr(os, "uname"):
+            self.skipTest("uname not available on this platform")
+        info = uname()
+        self.assertIsInstance(info.sysname, str)
+        self.assertIsInstance(info.nodename, str)
+        self.assertIsInstance(info.release, str)
+        self.assertIsInstance(info.version, str)
+        self.assertIsInstance(info.machine, str)
+        self.assertEqual(info.sysname, os.uname().sysname)
+        self.assertEqual(info.nodename, os.uname().nodename)
+        self.assertEqual(info.release, os.uname().release)
+        self.assertEqual(info.version, os.uname().version)
+        self.assertEqual(info.machine, os.uname().machine)
+
+    def test_uname_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                uname()  # type: ignore[arg-type]

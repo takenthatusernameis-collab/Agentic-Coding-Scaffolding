@@ -121,6 +121,7 @@ id_utils
 imaplib_utils
 imghdr_utils
 importlib_metadata_utils
+importlib_resources_utils
 importlib_utils
 ini_utils
 inspect_utils
@@ -257,6 +258,7 @@ timezone_utils
 timing_utils
 token_utils
 tokenize_utils
+toml_utils
 tomllib_utils
 trace_utils
 traceback_utils

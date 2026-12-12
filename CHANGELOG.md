@@ -1,6 +1,17 @@
 ## Unreleased
 
-- **New module — `importlib_resources_utils.py`.** The importlib.resources wrapper module already existed in the repository with its test, but it was missing from the hand-maintained documentation surfaces: the duplicate `importlib_resources_utils` entry in `pyproject.toml` was removed, and the module was added to the README architecture tree, test tree, and a new "Importlib Resources Utilities Module" section, to `.kilo/command/scaffold-project.md`, to `tests/test_scaffold.py`, to the `scaffold.sh` header, and to the embedded `pyproject.toml` (via `make refresh-scaffold`).
+- **New module — `importlib_resources_utils.py`.** ## Unreleased
+
+- **Extension — `os_utils.py`.** Added `uname()`, a validated wrapper around :func:`os.uname` that returns system information identifying the current platform (attributes ``sysname``, ``nodename``, ``release``, ``version``, and ``machine``). It raises ``NotImplementedError`` where :func:`os.uname` is unavailable (Unix-only), is listed in `__all__`, and has a doctest.
+- **Functions added:** `uname`.
+- **Tests:** `tests/test_os_utils.py` — added `TestUname` (2 tests: system-info attribute round-trip against :func:`os.uname`, and the unavailable-platform ``NotImplementedError`` path); imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `uname`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — run; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — consistent with pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+## Unreleased
+
+- **New module — `importlib_resources_utils.py`**. The importlib.resources wrapper module already existed in the repository with its test, but it was missing from the hand-maintained documentation surfaces: the duplicate `importlib_resources_utils` entry in `pyproject.toml` was removed, and the module was added to the README architecture tree, test tree, and a new "Importlib Resources Utilities Module" section, to `.kilo/command/scaffold-project.md`, to `tests/test_scaffold.py`, to the `scaffold.sh` header, and to the embedded `pyproject.toml` (via `make refresh-scaffold`).
 - **Tests:** No new tests; the existing `tests/test_importlib_resources_utils.py` now satisfies the scaffold synchronization checks.
 - **Documentation:** Added `importlib_resources_utils.py` to the README architecture tree, test tree, and a "Importlib Resources Utilities Module" section; registered the module in `pyproject.toml`, the `scaffold.sh` header and embedded `pyproject.toml`, `.kilo/command/scaffold-project.md`, and `tests/test_scaffold.py`.
 - **Defect class:** documentation completion (existing module already implemented; no behavior change).

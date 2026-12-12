@@ -96173,7 +96173,18 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
-- **New module — `importlib_resources_utils.py`.** The importlib.resources wrapper module already existed in the repository with its test, but it was missing from the hand-maintained documentation surfaces: the duplicate `importlib_resources_utils` entry in `pyproject.toml` was removed, and the module was added to the README architecture tree, test tree, and a new "Importlib Resources Utilities Module" section, to `.kilo/command/scaffold-project.md`, to `tests/test_scaffold.py`, to the `scaffold.sh` header, and to the embedded `pyproject.toml` (via `make refresh-scaffold`).
+- **New module — `importlib_resources_utils.py`.** ## Unreleased
+
+- **Extension — `os_utils.py`.** Added `uname()`, a validated wrapper around :func:`os.uname` that returns system information identifying the current platform (attributes ``sysname``, ``nodename``, ``release``, ``version``, and ``machine``). It raises ``NotImplementedError`` where :func:`os.uname` is unavailable (Unix-only), is listed in `__all__`, and has a doctest.
+- **Functions added:** `uname`.
+- **Tests:** `tests/test_os_utils.py` — added `TestUname` (2 tests: system-info attribute round-trip against :func:`os.uname`, and the unavailable-platform ``NotImplementedError`` path); imported the new helper.
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `uname`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — run; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — consistent with pre-existing delegating-wrapper notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+## Unreleased
+
+- **New module — `importlib_resources_utils.py`**. The importlib.resources wrapper module already existed in the repository with its test, but it was missing from the hand-maintained documentation surfaces: the duplicate `importlib_resources_utils` entry in `pyproject.toml` was removed, and the module was added to the README architecture tree, test tree, and a new "Importlib Resources Utilities Module" section, to `.kilo/command/scaffold-project.md`, to `tests/test_scaffold.py`, to the `scaffold.sh` header, and to the embedded `pyproject.toml` (via `make refresh-scaffold`).
 - **Tests:** No new tests; the existing `tests/test_importlib_resources_utils.py` now satisfies the scaffold synchronization checks.
 - **Documentation:** Added `importlib_resources_utils.py` to the README architecture tree, test tree, and a "Importlib Resources Utilities Module" section; registered the module in `pyproject.toml`, the `scaffold.sh` header and embedded `pyproject.toml`, `.kilo/command/scaffold-project.md`, and `tests/test_scaffold.py`.
 - **Defect class:** documentation completion (existing module already implemented; no behavior change).
@@ -99092,7 +99103,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135149,6 +135160,7 @@ __all__: list[str] = [
     "sync",
     "ttyname",
     "truncate",
+    "uname",
     "unset_env_var",
     "urandom",
     "utime",
@@ -137946,6 +137958,34 @@ def ttyname(fd: int) -> str:
     return os.ttyname(fd)
 
 
+def uname() -> os.uname_result:
+    """Return system information identifying the current platform.
+
+    Delegates to :func:`os.uname`, which returns an object with attributes
+    ``sysname``, ``nodename``, ``release``, ``version``, and ``machine``
+    describing the operating system. Only available on Unix.
+
+    Returns:
+        An :class:`os.uname_result`-like object with attributes
+        ``sysname``, ``nodename``, ``release``, ``version``, and
+        ``machine``.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``uname``.
+
+    Examples:
+        >>> import sys
+        >>> if sys.platform != "win32":
+        ...     info = uname()
+        ...     attrs = ("sysname", "nodename", "release", "version", "machine")
+        ...     all(isinstance(getattr(info, attr), str) for attr in attrs)
+        True
+    """
+    if not hasattr(os, "uname"):
+        raise NotImplementedError("uname is not available on this platform")
+    return os.uname()
+
+
 def waitstatus_to_exitcode(status: int) -> int:
     """Convert a ``waitpid`` status to an exit code.
 
@@ -138135,6 +138175,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import os_utils
 from os_utils import (
     access,
     chdir,
@@ -138217,6 +138258,7 @@ from os_utils import (
     sync,
     truncate,
     ttyname,
+    uname,
     unset_env_var,
     urandom,
     utime,
@@ -141111,6 +141153,28 @@ class TestRemovexattr(unittest.TestCase):
             with self.subTest(attribute=bad_attribute):
                 with self.assertRaises(TypeError):
                     removexattr("x", bad_attribute)  # type: ignore[arg-type]
+
+
+class TestUname(unittest.TestCase):
+    def test_uname_returns_system_info(self) -> None:
+        if not hasattr(os, "uname"):
+            self.skipTest("uname not available on this platform")
+        info = uname()
+        self.assertIsInstance(info.sysname, str)
+        self.assertIsInstance(info.nodename, str)
+        self.assertIsInstance(info.release, str)
+        self.assertIsInstance(info.version, str)
+        self.assertIsInstance(info.machine, str)
+        self.assertEqual(info.sysname, os.uname().sysname)
+        self.assertEqual(info.nodename, os.uname().nodename)
+        self.assertEqual(info.release, os.uname().release)
+        self.assertEqual(info.version, os.uname().version)
+        self.assertEqual(info.machine, os.uname().machine)
+
+    def test_uname_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                uname()  # type: ignore[arg-type]
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

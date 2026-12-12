@@ -94,6 +94,7 @@ __all__: list[str] = [
     "sync",
     "ttyname",
     "truncate",
+    "uname",
     "unset_env_var",
     "urandom",
     "utime",
@@ -2889,6 +2890,34 @@ def ttyname(fd: int) -> str:
     if not hasattr(os, "ttyname"):
         raise NotImplementedError("ttyname is not available on this platform")
     return os.ttyname(fd)
+
+
+def uname() -> os.uname_result:
+    """Return system information identifying the current platform.
+
+    Delegates to :func:`os.uname`, which returns an object with attributes
+    ``sysname``, ``nodename``, ``release``, ``version``, and ``machine``
+    describing the operating system. Only available on Unix.
+
+    Returns:
+        An :class:`os.uname_result`-like object with attributes
+        ``sysname``, ``nodename``, ``release``, ``version``, and
+        ``machine``.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``uname``.
+
+    Examples:
+        >>> import sys
+        >>> if sys.platform != "win32":
+        ...     info = uname()
+        ...     attrs = ("sysname", "nodename", "release", "version", "machine")
+        ...     all(isinstance(getattr(info, attr), str) for attr in attrs)
+        True
+    """
+    if not hasattr(os, "uname"):
+        raise NotImplementedError("uname is not available on this platform")
+    return os.uname()
 
 
 def waitstatus_to_exitcode(status: int) -> int:
