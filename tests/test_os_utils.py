@@ -44,6 +44,8 @@ from os_utils import (
     get_user_home,
     get_username,
     getgroups,
+    getgrouplist,
+    ctermid,
     getloadavg,
     getlogin,
     getpgid,
@@ -3200,6 +3202,38 @@ class TestGetgroups(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 getgroups()
+
+
+class TestCtermid(unittest.TestCase):
+    def test_ctermid_matches_os(self) -> None:
+        if not hasattr(os, "ctermid"):
+            self.skipTest("ctermid not available on this platform")
+        self.assertEqual(ctermid(), os.ctermid())
+
+    def test_ctermid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                ctermid()
+
+
+class TestGetgrouplist(unittest.TestCase):
+    def test_getgrouplist_matches_os(self) -> None:
+        if not hasattr(os, "getgrouplist"):
+            self.skipTest("getgrouplist not available on this platform")
+        self.assertEqual(getgrouplist("root", 0), list(os.getgrouplist("root", 0)))
+
+    def test_getgrouplist_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            getgrouplist(123, 0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            getgrouplist("root", True)
+        with self.assertRaises(ValueError):
+            getgrouplist("root", -1)
+
+    def test_getgrouplist_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getgrouplist("root", 0)
 
 
 class TestGetpgid(unittest.TestCase):

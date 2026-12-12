@@ -135141,6 +135141,7 @@ __all__: list[str] = [
     "close",
     "closerange",
     "confstr",
+    "ctermid",
     "dup",
     "dup2",
     "expand_path",
@@ -135164,6 +135165,7 @@ __all__: list[str] = [
     "getloadavg",
     "getlogin",
     "getgroups",
+    "getgrouplist",
     "get_pid",
     "get_platform_info",
     "get_ppid",
@@ -135576,6 +135578,61 @@ def getgroups() -> list[int]:
     if not hasattr(os, "getgroups"):
         raise NotImplementedError("getgroups is not available on this platform")
     return list(os.getgroups())
+
+
+def ctermid() -> str:
+    """Return the filename of the controlling terminal.
+
+    Delegates to :func:`os.ctermid`. Only available on Unix.
+
+    Returns:
+        The path of the controlling terminal (a str).
+
+    Raises:
+        NotImplementedError: If the platform does not support ``ctermid``.
+
+    Examples:
+        >>> import os
+        >>> ctermid() == os.ctermid()
+        True
+    """
+    if not hasattr(os, "ctermid"):
+        raise NotImplementedError("ctermid is not available on this platform")
+    return os.ctermid()
+
+
+def getgrouplist(user: str, group: int) -> list[int]:
+    """Return the list of group IDs the user belongs to.
+
+    Delegates to :func:`os.getgrouplist`. The *group* argument is the
+    primary group ID. Only available on Unix.
+
+    Args:
+        user: The user name (str).
+        group: The primary group ID (a non-negative int).
+
+    Returns:
+        A list of int group IDs.
+
+    Raises:
+        TypeError: If *user* is not a str or *group* is not an int (including bool).
+        ValueError: If *group* is negative.
+        NotImplementedError: If the platform does not support ``getgrouplist``.
+
+    Examples:
+        >>> import os
+        >>> getgrouplist("root", 0) == list(os.getgrouplist("root", 0))
+        True
+    """
+    if not isinstance(user, str):
+        raise TypeError("user must be a str")
+    if isinstance(group, bool) or not isinstance(group, int):
+        raise TypeError("group must be an int")
+    if group < 0:
+        raise ValueError("group must be non-negative")
+    if not hasattr(os, "getgrouplist"):
+        raise NotImplementedError("getgrouplist is not available on this platform")
+    return list(os.getgrouplist(user, group))
 
 
 def getpriority(which: int, who: int) -> int:
@@ -139033,6 +139090,8 @@ from os_utils import (
     get_user_home,
     get_username,
     getgroups,
+    getgrouplist,
+    ctermid,
     getloadavg,
     getlogin,
     getpgid,
@@ -142189,6 +142248,38 @@ class TestGetgroups(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 getgroups()
+
+
+class TestCtermid(unittest.TestCase):
+    def test_ctermid_matches_os(self) -> None:
+        if not hasattr(os, "ctermid"):
+            self.skipTest("ctermid not available on this platform")
+        self.assertEqual(ctermid(), os.ctermid())
+
+    def test_ctermid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                ctermid()
+
+
+class TestGetgrouplist(unittest.TestCase):
+    def test_getgrouplist_matches_os(self) -> None:
+        if not hasattr(os, "getgrouplist"):
+            self.skipTest("getgrouplist not available on this platform")
+        self.assertEqual(getgrouplist("root", 0), list(os.getgrouplist("root", 0)))
+
+    def test_getgrouplist_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            getgrouplist(123, 0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            getgrouplist("root", True)
+        with self.assertRaises(ValueError):
+            getgrouplist("root", -1)
+
+    def test_getgrouplist_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getgrouplist("root", 0)
 
 
 class TestGetpgid(unittest.TestCase):
