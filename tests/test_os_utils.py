@@ -5670,9 +5670,9 @@ class TestLockf(unittest.TestCase):
             self.skipTest("lockf not available on this platform")
         fd, tmp = self._temp_fd()
         try:
-            self.assertIsNone(lockf(fd, os.F_LOCK, 0))
-            self.assertIsNone(lockf(fd, os.F_TEST, 0))
-            self.assertIsNone(lockf(fd, os.F_ULOCK, 0))
+            lockf(fd, os.F_LOCK, 0)
+            lockf(fd, os.F_TEST, 0)
+            lockf(fd, os.F_ULOCK, 0)
         finally:
             os.close(fd)
             import shutil
@@ -5685,9 +5685,9 @@ class TestLockf(unittest.TestCase):
         fd, tmp = self._temp_fd()
         try:
             os.lseek(fd, 5, 0)
-            self.assertIsNone(lockf(fd, os.F_LOCK, -5))
-            self.assertIsNone(lockf(fd, os.F_TEST, -5))
-            self.assertIsNone(lockf(fd, os.F_ULOCK, -5))
+            lockf(fd, os.F_LOCK, -5)
+            lockf(fd, os.F_TEST, -5)
+            lockf(fd, os.F_ULOCK, -5)
         finally:
             os.close(fd)
             import shutil

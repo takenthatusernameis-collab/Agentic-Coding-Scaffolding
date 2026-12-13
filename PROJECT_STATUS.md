@@ -1,6 +1,25 @@
 ## This session
 
-Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md` (the `posix_fadvise` candidate left by the fd-aware family session). Baseline at HEAD (`dd351b4c`): clean working tree, scaffold in sync, all tests passing. The candidate `posix_fadvise` was re-verified before starting (present in stdlib `os` on this platform, absent from `os_utils.__all__` and as an attribute).
+Board empty (no peer task); `.kilo/next_task.md` named the remaining verified-absent `os` helpers (`splice`, `mknod`, `lockf`, `get_exec_path`, `waitid`/`wait3`/`wait4`, `posix_fadvise`) as the next additive targets, but re-verification showed every one was already implemented in `os_utils.py` — the `os` extension task is complete and `python tools/scan_untested.py` is clean, so no available stdlib module remains to wrap in this environment. Baseline delta at HEAD (`43c8a716`): working tree clean but `python tools/refresh_scaffold.py --check` reported 3 stale embedded copies (`README.md`, `os_utils.py`, `tests/test_os_utils.py`) left by the 11 unverified checkpoint commits since `3a2da215`, and `make typecheck` failed with 6 `func-returns-value` errors in `tests/test_os_utils.py` (the `lockf` tests asserted on a `-> None` helper).
+
+This session's work (genuine, additive; restoration and verification rather than a new feature, since the `os` surface is saturated):
+
+- `scaffold.sh`: ran `make refresh-scaffold` to re-embed the 3 stale copies (`README.md`, `os_utils.py`, `tests/test_os_utils.py`), restoring `tests.test_refresh_scaffold`, `tests.test_scaffold_sync`, and `tests.test_scaffold_sync` to green.
+- `tests/test_os_utils.py`: replaced `self.assertIsNone(lockf(...))` call sites (6) with bare `lockf(...)` statements, since `lockf` is declared `-> None`; this cleared the 6 mypy `func-returns-value` errors.
+- Installed dev dependencies (`make setup-dev`: ruff, mypy, pytest) and ran the full verification battery: `make lint` clean; `make typecheck` clean (614 source files); `make audit-contracts` 101 pre-existing notes, none new; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `python -m unittest discover tests/` — 15040 passed (5 skipped).
+- Advanced `.kilo/last_verified.checkpoint` to HEAD (`43c8a716`).
+
+Verification: `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 101 pre-existing notes; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — all embedded copies are in sync; `python -m unittest discover tests/` — 15040 passed (5 skipped); `tests.test_refresh_scaffold` + `tests.test_scaffold_sync` — OK (62 tests). No `.github/workflows/**` changes.
+
+Modified files: `scaffold.sh`, `tests/test_os_utils.py`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`, `.kilo/last_verified.checkpoint`.
+
+## Next task (for following agent)
+
+Repository green (full suite 15040 passed/5 skipped, doctests, contract audit 101 pre-existing notes, lint, typecheck 614 files, scaffold sync, scan_untested clean, checkpoint at 43c8a716). The `os` extension task is exhausted: every verified-absent helper named across the handoffs is implemented in `os_utils.py`, and every stdlib module available in this environment already has a `*_utils.py` wrapper; the only unwrapped modules are platform-specific or GUI (`cProfile`, `idlelib`, `tkinter`, `turtle`, `msvcrt`, `winreg`, `winsound`, `nis`, `lib2to3`, `msilib`, `turtledemo`), most unavailable here.
+
+Next: keep the battery green on each change. Suggested follow-ups (no committed feature required): audit the 101 pre-existing `tools/audit_contracts.py` delegating-wrapper notes, audit doctest hermeticity across modules, or wrap a remaining stdlib submodule only if one becomes available in a future environment. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` — `CHANGELOG.md`/`README.md` are templated). Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module. Do not modify `.github/workflows/**`.
+
+---
 
 This session's work (genuine, additive):
 
