@@ -96178,6 +96178,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added `posix_fadvise(fd, offset, length, advice)` — a validated wrapper around :func:`os.posix_fadvise`, the prefetch companion to `posix_fallocate`. It advises the kernel about the expected access pattern for the file range starting at *offset* and continuing for *length* bytes (``0`` means to end of file) on the open file descriptor *fd*. The *advice* argument is one of the ``POSIX_FADV_*`` constants (e.g. :data:`os.POSIX_FADV_NORMAL`, :data:`os.POSIX_FADV_SEQUENTIAL`, :data:`os.POSIX_FADV_RANDOM`, :data:`os.POSIX_FADV_WILLNEED`, :data:`os.POSIX_FADV_DONTNEED`, :data:`os.POSIX_FADV_NOREUSE`). All arguments are validated (``TypeError`` for a wrong type including ``bool``; ``ValueError`` for a negative value), it raises ``NotImplementedError`` where the stdlib helper is unavailable, documents delegated ``OSError`` (with ``# audit-ignore: OSError``), is listed in `__all__`, and has doctests. Verified absent from `os_utils.__all__` before starting; present in stdlib `os` on this platform.
+- **Functions added:** `posix_fadvise`.
+- **Tests:** `tests/test_os_utils.py` — added `TestPosixFadvise` (4 tests) covering delegation via mock, per-argument ``TypeError``/``ValueError`` validation, and the unavailable-platform ``NotImplementedError`` path; imported the new helper (ruff-sorted).
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `posix_fadvise` alongside `posix_fallocate`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — passed including the 4 new tests; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 101 pre-existing notes, no new notes for the new helper; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — stale `os_utils.py` and `tests/test_os_utils.py` (expected); will re-embed after updating `PROJECT_STATUS.md`.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added the fd-aware transfer/notification family: `fwalk(top=".", topdown=True, onerror=None, *, follow_symlinks=False, dir_fd=None)` (the fd-aware companion to `walk`, yielding ``(dirpath, dirnames, filenames, dirfd)`` quadruples whose *dirfd* values are only valid until the next iteration step), `pidfd_open(pid, flags=0)`, `eventfd(initval, flags=...)`/`eventfd_read(fd)`/`eventfd_write(fd, value)`, `sendfile(out_fd, in_fd, offset, count)`, `posix_fallocate(fd, offset, length)`, and `copy_file_range(src, dst, count, offset_src=None, offset_dst=None)`. Each validates its arguments (`TypeError` for a wrong type including `bool`; `ValueError` for a negative descriptor/count/offset/flags, a non-positive *pid*, or a non-positive `posix_fallocate` *length*; `None` offsets select the current file position for `sendfile`/`copy_file_range`), validates `fwalk` arguments eagerly before returning the lazy iterator, raises ``NotImplementedError`` where the stdlib helper is unavailable, documents delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), is listed in `__all__`, and has doctests. All eight were verified absent from `os_utils.__all__` (and as attributes) before starting; present in stdlib `os` on this platform.
 - **Functions added:** `fwalk`, `pidfd_open`, `eventfd`, `eventfd_read`, `eventfd_write`, `sendfile`, `posix_fallocate`, `copy_file_range`.
 - **Tests:** `tests/test_os_utils.py` — added `TestFwalk` (6 tests), `TestPidfdOpen` (5), `TestEventfd` (5), `TestEventfdRead` (6), `TestEventfdWrite` (5), `TestSendfile` (6), `TestPosixFallocate` (5), and `TestCopyFileRange` (6) — 44 tests covering real round-trips (directory trees and a relative `dir_fd`, a pidfd for the calling process, eventfd counter read/write, `sendfile`/`copy_file_range` with explicit and `None` offsets on temporary files, and `posix_fallocate` extending a temporary file), mock delegation, per-argument `TypeError`/`ValueError` validation, invalid-fd `OSError`, and the unavailable-platform `NotImplementedError` path; imported the new helpers (ruff-sorted).
@@ -99248,7 +99257,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `fchmod` changes the permission bits of an open file descriptor (the fd companion to `chmod`), `chown` changes a file's owner and group, `fchown` changes the owner and group of an open file descriptor (the fd companion to `chown`), `lchown` changes the owner and group of a symbolic link itself without following it (the symlink-safe companion to `chown`), `statvfs` returns filesystem statistics for the filesystem containing a path, `fstatvfs` returns filesystem statistics for the filesystem containing an open file descriptor, `fdopen` wraps an open file descriptor in a text or binary file object, `getrandom` returns random bytes from the operating system's generator (the system-call companion to `urandom`, exposing the request flags), `memfd_create` creates an anonymous in-memory file and returns its file descriptor, `fwalk` generates ``(dirpath, dirnames, filenames, dirfd)`` quadruples for a directory tree (the fd-aware companion to `walk`), `pidfd_open` returns a file descriptor referring to a process, `eventfd` creates an event notification descriptor with `eventfd_read`/`eventfd_write` reading and adding to its counter, `sendfile` copies bytes between file descriptors, `posix_fallocate` preallocates a file range on disk, `copy_file_range` copies bytes between file descriptors with optional explicit offsets, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, the setter companions `setuid`/`seteuid`/`setreuid`/`setresuid` and `setgid`/`setegid`/`setregid`/`setresgid` set the current process's user and group IDs (the `setre*`/`setres*` forms accept `-1` to leave the corresponding ID unchanged; Unix-only, raising `NotImplementedError` where unavailable), `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `fchmod` changes the permission bits of an open file descriptor (the fd companion to `chmod`), `chown` changes a file's owner and group, `fchown` changes the owner and group of an open file descriptor (the fd companion to `chown`), `lchown` changes the owner and group of a symbolic link itself without following it (the symlink-safe companion to `chown`), `statvfs` returns filesystem statistics for the filesystem containing a path, `fstatvfs` returns filesystem statistics for the filesystem containing an open file descriptor, `fdopen` wraps an open file descriptor in a text or binary file object, `getrandom` returns random bytes from the operating system's generator (the system-call companion to `urandom`, exposing the request flags), `memfd_create` creates an anonymous in-memory file and returns its file descriptor, `fwalk` generates ``(dirpath, dirnames, filenames, dirfd)`` quadruples for a directory tree (the fd-aware companion to `walk`), `pidfd_open` returns a file descriptor referring to a process, `eventfd` creates an event notification descriptor with `eventfd_read`/`eventfd_write` reading and adding to its counter, `sendfile` copies bytes between file descriptors, `posix_fallocate` preallocates a file range on disk, `posix_fadvise` advises the kernel about the expected access pattern for a file range, `copy_file_range` copies bytes between file descriptors with optional explicit offsets, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, the setter companions `setuid`/`seteuid`/`setreuid`/`setresuid` and `setgid`/`setegid`/`setregid`/`setresgid` set the current process's user and group IDs (the `setre*`/`setres*` forms accept `-1` to leave the corresponding ID unchanged; Unix-only, raising `NotImplementedError` where unavailable), `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135309,6 +135318,7 @@ __all__: list[str] = [
     "pipe",
     "pipe2",
     "pidfd_open",
+    "posix_fadvise",
     "posix_fallocate",
     "pread",
     "preadv",
@@ -141071,6 +141081,67 @@ def posix_fallocate(fd: int, offset: int, length: int) -> None:
     os.posix_fallocate(fd, offset, length)
 
 
+def posix_fadvise(fd: int, offset: int, length: int, advice: int) -> None:
+    """Advise the kernel about the expected access pattern for a file range.
+
+    Delegates to :func:`os.posix_fadvise` (Unix only), which announces an
+    access pattern for the file specified by *fd* covering *length* bytes
+    starting at *offset*, allowing the kernel to perform optimizations.
+    A *length* of ``0`` means "until end of file". The *advice* argument is
+    one of the ``POSIX_FADV_*`` constants (e.g. :data:`os.POSIX_FADV_NORMAL`,
+    :data:`os.POSIX_FADV_SEQUENTIAL`, :data:`os.POSIX_FADV_RANDOM`,
+    :data:`os.POSIX_FADV_WILLNEED`, :data:`os.POSIX_FADV_DONTNEED`,
+    :data:`os.POSIX_FADV_NOREUSE`).
+
+    Args:
+        fd: Open file descriptor (a non-negative int).
+        offset: Starting byte offset of the range (a non-negative int).
+        length: Length in bytes of the range; ``0`` means to the end of
+            the file (a non-negative int).
+        advice: Access pattern hint (a non-negative int; use the
+            ``POSIX_FADV_*`` constants from the :mod:`os` module).
+
+    Raises:
+        TypeError: If ``fd``, ``offset``, ``length``, or ``advice`` is
+            not an int (including ``bool``).
+        ValueError: If ``fd``, ``offset``, ``length``, or ``advice`` is
+            negative.
+        NotImplementedError: If the platform does not support
+            ``posix_fadvise``.
+        OSError: If ``fd`` is not a valid open file descriptor, or
+            ``advice`` is not a valid hint.  # audit-ignore: OSError
+            Delegated to :func:`os.posix_fadvise`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> fd, path = tempfile.mkstemp()
+        >>> try:
+        ...     posix_fadvise(fd, 0, 0, os.POSIX_FADV_NORMAL)
+        ... finally:
+        ...     os.close(fd)
+        ...     os.unlink(path)
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(offset, int) or isinstance(offset, bool):
+        raise TypeError("offset must be an integer")
+    if offset < 0:
+        raise ValueError("offset must be non-negative")
+    if not isinstance(length, int) or isinstance(length, bool):
+        raise TypeError("length must be an integer")
+    if length < 0:
+        raise ValueError("length must be non-negative")
+    if not isinstance(advice, int) or isinstance(advice, bool):
+        raise TypeError("advice must be an integer")
+    if advice < 0:
+        raise ValueError("advice must be non-negative")
+    if not hasattr(os, "posix_fadvise"):
+        raise NotImplementedError("posix_fadvise is not available on this platform")
+    os.posix_fadvise(fd, offset, length, advice)
+
+
 def copy_file_range(
     src: int,
     dst: int,
@@ -141265,6 +141336,7 @@ from os_utils import (
     pidfd_open,
     pipe,
     pipe2,
+    posix_fadvise,
     posix_fallocate,
     pread,
     preadv,
@@ -146208,7 +146280,7 @@ class TestFwalk(unittest.TestCase):
         self.assertEqual(result[0][2], ["b.txt"])
 
     def test_fwalk_delegates_to_stdlib(self) -> None:
-        sentinel = [("top", [], [], 3)]
+        sentinel: list[tuple[str, list[str], list[str], int]] = [("top", [], [], 3)]
         with mock.patch.object(os, "fwalk", return_value=sentinel) as mock_fwalk:
             self.assertEqual(fwalk("top", topdown=False, onerror=None), sentinel)
             mock_fwalk.assert_called_once_with(
@@ -146511,6 +146583,45 @@ class TestPosixFallocate(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 posix_fallocate(3, 0, 1)
+
+
+class TestPosixFadvise(unittest.TestCase):
+    def test_posix_fadvise_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(
+            os, "posix_fadvise", return_value=None
+        ) as mock_fadvise:
+            posix_fadvise(3, 0, 10, os.POSIX_FADV_NORMAL)
+            mock_fadvise.assert_called_once_with(3, 0, 10, os.POSIX_FADV_NORMAL)
+
+    def test_posix_fadvise_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    posix_fadvise(bad, 0, 10, os.POSIX_FADV_NORMAL)  # type: ignore[arg-type]
+            with self.subTest(offset=bad):
+                with self.assertRaises(TypeError):
+                    posix_fadvise(3, bad, 10, os.POSIX_FADV_NORMAL)  # type: ignore[arg-type]
+            with self.subTest(length=bad):
+                with self.assertRaises(TypeError):
+                    posix_fadvise(3, 0, bad, os.POSIX_FADV_NORMAL)  # type: ignore[arg-type]
+            with self.subTest(advice=bad):
+                with self.assertRaises(TypeError):
+                    posix_fadvise(3, 0, 10, bad)  # type: ignore[arg-type]
+
+    def test_posix_fadvise_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            posix_fadvise(-1, 0, 10, os.POSIX_FADV_NORMAL)
+        with self.assertRaises(ValueError):
+            posix_fadvise(3, -1, 10, os.POSIX_FADV_NORMAL)
+        with self.assertRaises(ValueError):
+            posix_fadvise(3, 0, -1, os.POSIX_FADV_NORMAL)
+        with self.assertRaises(ValueError):
+            posix_fadvise(3, 0, 10, -1)
+
+    def test_posix_fadvise_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                posix_fadvise(3, 0, 10, os.POSIX_FADV_NORMAL)
 
 
 class TestCopyFileRange(unittest.TestCase):

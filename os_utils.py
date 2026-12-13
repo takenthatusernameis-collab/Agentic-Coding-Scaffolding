@@ -98,6 +98,7 @@ __all__: list[str] = [
     "pipe",
     "pipe2",
     "pidfd_open",
+    "posix_fadvise",
     "posix_fallocate",
     "pread",
     "preadv",
@@ -5858,6 +5859,67 @@ def posix_fallocate(fd: int, offset: int, length: int) -> None:
     if not hasattr(os, "posix_fallocate"):
         raise NotImplementedError("posix_fallocate is not available on this platform")
     os.posix_fallocate(fd, offset, length)
+
+
+def posix_fadvise(fd: int, offset: int, length: int, advice: int) -> None:
+    """Advise the kernel about the expected access pattern for a file range.
+
+    Delegates to :func:`os.posix_fadvise` (Unix only), which announces an
+    access pattern for the file specified by *fd* covering *length* bytes
+    starting at *offset*, allowing the kernel to perform optimizations.
+    A *length* of ``0`` means "until end of file". The *advice* argument is
+    one of the ``POSIX_FADV_*`` constants (e.g. :data:`os.POSIX_FADV_NORMAL`,
+    :data:`os.POSIX_FADV_SEQUENTIAL`, :data:`os.POSIX_FADV_RANDOM`,
+    :data:`os.POSIX_FADV_WILLNEED`, :data:`os.POSIX_FADV_DONTNEED`,
+    :data:`os.POSIX_FADV_NOREUSE`).
+
+    Args:
+        fd: Open file descriptor (a non-negative int).
+        offset: Starting byte offset of the range (a non-negative int).
+        length: Length in bytes of the range; ``0`` means to the end of
+            the file (a non-negative int).
+        advice: Access pattern hint (a non-negative int; use the
+            ``POSIX_FADV_*`` constants from the :mod:`os` module).
+
+    Raises:
+        TypeError: If ``fd``, ``offset``, ``length``, or ``advice`` is
+            not an int (including ``bool``).
+        ValueError: If ``fd``, ``offset``, ``length``, or ``advice`` is
+            negative.
+        NotImplementedError: If the platform does not support
+            ``posix_fadvise``.
+        OSError: If ``fd`` is not a valid open file descriptor, or
+            ``advice`` is not a valid hint.  # audit-ignore: OSError
+            Delegated to :func:`os.posix_fadvise`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> fd, path = tempfile.mkstemp()
+        >>> try:
+        ...     posix_fadvise(fd, 0, 0, os.POSIX_FADV_NORMAL)
+        ... finally:
+        ...     os.close(fd)
+        ...     os.unlink(path)
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(offset, int) or isinstance(offset, bool):
+        raise TypeError("offset must be an integer")
+    if offset < 0:
+        raise ValueError("offset must be non-negative")
+    if not isinstance(length, int) or isinstance(length, bool):
+        raise TypeError("length must be an integer")
+    if length < 0:
+        raise ValueError("length must be non-negative")
+    if not isinstance(advice, int) or isinstance(advice, bool):
+        raise TypeError("advice must be an integer")
+    if advice < 0:
+        raise ValueError("advice must be non-negative")
+    if not hasattr(os, "posix_fadvise"):
+        raise NotImplementedError("posix_fadvise is not available on this platform")
+    os.posix_fadvise(fd, offset, length, advice)
 
 
 def copy_file_range(

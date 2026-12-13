@@ -101,6 +101,7 @@ from os_utils import (
     pidfd_open,
     pipe,
     pipe2,
+    posix_fadvise,
     posix_fallocate,
     pread,
     preadv,
@@ -5044,7 +5045,7 @@ class TestFwalk(unittest.TestCase):
         self.assertEqual(result[0][2], ["b.txt"])
 
     def test_fwalk_delegates_to_stdlib(self) -> None:
-        sentinel = [("top", [], [], 3)]
+        sentinel: list[tuple[str, list[str], list[str], int]] = [("top", [], [], 3)]
         with mock.patch.object(os, "fwalk", return_value=sentinel) as mock_fwalk:
             self.assertEqual(fwalk("top", topdown=False, onerror=None), sentinel)
             mock_fwalk.assert_called_once_with(
@@ -5347,6 +5348,45 @@ class TestPosixFallocate(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 posix_fallocate(3, 0, 1)
+
+
+class TestPosixFadvise(unittest.TestCase):
+    def test_posix_fadvise_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(
+            os, "posix_fadvise", return_value=None
+        ) as mock_fadvise:
+            posix_fadvise(3, 0, 10, os.POSIX_FADV_NORMAL)
+            mock_fadvise.assert_called_once_with(3, 0, 10, os.POSIX_FADV_NORMAL)
+
+    def test_posix_fadvise_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    posix_fadvise(bad, 0, 10, os.POSIX_FADV_NORMAL)  # type: ignore[arg-type]
+            with self.subTest(offset=bad):
+                with self.assertRaises(TypeError):
+                    posix_fadvise(3, bad, 10, os.POSIX_FADV_NORMAL)  # type: ignore[arg-type]
+            with self.subTest(length=bad):
+                with self.assertRaises(TypeError):
+                    posix_fadvise(3, 0, bad, os.POSIX_FADV_NORMAL)  # type: ignore[arg-type]
+            with self.subTest(advice=bad):
+                with self.assertRaises(TypeError):
+                    posix_fadvise(3, 0, 10, bad)  # type: ignore[arg-type]
+
+    def test_posix_fadvise_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            posix_fadvise(-1, 0, 10, os.POSIX_FADV_NORMAL)
+        with self.assertRaises(ValueError):
+            posix_fadvise(3, -1, 10, os.POSIX_FADV_NORMAL)
+        with self.assertRaises(ValueError):
+            posix_fadvise(3, 0, -1, os.POSIX_FADV_NORMAL)
+        with self.assertRaises(ValueError):
+            posix_fadvise(3, 0, 10, -1)
+
+    def test_posix_fadvise_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                posix_fadvise(3, 0, 10, os.POSIX_FADV_NORMAL)
 
 
 class TestCopyFileRange(unittest.TestCase):
