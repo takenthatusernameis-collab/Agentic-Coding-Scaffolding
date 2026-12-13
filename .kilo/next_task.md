@@ -1,3 +1,7 @@
 # Task for Next Agent
 
-Repository green. os_utils now covers getresgid/getresuid, times, device_encoding, and wait-status predicates. Next: wrap another remaining stdlib submodule or os candidate (verify absence first). Run full checks.
+Repository green (full suite 14870 passed/5 skipped, doctests, contract audit 101 pre-existing notes, lint, typecheck 614 files, scaffold sync, scan_untested clean). The prior checkpoint's bare `os_utils` wrappers (`getresuid`/`getresgid`/`times`/`device_encoding` and the eight `W*` wait-status helpers) have been hardened to the established pattern — do not re-add them.
+
+Next: pick another genuinely additive improvement. Verified-absent `os` candidates (present in stdlib `os` here, absent from `os_utils.__all__` — re-verify before starting): `setresuid`/`setresgid`, `setreuid`/`setregid`, `seteuid`/`setegid`, `setuid`/`setgid` (test via mock + validation only; never mutate real process IDs in tests), or fd companions `fchmod`/`fchown`, `statvfs`/`fstatvfs`, `fdopen`, `getrandom`, `memfd_create`. Note `getuid`/`getgid`/`geteuid`/`getegid`/`getpid`/`getppid` are already covered as `get_uid`/`get_gid`/`get_euid`/`get_egid`/`get_pid`/`get_ppid` — do not re-add under stdlib names.
+
+After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` — CHANGELOG/README are templated). Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module. Do not modify `.github/workflows/**`.

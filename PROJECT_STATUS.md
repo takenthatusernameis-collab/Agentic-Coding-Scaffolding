@@ -1,5 +1,29 @@
 ## This session
 
+Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline at HEAD (`6f1b92c1`): clean working tree, scaffold in sync, but `python tools/verify_state_delta.py --probe` state was misleading — the previous checkpoint had added bare `getresuid`/`getresgid`/`times`/`device_encoding`/`W*` wrappers to the end of `os_utils.py` (after the `__main__` block) with no docstrings/validation, only 2 of the 8 `W*` helpers tested, no README/CHANGELOG entry, and `python tools/scan_untested.py` failing (6 exported-but-untested callables: `WCOREDUMP`, `WIFCONTINUED`, `WIFSIGNALED`, `WIFSTOPPED`, `WSTOPSIG`, `WTERMSIG`). This session completed/hardened that checkpoint to the established `os_utils` pattern; no new public names were added.
+
+This session's work:
+
+- `os_utils.py`: moved the ten wrappers before the `__main__` block (`getresuid`/`getresgid`/`times` after `get_egid`; `device_encoding` before `isatty`; the eight `W*` helpers after `waitstatus_to_exitcode`) and gave each a full docstring with doctests. `device_encoding(fd)` and every `W*(status)` now validate (`TypeError` for non-int including `bool`; `ValueError` for negative), raise `NotImplementedError` where the stdlib helper is unavailable (replacing the old `False` fallbacks in `WCOREDUMP`/`WIFCONTINUED`), `times()` returns `os.times_result` instead of `Any`, and the `"times"` `__all__` entry moved from the `get_*` group to beside `tcsetpgrp`/`ttyname`.
+- `tests/test_os_utils.py`: replaced the 5 weak tests with `TestGetresuid` (3), `TestGetresgid` (3), `TestTimes` (2), `TestDeviceEncoding` (5), and `TestWaitStatusPredicates` (9) — 22 tests covering stdlib parity, effective-ID consistency, `os.times_result` field checks, per-argument type/value validation, semantic status decodes (exited 256→1, signaled 9, stopped 0x137F→19, continued 0xFFFF, coredump 0x8B), and the unavailable-platform path; imported the six previously untested `W*` helpers.
+- `README.md`: "Operating System Utilities Module" prose now lists `getresuid`/`getresgid`, `times`, `device_encoding`, and the `W*` family.
+- `CHANGELOG.md`: prepended an `Unreleased` entry for this completion/hardening.
+- Ran `make refresh-scaffold` (4 embedded copies refreshed: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`).
+
+## Verification
+
+`python -m unittest tests.test_os_utils` — 525 passed (1 skipped), including the 22 new/reworked tests; `python -m unittest discover tests/` — 14870 passed (5 skipped); `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 101 pre-existing notes, no new notes for these helpers; `python tools/scan_untested.py` — clean (was failing at HEAD); `python tools/refresh_scaffold.py --check` — in sync after re-embed; `bash -n scaffold.sh` — OK; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — 26 passed. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/next_task.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (full suite, doctests, contract audit, lint, typecheck, scaffold sync, scan_untested). Pick another genuinely additive improvement following established patterns. Verified-absent `os` candidates (re-verified this session: present in stdlib `os` on this platform, callable, absent from `os_utils.__all__`): the `setres*`/`setre*`/`sete*` ID setters `setresuid`/`setresgid`, `setreuid`/`setregid`, `seteuid`/`setegid` (companions to the hardened `getresuid`/`getresgid`; test delegation via mock + validation only — never call them for real in tests, they mutate process IDs) and `setuid`/`setgid`; or the fd companions `fchmod`/`fchown`, `statvfs`/`fstatvfs`, `fdopen`, `getrandom`, `memfd_create`. Re-verify absence against `os_utils.__all__` before starting, do not re-add existing names (`getuid`/`getgid`/`geteuid`/`getegid`/`getpid`/`getppid` are already covered as `get_uid`/`get_gid`/`get_euid`/`get_egid`/`get_pid`/`get_ppid`), and complete or remove any dangling `__all__` entry. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md`: add a verified-absent stdlib helper to `os_utils.py`. Baseline delta at HEAD: clean working tree, in sync with the recorded checkpoint.
 
 This session's work (additive extension; no behavior change to existing callers):

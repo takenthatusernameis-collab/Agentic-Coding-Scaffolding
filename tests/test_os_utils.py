@@ -8,8 +8,14 @@ from unittest import mock
 
 import os_utils
 from os_utils import (
+    WCOREDUMP,
     WEXITSTATUS,
+    WIFCONTINUED,
     WIFEXITED,
+    WIFSIGNALED,
+    WIFSTOPPED,
+    WSTOPSIG,
+    WTERMSIG,
     access,
     chdir,
     chmod,
@@ -4176,38 +4182,170 @@ class TestSchedFamily(unittest.TestCase):
                 sched_setscheduler(0, 0, FakeParam())
 
 
-class TestGetresgid(unittest.TestCase):
-    def test_getresgid(self):
-        import sys
-        if sys.platform == "win32":
-            self.skipTest("not available")
-        result = getresgid()
-        self.assertEqual(result, os.getresgid())
-
-
 class TestGetresuid(unittest.TestCase):
-    def test_getresuid(self):
-        import sys
-        if sys.platform == "win32":
-            self.skipTest("not available")
+    def test_getresuid_matches_stdlib(self) -> None:
+        if not hasattr(os, "getresuid"):
+            self.skipTest("getresuid not available on this platform")
         result = getresuid()
         self.assertEqual(result, os.getresuid())
+        self.assertEqual(len(result), 3)
+        for value in result:
+            self.assertIsInstance(value, int)
+            self.assertGreaterEqual(value, 0)
+
+    def test_getresuid_effective_matches_get_euid(self) -> None:
+        if not hasattr(os, "getresuid") or not hasattr(os, "geteuid"):
+            self.skipTest("getresuid/geteuid not available on this platform")
+        self.assertEqual(getresuid()[1], os.geteuid())
+
+    def test_getresuid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getresuid()
+
+
+class TestGetresgid(unittest.TestCase):
+    def test_getresgid_matches_stdlib(self) -> None:
+        if not hasattr(os, "getresgid"):
+            self.skipTest("getresgid not available on this platform")
+        result = getresgid()
+        self.assertEqual(result, os.getresgid())
+        self.assertEqual(len(result), 3)
+        for value in result:
+            self.assertIsInstance(value, int)
+            self.assertGreaterEqual(value, 0)
+
+    def test_getresgid_effective_matches_get_egid(self) -> None:
+        if not hasattr(os, "getresgid") or not hasattr(os, "getegid"):
+            self.skipTest("getresgid/getegid not available on this platform")
+        self.assertEqual(getresgid()[1], os.getegid())
+
+    def test_getresgid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getresgid()
 
 
 class TestTimes(unittest.TestCase):
-    def test_times(self):
+    def test_times_returns_times_result(self) -> None:
+        if not hasattr(os, "times"):
+            self.skipTest("times not available on this platform")
         result = times()
-        self.assertEqual(result, os.times())
+        self.assertIsInstance(result, os.times_result)
+        for field in ("elapsed", "user", "system", "children_user", "children_system"):
+            with self.subTest(field=field):
+                value = getattr(result, field)
+                self.assertIsInstance(value, float)
+                self.assertGreaterEqual(value, 0)
+
+    def test_times_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                times()
 
 
 class TestDeviceEncoding(unittest.TestCase):
-    def test_device_encoding(self):
-        result = device_encoding(0)
-        self.assertEqual(result, os.device_encoding(0))
+    def test_device_encoding_matches_stdlib(self) -> None:
+        if not hasattr(os, "device_encoding"):
+            self.skipTest("device_encoding not available on this platform")
+        self.assertEqual(device_encoding(0), os.device_encoding(0))
+
+    def test_device_encoding_pipe_returns_none(self) -> None:
+        if not hasattr(os, "device_encoding"):
+            self.skipTest("device_encoding not available on this platform")
+        read_fd, write_fd = os.pipe()
+        try:
+            self.assertEqual(device_encoding(read_fd), os.device_encoding(read_fd))
+            self.assertIsNone(device_encoding(read_fd))
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_device_encoding_type_error(self) -> None:
+        for bad in ["0", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    device_encoding(bad)  # type: ignore[arg-type]
+
+    def test_device_encoding_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            device_encoding(-1)
+
+    def test_device_encoding_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                device_encoding(0)
 
 
-class TestWaitStatusPreds(unittest.TestCase):
-    def test_preds(self):
-        status = 256
-        self.assertEqual(WEXITSTATUS(status), os.WEXITSTATUS(status))
-        self.assertEqual(WIFEXITED(status), os.WIFEXITED(status))
+class TestWaitStatusPredicates(unittest.TestCase):
+    _predicates = (
+        WCOREDUMP,
+        WEXITSTATUS,
+        WIFCONTINUED,
+        WIFEXITED,
+        WIFSIGNALED,
+        WIFSTOPPED,
+        WSTOPSIG,
+        WTERMSIG,
+    )
+
+    def test_matches_stdlib(self) -> None:
+        for func in self._predicates:
+            name = func.__name__
+            if not hasattr(os, name):
+                continue
+            for status in (0, 256, 512, 9, 0x137F, 0xFFFF, 0x8B):
+                with self.subTest(func=name, status=status):
+                    self.assertEqual(func(status), getattr(os, name)(status))
+
+    def test_exited_status(self) -> None:
+        if not hasattr(os, "WIFEXITED") or not hasattr(os, "WEXITSTATUS"):
+            self.skipTest("WIFEXITED/WEXITSTATUS not available on this platform")
+        self.assertTrue(WIFEXITED(256))
+        self.assertEqual(WEXITSTATUS(256), 1)
+        self.assertFalse(WIFSIGNALED(256))
+        self.assertFalse(WIFSTOPPED(256))
+
+    def test_signaled_status(self) -> None:
+        if not hasattr(os, "WIFSIGNALED") or not hasattr(os, "WTERMSIG"):
+            self.skipTest("WIFSIGNALED/WTERMSIG not available on this platform")
+        self.assertTrue(WIFSIGNALED(9))
+        self.assertEqual(WTERMSIG(9), 9)
+        self.assertFalse(WIFEXITED(9))
+
+    def test_stopped_status(self) -> None:
+        if not hasattr(os, "WIFSTOPPED") or not hasattr(os, "WSTOPSIG"):
+            self.skipTest("WIFSTOPPED/WSTOPSIG not available on this platform")
+        self.assertTrue(WIFSTOPPED(0x137F))
+        self.assertEqual(WSTOPSIG(0x137F), 19)
+
+    def test_continued_status(self) -> None:
+        if not hasattr(os, "WIFCONTINUED"):
+            self.skipTest("WIFCONTINUED not available on this platform")
+        self.assertTrue(WIFCONTINUED(0xFFFF))
+
+    def test_coredump_status(self) -> None:
+        if not hasattr(os, "WCOREDUMP"):
+            self.skipTest("WCOREDUMP not available on this platform")
+        self.assertTrue(WCOREDUMP(0x8B))
+        self.assertFalse(WCOREDUMP(9))
+
+    def test_type_error_status(self) -> None:
+        for func in self._predicates:
+            for bad in ["1", 1.5, None, True]:
+                with self.subTest(func=func.__name__, status=bad):
+                    with self.assertRaises(TypeError):
+                        func(bad)  # type: ignore[arg-type]
+
+    def test_value_error_negative_status(self) -> None:
+        for func in self._predicates:
+            with self.subTest(func=func.__name__):
+                with self.assertRaises(ValueError):
+                    func(-1)
+
+    def test_unavailable_platform(self) -> None:
+        for func in self._predicates:
+            with self.subTest(func=func.__name__):
+                with mock.patch.object(os_utils, "hasattr", return_value=False):
+                    with self.assertRaises(NotImplementedError):
+                        func(0)

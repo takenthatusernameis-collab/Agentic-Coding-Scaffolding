@@ -55,7 +55,6 @@ __all__: list[str] = [
     "get_ppid",
     "getpriority",
     "get_terminal_size",
-    "times",
     "get_uid",
     "get_umask",
     "get_user_home",
@@ -129,6 +128,7 @@ __all__: list[str] = [
     "sysconf",
     "tcgetpgrp",
     "tcsetpgrp",
+    "times",
     "ttyname",
     "truncate",
     "uname",
@@ -1028,6 +1028,77 @@ def get_egid() -> int:
     if not hasattr(os, "getegid"):
         raise NotImplementedError("get_egid is not available on this platform")
     return os.getegid()
+
+
+def getresuid() -> tuple[int, int, int]:
+    """Return the real, effective, and saved user IDs of the current process.
+
+    Delegates to :func:`os.getresuid`. Only available on Unix.
+
+    Returns:
+        A ``(real, effective, saved)`` tuple of user IDs.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``getresuid``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getresuid"):
+        ...     getresuid() == os.getresuid()
+        True
+    """
+    if not hasattr(os, "getresuid"):
+        raise NotImplementedError("getresuid is not available on this platform")
+    return os.getresuid()
+
+
+def getresgid() -> tuple[int, int, int]:
+    """Return the real, effective, and saved group IDs of the current process.
+
+    Delegates to :func:`os.getresgid`. Only available on Unix.
+
+    Returns:
+        A ``(real, effective, saved)`` tuple of group IDs.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``getresgid``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getresgid"):
+        ...     getresgid() == os.getresgid()
+        True
+    """
+    if not hasattr(os, "getresgid"):
+        raise NotImplementedError("getresgid is not available on this platform")
+    return os.getresgid()
+
+
+def times() -> os.times_result:
+    """Return process timing information for the current process.
+
+    Delegates to :func:`os.times`, which reports the elapsed real time,
+    user and system CPU time of this process, and the user and system
+    CPU time of waited-for child processes.
+
+    Returns:
+        An :class:`os.times_result` with ``elapsed``, ``user``,
+        ``system``, ``children_user``, and ``children_system`` fields
+        (seconds as floats).
+
+    Raises:
+        NotImplementedError: If the platform does not support ``times``.
+
+    Examples:
+        >>> result = times()
+        >>> result.elapsed >= 0
+        True
+        >>> result.user >= 0
+        True
+    """
+    if not hasattr(os, "times"):
+        raise NotImplementedError("times is not available on this platform")
+    return os.times()
 
 
 def get_env_var(name: str, default: Optional[str] = None) -> Optional[str]:
@@ -3221,6 +3292,39 @@ def closerange(fd1: int, fd2: int) -> None:
     os.closerange(fd1, fd2)
 
 
+def device_encoding(fd: int) -> Optional[str]:
+    """Return the encoding of the terminal device identified by *fd*.
+
+    Delegates to :func:`os.device_encoding`. Returns ``None`` when *fd*
+    is not open or is not connected to a terminal device.
+
+    Args:
+        fd: The file descriptor to query (a non-negative int).
+
+    Returns:
+        The terminal encoding as a str, or ``None`` if *fd* does not
+        refer to a terminal device.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        NotImplementedError: If the platform does not support ``device_encoding``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "device_encoding"):
+        ...     device_encoding(0) == os.device_encoding(0)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "device_encoding"):
+        raise NotImplementedError("device_encoding is not available on this platform")
+    return os.device_encoding(fd)
+
+
 def isatty(fd: int) -> bool:
     """Return ``True`` if the file descriptor *fd* is open and connected to a tty.
 
@@ -3629,6 +3733,269 @@ def waitstatus_to_exitcode(status: int) -> int:
             "waitstatus_to_exitcode is not available on this platform"
         )
     return os.waitstatus_to_exitcode(status)
+
+
+def WIFEXITED(status: int) -> bool:
+    """Return ``True`` if the process returning *status* exited normally.
+
+    Delegates to :func:`os.WIFEXITED`, a pure decode of the integer
+    status reported by :func:`os.waitpid` (and related ``wait`` calls).
+    Companion to :func:`waitstatus_to_exitcode`.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        ``True`` if the process exited via ``exit`` (or ``return`` from
+        ``main``), ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WIFEXITED``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WIFEXITED"):
+        ...     WIFEXITED(256) == os.WIFEXITED(256)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WIFEXITED"):
+        raise NotImplementedError("WIFEXITED is not available on this platform")
+    return os.WIFEXITED(status)
+
+
+def WIFSIGNALED(status: int) -> bool:
+    """Return ``True`` if the process returning *status* died from a signal.
+
+    Delegates to :func:`os.WIFSIGNALED`. Companion to
+    :func:`waitstatus_to_exitcode`.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        ``True`` if the process was terminated by a signal, ``False``
+        otherwise.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WIFSIGNALED``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WIFSIGNALED"):
+        ...     WIFSIGNALED(9) == os.WIFSIGNALED(9)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WIFSIGNALED"):
+        raise NotImplementedError("WIFSIGNALED is not available on this platform")
+    return os.WIFSIGNALED(status)
+
+
+def WIFSTOPPED(status: int) -> bool:
+    """Return ``True`` if the process returning *status* was stopped.
+
+    Delegates to :func:`os.WIFSTOPPED`. Companion to
+    :func:`waitstatus_to_exitcode`.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        ``True`` if the process was stopped (job-control stop),
+        ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WIFSTOPPED``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WIFSTOPPED"):
+        ...     WIFSTOPPED(0x137F) == os.WIFSTOPPED(0x137F)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WIFSTOPPED"):
+        raise NotImplementedError("WIFSTOPPED is not available on this platform")
+    return os.WIFSTOPPED(status)
+
+
+def WIFCONTINUED(status: int) -> bool:
+    """Return ``True`` if the process returning *status* was continued.
+
+    Delegates to :func:`os.WIFCONTINUED`, which reports that a stopped
+    process was resumed (``SIGCONT``). Companion to
+    :func:`waitstatus_to_exitcode`.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        ``True`` if the process was continued from a job-control stop,
+        ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WIFCONTINUED``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WIFCONTINUED"):
+        ...     WIFCONTINUED(0xFFFF) == os.WIFCONTINUED(0xFFFF)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WIFCONTINUED"):
+        raise NotImplementedError("WIFCONTINUED is not available on this platform")
+    return os.WIFCONTINUED(status)
+
+
+def WEXITSTATUS(status: int) -> int:
+    """Return the exit code of the process returning *status*.
+
+    Delegates to :func:`os.WEXITSTATUS`. The result is meaningful only
+    when :func:`WIFEXITED` is true for the same *status*. Companion to
+    :func:`waitstatus_to_exitcode`.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        The process return code decoded from *status*.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WEXITSTATUS``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WEXITSTATUS"):
+        ...     WEXITSTATUS(256) == os.WEXITSTATUS(256)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WEXITSTATUS"):
+        raise NotImplementedError("WEXITSTATUS is not available on this platform")
+    return os.WEXITSTATUS(status)
+
+
+def WTERMSIG(status: int) -> int:
+    """Return the signal that terminated the process returning *status*.
+
+    Delegates to :func:`os.WTERMSIG`. The result is meaningful only when
+    :func:`WIFSIGNALED` is true for the same *status*.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        The terminating signal number decoded from *status*.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WTERMSIG``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WTERMSIG"):
+        ...     WTERMSIG(9) == os.WTERMSIG(9)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WTERMSIG"):
+        raise NotImplementedError("WTERMSIG is not available on this platform")
+    return os.WTERMSIG(status)
+
+
+def WSTOPSIG(status: int) -> int:
+    """Return the signal that stopped the process returning *status*.
+
+    Delegates to :func:`os.WSTOPSIG`. The result is meaningful only when
+    :func:`WIFSTOPPED` is true for the same *status*.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        The stopping signal number decoded from *status*.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WSTOPSIG``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WSTOPSIG"):
+        ...     WSTOPSIG(0x137F) == os.WSTOPSIG(0x137F)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WSTOPSIG"):
+        raise NotImplementedError("WSTOPSIG is not available on this platform")
+    return os.WSTOPSIG(status)
+
+
+def WCOREDUMP(status: int) -> bool:
+    """Return ``True`` if the process returning *status* dumped core.
+
+    Delegates to :func:`os.WCOREDUMP`. The result is meaningful only when
+    :func:`WIFSIGNALED` is true for the same *status*.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        ``True`` if the process dumped a core file, ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WCOREDUMP``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WCOREDUMP"):
+        ...     WCOREDUMP(0x8B) == os.WCOREDUMP(0x8B)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WCOREDUMP"):
+        raise NotImplementedError("WCOREDUMP is not available on this platform")
+    return os.WCOREDUMP(status)
 
 
 def waitpid(pid: int, options: int = 0) -> tuple[int, int]:
@@ -4352,57 +4719,3 @@ if __name__ == "__main__":
     import json
 
     print(json.dumps(get_platform_info(), indent=2))
-
-
-def getresgid() -> tuple[int, int, int]:
-    if not hasattr(os, "getresgid"):
-        raise NotImplementedError("getresgid is not available on this platform")
-    return os.getresgid()
-
-
-def getresuid() -> tuple[int, int, int]:
-    if not hasattr(os, "getresuid"):
-        raise NotImplementedError("getresuid is not available on this platform")
-    return os.getresuid()
-
-
-def times() -> Any:
-    return os.times()
-
-
-def device_encoding(fd: int) -> Optional[str]:
-    if not hasattr(os, "device_encoding"):
-        raise NotImplementedError("device_encoding is not available on this platform")
-    return os.device_encoding(fd)
-
-
-def WCOREDUMP(status: int) -> bool:
-    return os.WCOREDUMP(status) if hasattr(os, "WCOREDUMP") else False
-
-
-def WEXITSTATUS(status: int) -> int:
-    return os.WEXITSTATUS(status)
-
-
-def WIFCONTINUED(status: int) -> bool:
-    return os.WIFCONTINUED(status) if hasattr(os, "WIFCONTINUED") else False
-
-
-def WIFEXITED(status: int) -> bool:
-    return os.WIFEXITED(status)
-
-
-def WIFSIGNALED(status: int) -> bool:
-    return os.WIFSIGNALED(status)
-
-
-def WIFSTOPPED(status: int) -> bool:
-    return os.WIFSTOPPED(status)
-
-
-def WSTOPSIG(status: int) -> int:
-    return os.WSTOPSIG(status)
-
-
-def WTERMSIG(status: int) -> int:
-    return os.WTERMSIG(status)

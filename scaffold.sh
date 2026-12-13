@@ -96178,6 +96178,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py` (completion of prior checkpoint).** The previous checkpoint had added bare wrappers for `getresuid`, `getresgid`, `times`, `device_encoding`, and the eight wait-status helpers `WIFEXITED`/`WIFSIGNALED`/`WIFSTOPPED`/`WIFCONTINUED`/`WCOREDUMP`/`WEXITSTATUS`/`WTERMSIG`/`WSTOPSIG` appended after the ``__main__`` block, without docstrings, argument validation, or tests for six of the ``W*`` names (`scan_untested.py` failed). Brought all ten to the established `os_utils` pattern: moved before the ``__main__`` block, added full docstrings with doctests, `TypeError` (non-int, including `bool`) / `ValueError` (negative) validation for `device_encoding(fd)` and every `W*(status)` helper, `NotImplementedError` where the stdlib helper is unavailable (replacing the `False` fallbacks in `WCOREDUMP`/`WIFCONTINUED`), an accurate `os.times_result` return type for `times()` (was `Any`), and the `"times"` `__all__` entry moved next to `tcsetpgrp`/`ttyname`. All ten names remain in `__all__`.
+- **Functions added:** `getresuid`, `getresgid`, `times`, `device_encoding`, `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, `WSTOPSIG` (hardened; names unchanged).
+- **Tests:** `tests/test_os_utils.py` — replaced the 5 weak tests with `TestGetresuid` (3), `TestGetresgid` (3), `TestTimes` (2), `TestDeviceEncoding` (5), and `TestWaitStatusPredicates` (9) — 22 tests covering stdlib parity for every helper, effective-ID consistency, per-argument `TypeError`/`ValueError` validation, semantic decode checks (exited/signaled/stopped/continued/coredump statuses), and the unavailable-platform `NotImplementedError` path; imported the six previously untested `W*` helpers (ruff-sorted).
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `getresuid`/`getresgid`, `times`, `device_encoding`, and the `W*` wait-status family.
+- **Defect class:** completion/hardening of an incomplete prior checkpoint (no new public names; validation and unavailable-platform behavior now match the module-wide pattern).
+- **Validation:** targeted `tests.test_os_utils` (new classes) — 22 passed; `python -m doctest os_utils.py` — OK; `python tools/scan_untested.py` — clean; `make audit-contracts` — 101 pre-existing notes, no new notes for these helpers. Full suite/lint/typecheck/scaffold-sync results recorded in `PROJECT_STATUS.md`. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added the effective-ID companions `get_euid()` and `get_egid()` — validated wrappers around :func:`os.geteuid` and :func:`os.getegid`, following the existing `get_uid`/`get_gid` pattern. Each returns the effective user/group ID of the current process and raises ``NotImplementedError`` where the stdlib helper is unavailable (Unix-only). Added `"get_egid"` and `"get_euid"` to `__all__`.
 - **Functions added:** `get_euid`, `get_egid`.
 - **Tests:** `tests/test_os_utils.py` — added `TestGetEuid` and `TestGetEgid` (2 tests) mirroring the `get_uid`/`get_gid` tests; imported the new helpers (ruff-sorted).
@@ -99203,7 +99212,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135221,7 +135230,6 @@ __all__: list[str] = [
     "get_ppid",
     "getpriority",
     "get_terminal_size",
-    "times",
     "get_uid",
     "get_umask",
     "get_user_home",
@@ -135295,6 +135303,7 @@ __all__: list[str] = [
     "sysconf",
     "tcgetpgrp",
     "tcsetpgrp",
+    "times",
     "ttyname",
     "truncate",
     "uname",
@@ -136194,6 +136203,77 @@ def get_egid() -> int:
     if not hasattr(os, "getegid"):
         raise NotImplementedError("get_egid is not available on this platform")
     return os.getegid()
+
+
+def getresuid() -> tuple[int, int, int]:
+    """Return the real, effective, and saved user IDs of the current process.
+
+    Delegates to :func:`os.getresuid`. Only available on Unix.
+
+    Returns:
+        A ``(real, effective, saved)`` tuple of user IDs.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``getresuid``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getresuid"):
+        ...     getresuid() == os.getresuid()
+        True
+    """
+    if not hasattr(os, "getresuid"):
+        raise NotImplementedError("getresuid is not available on this platform")
+    return os.getresuid()
+
+
+def getresgid() -> tuple[int, int, int]:
+    """Return the real, effective, and saved group IDs of the current process.
+
+    Delegates to :func:`os.getresgid`. Only available on Unix.
+
+    Returns:
+        A ``(real, effective, saved)`` tuple of group IDs.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``getresgid``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getresgid"):
+        ...     getresgid() == os.getresgid()
+        True
+    """
+    if not hasattr(os, "getresgid"):
+        raise NotImplementedError("getresgid is not available on this platform")
+    return os.getresgid()
+
+
+def times() -> os.times_result:
+    """Return process timing information for the current process.
+
+    Delegates to :func:`os.times`, which reports the elapsed real time,
+    user and system CPU time of this process, and the user and system
+    CPU time of waited-for child processes.
+
+    Returns:
+        An :class:`os.times_result` with ``elapsed``, ``user``,
+        ``system``, ``children_user``, and ``children_system`` fields
+        (seconds as floats).
+
+    Raises:
+        NotImplementedError: If the platform does not support ``times``.
+
+    Examples:
+        >>> result = times()
+        >>> result.elapsed >= 0
+        True
+        >>> result.user >= 0
+        True
+    """
+    if not hasattr(os, "times"):
+        raise NotImplementedError("times is not available on this platform")
+    return os.times()
 
 
 def get_env_var(name: str, default: Optional[str] = None) -> Optional[str]:
@@ -138387,6 +138467,39 @@ def closerange(fd1: int, fd2: int) -> None:
     os.closerange(fd1, fd2)
 
 
+def device_encoding(fd: int) -> Optional[str]:
+    """Return the encoding of the terminal device identified by *fd*.
+
+    Delegates to :func:`os.device_encoding`. Returns ``None`` when *fd*
+    is not open or is not connected to a terminal device.
+
+    Args:
+        fd: The file descriptor to query (a non-negative int).
+
+    Returns:
+        The terminal encoding as a str, or ``None`` if *fd* does not
+        refer to a terminal device.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        NotImplementedError: If the platform does not support ``device_encoding``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "device_encoding"):
+        ...     device_encoding(0) == os.device_encoding(0)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "device_encoding"):
+        raise NotImplementedError("device_encoding is not available on this platform")
+    return os.device_encoding(fd)
+
+
 def isatty(fd: int) -> bool:
     """Return ``True`` if the file descriptor *fd* is open and connected to a tty.
 
@@ -138795,6 +138908,269 @@ def waitstatus_to_exitcode(status: int) -> int:
             "waitstatus_to_exitcode is not available on this platform"
         )
     return os.waitstatus_to_exitcode(status)
+
+
+def WIFEXITED(status: int) -> bool:
+    """Return ``True`` if the process returning *status* exited normally.
+
+    Delegates to :func:`os.WIFEXITED`, a pure decode of the integer
+    status reported by :func:`os.waitpid` (and related ``wait`` calls).
+    Companion to :func:`waitstatus_to_exitcode`.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        ``True`` if the process exited via ``exit`` (or ``return`` from
+        ``main``), ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WIFEXITED``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WIFEXITED"):
+        ...     WIFEXITED(256) == os.WIFEXITED(256)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WIFEXITED"):
+        raise NotImplementedError("WIFEXITED is not available on this platform")
+    return os.WIFEXITED(status)
+
+
+def WIFSIGNALED(status: int) -> bool:
+    """Return ``True`` if the process returning *status* died from a signal.
+
+    Delegates to :func:`os.WIFSIGNALED`. Companion to
+    :func:`waitstatus_to_exitcode`.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        ``True`` if the process was terminated by a signal, ``False``
+        otherwise.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WIFSIGNALED``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WIFSIGNALED"):
+        ...     WIFSIGNALED(9) == os.WIFSIGNALED(9)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WIFSIGNALED"):
+        raise NotImplementedError("WIFSIGNALED is not available on this platform")
+    return os.WIFSIGNALED(status)
+
+
+def WIFSTOPPED(status: int) -> bool:
+    """Return ``True`` if the process returning *status* was stopped.
+
+    Delegates to :func:`os.WIFSTOPPED`. Companion to
+    :func:`waitstatus_to_exitcode`.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        ``True`` if the process was stopped (job-control stop),
+        ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WIFSTOPPED``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WIFSTOPPED"):
+        ...     WIFSTOPPED(0x137F) == os.WIFSTOPPED(0x137F)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WIFSTOPPED"):
+        raise NotImplementedError("WIFSTOPPED is not available on this platform")
+    return os.WIFSTOPPED(status)
+
+
+def WIFCONTINUED(status: int) -> bool:
+    """Return ``True`` if the process returning *status* was continued.
+
+    Delegates to :func:`os.WIFCONTINUED`, which reports that a stopped
+    process was resumed (``SIGCONT``). Companion to
+    :func:`waitstatus_to_exitcode`.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        ``True`` if the process was continued from a job-control stop,
+        ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WIFCONTINUED``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WIFCONTINUED"):
+        ...     WIFCONTINUED(0xFFFF) == os.WIFCONTINUED(0xFFFF)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WIFCONTINUED"):
+        raise NotImplementedError("WIFCONTINUED is not available on this platform")
+    return os.WIFCONTINUED(status)
+
+
+def WEXITSTATUS(status: int) -> int:
+    """Return the exit code of the process returning *status*.
+
+    Delegates to :func:`os.WEXITSTATUS`. The result is meaningful only
+    when :func:`WIFEXITED` is true for the same *status*. Companion to
+    :func:`waitstatus_to_exitcode`.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        The process return code decoded from *status*.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WEXITSTATUS``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WEXITSTATUS"):
+        ...     WEXITSTATUS(256) == os.WEXITSTATUS(256)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WEXITSTATUS"):
+        raise NotImplementedError("WEXITSTATUS is not available on this platform")
+    return os.WEXITSTATUS(status)
+
+
+def WTERMSIG(status: int) -> int:
+    """Return the signal that terminated the process returning *status*.
+
+    Delegates to :func:`os.WTERMSIG`. The result is meaningful only when
+    :func:`WIFSIGNALED` is true for the same *status*.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        The terminating signal number decoded from *status*.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WTERMSIG``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WTERMSIG"):
+        ...     WTERMSIG(9) == os.WTERMSIG(9)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WTERMSIG"):
+        raise NotImplementedError("WTERMSIG is not available on this platform")
+    return os.WTERMSIG(status)
+
+
+def WSTOPSIG(status: int) -> int:
+    """Return the signal that stopped the process returning *status*.
+
+    Delegates to :func:`os.WSTOPSIG`. The result is meaningful only when
+    :func:`WIFSTOPPED` is true for the same *status*.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        The stopping signal number decoded from *status*.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WSTOPSIG``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WSTOPSIG"):
+        ...     WSTOPSIG(0x137F) == os.WSTOPSIG(0x137F)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WSTOPSIG"):
+        raise NotImplementedError("WSTOPSIG is not available on this platform")
+    return os.WSTOPSIG(status)
+
+
+def WCOREDUMP(status: int) -> bool:
+    """Return ``True`` if the process returning *status* dumped core.
+
+    Delegates to :func:`os.WCOREDUMP`. The result is meaningful only when
+    :func:`WIFSIGNALED` is true for the same *status*.
+
+    Args:
+        status: Wait status (a non-negative int).
+
+    Returns:
+        ``True`` if the process dumped a core file, ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``status`` is not an int (including ``bool``).
+        ValueError: If ``status`` is negative.
+        NotImplementedError: If the platform does not support ``WCOREDUMP``.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "WCOREDUMP"):
+        ...     WCOREDUMP(0x8B) == os.WCOREDUMP(0x8B)
+        True
+    """
+    if not isinstance(status, int) or isinstance(status, bool):
+        raise TypeError("status must be an integer")
+    if status < 0:
+        raise ValueError("status must be non-negative")
+    if not hasattr(os, "WCOREDUMP"):
+        raise NotImplementedError("WCOREDUMP is not available on this platform")
+    return os.WCOREDUMP(status)
 
 
 def waitpid(pid: int, options: int = 0) -> tuple[int, int]:
@@ -139518,60 +139894,6 @@ if __name__ == "__main__":
     import json
 
     print(json.dumps(get_platform_info(), indent=2))
-
-
-def getresgid() -> tuple[int, int, int]:
-    if not hasattr(os, "getresgid"):
-        raise NotImplementedError("getresgid is not available on this platform")
-    return os.getresgid()
-
-
-def getresuid() -> tuple[int, int, int]:
-    if not hasattr(os, "getresuid"):
-        raise NotImplementedError("getresuid is not available on this platform")
-    return os.getresuid()
-
-
-def times() -> Any:
-    return os.times()
-
-
-def device_encoding(fd: int) -> Optional[str]:
-    if not hasattr(os, "device_encoding"):
-        raise NotImplementedError("device_encoding is not available on this platform")
-    return os.device_encoding(fd)
-
-
-def WCOREDUMP(status: int) -> bool:
-    return os.WCOREDUMP(status) if hasattr(os, "WCOREDUMP") else False
-
-
-def WEXITSTATUS(status: int) -> int:
-    return os.WEXITSTATUS(status)
-
-
-def WIFCONTINUED(status: int) -> bool:
-    return os.WIFCONTINUED(status) if hasattr(os, "WIFCONTINUED") else False
-
-
-def WIFEXITED(status: int) -> bool:
-    return os.WIFEXITED(status)
-
-
-def WIFSIGNALED(status: int) -> bool:
-    return os.WIFSIGNALED(status)
-
-
-def WIFSTOPPED(status: int) -> bool:
-    return os.WIFSTOPPED(status)
-
-
-def WSTOPSIG(status: int) -> int:
-    return os.WSTOPSIG(status)
-
-
-def WTERMSIG(status: int) -> int:
-    return os.WTERMSIG(status)
 OS_UTILS
 
 # --- tests/test_os_utils.py ---
@@ -139586,8 +139908,14 @@ from unittest import mock
 
 import os_utils
 from os_utils import (
+    WCOREDUMP,
     WEXITSTATUS,
+    WIFCONTINUED,
     WIFEXITED,
+    WIFSIGNALED,
+    WIFSTOPPED,
+    WSTOPSIG,
+    WTERMSIG,
     access,
     chdir,
     chmod,
@@ -143754,41 +144082,173 @@ class TestSchedFamily(unittest.TestCase):
                 sched_setscheduler(0, 0, FakeParam())
 
 
-class TestGetresgid(unittest.TestCase):
-    def test_getresgid(self):
-        import sys
-        if sys.platform == "win32":
-            self.skipTest("not available")
-        result = getresgid()
-        self.assertEqual(result, os.getresgid())
-
-
 class TestGetresuid(unittest.TestCase):
-    def test_getresuid(self):
-        import sys
-        if sys.platform == "win32":
-            self.skipTest("not available")
+    def test_getresuid_matches_stdlib(self) -> None:
+        if not hasattr(os, "getresuid"):
+            self.skipTest("getresuid not available on this platform")
         result = getresuid()
         self.assertEqual(result, os.getresuid())
+        self.assertEqual(len(result), 3)
+        for value in result:
+            self.assertIsInstance(value, int)
+            self.assertGreaterEqual(value, 0)
+
+    def test_getresuid_effective_matches_get_euid(self) -> None:
+        if not hasattr(os, "getresuid") or not hasattr(os, "geteuid"):
+            self.skipTest("getresuid/geteuid not available on this platform")
+        self.assertEqual(getresuid()[1], os.geteuid())
+
+    def test_getresuid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getresuid()
+
+
+class TestGetresgid(unittest.TestCase):
+    def test_getresgid_matches_stdlib(self) -> None:
+        if not hasattr(os, "getresgid"):
+            self.skipTest("getresgid not available on this platform")
+        result = getresgid()
+        self.assertEqual(result, os.getresgid())
+        self.assertEqual(len(result), 3)
+        for value in result:
+            self.assertIsInstance(value, int)
+            self.assertGreaterEqual(value, 0)
+
+    def test_getresgid_effective_matches_get_egid(self) -> None:
+        if not hasattr(os, "getresgid") or not hasattr(os, "getegid"):
+            self.skipTest("getresgid/getegid not available on this platform")
+        self.assertEqual(getresgid()[1], os.getegid())
+
+    def test_getresgid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getresgid()
 
 
 class TestTimes(unittest.TestCase):
-    def test_times(self):
+    def test_times_returns_times_result(self) -> None:
+        if not hasattr(os, "times"):
+            self.skipTest("times not available on this platform")
         result = times()
-        self.assertEqual(result, os.times())
+        self.assertIsInstance(result, os.times_result)
+        for field in ("elapsed", "user", "system", "children_user", "children_system"):
+            with self.subTest(field=field):
+                value = getattr(result, field)
+                self.assertIsInstance(value, float)
+                self.assertGreaterEqual(value, 0)
+
+    def test_times_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                times()
 
 
 class TestDeviceEncoding(unittest.TestCase):
-    def test_device_encoding(self):
-        result = device_encoding(0)
-        self.assertEqual(result, os.device_encoding(0))
+    def test_device_encoding_matches_stdlib(self) -> None:
+        if not hasattr(os, "device_encoding"):
+            self.skipTest("device_encoding not available on this platform")
+        self.assertEqual(device_encoding(0), os.device_encoding(0))
+
+    def test_device_encoding_pipe_returns_none(self) -> None:
+        if not hasattr(os, "device_encoding"):
+            self.skipTest("device_encoding not available on this platform")
+        read_fd, write_fd = os.pipe()
+        try:
+            self.assertEqual(device_encoding(read_fd), os.device_encoding(read_fd))
+            self.assertIsNone(device_encoding(read_fd))
+        finally:
+            os.close(read_fd)
+            os.close(write_fd)
+
+    def test_device_encoding_type_error(self) -> None:
+        for bad in ["0", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    device_encoding(bad)  # type: ignore[arg-type]
+
+    def test_device_encoding_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            device_encoding(-1)
+
+    def test_device_encoding_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                device_encoding(0)
 
 
-class TestWaitStatusPreds(unittest.TestCase):
-    def test_preds(self):
-        status = 256
-        self.assertEqual(WEXITSTATUS(status), os.WEXITSTATUS(status))
-        self.assertEqual(WIFEXITED(status), os.WIFEXITED(status))
+class TestWaitStatusPredicates(unittest.TestCase):
+    _predicates = (
+        WCOREDUMP,
+        WEXITSTATUS,
+        WIFCONTINUED,
+        WIFEXITED,
+        WIFSIGNALED,
+        WIFSTOPPED,
+        WSTOPSIG,
+        WTERMSIG,
+    )
+
+    def test_matches_stdlib(self) -> None:
+        for func in self._predicates:
+            name = func.__name__
+            if not hasattr(os, name):
+                continue
+            for status in (0, 256, 512, 9, 0x137F, 0xFFFF, 0x8B):
+                with self.subTest(func=name, status=status):
+                    self.assertEqual(func(status), getattr(os, name)(status))
+
+    def test_exited_status(self) -> None:
+        if not hasattr(os, "WIFEXITED") or not hasattr(os, "WEXITSTATUS"):
+            self.skipTest("WIFEXITED/WEXITSTATUS not available on this platform")
+        self.assertTrue(WIFEXITED(256))
+        self.assertEqual(WEXITSTATUS(256), 1)
+        self.assertFalse(WIFSIGNALED(256))
+        self.assertFalse(WIFSTOPPED(256))
+
+    def test_signaled_status(self) -> None:
+        if not hasattr(os, "WIFSIGNALED") or not hasattr(os, "WTERMSIG"):
+            self.skipTest("WIFSIGNALED/WTERMSIG not available on this platform")
+        self.assertTrue(WIFSIGNALED(9))
+        self.assertEqual(WTERMSIG(9), 9)
+        self.assertFalse(WIFEXITED(9))
+
+    def test_stopped_status(self) -> None:
+        if not hasattr(os, "WIFSTOPPED") or not hasattr(os, "WSTOPSIG"):
+            self.skipTest("WIFSTOPPED/WSTOPSIG not available on this platform")
+        self.assertTrue(WIFSTOPPED(0x137F))
+        self.assertEqual(WSTOPSIG(0x137F), 19)
+
+    def test_continued_status(self) -> None:
+        if not hasattr(os, "WIFCONTINUED"):
+            self.skipTest("WIFCONTINUED not available on this platform")
+        self.assertTrue(WIFCONTINUED(0xFFFF))
+
+    def test_coredump_status(self) -> None:
+        if not hasattr(os, "WCOREDUMP"):
+            self.skipTest("WCOREDUMP not available on this platform")
+        self.assertTrue(WCOREDUMP(0x8B))
+        self.assertFalse(WCOREDUMP(9))
+
+    def test_type_error_status(self) -> None:
+        for func in self._predicates:
+            for bad in ["1", 1.5, None, True]:
+                with self.subTest(func=func.__name__, status=bad):
+                    with self.assertRaises(TypeError):
+                        func(bad)  # type: ignore[arg-type]
+
+    def test_value_error_negative_status(self) -> None:
+        for func in self._predicates:
+            with self.subTest(func=func.__name__):
+                with self.assertRaises(ValueError):
+                    func(-1)
+
+    def test_unavailable_platform(self) -> None:
+        for func in self._predicates:
+            with self.subTest(func=func.__name__):
+                with mock.patch.object(os_utils, "hasattr", return_value=False):
+                    with self.assertRaises(NotImplementedError):
+                        func(0)
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---
