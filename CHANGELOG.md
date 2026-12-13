@@ -5,7 +5,7 @@
 - **Tests:** `tests/test_future_utils.py` — 22 tests covering stdlib parity for every feature, case-insensitive lookup, per-argument `TypeError`/`ValueError` validation, flag combination/decoding (including a real `compile(..., flags=...)` round-trip), release-schedule helpers, and the `CO_*` constants.
 - **Documentation:** Added the `future_utils.py` architecture-tree entry, test-tree entry, and a "Future Feature Utilities Module" section to `README.md`; registered the module and its test in `.kilo/command/scaffold-project.md`.
 - **Defect class:** additive new module (no behavior change to existing callers).
-- **Validation:** PENDING-FULL-RUN.
+- **Validation:** `python -m unittest tests.test_future_utils` — 22 passed; `python -m unittest discover tests/` — 14846 passed (5 skipped) after re-embed; `python -m doctest future_utils.py` — OK; `bash -n scaffold.sh` — OK; `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 101 pre-existing notes, no new notes for `future_utils`; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed (the checkpoint that added this module had left the scaffold embed stale, with 13 `tests.test_scaffold_sync` failures, and this validation line `PENDING-FULL-RUN`; both are completed by the re-embed and this run); `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
 
 ## Unreleased
 

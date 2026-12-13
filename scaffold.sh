@@ -78,6 +78,8 @@
 #   - copyreg_utils.py — # Pickle support registration utilities wrapping stdlib copyreg (add_extension, remove_extension, clear_extension_cache, constructor, dispatch_table, pickle)
 #   - fileinput_utils.py — # File input iteration utilities wrapping stdlib fileinput (read_lines, count_lines, filenames)
 #   - fnmatch_utils.py — # Filename pattern matching utilities wrapping stdlib fnmatch (match, match_case, filter_names, translate)
+#   - future_utils.py — # Future feature utilities wrapping stdlib __future__ (feature_names, get_feature, all_features, has_feature, compiler_flag, compiler_flags, enabled_features, optional_release, mandatory_release, is_mandatory, FutureFeature, CO_* constants)
+#   - test_future_utils.py — # Tests for future_utils.py
 #   - getpass_utils.py — # Secure password input utilities wrapping stdlib getpass (getpass, getuser)
 #   - id_utils.py — # Identifier generation and validation utilities (generate_id, new_id, is_valid_id)
 #   - memoize_utils.py — # Memoization utilities (memoize) caching function results by call arguments
@@ -5235,6 +5237,7 @@ py-modules = [
     "filecmp_utils",
     "fileinput_utils",
     "fnmatch_utils",
+    "future_utils",
     "url_utils",
     "urllib_utils",
     "urllib_request_utils",
@@ -92633,6 +92636,8 @@ The following modules and their tests are included:
 - `tests/test_fileinput_utils.py` —
 - `fnmatch_utils.py` —
 - `tests/test_fnmatch_utils.py` —
+- `future_utils.py` —
+- `tests/test_future_utils.py` —
 - `fractions_utils.py` —
 - `tests/test_fractions_utils.py` —
 - `ftplib_utils.py` —
@@ -96173,6 +96178,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **New module — `future_utils.py`.** Added a validated wrapper around the standard library `__future__` module, the remaining public stdlib top-level module with no wrapper in this repository (verified absent from every `*_utils.py`, `pyproject.toml`, README, and `scaffold.sh` before starting; `idlelib` and `turtle` were rejected because they are unavailable in this environment). `feature_names()` lists all features, `get_feature(name)`/`all_features()` return `FutureFeature` records (name, compiler flag, optional/mandatory releases), `has_feature(name)` tests membership, `compiler_flag(name)`/`compiler_flags(names)` return the enabling flag or the OR-combination of several, `enabled_features(flags)` decodes a code object's flags back to feature names, and `optional_release(name)`/`mandatory_release(name)`/`is_mandatory(name)` report the release schedule. The `CO_*` code-object constants are re-exported. Feature names are matched case-insensitively; every function validates its arguments (`TypeError` for a wrong type including `bool`; `ValueError` for an empty/unknown name or negative flags), is listed in `__all__`, and has doctests. Registered in `pyproject.toml`, the README tree and prose, `.kilo/command/scaffold-project.md`, `tests/test_scaffold.py` assertions, and the `scaffold.sh` header and embedded `pyproject.toml`.
+- **Functions added:** `feature_names`, `get_feature`, `all_features`, `has_feature`, `compiler_flag`, `compiler_flags`, `enabled_features`, `optional_release`, `mandatory_release`, `is_mandatory`; `FutureFeature` and the `CO_*` constants.
+- **Tests:** `tests/test_future_utils.py` — 22 tests covering stdlib parity for every feature, case-insensitive lookup, per-argument `TypeError`/`ValueError` validation, flag combination/decoding (including a real `compile(..., flags=...)` round-trip), release-schedule helpers, and the `CO_*` constants.
+- **Documentation:** Added the `future_utils.py` architecture-tree entry, test-tree entry, and a "Future Feature Utilities Module" section to `README.md`; registered the module and its test in `.kilo/command/scaffold-project.md`.
+- **Defect class:** additive new module (no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_future_utils` — 22 passed; `python -m unittest discover tests/` — 14846 passed (5 skipped) after re-embed; `python -m doctest future_utils.py` — OK; `bash -n scaffold.sh` — OK; `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 101 pre-existing notes, no new notes for `future_utils`; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed (the checkpoint that added this module had left the scaffold embed stale, with 13 `tests.test_scaffold_sync` failures, and this validation line `PENDING-FULL-RUN`; both are completed by the re-embed and this run); `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `pathlib_utils.py`.** Added `open(path, mode="r", buffering=-1, encoding=None, errors=None, newline=None)` — a validated wrapper around :meth:`pathlib.Path.open` that opens the file and returns a file object. It validates *path* (must be ``str`` or :class:`Path`) and *mode* (must be ``str``), raises ``TypeError`` for invalid types, documents delegated ``OSError`` (with ``# audit-ignore: OSError``), is listed in `__all__`, and has doctests. Added `with_segments(*pathsegments)` — a validated wrapper around :func:`pathlib.Path` constructor (equivalent to :meth:`pathlib.PurePath.with_segments` on an instance, Python 3.12+) that constructs a new :class:`Path` from the given segments. It validates each segment (``str`` or :class:`Path`), raises ``TypeError`` for invalid types, is listed in `__all__`, and has tests. Fixed the duplicate `"symlink_to"` entry in `__all__` (dangling entry cleanup).
 - **Functions added:** `open`, `with_segments`.
 - **Tests:** `tests/test_pathlib_utils.py` — added `test_open`, `test_open_accepts_string_path`, `test_open_type_errors`, `test_with_segments`, `test_with_segments_accepts_path_objects`, and `test_with_segments_type_errors` (6 tests); imported the new helpers (ruff-sorted).
@@ -98224,6 +98238,7 @@ codeop_utils.py           # Utilities for compiling possibly-incomplete Python s
 copyreg_utils.py          # Pickle support registration utilities wrapping stdlib copyreg (add_extension, remove_extension, clear_extension_cache, constructor, dispatch_table, pickle)
 fileinput_utils.py        # File input iteration utilities wrapping stdlib fileinput (read_lines, count_lines, filenames)
 fnmatch_utils.py          # Filename pattern matching utilities wrapping stdlib fnmatch (match, match_case, filter_names, translate)
+future_utils.py           # Future feature utilities wrapping stdlib __future__ (feature_names, get_feature, all_features, has_feature, compiler_flag, compiler_flags, enabled_features, optional_release, mandatory_release, is_mandatory, FutureFeature, CO_* constants)
 getpass_utils.py          # Secure password input utilities wrapping stdlib getpass (getpass, getuser)
 pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent, mkdir, touch, unlink, rename, replace, resolve, absolute, expanduser, match, iterdir, with_name, with_suffix, with_stem, with_segments, relative_to, is_relative_to, stat, is_symlink, readlink, symlink_to, owner, group, cwd, home, chmod, rmdir, is_absolute, lstat, samefile, hardlink_to, open)
 runpy_utils.py            # Python module execution utilities wrapping stdlib runpy (run_module, run_path)
@@ -98412,6 +98427,7 @@ test_concurrent_futures_utils.py # Tests for concurrent_futures_utils.py
   test_fileinput_utils.py     # Tests for fileinput_utils.py
   test_fractions_utils.py     # Tests for fractions_utils.py
   test_fnmatch_utils.py       # Tests for fnmatch_utils.py
+  test_future_utils.py        # Tests for future_utils.py
 ftplib_utils.py            # Ftplib utilities wrapping stdlib ftplib (FTP, FTP_TLS, create_ftp, create_ftp_tls, connect_ftp, parse257, parse150, parse227, parse229)
   test_functools_utils.py     # Tests for functools_utils.py
   test_glob_utils.py          # Tests for glob_utils.py
@@ -99080,6 +99096,10 @@ The project includes an INI configuration utilities module in `ini_utils.py` for
 ## Filename Pattern Matching Utilities Module
 
 The project includes filename pattern matching utilities in `fnmatch_utils.py` wrapping the standard library `fnmatch` module: `match` tests whether a filename matches a shell-style pattern (case-normalized on the operating system), `match_case` is a case-sensitive variant, `filter_names` returns the subset of names matching a pattern, and `translate` converts a shell-style pattern to a regular expression. All functions validate their inputs and raise `TypeError` for invalid arguments. The module is tested in `tests/test_fnmatch_utils.py`.
+
+## Future Feature Utilities Module
+
+The project includes future feature utilities in `future_utils.py` wrapping the standard library `__future__` module: `feature_names` lists every feature, `get_feature` and `all_features` return `FutureFeature` records (name, compiler flag, optional and mandatory releases), `has_feature` tests membership, `compiler_flag` and `compiler_flags` return the flag (or combined flags) enabling one or more features, `enabled_features` decodes a code object's flags back into feature names, and `optional_release`, `mandatory_release`, and `is_mandatory` report a feature's release schedule. The `CO_*` code-object constants are re-exported. Feature names are matched case-insensitively, and all functions validate their inputs and raise `TypeError` or `ValueError` for invalid arguments. The module is tested in `tests/test_future_utils.py`.
 
 ## HTML Utilities Module
 
@@ -223317,6 +223337,629 @@ if __name__ == "__main__":
 
     doctest.testmod()
 IMPORTLIB_RESOURCES_UTILS
+
+# --- tests/test_future_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_future_utils.py" <<'TEST_FUTURE_UTILS'
+"""Tests for future_utils."""
+
+import __future__ as _future
+
+import unittest
+
+import future_utils
+from future_utils import (
+    CO_FUTURE_ABSOLUTE_IMPORT,
+    CO_FUTURE_ANNOTATIONS,
+    CO_FUTURE_BARRY_AS_BDFL,
+    CO_FUTURE_DIVISION,
+    CO_FUTURE_GENERATOR_STOP,
+    CO_FUTURE_PRINT_FUNCTION,
+    CO_FUTURE_UNICODE_LITERALS,
+    CO_FUTURE_WITH_STATEMENT,
+    CO_GENERATOR_ALLOWED,
+    CO_NESTED,
+    FutureFeature,
+    all_features,
+    compiler_flag,
+    compiler_flags,
+    enabled_features,
+    feature_names,
+    get_feature,
+    has_feature,
+    is_mandatory,
+    mandatory_release,
+    optional_release,
+)
+
+
+class TestFutureUtils(unittest.TestCase):
+    def test_feature_names_match_stdlib(self):
+        self.assertEqual(feature_names(), sorted(_future.all_feature_names))
+        self.assertIn("annotations", feature_names())
+
+    def test_get_feature_matches_stdlib(self):
+        for name in _future.all_feature_names:
+            with self.subTest(name=name):
+                stdlib_feature = getattr(_future, name)
+                record = get_feature(name)
+                self.assertIsInstance(record, FutureFeature)
+                self.assertEqual(record.name, name)
+                self.assertEqual(record.compiler_flag, stdlib_feature.compiler_flag)
+                self.assertEqual(record.optional_release, stdlib_feature.getOptionalRelease())
+                self.assertEqual(record.mandatory_release, stdlib_feature.getMandatoryRelease())
+
+    def test_get_feature_is_case_insensitive_and_strips_whitespace(self):
+        self.assertEqual(get_feature("ANNOTATIONS").name, "annotations")
+        self.assertEqual(get_feature("  Annotations\t").name, "annotations")
+        self.assertEqual(get_feature("Barry_As_Flufl").name, "barry_as_FLUFL")
+
+    def test_get_feature_type_errors(self):
+        for bad in (1, None, True, b"annotations", ["annotations"]):
+            with self.subTest(bad=bad):
+                with self.assertRaises(TypeError):
+                    get_feature(bad)
+
+    def test_get_feature_value_errors(self):
+        for bad in ("", "   ", "not_a_feature"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    get_feature(bad)
+
+    def test_all_features(self):
+        features = all_features()
+        self.assertEqual(len(features), len(feature_names()))
+        self.assertEqual([feature.name for feature in features], feature_names())
+        self.assertTrue(all(isinstance(feature, FutureFeature) for feature in features))
+        self.assertEqual(features, [get_feature(name) for name in feature_names()])
+
+    def test_future_feature_record(self):
+        record = FutureFeature(
+            name="annotations",
+            compiler_flag=CO_FUTURE_ANNOTATIONS,
+            optional_release=(3, 7, 0, "beta", 1),
+            mandatory_release=None,
+        )
+        self.assertEqual(record._asdict()["name"], "annotations")
+        self.assertIsNone(record.mandatory_release)
+        self.assertEqual(get_feature("annotations"), get_feature("annotations"))
+
+    def test_has_feature(self):
+        self.assertTrue(has_feature("annotations"))
+        self.assertTrue(has_feature("BARRY_AS_FLUFL"))
+        self.assertFalse(has_feature("not_a_feature"))
+        self.assertFalse(has_feature(""))
+        self.assertFalse(has_feature("   "))
+
+    def test_has_feature_type_errors(self):
+        for bad in (1, None, True):
+            with self.subTest(bad=bad):
+                with self.assertRaises(TypeError):
+                    has_feature(bad)
+
+    def test_compiler_flag(self):
+        for name in feature_names():
+            with self.subTest(name=name):
+                self.assertEqual(compiler_flag(name), getattr(_future, name).compiler_flag)
+        self.assertEqual(compiler_flag("annotations"), CO_FUTURE_ANNOTATIONS)
+
+    def test_compiler_flag_errors(self):
+        with self.assertRaises(TypeError):
+            compiler_flag(1)
+        with self.assertRaises(ValueError):
+            compiler_flag("")
+        with self.assertRaises(ValueError):
+            compiler_flag("nope")
+
+    def test_compiler_flags(self):
+        self.assertEqual(compiler_flags([]), 0)
+        self.assertEqual(compiler_flags(["annotations"]), compiler_flag("annotations"))
+        expected = compiler_flag("annotations") | compiler_flag("division")
+        self.assertEqual(compiler_flags(["annotations", "division"]), expected)
+        self.assertEqual(compiler_flags(("division", "annotations")), expected)
+        self.assertEqual(compiler_flags({"annotations", "division"}), expected)
+        self.assertEqual(compiler_flags(iter(["annotations"])), compiler_flag("annotations"))
+        self.assertEqual(
+            compiler_flags(["annotations", "annotations"]), compiler_flag("annotations")
+        )
+
+    def test_compiler_flags_type_errors(self):
+        with self.assertRaises(TypeError):
+            compiler_flags("annotations")
+        with self.assertRaises(TypeError):
+            compiler_flags(b"annotations")
+        with self.assertRaises(TypeError):
+            compiler_flags(1)
+        with self.assertRaises(TypeError):
+            compiler_flags([1])
+        with self.assertRaises(TypeError):
+            compiler_flags([None])
+
+    def test_compiler_flags_value_errors(self):
+        with self.assertRaises(ValueError):
+            compiler_flags([""])
+        with self.assertRaises(ValueError):
+            compiler_flags(["annotations", "nope"])
+
+    def test_enabled_features(self):
+        self.assertEqual(enabled_features(0), [])
+        self.assertEqual(enabled_features(compiler_flag("annotations")), ["annotations"])
+        self.assertEqual(
+            enabled_features(compiler_flags(["division", "annotations"])),
+            ["annotations", "division"],
+        )
+        # CO_NESTED is the compiler flag of the nested_scopes feature.
+        self.assertEqual(enabled_features(CO_NESTED), ["nested_scopes"])
+        # Unrelated code-object bits do not enable any feature.
+        self.assertEqual(enabled_features(CO_GENERATOR_ALLOWED), [])
+
+    def test_enabled_features_from_compiled_code(self):
+        code = compile(
+            "def f(x: int) -> int:\n    return x\n",
+            "<future_utils-test>",
+            "exec",
+            flags=compiler_flag("annotations"),
+        )
+        self.assertTrue(code.co_flags & CO_FUTURE_ANNOTATIONS)
+        self.assertIn("annotations", enabled_features(code.co_flags))
+
+    def test_enabled_features_errors(self):
+        for bad in ("1", 1.0, None, True):
+            with self.subTest(bad=bad):
+                with self.assertRaises(TypeError):
+                    enabled_features(bad)
+        with self.assertRaises(ValueError):
+            enabled_features(-1)
+
+    def test_optional_and_mandatory_release(self):
+        self.assertEqual(optional_release("annotations"), (3, 7, 0, "beta", 1))
+        self.assertIsNone(mandatory_release("annotations"))
+        for name in feature_names():
+            with self.subTest(name=name):
+                stdlib_feature = getattr(_future, name)
+                self.assertEqual(optional_release(name), stdlib_feature.getOptionalRelease())
+                self.assertEqual(mandatory_release(name), stdlib_feature.getMandatoryRelease())
+
+    def test_optional_and_mandatory_release_errors(self):
+        with self.assertRaises(TypeError):
+            optional_release(None)
+        with self.assertRaises(ValueError):
+            optional_release("")
+        with self.assertRaises(TypeError):
+            mandatory_release(2)
+        with self.assertRaises(ValueError):
+            mandatory_release("nope")
+
+    def test_is_mandatory(self):
+        self.assertTrue(is_mandatory("nested_scopes"))
+        self.assertFalse(is_mandatory("annotations"))
+        self.assertFalse(is_mandatory("barry_as_FLUFL"))
+        with self.assertRaises(TypeError):
+            is_mandatory(1)
+        with self.assertRaises(ValueError):
+            is_mandatory("nope")
+
+    def test_code_object_constants_match_stdlib(self):
+        self.assertEqual(CO_NESTED, _future.CO_NESTED)
+        self.assertEqual(CO_GENERATOR_ALLOWED, _future.CO_GENERATOR_ALLOWED)
+        self.assertEqual(CO_FUTURE_ABSOLUTE_IMPORT, compiler_flag("absolute_import"))
+        self.assertEqual(CO_FUTURE_ANNOTATIONS, compiler_flag("annotations"))
+        self.assertEqual(CO_FUTURE_BARRY_AS_BDFL, compiler_flag("barry_as_FLUFL"))
+        self.assertEqual(CO_FUTURE_DIVISION, compiler_flag("division"))
+        self.assertEqual(CO_FUTURE_GENERATOR_STOP, compiler_flag("generator_stop"))
+        self.assertEqual(CO_FUTURE_PRINT_FUNCTION, compiler_flag("print_function"))
+        self.assertEqual(CO_FUTURE_UNICODE_LITERALS, compiler_flag("unicode_literals"))
+        self.assertEqual(CO_FUTURE_WITH_STATEMENT, compiler_flag("with_statement"))
+
+    def test_every_export_exists(self):
+        for name in future_utils.__all__:
+            with self.subTest(name=name):
+                self.assertTrue(hasattr(future_utils, name), name)
+
+
+if __name__ == "__main__":
+    unittest.main()
+TEST_FUTURE_UTILS
+
+# --- future_utils.py ---
+cat > "$OUTPUT_DIR/future_utils.py" <<'FUTURE_UTILS'
+"""Future feature utilities wrapping the standard library :mod:`__future__` module.
+
+The :mod:`__future__` module records every optional future behaviour of the
+language: each feature, such as ``annotations``, is an object carrying the
+release that first recognised it, the release in which it becomes mandatory,
+and the compiler flag that switches it on.  A program normally opts in with a
+``from __future__ import annotations`` statement at the top of its own source
+file, but tooling that inspects or compiles other source needs the same
+information without importing the feature objects themselves.
+
+This wrapper validates every argument before the standard library is reached,
+so a caller gets a clear ``TypeError`` or ``ValueError`` instead of an opaque
+failure from the C layer.  It returns each feature as a :class:`FutureFeature`
+named tuple with stable field names, looks features up case-insensitively, and
+adds helpers the standard library does not offer: combining several features
+into one compiler flag, and decoding a code object's flags back into the
+feature names that are switched on.
+
+The helpers are read-only: they never change how the calling module itself is
+compiled.
+"""
+
+from __future__ import annotations
+import __future__ as _future
+
+import sys as _sys
+from typing import Any, Iterable, List, NamedTuple, Optional
+
+
+class FutureFeature(NamedTuple):
+    """A single ``__future__`` feature.
+
+    Attributes:
+        name: The canonical feature name, such as ``"annotations"``.
+        compiler_flag: The compiler flag that enables the feature.
+        optional_release: The release that first recognised the feature, as a
+            five-tuple of the same form as ``sys.version_info``.
+        mandatory_release: The release in which the feature becomes mandatory,
+            or ``None`` when no such release is scheduled.
+    """
+
+    name: str
+    compiler_flag: int
+    optional_release: tuple[int, int, int, str, int]
+    mandatory_release: Optional[tuple[int, int, int, str, int]]
+
+
+def _release(raw: Any) -> Optional[tuple[int, int, int, str, int]]:
+    """Convert a standard library release tuple, keeping ``None`` as ``None``."""
+    if raw is None:
+        return None
+    return (int(raw[0]), int(raw[1]), int(raw[2]), str(raw[3]), int(raw[4]))
+
+
+def _record(name: str) -> FutureFeature:
+    """Return the :class:`FutureFeature` record for the canonical *name*."""
+    feature = getattr(_future, name)
+    return FutureFeature(
+        name=name,
+        compiler_flag=int(feature.compiler_flag),
+        optional_release=_release(feature.getOptionalRelease()) or (0, 0, 0, "", 0),
+        mandatory_release=_release(feature.getMandatoryRelease()),
+    )
+
+
+#: The canonical feature names known to the standard library module.
+_FEATURES: dict[str, FutureFeature] = {name: _record(name) for name in _future.all_feature_names}
+
+#: Lookup from a lower-cased feature name to its canonical spelling.
+_BY_LOWER: dict[str, str] = {name.lower(): name for name in _FEATURES}
+
+#: The code-object flag for nested scopes. Re-exported from :mod:`__future__`.
+CO_NESTED: int = int(getattr(_future, "CO_NESTED"))
+
+#: The code-object flag allowing generators. Re-exported from :mod:`__future__`.
+CO_GENERATOR_ALLOWED: int = int(getattr(_future, "CO_GENERATOR_ALLOWED"))
+
+#: The code-object flag for the ``absolute_import`` feature.
+CO_FUTURE_ABSOLUTE_IMPORT: int = int(getattr(_future, "CO_FUTURE_ABSOLUTE_IMPORT"))
+
+#: The code-object flag for the ``annotations`` feature.
+CO_FUTURE_ANNOTATIONS: int = int(getattr(_future, "CO_FUTURE_ANNOTATIONS"))
+
+#: The code-object flag for the ``barry_as_FLUFL`` feature.
+CO_FUTURE_BARRY_AS_BDFL: int = int(getattr(_future, "CO_FUTURE_BARRY_AS_BDFL"))
+
+#: The code-object flag for the ``division`` feature.
+CO_FUTURE_DIVISION: int = int(getattr(_future, "CO_FUTURE_DIVISION"))
+
+#: The code-object flag for the ``generator_stop`` feature.
+CO_FUTURE_GENERATOR_STOP: int = int(getattr(_future, "CO_FUTURE_GENERATOR_STOP"))
+
+#: The code-object flag for the ``print_function`` feature.
+CO_FUTURE_PRINT_FUNCTION: int = int(getattr(_future, "CO_FUTURE_PRINT_FUNCTION"))
+
+#: The code-object flag for the ``unicode_literals`` feature.
+CO_FUTURE_UNICODE_LITERALS: int = int(getattr(_future, "CO_FUTURE_UNICODE_LITERALS"))
+
+#: The code-object flag for the ``with_statement`` feature.
+CO_FUTURE_WITH_STATEMENT: int = int(getattr(_future, "CO_FUTURE_WITH_STATEMENT"))
+
+__all__: list[str] = [
+    "CO_FUTURE_ABSOLUTE_IMPORT",
+    "CO_FUTURE_ANNOTATIONS",
+    "CO_FUTURE_BARRY_AS_BDFL",
+    "CO_FUTURE_DIVISION",
+    "CO_FUTURE_GENERATOR_STOP",
+    "CO_FUTURE_PRINT_FUNCTION",
+    "CO_FUTURE_UNICODE_LITERALS",
+    "CO_FUTURE_WITH_STATEMENT",
+    "CO_GENERATOR_ALLOWED",
+    "CO_NESTED",
+    "FutureFeature",
+    "all_features",
+    "compiler_flag",
+    "compiler_flags",
+    "enabled_features",
+    "feature_names",
+    "get_feature",
+    "has_feature",
+    "is_mandatory",
+    "mandatory_release",
+    "optional_release",
+]
+
+
+def _canonical_name(name: str) -> str:
+    """Return the canonical spelling of the feature called *name*.
+
+    Args:
+        name: The feature name, matched case-insensitively and ignoring
+            surrounding whitespace.
+
+    Returns:
+        The canonical feature name.
+
+    Raises:
+        TypeError: If *name* is not a str.
+        ValueError: If *name* is empty or names no known feature.
+    """
+    if not isinstance(name, str):
+        raise TypeError(f"name must be a str, got {type(name).__name__}")
+    key = name.strip().lower()
+    if not key:
+        raise ValueError("name must not be empty")
+    canonical = _BY_LOWER.get(key)
+    if canonical is None:
+        available = ", ".join(feature_names())
+        raise ValueError(f"unknown future feature {name!r}; available features are: {available}")
+    return canonical
+
+
+def feature_names() -> List[str]:
+    """Return the canonical names of every ``__future__`` feature.
+
+    Returns:
+        The feature names, sorted alphabetically.
+
+    Examples:
+        >>> "annotations" in feature_names()
+        True
+        >>> feature_names() == sorted(feature_names())
+        True
+    """
+    return sorted(_FEATURES)
+
+
+def get_feature(name: str) -> FutureFeature:
+    """Return the feature called *name*.
+
+    Args:
+        name: The feature name, such as ``"annotations"``.  The name is matched
+            case-insensitively and may carry surrounding whitespace.
+
+    Returns:
+        The :class:`FutureFeature` record for the feature.
+
+    Raises:
+        TypeError: If *name* is not a str.
+        ValueError: If *name* is empty or names no known feature.
+
+    Examples:
+        >>> get_feature("annotations").name
+        'annotations'
+        >>> get_feature("Annotations").compiler_flag == compiler_flag("annotations")
+        True
+    """
+    return _FEATURES[_canonical_name(name)]
+
+
+def all_features() -> List[FutureFeature]:
+    """Return every ``__future__`` feature.
+
+    Returns:
+        The :class:`FutureFeature` records, ordered by feature name.
+
+    Examples:
+        >>> len(all_features()) == len(feature_names())
+        True
+        >>> all(isinstance(feature, FutureFeature) for feature in all_features())
+        True
+    """
+    return [_FEATURES[name] for name in feature_names()]
+
+
+def has_feature(name: str) -> bool:
+    """Return ``True`` when a feature called *name* exists.
+
+    Unlike :func:`get_feature`, an empty or unknown name is not an error; it
+    simply returns ``False``.
+
+    Args:
+        name: The feature name to look up, matched case-insensitively.
+
+    Returns:
+        ``True`` when the feature exists, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *name* is not a str.
+
+    Examples:
+        >>> has_feature("annotations")
+        True
+        >>> has_feature("not_a_feature")
+        False
+    """
+    if not isinstance(name, str):
+        raise TypeError(f"name must be a str, got {type(name).__name__}")
+    return name.strip().lower() in _BY_LOWER
+
+
+def compiler_flag(name: str) -> int:
+    """Return the compiler flag that enables the feature called *name*.
+
+    Args:
+        name: The feature name, such as ``"annotations"``.
+
+    Returns:
+        The compiler flag for the feature.
+
+    Raises:
+        TypeError: If *name* is not a str.
+        ValueError: If *name* is empty or names no known feature.
+
+    Examples:
+        >>> compiler_flag("annotations") > 0
+        True
+        >>> compiler_flag("annotations") == CO_FUTURE_ANNOTATIONS
+        True
+    """
+    return get_feature(name).compiler_flag
+
+
+def compiler_flags(names: Iterable[str]) -> int:
+    """Return one compiler flag combining every feature in *names*.
+
+    Args:
+        names: The feature names to combine.  An empty iterable combines to
+            ``0``, and a single name must be wrapped in a list or tuple.
+
+    Returns:
+        The bitwise OR of the compiler flags of all the named features.
+
+    Raises:
+        TypeError: If *names* is a str or bytes object, is not iterable, or
+            holds a non-str entry.
+        ValueError: If an entry is empty or names no known feature.
+
+    Examples:
+        >>> compiler_flags([])
+        0
+        >>> compiler_flags(["annotations"]) == compiler_flag("annotations")
+        True
+        >>> compiler_flags(["annotations", "division"]) == (
+        ...     compiler_flag("annotations") | compiler_flag("division")
+        ... )
+        True
+    """
+    if isinstance(names, (str, bytes)):
+        raise TypeError(
+            "names must be an iterable of feature names, not a single str; "
+            "wrap the name in a list or tuple"
+        )
+    try:
+        iterator = iter(names)
+    except TypeError:
+        raise TypeError(
+            f"names must be an iterable of feature names, got {type(names).__name__}"
+        ) from None
+    flags = 0
+    for name in iterator:
+        flags |= compiler_flag(name)
+    return flags
+
+
+def enabled_features(flags: int) -> List[str]:
+    """Return the features switched on in the code-object *flags*.
+
+    A feature counts as enabled when every bit of its compiler flag is set in
+    *flags*.  Features whose compiler flag is ``0`` are never reported, because
+    no flag word can switch them on.
+
+    Args:
+        flags: A code object's ``co_flags`` value, or a flag built with
+            :func:`compiler_flags`.
+
+    Returns:
+        The names of the enabled features, sorted alphabetically.
+
+    Raises:
+        TypeError: If *flags* is not an int.
+        ValueError: If *flags* is negative.
+
+    Examples:
+        >>> enabled_features(0)
+        []
+        >>> enabled_features(compiler_flags(["annotations"]))
+        ['annotations']
+    """
+    if isinstance(flags, bool) or not isinstance(flags, int):
+        raise TypeError(f"flags must be an int, got {type(flags).__name__}")
+    if flags < 0:
+        raise ValueError(f"flags must not be negative, got {flags}")
+    return [
+        feature.name
+        for feature in all_features()
+        if feature.compiler_flag != 0 and (flags & feature.compiler_flag) == feature.compiler_flag
+    ]
+
+
+def optional_release(name: str) -> tuple[int, int, int, str, int]:
+    """Return the release that first recognised the feature called *name*.
+
+    Args:
+        name: The feature name, such as ``"annotations"``.
+
+    Returns:
+        A five-tuple of the same form as ``sys.version_info``.
+
+    Raises:
+        TypeError: If *name* is not a str.
+        ValueError: If *name* is empty or names no known feature.
+
+    Examples:
+        >>> optional_release("annotations")[:3]
+        (3, 7, 0)
+    """
+    return get_feature(name).optional_release
+
+
+def mandatory_release(name: str) -> Optional[tuple[int, int, int, str, int]]:
+    """Return the release in which the feature called *name* becomes mandatory.
+
+    Args:
+        name: The feature name, such as ``"annotations"``.
+
+    Returns:
+        A five-tuple of the same form as ``sys.version_info``, or ``None`` when
+        no such release is scheduled.
+
+    Raises:
+        TypeError: If *name* is not a str.
+        ValueError: If *name* is empty or names no known feature.
+
+    Examples:
+        >>> mandatory_release("annotations") is None
+        True
+    """
+    return get_feature(name).mandatory_release
+
+
+def is_mandatory(name: str) -> bool:
+    """Return ``True`` when the feature called *name* is mandatory now.
+
+    A feature is mandatory in the running interpreter when its mandatory
+    release exists and is not newer than the running version.
+
+    Args:
+        name: The feature name, such as ``"annotations"``.
+
+    Returns:
+        ``True`` when the feature has become mandatory.
+
+    Raises:
+        TypeError: If *name* is not a str.
+        ValueError: If *name* is empty or names no known feature.
+
+    Examples:
+        >>> is_mandatory("nested_scopes")
+        True
+        >>> is_mandatory("annotations")
+        False
+    """
+    release = mandatory_release(name)
+    if release is None:
+        return False
+    return release[:3] <= tuple(_sys.version_info[:3])
+FUTURE_UTILS
 
 
 
