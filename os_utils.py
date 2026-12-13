@@ -39,6 +39,8 @@ __all__: list[str] = [
     "get_disk_usage",
     "get_blocking",
     "get_env_var",
+    "get_egid",
+    "get_euid",
     "get_gid",
     "get_inheritable",
     "getloadavg",
@@ -963,6 +965,56 @@ def get_gid() -> int:
     """
     if not hasattr(os, "getegid"):
         raise NotImplementedError("get_gid is not available on this platform")
+    return os.getegid()
+
+
+def get_euid() -> int:
+    """Return the effective user ID of the current process.
+
+    On Unix this corresponds to :func:`os.geteuid`; on Windows the concept
+    of a user ID does not exist and this function raises
+    :class:`NotImplementedError`.
+
+    Returns:
+        The effective user ID.
+
+    Raises:
+        NotImplementedError: If the platform does not support user IDs.
+
+    Examples:
+        >>> import os
+        >>> import sys
+        >>> if sys.platform != "win32":
+        ...     get_euid() == os.geteuid()
+        True
+    """
+    if not hasattr(os, "geteuid"):
+        raise NotImplementedError("get_euid is not available on this platform")
+    return os.geteuid()
+
+
+def get_egid() -> int:
+    """Return the effective group ID of the current process.
+
+    On Unix this corresponds to :func:`os.getegid`; on Windows the concept
+    of a group ID does not exist and this function raises
+    :class:`NotImplementedError`.
+
+    Returns:
+        The effective group ID.
+
+    Raises:
+        NotImplementedError: If the platform does not support group IDs.
+
+    Examples:
+        >>> import os
+        >>> import sys
+        >>> if sys.platform != "win32":
+        ...     get_egid() == os.getegid()
+        True
+    """
+    if not hasattr(os, "getegid"):
+        raise NotImplementedError("get_egid is not available on this platform")
     return os.getegid()
 
 

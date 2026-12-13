@@ -96178,6 +96178,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added the effective-ID companions `get_euid()` and `get_egid()` — validated wrappers around :func:`os.geteuid` and :func:`os.getegid`, following the existing `get_uid`/`get_gid` pattern. Each returns the effective user/group ID of the current process and raises ``NotImplementedError`` where the stdlib helper is unavailable (Unix-only). Added `"get_egid"` and `"get_euid"` to `__all__`.
+- **Functions added:** `get_euid`, `get_egid`.
+- **Tests:** `tests/test_os_utils.py` — added `TestGetEuid` and `TestGetEgid` (2 tests) mirroring the `get_uid`/`get_gid` tests; imported the new helpers (ruff-sorted).
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list the effective-ID accessors.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 503 passed (1 skipped), including the 2 new tests; `python -m doctest os_utils.py` — OK; `python tools/scan_untested.py` — clean; `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 101 pre-existing notes, no new notes for the new helpers; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **New module — `future_utils.py`.** Added a validated wrapper around the standard library `__future__` module, the remaining public stdlib top-level module with no wrapper in this repository (verified absent from every `*_utils.py`, `pyproject.toml`, README, and `scaffold.sh` before starting; `idlelib` and `turtle` were rejected because they are unavailable in this environment). `feature_names()` lists all features, `get_feature(name)`/`all_features()` return `FutureFeature` records (name, compiler flag, optional/mandatory releases), `has_feature(name)` tests membership, `compiler_flag(name)`/`compiler_flags(names)` return the enabling flag or the OR-combination of several, `enabled_features(flags)` decodes a code object's flags back to feature names, and `optional_release(name)`/`mandatory_release(name)`/`is_mandatory(name)` report the release schedule. The `CO_*` code-object constants are re-exported. Feature names are matched case-insensitively; every function validates its arguments (`TypeError` for a wrong type including `bool`; `ValueError` for an empty/unknown name or negative flags), is listed in `__all__`, and has doctests. Registered in `pyproject.toml`, the README tree and prose, `.kilo/command/scaffold-project.md`, `tests/test_scaffold.py` assertions, and the `scaffold.sh` header and embedded `pyproject.toml`.
 - **Functions added:** `feature_names`, `get_feature`, `all_features`, `has_feature`, `compiler_flag`, `compiler_flags`, `enabled_features`, `optional_release`, `mandatory_release`, `is_mandatory`; `FutureFeature` and the `CO_*` constants.
 - **Tests:** `tests/test_future_utils.py` — 22 tests covering stdlib parity for every feature, case-insensitive lookup, per-argument `TypeError`/`ValueError` validation, flag combination/decoding (including a real `compile(..., flags=...)` round-trip), release-schedule helpers, and the `CO_*` constants.
@@ -99194,7 +99203,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135196,6 +135205,8 @@ __all__: list[str] = [
     "get_disk_usage",
     "get_blocking",
     "get_env_var",
+    "get_egid",
+    "get_euid",
     "get_gid",
     "get_inheritable",
     "getloadavg",
@@ -136120,6 +136131,56 @@ def get_gid() -> int:
     """
     if not hasattr(os, "getegid"):
         raise NotImplementedError("get_gid is not available on this platform")
+    return os.getegid()
+
+
+def get_euid() -> int:
+    """Return the effective user ID of the current process.
+
+    On Unix this corresponds to :func:`os.geteuid`; on Windows the concept
+    of a user ID does not exist and this function raises
+    :class:`NotImplementedError`.
+
+    Returns:
+        The effective user ID.
+
+    Raises:
+        NotImplementedError: If the platform does not support user IDs.
+
+    Examples:
+        >>> import os
+        >>> import sys
+        >>> if sys.platform != "win32":
+        ...     get_euid() == os.geteuid()
+        True
+    """
+    if not hasattr(os, "geteuid"):
+        raise NotImplementedError("get_euid is not available on this platform")
+    return os.geteuid()
+
+
+def get_egid() -> int:
+    """Return the effective group ID of the current process.
+
+    On Unix this corresponds to :func:`os.getegid`; on Windows the concept
+    of a group ID does not exist and this function raises
+    :class:`NotImplementedError`.
+
+    Returns:
+        The effective group ID.
+
+    Raises:
+        NotImplementedError: If the platform does not support group IDs.
+
+    Examples:
+        >>> import os
+        >>> import sys
+        >>> if sys.platform != "win32":
+        ...     get_egid() == os.getegid()
+        True
+    """
+    if not hasattr(os, "getegid"):
+        raise NotImplementedError("get_egid is not available on this platform")
     return os.getegid()
 
 
@@ -139484,7 +139545,9 @@ from os_utils import (
     get_cpu_count,
     get_cwd,
     get_disk_usage,
+    get_egid,
     get_env_var,
+    get_euid,
     get_gid,
     get_inheritable,
     get_pid,
@@ -140019,6 +140082,28 @@ class TestGetGid(unittest.TestCase):
         if sys.platform == "win32":
             self.skipTest("GID not available on Windows")
         result = get_gid()
+        self.assertIsInstance(result, int)
+        self.assertGreaterEqual(result, 0)
+        self.assertEqual(result, os.getegid())
+
+
+class TestGetEuid(unittest.TestCase):
+    def test_get_euid_unix(self):
+        import sys
+        if sys.platform == "win32":
+            self.skipTest("Effective UID not available on Windows")
+        result = get_euid()
+        self.assertIsInstance(result, int)
+        self.assertGreaterEqual(result, 0)
+        self.assertEqual(result, os.geteuid())
+
+
+class TestGetEgid(unittest.TestCase):
+    def test_get_egid_unix(self):
+        import sys
+        if sys.platform == "win32":
+            self.skipTest("Effective GID not available on Windows")
+        result = get_egid()
         self.assertIsInstance(result, int)
         self.assertGreaterEqual(result, 0)
         self.assertEqual(result, os.getegid())

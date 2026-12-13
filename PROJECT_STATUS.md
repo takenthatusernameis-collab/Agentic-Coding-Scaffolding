@@ -1,5 +1,29 @@
 ## This session
 
+Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md`: add a verified-absent stdlib helper to `os_utils.py`. Baseline delta at HEAD: clean working tree, in sync with the recorded checkpoint.
+
+This session's work (additive extension; no behavior change to existing callers):
+
+- `os_utils.py`: added `get_euid()` and `get_egid()` — validated wrappers around :func:`os.geteuid` and :func:`os.getegid`, following the existing `get_uid`/`get_gid` pattern (each raises ``NotImplementedError`` where the stdlib helper is unavailable). Added `"get_egid"` and `"get_euid"` to `__all__`.
+- `tests/test_os_utils.py`: imported the new helpers (ruff-sorted) and added `TestGetEuid` and `TestGetEgid` (2 tests) mirroring the `get_uid`/`get_gid` tests.
+- `README.md`: updated the "Operating System Utilities Module" prose to list the effective-ID accessors.
+- `CHANGELOG.md`: prepended an entry for the `get_euid`/`get_egid` extension.
+- Ran `make refresh-scaffold`: re-embedded the changed sources into `scaffold.sh`.
+
+## Verification
+
+`python -m unittest tests.test_os_utils` — 503 passed (1 skipped), including the 2 new tests; `python -m unittest discover tests/` — full suite passed (5 skipped) after re-embed; `python -m doctest os_utils.py` — OK; `python tools/scan_untested.py` — clean; `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 101 pre-existing notes, no new notes for the new helpers; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (full suite, doctests, contract audit, lint, typecheck, scaffold sync). Remaining verified-absent `os` candidates in `os_utils` (present in stdlib `os` on this platform, absent from `os_utils.__all__`): `os.getresgid()`/`os.getresuid()`, `os.times()`, `os.device_encoding(fd)`, and the wait-status predicates `WIFEXITED`/`WIFSIGNALED`/`WIFSTOPPED`/`WIFCONTINUED` with `WEXITSTATUS`/`WTERMSIG`/`WSTOPSIG`/`WCOREDUMP` (companions to `waitstatus_to_exitcode`). Also unavailable: `idlelib` and `turtle` (imports `tkinter`). Pick a genuinely additive improvement following established patterns, re-verify absence against the target module's `__all__` before starting, do not re-add already-implemented names, complete or remove any dangling `__all__` entry, and update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md` and the incomplete checkpoint at HEAD (`98255e62`). Baseline delta at HEAD: clean working tree, but `python tools/refresh_scaffold.py --check` reported 5 out-of-sync copies (`future_utils.py` and `tests/test_future_utils.py` missing from `scaffold.sh`; `.kilo/command/scaffold-project.md`, `CHANGELOG.md`, and `README.md` stale) and `tests.test_scaffold_sync` failed 13 subtests — every failure was scaffold-embed staleness for the new `future_utils` module (missing heredoc blocks, missing header-comment lines, missing `"future_utils"` in the embedded `pyproject.toml`). The CHANGELOG entry for `future_utils` also still said `PENDING-FULL-RUN`. This session completed that checkpoint; the module and its 22 tests themselves needed no changes.
 
 This session's work (completion of the prior checkpoint; no behaviour change):

@@ -33,7 +33,9 @@ from os_utils import (
     get_cpu_count,
     get_cwd,
     get_disk_usage,
+    get_egid,
     get_env_var,
+    get_euid,
     get_gid,
     get_inheritable,
     get_pid,
@@ -568,6 +570,28 @@ class TestGetGid(unittest.TestCase):
         if sys.platform == "win32":
             self.skipTest("GID not available on Windows")
         result = get_gid()
+        self.assertIsInstance(result, int)
+        self.assertGreaterEqual(result, 0)
+        self.assertEqual(result, os.getegid())
+
+
+class TestGetEuid(unittest.TestCase):
+    def test_get_euid_unix(self):
+        import sys
+        if sys.platform == "win32":
+            self.skipTest("Effective UID not available on Windows")
+        result = get_euid()
+        self.assertIsInstance(result, int)
+        self.assertGreaterEqual(result, 0)
+        self.assertEqual(result, os.geteuid())
+
+
+class TestGetEgid(unittest.TestCase):
+    def test_get_egid_unix(self):
+        import sys
+        if sys.platform == "win32":
+            self.skipTest("Effective GID not available on Windows")
+        result = get_egid()
         self.assertIsInstance(result, int)
         self.assertGreaterEqual(result, 0)
         self.assertEqual(result, os.getegid())
