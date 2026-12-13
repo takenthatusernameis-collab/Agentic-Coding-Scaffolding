@@ -8,6 +8,8 @@ from unittest import mock
 
 import os_utils
 from os_utils import (
+    WEXITSTATUS,
+    WIFEXITED,
     access,
     chdir,
     chmod,
@@ -16,6 +18,7 @@ from os_utils import (
     closerange,
     confstr,
     ctermid,
+    device_encoding,
     dup,
     dup2,
     expand_path,
@@ -53,6 +56,8 @@ from os_utils import (
     getpgid,
     getpgrp,
     getpriority,
+    getresgid,
+    getresuid,
     getsid,
     getxattr,
     is_executable,
@@ -120,6 +125,7 @@ from os_utils import (
     sysconf,
     tcgetpgrp,
     tcsetpgrp,
+    times,
     truncate,
     ttyname,
     uname,
@@ -4168,3 +4174,40 @@ class TestSchedFamily(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 sched_setscheduler(0, 0, FakeParam())
+
+
+class TestGetresgid(unittest.TestCase):
+    def test_getresgid(self):
+        import sys
+        if sys.platform == "win32":
+            self.skipTest("not available")
+        result = getresgid()
+        self.assertEqual(result, os.getresgid())
+
+
+class TestGetresuid(unittest.TestCase):
+    def test_getresuid(self):
+        import sys
+        if sys.platform == "win32":
+            self.skipTest("not available")
+        result = getresuid()
+        self.assertEqual(result, os.getresuid())
+
+
+class TestTimes(unittest.TestCase):
+    def test_times(self):
+        result = times()
+        self.assertEqual(result, os.times())
+
+
+class TestDeviceEncoding(unittest.TestCase):
+    def test_device_encoding(self):
+        result = device_encoding(0)
+        self.assertEqual(result, os.device_encoding(0))
+
+
+class TestWaitStatusPreds(unittest.TestCase):
+    def test_preds(self):
+        status = 256
+        self.assertEqual(WEXITSTATUS(status), os.WEXITSTATUS(status))
+        self.assertEqual(WIFEXITED(status), os.WIFEXITED(status))

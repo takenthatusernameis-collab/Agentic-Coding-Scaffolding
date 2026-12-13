@@ -21,6 +21,7 @@ __all__: list[str] = [
     "closerange",
     "confstr",
     "ctermid",
+    "device_encoding",
     "dup",
     "dup2",
     "expand_path",
@@ -42,6 +43,8 @@ __all__: list[str] = [
     "get_egid",
     "get_euid",
     "get_gid",
+    "getresgid",
+    "getresuid",
     "get_inheritable",
     "getloadavg",
     "getlogin",
@@ -52,6 +55,7 @@ __all__: list[str] = [
     "get_ppid",
     "getpriority",
     "get_terminal_size",
+    "times",
     "get_uid",
     "get_umask",
     "get_user_home",
@@ -134,6 +138,14 @@ __all__: list[str] = [
     "walk",
     "waitpid",
     "waitstatus_to_exitcode",
+    "WCOREDUMP",
+    "WEXITSTATUS",
+    "WIFCONTINUED",
+    "WIFEXITED",
+    "WIFSIGNALED",
+    "WIFSTOPPED",
+    "WSTOPSIG",
+    "WTERMSIG",
     "write",
     "writev",
 ]
@@ -4340,3 +4352,57 @@ if __name__ == "__main__":
     import json
 
     print(json.dumps(get_platform_info(), indent=2))
+
+
+def getresgid() -> tuple[int, int, int]:
+    if not hasattr(os, "getresgid"):
+        raise NotImplementedError("getresgid is not available on this platform")
+    return os.getresgid()
+
+
+def getresuid() -> tuple[int, int, int]:
+    if not hasattr(os, "getresuid"):
+        raise NotImplementedError("getresuid is not available on this platform")
+    return os.getresuid()
+
+
+def times() -> Any:
+    return os.times()
+
+
+def device_encoding(fd: int) -> Optional[str]:
+    if not hasattr(os, "device_encoding"):
+        raise NotImplementedError("device_encoding is not available on this platform")
+    return os.device_encoding(fd)
+
+
+def WCOREDUMP(status: int) -> bool:
+    return os.WCOREDUMP(status) if hasattr(os, "WCOREDUMP") else False
+
+
+def WEXITSTATUS(status: int) -> int:
+    return os.WEXITSTATUS(status)
+
+
+def WIFCONTINUED(status: int) -> bool:
+    return os.WIFCONTINUED(status) if hasattr(os, "WIFCONTINUED") else False
+
+
+def WIFEXITED(status: int) -> bool:
+    return os.WIFEXITED(status)
+
+
+def WIFSIGNALED(status: int) -> bool:
+    return os.WIFSIGNALED(status)
+
+
+def WIFSTOPPED(status: int) -> bool:
+    return os.WIFSTOPPED(status)
+
+
+def WSTOPSIG(status: int) -> int:
+    return os.WSTOPSIG(status)
+
+
+def WTERMSIG(status: int) -> int:
+    return os.WTERMSIG(status)
