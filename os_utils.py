@@ -20,10 +20,14 @@ __all__: list[str] = [
     "close",
     "closerange",
     "confstr",
+    "copy_file_range",
     "ctermid",
     "device_encoding",
     "dup",
     "dup2",
+    "eventfd",
+    "eventfd_read",
+    "eventfd_write",
     "expand_path",
     "find_executable",
     "fspath",
@@ -38,6 +42,7 @@ __all__: list[str] = [
     "fstat",
     "fstatvfs",
     "ftruncate",
+    "fwalk",
     "fpathconf",
     "get_cpu_count",
     "get_cwd",
@@ -92,6 +97,8 @@ __all__: list[str] = [
     "pathconf",
     "pipe",
     "pipe2",
+    "pidfd_open",
+    "posix_fallocate",
     "pread",
     "preadv",
     "pwrite",
@@ -118,6 +125,7 @@ __all__: list[str] = [
     "sched_setscheduler",
     "sched_yield",
     "scandir",
+    "sendfile",
     "set_blocking",
     "set_env_var",
     "set_inheritable",
@@ -5478,6 +5486,461 @@ def memfd_create(name: str, flags: int = getattr(os, "MFD_CLOEXEC", 0)) -> int:
     if not hasattr(os, "memfd_create"):
         raise NotImplementedError("memfd_create is not available on this platform")
     return os.memfd_create(name, flags)
+
+
+def pidfd_open(pid: int, flags: int = 0) -> int:
+    """Return a file descriptor referring to the process *pid*.
+
+    Delegates to :func:`os.pidfd_open` (Linux only). The descriptor can be
+    used to perform process management without races and signals; the
+    caller owns it and must close it.
+
+    Args:
+        pid: Process ID to refer to (a positive int).
+        flags: Flag bits controlling the request (a non-negative int).
+
+    Returns:
+        The new file descriptor (an int).
+
+    Raises:
+        TypeError: If ``pid`` or ``flags`` is not an int (including
+            ``bool``).
+        ValueError: If ``pid`` is not positive, or ``flags`` is negative.
+        NotImplementedError: If the platform does not support
+            ``pidfd_open``.
+        OSError: If no such process exists, or ``flags`` is invalid.
+            # audit-ignore: OSError
+            Delegated to :func:`os.pidfd_open`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "pidfd_open"):
+        ...     fd = pidfd_open(os.getpid())
+        ...     _ = os.close(fd)
+        ...     isinstance(fd, int)
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid <= 0:
+        raise ValueError("pid must be positive")
+    if not isinstance(flags, int) or isinstance(flags, bool):
+        raise TypeError("flags must be an integer")
+    if flags < 0:
+        raise ValueError("flags must be non-negative")
+    if not hasattr(os, "pidfd_open"):
+        raise NotImplementedError("pidfd_open is not available on this platform")
+    return os.pidfd_open(pid, flags)
+
+
+def eventfd(
+    initval: int, flags: int = getattr(os, "EFD_CLOEXEC", 0)
+) -> int:
+    """Create an event notification file descriptor.
+
+    Delegates to :func:`os.eventfd` (Linux only), which creates and
+    returns an eventfd. The caller owns the descriptor and must close it.
+
+    Args:
+        initval: Initial counter value (a non-negative int).
+        flags: Flag bits, for example :data:`os.EFD_CLOEXEC` or
+            :data:`os.EFD_NONBLOCK`, combined with bitwise-or (a
+            non-negative int).
+
+    Returns:
+        The new file descriptor (an int).
+
+    Raises:
+        TypeError: If ``initval`` or ``flags`` is not an int (including
+            ``bool``).
+        ValueError: If ``initval`` or ``flags`` is negative.
+        NotImplementedError: If the platform does not support
+            ``eventfd``.
+        OSError: If the descriptor cannot be created or ``flags`` is
+            invalid.  # audit-ignore: OSError
+            Delegated to :func:`os.eventfd`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "eventfd"):
+        ...     fd = eventfd(7)
+        ...     value = eventfd_read(fd)
+        ...     _ = os.close(fd)
+        ...     value == 7
+        True
+    """
+    if not isinstance(initval, int) or isinstance(initval, bool):
+        raise TypeError("initval must be an integer")
+    if initval < 0:
+        raise ValueError("initval must be non-negative")
+    if not isinstance(flags, int) or isinstance(flags, bool):
+        raise TypeError("flags must be an integer")
+    if flags < 0:
+        raise ValueError("flags must be non-negative")
+    if not hasattr(os, "eventfd"):
+        raise NotImplementedError("eventfd is not available on this platform")
+    return os.eventfd(initval, flags)
+
+
+def eventfd_read(fd: int) -> int:
+    """Read the counter value from the eventfd *fd*, resetting it to zero.
+
+    Delegates to :func:`os.eventfd_read` (Linux only). On a blocking
+    descriptor this blocks until the counter is non-zero, so callers
+    should either ensure a prior write or use ``EFD_NONBLOCK``.
+
+    Args:
+        fd: Open eventfd descriptor to read (a non-negative int).
+
+    Returns:
+        The counter value read (an int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        NotImplementedError: If the platform does not support
+            ``eventfd_read``.
+        OSError: If ``fd`` is not a valid open eventfd, or a
+            non-blocking read would block.  # audit-ignore: OSError
+            Delegated to :func:`os.eventfd_read`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "eventfd"):
+        ...     fd = eventfd(3)
+        ...     value = eventfd_read(fd)
+        ...     _ = os.close(fd)
+        ...     value == 3
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "eventfd_read"):
+        raise NotImplementedError("eventfd_read is not available on this platform")
+    return os.eventfd_read(fd)
+
+
+def eventfd_write(fd: int, value: int) -> None:
+    """Add *value* to the counter of the eventfd *fd*.
+
+    Delegates to :func:`os.eventfd_write` (Linux only).
+
+    Args:
+        fd: Open eventfd descriptor to write to (a non-negative int).
+        value: Amount to add to the counter (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` or ``value`` is not an int (including
+            ``bool``).
+        ValueError: If ``fd`` or ``value`` is negative.
+        NotImplementedError: If the platform does not support
+            ``eventfd_write``.
+        OSError: If ``fd`` is not a valid open eventfd, or the counter
+            would overflow.  # audit-ignore: OSError
+            Delegated to :func:`os.eventfd_write`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "eventfd"):
+        ...     fd = eventfd(0)
+        ...     eventfd_write(fd, 5)
+        ...     value = eventfd_read(fd)
+        ...     _ = os.close(fd)
+        ...     value == 5
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TypeError("value must be an integer")
+    if value < 0:
+        raise ValueError("value must be non-negative")
+    if not hasattr(os, "eventfd_write"):
+        raise NotImplementedError("eventfd_write is not available on this platform")
+    os.eventfd_write(fd, value)
+
+
+def fwalk(
+    top: str = ".",
+    topdown: bool = True,
+    onerror: Optional[Callable[[OSError], None]] = None,
+    *,
+    follow_symlinks: bool = False,
+    dir_fd: Optional[int] = None,
+) -> Iterator[tuple[str, list[str], list[str], int]]:
+    """Generate the file names in a directory tree rooted at *top*.
+
+    Delegates to :func:`os.fwalk`, the file-descriptor companion to
+    `walk`: it behaves exactly like :func:`os.walk` except that it yields
+    a 4-tuple ``(dirpath, dirnames, filenames, dirfd)``, where *dirfd* is
+    a file descriptor referring to *dirpath*. The yielded *dirfd* values
+    are only valid until the next iteration step and are closed by
+    :func:`os.fwalk` itself, so callers must not close them. Because
+    :func:`os.fwalk` returns a lazy generator, all arguments are
+    validated eagerly before the iterator is returned.
+
+    Args:
+        top: Root directory of the tree walk.
+        topdown: If ``True`` (the default), a directory's tuple is
+            generated before its subdirectories' tuples; otherwise
+            directories are generated bottom-up.
+        onerror: Optional callable invoked with an :class:`OSError`.
+        follow_symlinks: If ``True``, symbolic links to directories are
+            followed.
+        dir_fd: Optional file descriptor open to a directory; *top* is
+            then interpreted relative to that directory.
+
+    Returns:
+        An iterator of ``(dirpath, dirnames, filenames, dirfd)`` tuples.
+
+    Raises:
+        TypeError: If ``top`` is not a string, ``topdown`` or
+            ``follow_symlinks`` is not a bool, ``onerror`` is not
+            ``None`` or a callable, or ``dir_fd`` is not ``None`` or an
+            int (including ``bool``).
+        ValueError: If ``dir_fd`` is negative.
+        NotImplementedError: If the platform does not support
+            ``fwalk``.
+        OSError: If *top* cannot be opened.  # audit-ignore: OSError
+            Delegated to :func:`os.fwalk`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     open(os.path.join(tmp, "a.txt"), "w").close()
+        ...     os.mkdir(os.path.join(tmp, "sub"))
+        ...     result = list(fwalk(tmp))
+        ...     result[0][0] == tmp and "sub" in result[0][1] and isinstance(result[0][3], int)
+        True
+    """
+    if not isinstance(top, str):
+        raise TypeError("top must be a string")
+    if not isinstance(topdown, bool):
+        raise TypeError("topdown must be a bool")
+    if onerror is not None and not callable(onerror):
+        raise TypeError("onerror must be None or a callable")
+    if not isinstance(follow_symlinks, bool):
+        raise TypeError("follow_symlinks must be a bool")
+    if dir_fd is not None:
+        if not isinstance(dir_fd, int) or isinstance(dir_fd, bool):
+            raise TypeError("dir_fd must be an integer or None")
+        if dir_fd < 0:
+            raise ValueError("dir_fd must be non-negative")
+    if not hasattr(os, "fwalk"):
+        raise NotImplementedError("fwalk is not available on this platform")
+    return os.fwalk(
+        top,
+        topdown=topdown,
+        onerror=onerror,
+        follow_symlinks=follow_symlinks,
+        dir_fd=dir_fd,
+    )
+
+
+def sendfile(out_fd: int, in_fd: int, offset: Optional[int], count: int) -> int:
+    """Copy bytes from *in_fd* to *out_fd* and return the count copied.
+
+    Delegates to :func:`os.sendfile` (Linux only), which copies up to
+    *count* bytes from *in_fd* to *out_fd*. If *offset* is not ``None``,
+    reading starts at that offset in *in_fd* and its file position is not
+    changed; otherwise reading starts at the current file position.
+
+    Args:
+        out_fd: Destination file descriptor (a non-negative int).
+        in_fd: Source file descriptor (a non-negative int).
+        offset: Starting offset in the source, or ``None`` for the
+            current file position (a non-negative int or ``None``).
+        count: Maximum number of bytes to copy (a non-negative int).
+
+    Returns:
+        The number of bytes copied (a non-negative int).
+
+    Raises:
+        TypeError: If ``out_fd``/``in_fd``/``count`` is not an int
+            (including ``bool``), or ``offset`` is neither ``None`` nor
+            an int (including ``bool``).
+        ValueError: If ``out_fd``, ``in_fd``, ``count``, or a non-``None``
+            ``offset`` is negative.
+        NotImplementedError: If the platform does not support
+            ``sendfile``.
+        OSError: If either descriptor is invalid, or the descriptors do
+            not support the requested transfer.  # audit-ignore: OSError
+            Delegated to :func:`os.sendfile`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src_path = os.path.join(tmp, "src.txt")
+        ...     dst_path = os.path.join(tmp, "dst.txt")
+        ...     _ = open(src_path, "wb").write(b"hello world")
+        ...     src_fd = os.open(src_path, os.O_RDONLY)
+        ...     dst_fd = os.open(dst_path, os.O_WRONLY | os.O_CREAT, 0o644)
+        ...     copied = sendfile(dst_fd, src_fd, 6, 5)
+        ...     os.close(src_fd)
+        ...     os.close(dst_fd)
+        ...     copied == 5 and open(dst_path, "rb").read() == b"world"
+        True
+    """
+    if not isinstance(out_fd, int) or isinstance(out_fd, bool):
+        raise TypeError("out_fd must be an integer")
+    if out_fd < 0:
+        raise ValueError("out_fd must be non-negative")
+    if not isinstance(in_fd, int) or isinstance(in_fd, bool):
+        raise TypeError("in_fd must be an integer")
+    if in_fd < 0:
+        raise ValueError("in_fd must be non-negative")
+    if offset is not None:
+        if not isinstance(offset, int) or isinstance(offset, bool):
+            raise TypeError("offset must be an integer or None")
+        if offset < 0:
+            raise ValueError("offset must be non-negative")
+    if not isinstance(count, int) or isinstance(count, bool):
+        raise TypeError("count must be an integer")
+    if count < 0:
+        raise ValueError("count must be non-negative")
+    if not hasattr(os, "sendfile"):
+        raise NotImplementedError("sendfile is not available on this platform")
+    return os.sendfile(out_fd, in_fd, offset, count)
+
+
+def posix_fallocate(fd: int, offset: int, length: int) -> None:
+    """Ensure the file behind *fd* occupies at least the given range.
+
+    Delegates to :func:`os.posix_fallocate` (Unix only), which ensures
+    that the file specified by *fd* encompasses a range of bytes starting
+    at *offset* and continuing for *length* bytes, preallocating space on
+    disk for that range outside the file's logical size if necessary.
+
+    Args:
+        fd: Open file descriptor (a non-negative int).
+        offset: Starting byte offset of the range (a non-negative int).
+        length: Length in bytes of the range (a positive int).
+
+    Raises:
+        TypeError: If ``fd``, ``offset``, or ``length`` is not an int
+            (including ``bool``).
+        ValueError: If ``fd`` or ``offset`` is negative, or ``length``
+            is not positive.
+        NotImplementedError: If the platform does not support
+            ``posix_fallocate``.
+        OSError: If ``fd`` is not a valid open file descriptor, does not
+            support preallocation, or preallocation fails.
+            # audit-ignore: OSError
+            Delegated to :func:`os.posix_fallocate`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> fd, path = tempfile.mkstemp()
+        >>> try:
+        ...     posix_fallocate(fd, 0, 10)
+        ...     os.fstat(fd).st_size >= 10
+        ... finally:
+        ...     os.close(fd)
+        ...     os.unlink(path)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(offset, int) or isinstance(offset, bool):
+        raise TypeError("offset must be an integer")
+    if offset < 0:
+        raise ValueError("offset must be non-negative")
+    if not isinstance(length, int) or isinstance(length, bool):
+        raise TypeError("length must be an integer")
+    if length <= 0:
+        raise ValueError("length must be positive")
+    if not hasattr(os, "posix_fallocate"):
+        raise NotImplementedError("posix_fallocate is not available on this platform")
+    os.posix_fallocate(fd, offset, length)
+
+
+def copy_file_range(
+    src: int,
+    dst: int,
+    count: int,
+    offset_src: Optional[int] = None,
+    offset_dst: Optional[int] = None,
+) -> int:
+    """Copy bytes from *src* to *dst* and return the count copied.
+
+    Delegates to :func:`os.copy_file_range` (Linux only), which copies up
+    to *count* bytes between file descriptors using an efficient kernel
+    mechanism when possible. If *offset_src* is ``None``, *src* is read
+    from its current position; respectively for *offset_dst*.
+
+    Args:
+        src: Source file descriptor (a non-negative int).
+        dst: Destination file descriptor (a non-negative int).
+        count: Maximum number of bytes to copy (a non-negative int).
+        offset_src: Starting offset in *src*, or ``None`` for its
+            current position (a non-negative int or ``None``).
+        offset_dst: Starting offset in *dst*, or ``None`` for its
+            current position (a non-negative int or ``None``).
+
+    Returns:
+        The number of bytes copied (a non-negative int).
+
+    Raises:
+        TypeError: If ``src``/``dst``/``count`` is not an int (including
+            ``bool``), or ``offset_src``/``offset_dst`` is neither
+            ``None`` nor an int (including ``bool``).
+        ValueError: If ``src``, ``dst``, or ``count`` is negative, or a
+            non-``None`` offset is negative.
+        NotImplementedError: If the platform does not support
+            ``copy_file_range``.
+        OSError: If either descriptor is invalid, or the descriptors do
+            not support the requested transfer.  # audit-ignore: OSError
+            Delegated to :func:`os.copy_file_range`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src_path = os.path.join(tmp, "src.txt")
+        ...     dst_path = os.path.join(tmp, "dst.txt")
+        ...     _ = open(src_path, "wb").write(b"hello world")
+        ...     src_fd = os.open(src_path, os.O_RDONLY)
+        ...     dst_fd = os.open(dst_path, os.O_WRONLY | os.O_CREAT, 0o644)
+        ...     copied = copy_file_range(src_fd, dst_fd, 5, offset_src=6)
+        ...     os.close(src_fd)
+        ...     os.close(dst_fd)
+        ...     copied == 5 and open(dst_path, "rb").read() == b"world"
+        True
+    """
+    if not isinstance(src, int) or isinstance(src, bool):
+        raise TypeError("src must be an integer")
+    if src < 0:
+        raise ValueError("src must be non-negative")
+    if not isinstance(dst, int) or isinstance(dst, bool):
+        raise TypeError("dst must be an integer")
+    if dst < 0:
+        raise ValueError("dst must be non-negative")
+    if not isinstance(count, int) or isinstance(count, bool):
+        raise TypeError("count must be an integer")
+    if count < 0:
+        raise ValueError("count must be non-negative")
+    if offset_src is not None:
+        if not isinstance(offset_src, int) or isinstance(offset_src, bool):
+            raise TypeError("offset_src must be an integer or None")
+        if offset_src < 0:
+            raise ValueError("offset_src must be non-negative")
+    if offset_dst is not None:
+        if not isinstance(offset_dst, int) or isinstance(offset_dst, bool):
+            raise TypeError("offset_dst must be an integer or None")
+        if offset_dst < 0:
+            raise ValueError("offset_dst must be non-negative")
+    if not hasattr(os, "copy_file_range"):
+        raise NotImplementedError(
+            "copy_file_range is not available on this platform"
+        )
+    return os.copy_file_range(
+        src, dst, count, offset_src=offset_src, offset_dst=offset_dst
+    )
 
 
 if __name__ == "__main__":

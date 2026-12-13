@@ -96178,6 +96178,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added the fd-aware transfer/notification family: `fwalk(top=".", topdown=True, onerror=None, *, follow_symlinks=False, dir_fd=None)` (the fd-aware companion to `walk`, yielding ``(dirpath, dirnames, filenames, dirfd)`` quadruples whose *dirfd* values are only valid until the next iteration step), `pidfd_open(pid, flags=0)`, `eventfd(initval, flags=...)`/`eventfd_read(fd)`/`eventfd_write(fd, value)`, `sendfile(out_fd, in_fd, offset, count)`, `posix_fallocate(fd, offset, length)`, and `copy_file_range(src, dst, count, offset_src=None, offset_dst=None)`. Each validates its arguments (`TypeError` for a wrong type including `bool`; `ValueError` for a negative descriptor/count/offset/flags, a non-positive *pid*, or a non-positive `posix_fallocate` *length*; `None` offsets select the current file position for `sendfile`/`copy_file_range`), validates `fwalk` arguments eagerly before returning the lazy iterator, raises ``NotImplementedError`` where the stdlib helper is unavailable, documents delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), is listed in `__all__`, and has doctests. All eight were verified absent from `os_utils.__all__` (and as attributes) before starting; present in stdlib `os` on this platform.
+- **Functions added:** `fwalk`, `pidfd_open`, `eventfd`, `eventfd_read`, `eventfd_write`, `sendfile`, `posix_fallocate`, `copy_file_range`.
+- **Tests:** `tests/test_os_utils.py` — added `TestFwalk` (6 tests), `TestPidfdOpen` (5), `TestEventfd` (5), `TestEventfdRead` (6), `TestEventfdWrite` (5), `TestSendfile` (6), `TestPosixFallocate` (5), and `TestCopyFileRange` (6) — 44 tests covering real round-trips (directory trees and a relative `dir_fd`, a pidfd for the calling process, eventfd counter read/write, `sendfile`/`copy_file_range` with explicit and `None` offsets on temporary files, and `posix_fallocate` extending a temporary file), mock delegation, per-argument `TypeError`/`ValueError` validation, invalid-fd `OSError`, and the unavailable-platform `NotImplementedError` path; imported the new helpers (ruff-sorted).
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list the fd-aware family.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — passed including the 44 new tests; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 101 pre-existing notes, no new notes for the new helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full-suite counts recorded in `PROJECT_STATUS.md`. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added the process-ID setter family: `setuid(uid)`, `seteuid(euid)`, `setreuid(ruid, euid)`, and `setresuid(ruid, euid, suid)`, plus the group-ID counterparts `setgid(gid)`, `setegid(egid)`, `setregid(rgid, egid)`, and `setresgid(rgid, egid, sgid)` — the setter companions to `get_uid`/`get_gid`/`get_euid`/`get_egid`/`getresuid`/`getresgid`. Each validates its arguments (`TypeError` for a wrong type including `bool`; `ValueError` for a negative id in the single-argument forms, or an id below ``-1`` in the ``setre*``/``setres*`` forms, where ``-1`` leaves that id unchanged), raises ``NotImplementedError`` where the stdlib helper is unavailable, documents delegated ``OSError`` (with ``# audit-ignore: OSError``), is listed in `__all__`, and has mock-based doctests that never mutate the calling process's IDs. All eight were verified absent from `os_utils.__all__` (and as attributes) before starting; present in stdlib `os` on this platform. This session also re-embedded the prior checkpoint's `lchown` changes into `scaffold.sh` (the `refresh_scaffold.py --check` staleness left by that checkpoint).
 - **Functions added:** `setuid`, `seteuid`, `setreuid`, `setresuid`, `setgid`, `setegid`, `setregid`, `setresgid`.
 - **Tests:** `tests/test_os_utils.py` — added `TestSetuid` (4 tests), `TestSeteuid` (4), `TestSetreuid` (5), `TestSetresuid` (5), `TestSetgid` (4), `TestSetegid` (4), `TestSetregid` (5), and `TestSetresgid` (5) — 36 tests, all mock-only for delegation (the real setters are never called, so test-process IDs are never mutated), covering per-argument `TypeError`/`ValueError` validation, the ``-1`` leave-unchanged sentinel, and the unavailable-platform `NotImplementedError` path; imported the new helpers (ruff-sorted).
@@ -99239,7 +99248,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `fchmod` changes the permission bits of an open file descriptor (the fd companion to `chmod`), `chown` changes a file's owner and group, `fchown` changes the owner and group of an open file descriptor (the fd companion to `chown`), `lchown` changes the owner and group of a symbolic link itself without following it (the symlink-safe companion to `chown`), `statvfs` returns filesystem statistics for the filesystem containing a path, `fstatvfs` returns filesystem statistics for the filesystem containing an open file descriptor, `fdopen` wraps an open file descriptor in a text or binary file object, `getrandom` returns random bytes from the operating system's generator (the system-call companion to `urandom`, exposing the request flags), `memfd_create` creates an anonymous in-memory file and returns its file descriptor, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, the setter companions `setuid`/`seteuid`/`setreuid`/`setresuid` and `setgid`/`setegid`/`setregid`/`setresgid` set the current process's user and group IDs (the `setre*`/`setres*` forms accept `-1` to leave the corresponding ID unchanged; Unix-only, raising `NotImplementedError` where unavailable), `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `fchmod` changes the permission bits of an open file descriptor (the fd companion to `chmod`), `chown` changes a file's owner and group, `fchown` changes the owner and group of an open file descriptor (the fd companion to `chown`), `lchown` changes the owner and group of a symbolic link itself without following it (the symlink-safe companion to `chown`), `statvfs` returns filesystem statistics for the filesystem containing a path, `fstatvfs` returns filesystem statistics for the filesystem containing an open file descriptor, `fdopen` wraps an open file descriptor in a text or binary file object, `getrandom` returns random bytes from the operating system's generator (the system-call companion to `urandom`, exposing the request flags), `memfd_create` creates an anonymous in-memory file and returns its file descriptor, `fwalk` generates ``(dirpath, dirnames, filenames, dirfd)`` quadruples for a directory tree (the fd-aware companion to `walk`), `pidfd_open` returns a file descriptor referring to a process, `eventfd` creates an event notification descriptor with `eventfd_read`/`eventfd_write` reading and adding to its counter, `sendfile` copies bytes between file descriptors, `posix_fallocate` preallocates a file range on disk, `copy_file_range` copies bytes between file descriptors with optional explicit offsets, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, the setter companions `setuid`/`seteuid`/`setreuid`/`setresuid` and `setgid`/`setegid`/`setregid`/`setresgid` set the current process's user and group IDs (the `setre*`/`setres*` forms accept `-1` to leave the corresponding ID unchanged; Unix-only, raising `NotImplementedError` where unavailable), `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135222,10 +135231,14 @@ __all__: list[str] = [
     "close",
     "closerange",
     "confstr",
+    "copy_file_range",
     "ctermid",
     "device_encoding",
     "dup",
     "dup2",
+    "eventfd",
+    "eventfd_read",
+    "eventfd_write",
     "expand_path",
     "find_executable",
     "fspath",
@@ -135240,6 +135253,7 @@ __all__: list[str] = [
     "fstat",
     "fstatvfs",
     "ftruncate",
+    "fwalk",
     "fpathconf",
     "get_cpu_count",
     "get_cwd",
@@ -135294,6 +135308,8 @@ __all__: list[str] = [
     "pathconf",
     "pipe",
     "pipe2",
+    "pidfd_open",
+    "posix_fallocate",
     "pread",
     "preadv",
     "pwrite",
@@ -135320,6 +135336,7 @@ __all__: list[str] = [
     "sched_setscheduler",
     "sched_yield",
     "scandir",
+    "sendfile",
     "set_blocking",
     "set_env_var",
     "set_inheritable",
@@ -140682,6 +140699,461 @@ def memfd_create(name: str, flags: int = getattr(os, "MFD_CLOEXEC", 0)) -> int:
     return os.memfd_create(name, flags)
 
 
+def pidfd_open(pid: int, flags: int = 0) -> int:
+    """Return a file descriptor referring to the process *pid*.
+
+    Delegates to :func:`os.pidfd_open` (Linux only). The descriptor can be
+    used to perform process management without races and signals; the
+    caller owns it and must close it.
+
+    Args:
+        pid: Process ID to refer to (a positive int).
+        flags: Flag bits controlling the request (a non-negative int).
+
+    Returns:
+        The new file descriptor (an int).
+
+    Raises:
+        TypeError: If ``pid`` or ``flags`` is not an int (including
+            ``bool``).
+        ValueError: If ``pid`` is not positive, or ``flags`` is negative.
+        NotImplementedError: If the platform does not support
+            ``pidfd_open``.
+        OSError: If no such process exists, or ``flags`` is invalid.
+            # audit-ignore: OSError
+            Delegated to :func:`os.pidfd_open`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "pidfd_open"):
+        ...     fd = pidfd_open(os.getpid())
+        ...     _ = os.close(fd)
+        ...     isinstance(fd, int)
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid <= 0:
+        raise ValueError("pid must be positive")
+    if not isinstance(flags, int) or isinstance(flags, bool):
+        raise TypeError("flags must be an integer")
+    if flags < 0:
+        raise ValueError("flags must be non-negative")
+    if not hasattr(os, "pidfd_open"):
+        raise NotImplementedError("pidfd_open is not available on this platform")
+    return os.pidfd_open(pid, flags)
+
+
+def eventfd(
+    initval: int, flags: int = getattr(os, "EFD_CLOEXEC", 0)
+) -> int:
+    """Create an event notification file descriptor.
+
+    Delegates to :func:`os.eventfd` (Linux only), which creates and
+    returns an eventfd. The caller owns the descriptor and must close it.
+
+    Args:
+        initval: Initial counter value (a non-negative int).
+        flags: Flag bits, for example :data:`os.EFD_CLOEXEC` or
+            :data:`os.EFD_NONBLOCK`, combined with bitwise-or (a
+            non-negative int).
+
+    Returns:
+        The new file descriptor (an int).
+
+    Raises:
+        TypeError: If ``initval`` or ``flags`` is not an int (including
+            ``bool``).
+        ValueError: If ``initval`` or ``flags`` is negative.
+        NotImplementedError: If the platform does not support
+            ``eventfd``.
+        OSError: If the descriptor cannot be created or ``flags`` is
+            invalid.  # audit-ignore: OSError
+            Delegated to :func:`os.eventfd`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "eventfd"):
+        ...     fd = eventfd(7)
+        ...     value = eventfd_read(fd)
+        ...     _ = os.close(fd)
+        ...     value == 7
+        True
+    """
+    if not isinstance(initval, int) or isinstance(initval, bool):
+        raise TypeError("initval must be an integer")
+    if initval < 0:
+        raise ValueError("initval must be non-negative")
+    if not isinstance(flags, int) or isinstance(flags, bool):
+        raise TypeError("flags must be an integer")
+    if flags < 0:
+        raise ValueError("flags must be non-negative")
+    if not hasattr(os, "eventfd"):
+        raise NotImplementedError("eventfd is not available on this platform")
+    return os.eventfd(initval, flags)
+
+
+def eventfd_read(fd: int) -> int:
+    """Read the counter value from the eventfd *fd*, resetting it to zero.
+
+    Delegates to :func:`os.eventfd_read` (Linux only). On a blocking
+    descriptor this blocks until the counter is non-zero, so callers
+    should either ensure a prior write or use ``EFD_NONBLOCK``.
+
+    Args:
+        fd: Open eventfd descriptor to read (a non-negative int).
+
+    Returns:
+        The counter value read (an int).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        NotImplementedError: If the platform does not support
+            ``eventfd_read``.
+        OSError: If ``fd`` is not a valid open eventfd, or a
+            non-blocking read would block.  # audit-ignore: OSError
+            Delegated to :func:`os.eventfd_read`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "eventfd"):
+        ...     fd = eventfd(3)
+        ...     value = eventfd_read(fd)
+        ...     _ = os.close(fd)
+        ...     value == 3
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "eventfd_read"):
+        raise NotImplementedError("eventfd_read is not available on this platform")
+    return os.eventfd_read(fd)
+
+
+def eventfd_write(fd: int, value: int) -> None:
+    """Add *value* to the counter of the eventfd *fd*.
+
+    Delegates to :func:`os.eventfd_write` (Linux only).
+
+    Args:
+        fd: Open eventfd descriptor to write to (a non-negative int).
+        value: Amount to add to the counter (a non-negative int).
+
+    Raises:
+        TypeError: If ``fd`` or ``value`` is not an int (including
+            ``bool``).
+        ValueError: If ``fd`` or ``value`` is negative.
+        NotImplementedError: If the platform does not support
+            ``eventfd_write``.
+        OSError: If ``fd`` is not a valid open eventfd, or the counter
+            would overflow.  # audit-ignore: OSError
+            Delegated to :func:`os.eventfd_write`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "eventfd"):
+        ...     fd = eventfd(0)
+        ...     eventfd_write(fd, 5)
+        ...     value = eventfd_read(fd)
+        ...     _ = os.close(fd)
+        ...     value == 5
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TypeError("value must be an integer")
+    if value < 0:
+        raise ValueError("value must be non-negative")
+    if not hasattr(os, "eventfd_write"):
+        raise NotImplementedError("eventfd_write is not available on this platform")
+    os.eventfd_write(fd, value)
+
+
+def fwalk(
+    top: str = ".",
+    topdown: bool = True,
+    onerror: Optional[Callable[[OSError], None]] = None,
+    *,
+    follow_symlinks: bool = False,
+    dir_fd: Optional[int] = None,
+) -> Iterator[tuple[str, list[str], list[str], int]]:
+    """Generate the file names in a directory tree rooted at *top*.
+
+    Delegates to :func:`os.fwalk`, the file-descriptor companion to
+    `walk`: it behaves exactly like :func:`os.walk` except that it yields
+    a 4-tuple ``(dirpath, dirnames, filenames, dirfd)``, where *dirfd* is
+    a file descriptor referring to *dirpath*. The yielded *dirfd* values
+    are only valid until the next iteration step and are closed by
+    :func:`os.fwalk` itself, so callers must not close them. Because
+    :func:`os.fwalk` returns a lazy generator, all arguments are
+    validated eagerly before the iterator is returned.
+
+    Args:
+        top: Root directory of the tree walk.
+        topdown: If ``True`` (the default), a directory's tuple is
+            generated before its subdirectories' tuples; otherwise
+            directories are generated bottom-up.
+        onerror: Optional callable invoked with an :class:`OSError`.
+        follow_symlinks: If ``True``, symbolic links to directories are
+            followed.
+        dir_fd: Optional file descriptor open to a directory; *top* is
+            then interpreted relative to that directory.
+
+    Returns:
+        An iterator of ``(dirpath, dirnames, filenames, dirfd)`` tuples.
+
+    Raises:
+        TypeError: If ``top`` is not a string, ``topdown`` or
+            ``follow_symlinks`` is not a bool, ``onerror`` is not
+            ``None`` or a callable, or ``dir_fd`` is not ``None`` or an
+            int (including ``bool``).
+        ValueError: If ``dir_fd`` is negative.
+        NotImplementedError: If the platform does not support
+            ``fwalk``.
+        OSError: If *top* cannot be opened.  # audit-ignore: OSError
+            Delegated to :func:`os.fwalk`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     open(os.path.join(tmp, "a.txt"), "w").close()
+        ...     os.mkdir(os.path.join(tmp, "sub"))
+        ...     result = list(fwalk(tmp))
+        ...     result[0][0] == tmp and "sub" in result[0][1] and isinstance(result[0][3], int)
+        True
+    """
+    if not isinstance(top, str):
+        raise TypeError("top must be a string")
+    if not isinstance(topdown, bool):
+        raise TypeError("topdown must be a bool")
+    if onerror is not None and not callable(onerror):
+        raise TypeError("onerror must be None or a callable")
+    if not isinstance(follow_symlinks, bool):
+        raise TypeError("follow_symlinks must be a bool")
+    if dir_fd is not None:
+        if not isinstance(dir_fd, int) or isinstance(dir_fd, bool):
+            raise TypeError("dir_fd must be an integer or None")
+        if dir_fd < 0:
+            raise ValueError("dir_fd must be non-negative")
+    if not hasattr(os, "fwalk"):
+        raise NotImplementedError("fwalk is not available on this platform")
+    return os.fwalk(
+        top,
+        topdown=topdown,
+        onerror=onerror,
+        follow_symlinks=follow_symlinks,
+        dir_fd=dir_fd,
+    )
+
+
+def sendfile(out_fd: int, in_fd: int, offset: Optional[int], count: int) -> int:
+    """Copy bytes from *in_fd* to *out_fd* and return the count copied.
+
+    Delegates to :func:`os.sendfile` (Linux only), which copies up to
+    *count* bytes from *in_fd* to *out_fd*. If *offset* is not ``None``,
+    reading starts at that offset in *in_fd* and its file position is not
+    changed; otherwise reading starts at the current file position.
+
+    Args:
+        out_fd: Destination file descriptor (a non-negative int).
+        in_fd: Source file descriptor (a non-negative int).
+        offset: Starting offset in the source, or ``None`` for the
+            current file position (a non-negative int or ``None``).
+        count: Maximum number of bytes to copy (a non-negative int).
+
+    Returns:
+        The number of bytes copied (a non-negative int).
+
+    Raises:
+        TypeError: If ``out_fd``/``in_fd``/``count`` is not an int
+            (including ``bool``), or ``offset`` is neither ``None`` nor
+            an int (including ``bool``).
+        ValueError: If ``out_fd``, ``in_fd``, ``count``, or a non-``None``
+            ``offset`` is negative.
+        NotImplementedError: If the platform does not support
+            ``sendfile``.
+        OSError: If either descriptor is invalid, or the descriptors do
+            not support the requested transfer.  # audit-ignore: OSError
+            Delegated to :func:`os.sendfile`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src_path = os.path.join(tmp, "src.txt")
+        ...     dst_path = os.path.join(tmp, "dst.txt")
+        ...     _ = open(src_path, "wb").write(b"hello world")
+        ...     src_fd = os.open(src_path, os.O_RDONLY)
+        ...     dst_fd = os.open(dst_path, os.O_WRONLY | os.O_CREAT, 0o644)
+        ...     copied = sendfile(dst_fd, src_fd, 6, 5)
+        ...     os.close(src_fd)
+        ...     os.close(dst_fd)
+        ...     copied == 5 and open(dst_path, "rb").read() == b"world"
+        True
+    """
+    if not isinstance(out_fd, int) or isinstance(out_fd, bool):
+        raise TypeError("out_fd must be an integer")
+    if out_fd < 0:
+        raise ValueError("out_fd must be non-negative")
+    if not isinstance(in_fd, int) or isinstance(in_fd, bool):
+        raise TypeError("in_fd must be an integer")
+    if in_fd < 0:
+        raise ValueError("in_fd must be non-negative")
+    if offset is not None:
+        if not isinstance(offset, int) or isinstance(offset, bool):
+            raise TypeError("offset must be an integer or None")
+        if offset < 0:
+            raise ValueError("offset must be non-negative")
+    if not isinstance(count, int) or isinstance(count, bool):
+        raise TypeError("count must be an integer")
+    if count < 0:
+        raise ValueError("count must be non-negative")
+    if not hasattr(os, "sendfile"):
+        raise NotImplementedError("sendfile is not available on this platform")
+    return os.sendfile(out_fd, in_fd, offset, count)
+
+
+def posix_fallocate(fd: int, offset: int, length: int) -> None:
+    """Ensure the file behind *fd* occupies at least the given range.
+
+    Delegates to :func:`os.posix_fallocate` (Unix only), which ensures
+    that the file specified by *fd* encompasses a range of bytes starting
+    at *offset* and continuing for *length* bytes, preallocating space on
+    disk for that range outside the file's logical size if necessary.
+
+    Args:
+        fd: Open file descriptor (a non-negative int).
+        offset: Starting byte offset of the range (a non-negative int).
+        length: Length in bytes of the range (a positive int).
+
+    Raises:
+        TypeError: If ``fd``, ``offset``, or ``length`` is not an int
+            (including ``bool``).
+        ValueError: If ``fd`` or ``offset`` is negative, or ``length``
+            is not positive.
+        NotImplementedError: If the platform does not support
+            ``posix_fallocate``.
+        OSError: If ``fd`` is not a valid open file descriptor, does not
+            support preallocation, or preallocation fails.
+            # audit-ignore: OSError
+            Delegated to :func:`os.posix_fallocate`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> fd, path = tempfile.mkstemp()
+        >>> try:
+        ...     posix_fallocate(fd, 0, 10)
+        ...     os.fstat(fd).st_size >= 10
+        ... finally:
+        ...     os.close(fd)
+        ...     os.unlink(path)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(offset, int) or isinstance(offset, bool):
+        raise TypeError("offset must be an integer")
+    if offset < 0:
+        raise ValueError("offset must be non-negative")
+    if not isinstance(length, int) or isinstance(length, bool):
+        raise TypeError("length must be an integer")
+    if length <= 0:
+        raise ValueError("length must be positive")
+    if not hasattr(os, "posix_fallocate"):
+        raise NotImplementedError("posix_fallocate is not available on this platform")
+    os.posix_fallocate(fd, offset, length)
+
+
+def copy_file_range(
+    src: int,
+    dst: int,
+    count: int,
+    offset_src: Optional[int] = None,
+    offset_dst: Optional[int] = None,
+) -> int:
+    """Copy bytes from *src* to *dst* and return the count copied.
+
+    Delegates to :func:`os.copy_file_range` (Linux only), which copies up
+    to *count* bytes between file descriptors using an efficient kernel
+    mechanism when possible. If *offset_src* is ``None``, *src* is read
+    from its current position; respectively for *offset_dst*.
+
+    Args:
+        src: Source file descriptor (a non-negative int).
+        dst: Destination file descriptor (a non-negative int).
+        count: Maximum number of bytes to copy (a non-negative int).
+        offset_src: Starting offset in *src*, or ``None`` for its
+            current position (a non-negative int or ``None``).
+        offset_dst: Starting offset in *dst*, or ``None`` for its
+            current position (a non-negative int or ``None``).
+
+    Returns:
+        The number of bytes copied (a non-negative int).
+
+    Raises:
+        TypeError: If ``src``/``dst``/``count`` is not an int (including
+            ``bool``), or ``offset_src``/``offset_dst`` is neither
+            ``None`` nor an int (including ``bool``).
+        ValueError: If ``src``, ``dst``, or ``count`` is negative, or a
+            non-``None`` offset is negative.
+        NotImplementedError: If the platform does not support
+            ``copy_file_range``.
+        OSError: If either descriptor is invalid, or the descriptors do
+            not support the requested transfer.  # audit-ignore: OSError
+            Delegated to :func:`os.copy_file_range`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src_path = os.path.join(tmp, "src.txt")
+        ...     dst_path = os.path.join(tmp, "dst.txt")
+        ...     _ = open(src_path, "wb").write(b"hello world")
+        ...     src_fd = os.open(src_path, os.O_RDONLY)
+        ...     dst_fd = os.open(dst_path, os.O_WRONLY | os.O_CREAT, 0o644)
+        ...     copied = copy_file_range(src_fd, dst_fd, 5, offset_src=6)
+        ...     os.close(src_fd)
+        ...     os.close(dst_fd)
+        ...     copied == 5 and open(dst_path, "rb").read() == b"world"
+        True
+    """
+    if not isinstance(src, int) or isinstance(src, bool):
+        raise TypeError("src must be an integer")
+    if src < 0:
+        raise ValueError("src must be non-negative")
+    if not isinstance(dst, int) or isinstance(dst, bool):
+        raise TypeError("dst must be an integer")
+    if dst < 0:
+        raise ValueError("dst must be non-negative")
+    if not isinstance(count, int) or isinstance(count, bool):
+        raise TypeError("count must be an integer")
+    if count < 0:
+        raise ValueError("count must be non-negative")
+    if offset_src is not None:
+        if not isinstance(offset_src, int) or isinstance(offset_src, bool):
+            raise TypeError("offset_src must be an integer or None")
+        if offset_src < 0:
+            raise ValueError("offset_src must be non-negative")
+    if offset_dst is not None:
+        if not isinstance(offset_dst, int) or isinstance(offset_dst, bool):
+            raise TypeError("offset_dst must be an integer or None")
+        if offset_dst < 0:
+            raise ValueError("offset_dst must be non-negative")
+    if not hasattr(os, "copy_file_range"):
+        raise NotImplementedError(
+            "copy_file_range is not available on this platform"
+        )
+    return os.copy_file_range(
+        src, dst, count, offset_src=offset_src, offset_dst=offset_dst
+    )
+
+
 if __name__ == "__main__":
     import json
 
@@ -140715,10 +141187,14 @@ from os_utils import (
     close,
     closerange,
     confstr,
+    copy_file_range,
     ctermid,
     device_encoding,
     dup,
     dup2,
+    eventfd,
+    eventfd_read,
+    eventfd_write,
     expand_path,
     fchdir,
     fchmod,
@@ -140734,6 +141210,7 @@ from os_utils import (
     fstatvfs,
     fsync,
     ftruncate,
+    fwalk,
     get_blocking,
     get_cpu_count,
     get_cwd,
@@ -140785,8 +141262,10 @@ from os_utils import (
     mkfifo,
     nice,
     pathconf,
+    pidfd_open,
     pipe,
     pipe2,
+    posix_fallocate,
     pread,
     preadv,
     pwrite,
@@ -140813,6 +141292,7 @@ from os_utils import (
     sched_setparam,
     sched_setscheduler,
     sched_yield,
+    sendfile,
     set_blocking,
     set_env_var,
     set_inheritable,
@@ -145691,6 +146171,432 @@ class TestMemfdCreate(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 memfd_create("name")
+
+
+class TestFwalk(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.mkdtemp()
+        (Path(self.temp_dir) / "a.txt").write_text("a")
+        (Path(self.temp_dir) / "subdir").mkdir()
+        (Path(self.temp_dir) / "subdir" / "b.txt").write_text("b")
+
+    def tearDown(self) -> None:
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_fwalk_yields_directory_quadruples(self) -> None:
+        if not hasattr(os, "fwalk"):
+            self.skipTest("fwalk not available on this platform")
+        result = list(fwalk(self.temp_dir))
+        self.assertGreaterEqual(len(result), 2)
+        root = result[0]
+        self.assertEqual(root[0], self.temp_dir)
+        self.assertIn("subdir", root[1])
+        self.assertEqual(root[2], ["a.txt"])
+        self.assertIsInstance(root[3], int)
+        self.assertGreaterEqual(root[3], 0)
+
+    def test_fwalk_dir_fd_relative_top(self) -> None:
+        if not hasattr(os, "fwalk"):
+            self.skipTest("fwalk not available on this platform")
+        dir_fd = os.open(self.temp_dir, os.O_RDONLY)
+        try:
+            result = list(fwalk("subdir", dir_fd=dir_fd))
+        finally:
+            os.close(dir_fd)
+        self.assertEqual(result[0][2], ["b.txt"])
+
+    def test_fwalk_delegates_to_stdlib(self) -> None:
+        sentinel = [("top", [], [], 3)]
+        with mock.patch.object(os, "fwalk", return_value=sentinel) as mock_fwalk:
+            self.assertEqual(fwalk("top", topdown=False, onerror=None), sentinel)
+            mock_fwalk.assert_called_once_with(
+                "top", topdown=False, onerror=None, follow_symlinks=False, dir_fd=None
+            )
+
+    def test_fwalk_type_error(self) -> None:
+        for bad_top in [123, 1.5, None, True]:
+            with self.subTest(top=bad_top):
+                with self.assertRaises(TypeError):
+                    fwalk(bad_top)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fwalk(self.temp_dir, topdown=1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fwalk(self.temp_dir, onerror=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fwalk(self.temp_dir, follow_symlinks=1)  # type: ignore[arg-type]
+        for bad_dir_fd in ["3", 1.5, True]:
+            with self.subTest(dir_fd=bad_dir_fd):
+                with self.assertRaises(TypeError):
+                    fwalk(self.temp_dir, dir_fd=bad_dir_fd)  # type: ignore[arg-type]
+
+    def test_fwalk_value_error_dir_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            fwalk(self.temp_dir, dir_fd=-1)
+
+    def test_fwalk_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                fwalk(self.temp_dir)
+
+
+class TestPidfdOpen(unittest.TestCase):
+    def test_pidfd_open_self(self) -> None:
+        if not hasattr(os, "pidfd_open"):
+            self.skipTest("pidfd_open not available on this platform")
+        fd = pidfd_open(os.getpid())
+        try:
+            self.assertIsInstance(fd, int)
+            self.assertGreaterEqual(fd, 0)
+        finally:
+            os.close(fd)
+
+    def test_pidfd_open_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "pidfd_open", return_value=42) as mock_open:
+            self.assertEqual(pidfd_open(os.getpid(), 0), 42)
+            mock_open.assert_called_once_with(os.getpid(), 0)
+
+    def test_pidfd_open_type_error(self) -> None:
+        for bad_pid in ["1", 1.5, None, True]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    pidfd_open(bad_pid)  # type: ignore[arg-type]
+        for bad_flags in ["0", 0.5, None, False]:
+            with self.subTest(flags=bad_flags):
+                with self.assertRaises(TypeError):
+                    pidfd_open(1, bad_flags)  # type: ignore[arg-type]
+
+    def test_pidfd_open_value_error(self) -> None:
+        for bad_pid in [0, -1]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(ValueError):
+                    pidfd_open(bad_pid)
+        with self.assertRaises(ValueError):
+            pidfd_open(1, -1)
+
+    def test_pidfd_open_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                pidfd_open(1)
+
+
+class TestEventfd(unittest.TestCase):
+    def test_eventfd_initial_value(self) -> None:
+        if not hasattr(os, "eventfd"):
+            self.skipTest("eventfd not available on this platform")
+        fd = eventfd(7)
+        try:
+            self.assertIsInstance(fd, int)
+            self.assertGreaterEqual(fd, 0)
+            self.assertEqual(os.eventfd_read(fd), 7)
+        finally:
+            os.close(fd)
+
+    def test_eventfd_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "eventfd", return_value=42) as mock_eventfd:
+            self.assertEqual(eventfd(3, 0), 42)
+            mock_eventfd.assert_called_once_with(3, 0)
+
+    def test_eventfd_type_error(self) -> None:
+        for bad_initval in ["0", 1.5, None, True]:
+            with self.subTest(initval=bad_initval):
+                with self.assertRaises(TypeError):
+                    eventfd(bad_initval)  # type: ignore[arg-type]
+        for bad_flags in ["0", 0.5, None, False]:
+            with self.subTest(flags=bad_flags):
+                with self.assertRaises(TypeError):
+                    eventfd(0, bad_flags)  # type: ignore[arg-type]
+
+    def test_eventfd_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            eventfd(-1)
+        with self.assertRaises(ValueError):
+            eventfd(0, -1)
+
+    def test_eventfd_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                eventfd(0)
+
+
+class TestEventfdRead(unittest.TestCase):
+    def test_eventfd_read_value(self) -> None:
+        if not hasattr(os, "eventfd_read"):
+            self.skipTest("eventfd_read not available on this platform")
+        fd = os.eventfd(9)
+        try:
+            self.assertEqual(eventfd_read(fd), 9)
+        finally:
+            os.close(fd)
+
+    def test_eventfd_read_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "eventfd_read", return_value=11) as mock_read:
+            self.assertEqual(eventfd_read(3), 11)
+            mock_read.assert_called_once_with(3)
+
+    def test_eventfd_read_type_error(self) -> None:
+        for bad in ["3", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    eventfd_read(bad)  # type: ignore[arg-type]
+
+    def test_eventfd_read_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            eventfd_read(-1)
+
+    def test_eventfd_read_invalid_fd_oserror(self) -> None:
+        if not hasattr(os, "eventfd_read"):
+            self.skipTest("eventfd_read not available on this platform")
+        with self.assertRaises(OSError):
+            eventfd_read(999999)
+
+    def test_eventfd_read_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                eventfd_read(3)
+
+
+class TestEventfdWrite(unittest.TestCase):
+    def test_eventfd_write_increments_counter(self) -> None:
+        if not hasattr(os, "eventfd_write"):
+            self.skipTest("eventfd_write not available on this platform")
+        fd = os.eventfd(0)
+        try:
+            eventfd_write(fd, 5)
+            self.assertEqual(os.eventfd_read(fd), 5)
+        finally:
+            os.close(fd)
+
+    def test_eventfd_write_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "eventfd_write", return_value=None) as mock_write:
+            eventfd_write(3, 4)
+            mock_write.assert_called_once_with(3, 4)
+
+    def test_eventfd_write_type_error(self) -> None:
+        for bad_fd in ["3", 1.5, None, True]:
+            with self.subTest(fd=bad_fd):
+                with self.assertRaises(TypeError):
+                    eventfd_write(bad_fd, 1)  # type: ignore[arg-type]
+        for bad_value in ["1", 0.5, None, False]:
+            with self.subTest(value=bad_value):
+                with self.assertRaises(TypeError):
+                    eventfd_write(3, bad_value)  # type: ignore[arg-type]
+
+    def test_eventfd_write_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            eventfd_write(-1, 1)
+        with self.assertRaises(ValueError):
+            eventfd_write(3, -1)
+
+    def test_eventfd_write_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                eventfd_write(3, 1)
+
+
+class TestSendfile(unittest.TestCase):
+    def _round_trip(self, offset: int | None) -> tuple[int, bytes]:
+        tmp = tempfile.mkdtemp()
+        try:
+            src_path = Path(tmp) / "src.bin"
+            dst_path = Path(tmp) / "dst.bin"
+            src_path.write_bytes(b"hello world")
+            src_fd = os.open(str(src_path), os.O_RDONLY)
+            dst_fd = os.open(str(dst_path), os.O_WRONLY | os.O_CREAT, 0o644)
+            try:
+                copied = sendfile(dst_fd, src_fd, offset, 5)
+            finally:
+                os.close(src_fd)
+                os.close(dst_fd)
+            return copied, dst_path.read_bytes()
+        finally:
+            import shutil
+
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_sendfile_with_offset(self) -> None:
+        if not hasattr(os, "sendfile"):
+            self.skipTest("sendfile not available on this platform")
+        copied, data = self._round_trip(6)
+        self.assertEqual(copied, 5)
+        self.assertEqual(data, b"world")
+
+    def test_sendfile_with_none_offset(self) -> None:
+        if not hasattr(os, "sendfile"):
+            self.skipTest("sendfile not available on this platform")
+        copied, data = self._round_trip(None)
+        self.assertEqual(copied, 5)
+        self.assertEqual(data, b"hello")
+
+    def test_sendfile_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "sendfile", return_value=4) as mock_sendfile:
+            self.assertEqual(sendfile(2, 3, 0, 10), 4)
+            mock_sendfile.assert_called_once_with(2, 3, 0, 10)
+
+    def test_sendfile_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(out_fd=bad):
+                with self.assertRaises(TypeError):
+                    sendfile(bad, 3, 0, 1)  # type: ignore[arg-type]
+            with self.subTest(in_fd=bad):
+                with self.assertRaises(TypeError):
+                    sendfile(2, bad, 0, 1)  # type: ignore[arg-type]
+            with self.subTest(count=bad):
+                with self.assertRaises(TypeError):
+                    sendfile(2, 3, 0, bad)  # type: ignore[arg-type]
+        for bad_offset in ["0", 0.5, True]:
+            with self.subTest(offset=bad_offset):
+                with self.assertRaises(TypeError):
+                    sendfile(2, 3, bad_offset, 1)  # type: ignore[arg-type]
+
+    def test_sendfile_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            sendfile(-1, 3, 0, 1)
+        with self.assertRaises(ValueError):
+            sendfile(2, -1, 0, 1)
+        with self.assertRaises(ValueError):
+            sendfile(2, 3, -1, 1)
+        with self.assertRaises(ValueError):
+            sendfile(2, 3, 0, -1)
+
+    def test_sendfile_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sendfile(2, 3, 0, 1)
+
+
+class TestPosixFallocate(unittest.TestCase):
+    def test_posix_fallocate_extends_file(self) -> None:
+        if not hasattr(os, "posix_fallocate"):
+            self.skipTest("posix_fallocate not available on this platform")
+        fd, path = tempfile.mkstemp()
+        try:
+            posix_fallocate(fd, 0, 10)
+            self.assertGreaterEqual(os.fstat(fd).st_size, 10)
+        finally:
+            os.close(fd)
+            os.unlink(path)
+
+    def test_posix_fallocate_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(
+            os, "posix_fallocate", return_value=None
+        ) as mock_fallocate:
+            posix_fallocate(3, 0, 10)
+            mock_fallocate.assert_called_once_with(3, 0, 10)
+
+    def test_posix_fallocate_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    posix_fallocate(bad, 0, 1)  # type: ignore[arg-type]
+            with self.subTest(offset=bad):
+                with self.assertRaises(TypeError):
+                    posix_fallocate(3, bad, 1)  # type: ignore[arg-type]
+            with self.subTest(length=bad):
+                with self.assertRaises(TypeError):
+                    posix_fallocate(3, 0, bad)  # type: ignore[arg-type]
+
+    def test_posix_fallocate_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            posix_fallocate(-1, 0, 1)
+        with self.assertRaises(ValueError):
+            posix_fallocate(3, -1, 1)
+        for bad_length in [0, -1]:
+            with self.subTest(length=bad_length):
+                with self.assertRaises(ValueError):
+                    posix_fallocate(3, 0, bad_length)
+
+    def test_posix_fallocate_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                posix_fallocate(3, 0, 1)
+
+
+class TestCopyFileRange(unittest.TestCase):
+    def _round_trip(
+        self, offset_src: int | None, offset_dst: int | None
+    ) -> tuple[int, bytes]:
+        tmp = tempfile.mkdtemp()
+        try:
+            src_path = Path(tmp) / "src.bin"
+            dst_path = Path(tmp) / "dst.bin"
+            src_path.write_bytes(b"hello world")
+            src_fd = os.open(str(src_path), os.O_RDONLY)
+            dst_fd = os.open(str(dst_path), os.O_WRONLY | os.O_CREAT, 0o644)
+            try:
+                copied = copy_file_range(
+                    src_fd, dst_fd, 5, offset_src=offset_src, offset_dst=offset_dst
+                )
+            finally:
+                os.close(src_fd)
+                os.close(dst_fd)
+            return copied, dst_path.read_bytes()
+        finally:
+            import shutil
+
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_copy_file_range_with_offsets(self) -> None:
+        if not hasattr(os, "copy_file_range"):
+            self.skipTest("copy_file_range not available on this platform")
+        copied, data = self._round_trip(6, 0)
+        self.assertEqual(copied, 5)
+        self.assertEqual(data, b"world")
+
+    def test_copy_file_range_with_none_offsets(self) -> None:
+        if not hasattr(os, "copy_file_range"):
+            self.skipTest("copy_file_range not available on this platform")
+        copied, data = self._round_trip(None, None)
+        self.assertEqual(copied, 5)
+        self.assertEqual(data, b"hello")
+
+    def test_copy_file_range_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(
+            os, "copy_file_range", return_value=4
+        ) as mock_copy:
+            self.assertEqual(
+                copy_file_range(3, 4, 10, offset_src=1, offset_dst=2), 4
+            )
+            mock_copy.assert_called_once_with(
+                3, 4, 10, offset_src=1, offset_dst=2
+            )
+
+    def test_copy_file_range_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(src=bad):
+                with self.assertRaises(TypeError):
+                    copy_file_range(bad, 4, 1)  # type: ignore[arg-type]
+            with self.subTest(dst=bad):
+                with self.assertRaises(TypeError):
+                    copy_file_range(3, bad, 1)  # type: ignore[arg-type]
+            with self.subTest(count=bad):
+                with self.assertRaises(TypeError):
+                    copy_file_range(3, 4, bad)  # type: ignore[arg-type]
+        for bad_offset in ["0", 0.5, True]:
+            with self.subTest(offset_src=bad_offset):
+                with self.assertRaises(TypeError):
+                    copy_file_range(3, 4, 1, offset_src=bad_offset)  # type: ignore[arg-type]
+            with self.subTest(offset_dst=bad_offset):
+                with self.assertRaises(TypeError):
+                    copy_file_range(3, 4, 1, offset_dst=bad_offset)  # type: ignore[arg-type]
+
+    def test_copy_file_range_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            copy_file_range(-1, 4, 1)
+        with self.assertRaises(ValueError):
+            copy_file_range(3, -1, 1)
+        with self.assertRaises(ValueError):
+            copy_file_range(3, 4, -1)
+        with self.assertRaises(ValueError):
+            copy_file_range(3, 4, 1, offset_src=-1)
+        with self.assertRaises(ValueError):
+            copy_file_range(3, 4, 1, offset_dst=-1)
+
+    def test_copy_file_range_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                copy_file_range(3, 4, 1)
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

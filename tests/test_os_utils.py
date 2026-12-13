@@ -23,10 +23,14 @@ from os_utils import (
     close,
     closerange,
     confstr,
+    copy_file_range,
     ctermid,
     device_encoding,
     dup,
     dup2,
+    eventfd,
+    eventfd_read,
+    eventfd_write,
     expand_path,
     fchdir,
     fchmod,
@@ -42,6 +46,7 @@ from os_utils import (
     fstatvfs,
     fsync,
     ftruncate,
+    fwalk,
     get_blocking,
     get_cpu_count,
     get_cwd,
@@ -93,8 +98,10 @@ from os_utils import (
     mkfifo,
     nice,
     pathconf,
+    pidfd_open,
     pipe,
     pipe2,
+    posix_fallocate,
     pread,
     preadv,
     pwrite,
@@ -121,6 +128,7 @@ from os_utils import (
     sched_setparam,
     sched_setscheduler,
     sched_yield,
+    sendfile,
     set_blocking,
     set_env_var,
     set_inheritable,
@@ -4999,3 +5007,429 @@ class TestMemfdCreate(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 memfd_create("name")
+
+
+class TestFwalk(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.mkdtemp()
+        (Path(self.temp_dir) / "a.txt").write_text("a")
+        (Path(self.temp_dir) / "subdir").mkdir()
+        (Path(self.temp_dir) / "subdir" / "b.txt").write_text("b")
+
+    def tearDown(self) -> None:
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_fwalk_yields_directory_quadruples(self) -> None:
+        if not hasattr(os, "fwalk"):
+            self.skipTest("fwalk not available on this platform")
+        result = list(fwalk(self.temp_dir))
+        self.assertGreaterEqual(len(result), 2)
+        root = result[0]
+        self.assertEqual(root[0], self.temp_dir)
+        self.assertIn("subdir", root[1])
+        self.assertEqual(root[2], ["a.txt"])
+        self.assertIsInstance(root[3], int)
+        self.assertGreaterEqual(root[3], 0)
+
+    def test_fwalk_dir_fd_relative_top(self) -> None:
+        if not hasattr(os, "fwalk"):
+            self.skipTest("fwalk not available on this platform")
+        dir_fd = os.open(self.temp_dir, os.O_RDONLY)
+        try:
+            result = list(fwalk("subdir", dir_fd=dir_fd))
+        finally:
+            os.close(dir_fd)
+        self.assertEqual(result[0][2], ["b.txt"])
+
+    def test_fwalk_delegates_to_stdlib(self) -> None:
+        sentinel = [("top", [], [], 3)]
+        with mock.patch.object(os, "fwalk", return_value=sentinel) as mock_fwalk:
+            self.assertEqual(fwalk("top", topdown=False, onerror=None), sentinel)
+            mock_fwalk.assert_called_once_with(
+                "top", topdown=False, onerror=None, follow_symlinks=False, dir_fd=None
+            )
+
+    def test_fwalk_type_error(self) -> None:
+        for bad_top in [123, 1.5, None, True]:
+            with self.subTest(top=bad_top):
+                with self.assertRaises(TypeError):
+                    fwalk(bad_top)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fwalk(self.temp_dir, topdown=1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fwalk(self.temp_dir, onerror=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fwalk(self.temp_dir, follow_symlinks=1)  # type: ignore[arg-type]
+        for bad_dir_fd in ["3", 1.5, True]:
+            with self.subTest(dir_fd=bad_dir_fd):
+                with self.assertRaises(TypeError):
+                    fwalk(self.temp_dir, dir_fd=bad_dir_fd)  # type: ignore[arg-type]
+
+    def test_fwalk_value_error_dir_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            fwalk(self.temp_dir, dir_fd=-1)
+
+    def test_fwalk_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                fwalk(self.temp_dir)
+
+
+class TestPidfdOpen(unittest.TestCase):
+    def test_pidfd_open_self(self) -> None:
+        if not hasattr(os, "pidfd_open"):
+            self.skipTest("pidfd_open not available on this platform")
+        fd = pidfd_open(os.getpid())
+        try:
+            self.assertIsInstance(fd, int)
+            self.assertGreaterEqual(fd, 0)
+        finally:
+            os.close(fd)
+
+    def test_pidfd_open_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "pidfd_open", return_value=42) as mock_open:
+            self.assertEqual(pidfd_open(os.getpid(), 0), 42)
+            mock_open.assert_called_once_with(os.getpid(), 0)
+
+    def test_pidfd_open_type_error(self) -> None:
+        for bad_pid in ["1", 1.5, None, True]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(TypeError):
+                    pidfd_open(bad_pid)  # type: ignore[arg-type]
+        for bad_flags in ["0", 0.5, None, False]:
+            with self.subTest(flags=bad_flags):
+                with self.assertRaises(TypeError):
+                    pidfd_open(1, bad_flags)  # type: ignore[arg-type]
+
+    def test_pidfd_open_value_error(self) -> None:
+        for bad_pid in [0, -1]:
+            with self.subTest(pid=bad_pid):
+                with self.assertRaises(ValueError):
+                    pidfd_open(bad_pid)
+        with self.assertRaises(ValueError):
+            pidfd_open(1, -1)
+
+    def test_pidfd_open_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                pidfd_open(1)
+
+
+class TestEventfd(unittest.TestCase):
+    def test_eventfd_initial_value(self) -> None:
+        if not hasattr(os, "eventfd"):
+            self.skipTest("eventfd not available on this platform")
+        fd = eventfd(7)
+        try:
+            self.assertIsInstance(fd, int)
+            self.assertGreaterEqual(fd, 0)
+            self.assertEqual(os.eventfd_read(fd), 7)
+        finally:
+            os.close(fd)
+
+    def test_eventfd_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "eventfd", return_value=42) as mock_eventfd:
+            self.assertEqual(eventfd(3, 0), 42)
+            mock_eventfd.assert_called_once_with(3, 0)
+
+    def test_eventfd_type_error(self) -> None:
+        for bad_initval in ["0", 1.5, None, True]:
+            with self.subTest(initval=bad_initval):
+                with self.assertRaises(TypeError):
+                    eventfd(bad_initval)  # type: ignore[arg-type]
+        for bad_flags in ["0", 0.5, None, False]:
+            with self.subTest(flags=bad_flags):
+                with self.assertRaises(TypeError):
+                    eventfd(0, bad_flags)  # type: ignore[arg-type]
+
+    def test_eventfd_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            eventfd(-1)
+        with self.assertRaises(ValueError):
+            eventfd(0, -1)
+
+    def test_eventfd_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                eventfd(0)
+
+
+class TestEventfdRead(unittest.TestCase):
+    def test_eventfd_read_value(self) -> None:
+        if not hasattr(os, "eventfd_read"):
+            self.skipTest("eventfd_read not available on this platform")
+        fd = os.eventfd(9)
+        try:
+            self.assertEqual(eventfd_read(fd), 9)
+        finally:
+            os.close(fd)
+
+    def test_eventfd_read_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "eventfd_read", return_value=11) as mock_read:
+            self.assertEqual(eventfd_read(3), 11)
+            mock_read.assert_called_once_with(3)
+
+    def test_eventfd_read_type_error(self) -> None:
+        for bad in ["3", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    eventfd_read(bad)  # type: ignore[arg-type]
+
+    def test_eventfd_read_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            eventfd_read(-1)
+
+    def test_eventfd_read_invalid_fd_oserror(self) -> None:
+        if not hasattr(os, "eventfd_read"):
+            self.skipTest("eventfd_read not available on this platform")
+        with self.assertRaises(OSError):
+            eventfd_read(999999)
+
+    def test_eventfd_read_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                eventfd_read(3)
+
+
+class TestEventfdWrite(unittest.TestCase):
+    def test_eventfd_write_increments_counter(self) -> None:
+        if not hasattr(os, "eventfd_write"):
+            self.skipTest("eventfd_write not available on this platform")
+        fd = os.eventfd(0)
+        try:
+            eventfd_write(fd, 5)
+            self.assertEqual(os.eventfd_read(fd), 5)
+        finally:
+            os.close(fd)
+
+    def test_eventfd_write_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "eventfd_write", return_value=None) as mock_write:
+            eventfd_write(3, 4)
+            mock_write.assert_called_once_with(3, 4)
+
+    def test_eventfd_write_type_error(self) -> None:
+        for bad_fd in ["3", 1.5, None, True]:
+            with self.subTest(fd=bad_fd):
+                with self.assertRaises(TypeError):
+                    eventfd_write(bad_fd, 1)  # type: ignore[arg-type]
+        for bad_value in ["1", 0.5, None, False]:
+            with self.subTest(value=bad_value):
+                with self.assertRaises(TypeError):
+                    eventfd_write(3, bad_value)  # type: ignore[arg-type]
+
+    def test_eventfd_write_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            eventfd_write(-1, 1)
+        with self.assertRaises(ValueError):
+            eventfd_write(3, -1)
+
+    def test_eventfd_write_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                eventfd_write(3, 1)
+
+
+class TestSendfile(unittest.TestCase):
+    def _round_trip(self, offset: int | None) -> tuple[int, bytes]:
+        tmp = tempfile.mkdtemp()
+        try:
+            src_path = Path(tmp) / "src.bin"
+            dst_path = Path(tmp) / "dst.bin"
+            src_path.write_bytes(b"hello world")
+            src_fd = os.open(str(src_path), os.O_RDONLY)
+            dst_fd = os.open(str(dst_path), os.O_WRONLY | os.O_CREAT, 0o644)
+            try:
+                copied = sendfile(dst_fd, src_fd, offset, 5)
+            finally:
+                os.close(src_fd)
+                os.close(dst_fd)
+            return copied, dst_path.read_bytes()
+        finally:
+            import shutil
+
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_sendfile_with_offset(self) -> None:
+        if not hasattr(os, "sendfile"):
+            self.skipTest("sendfile not available on this platform")
+        copied, data = self._round_trip(6)
+        self.assertEqual(copied, 5)
+        self.assertEqual(data, b"world")
+
+    def test_sendfile_with_none_offset(self) -> None:
+        if not hasattr(os, "sendfile"):
+            self.skipTest("sendfile not available on this platform")
+        copied, data = self._round_trip(None)
+        self.assertEqual(copied, 5)
+        self.assertEqual(data, b"hello")
+
+    def test_sendfile_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "sendfile", return_value=4) as mock_sendfile:
+            self.assertEqual(sendfile(2, 3, 0, 10), 4)
+            mock_sendfile.assert_called_once_with(2, 3, 0, 10)
+
+    def test_sendfile_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(out_fd=bad):
+                with self.assertRaises(TypeError):
+                    sendfile(bad, 3, 0, 1)  # type: ignore[arg-type]
+            with self.subTest(in_fd=bad):
+                with self.assertRaises(TypeError):
+                    sendfile(2, bad, 0, 1)  # type: ignore[arg-type]
+            with self.subTest(count=bad):
+                with self.assertRaises(TypeError):
+                    sendfile(2, 3, 0, bad)  # type: ignore[arg-type]
+        for bad_offset in ["0", 0.5, True]:
+            with self.subTest(offset=bad_offset):
+                with self.assertRaises(TypeError):
+                    sendfile(2, 3, bad_offset, 1)  # type: ignore[arg-type]
+
+    def test_sendfile_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            sendfile(-1, 3, 0, 1)
+        with self.assertRaises(ValueError):
+            sendfile(2, -1, 0, 1)
+        with self.assertRaises(ValueError):
+            sendfile(2, 3, -1, 1)
+        with self.assertRaises(ValueError):
+            sendfile(2, 3, 0, -1)
+
+    def test_sendfile_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                sendfile(2, 3, 0, 1)
+
+
+class TestPosixFallocate(unittest.TestCase):
+    def test_posix_fallocate_extends_file(self) -> None:
+        if not hasattr(os, "posix_fallocate"):
+            self.skipTest("posix_fallocate not available on this platform")
+        fd, path = tempfile.mkstemp()
+        try:
+            posix_fallocate(fd, 0, 10)
+            self.assertGreaterEqual(os.fstat(fd).st_size, 10)
+        finally:
+            os.close(fd)
+            os.unlink(path)
+
+    def test_posix_fallocate_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(
+            os, "posix_fallocate", return_value=None
+        ) as mock_fallocate:
+            posix_fallocate(3, 0, 10)
+            mock_fallocate.assert_called_once_with(3, 0, 10)
+
+    def test_posix_fallocate_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    posix_fallocate(bad, 0, 1)  # type: ignore[arg-type]
+            with self.subTest(offset=bad):
+                with self.assertRaises(TypeError):
+                    posix_fallocate(3, bad, 1)  # type: ignore[arg-type]
+            with self.subTest(length=bad):
+                with self.assertRaises(TypeError):
+                    posix_fallocate(3, 0, bad)  # type: ignore[arg-type]
+
+    def test_posix_fallocate_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            posix_fallocate(-1, 0, 1)
+        with self.assertRaises(ValueError):
+            posix_fallocate(3, -1, 1)
+        for bad_length in [0, -1]:
+            with self.subTest(length=bad_length):
+                with self.assertRaises(ValueError):
+                    posix_fallocate(3, 0, bad_length)
+
+    def test_posix_fallocate_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                posix_fallocate(3, 0, 1)
+
+
+class TestCopyFileRange(unittest.TestCase):
+    def _round_trip(
+        self, offset_src: int | None, offset_dst: int | None
+    ) -> tuple[int, bytes]:
+        tmp = tempfile.mkdtemp()
+        try:
+            src_path = Path(tmp) / "src.bin"
+            dst_path = Path(tmp) / "dst.bin"
+            src_path.write_bytes(b"hello world")
+            src_fd = os.open(str(src_path), os.O_RDONLY)
+            dst_fd = os.open(str(dst_path), os.O_WRONLY | os.O_CREAT, 0o644)
+            try:
+                copied = copy_file_range(
+                    src_fd, dst_fd, 5, offset_src=offset_src, offset_dst=offset_dst
+                )
+            finally:
+                os.close(src_fd)
+                os.close(dst_fd)
+            return copied, dst_path.read_bytes()
+        finally:
+            import shutil
+
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_copy_file_range_with_offsets(self) -> None:
+        if not hasattr(os, "copy_file_range"):
+            self.skipTest("copy_file_range not available on this platform")
+        copied, data = self._round_trip(6, 0)
+        self.assertEqual(copied, 5)
+        self.assertEqual(data, b"world")
+
+    def test_copy_file_range_with_none_offsets(self) -> None:
+        if not hasattr(os, "copy_file_range"):
+            self.skipTest("copy_file_range not available on this platform")
+        copied, data = self._round_trip(None, None)
+        self.assertEqual(copied, 5)
+        self.assertEqual(data, b"hello")
+
+    def test_copy_file_range_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(
+            os, "copy_file_range", return_value=4
+        ) as mock_copy:
+            self.assertEqual(
+                copy_file_range(3, 4, 10, offset_src=1, offset_dst=2), 4
+            )
+            mock_copy.assert_called_once_with(
+                3, 4, 10, offset_src=1, offset_dst=2
+            )
+
+    def test_copy_file_range_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(src=bad):
+                with self.assertRaises(TypeError):
+                    copy_file_range(bad, 4, 1)  # type: ignore[arg-type]
+            with self.subTest(dst=bad):
+                with self.assertRaises(TypeError):
+                    copy_file_range(3, bad, 1)  # type: ignore[arg-type]
+            with self.subTest(count=bad):
+                with self.assertRaises(TypeError):
+                    copy_file_range(3, 4, bad)  # type: ignore[arg-type]
+        for bad_offset in ["0", 0.5, True]:
+            with self.subTest(offset_src=bad_offset):
+                with self.assertRaises(TypeError):
+                    copy_file_range(3, 4, 1, offset_src=bad_offset)  # type: ignore[arg-type]
+            with self.subTest(offset_dst=bad_offset):
+                with self.assertRaises(TypeError):
+                    copy_file_range(3, 4, 1, offset_dst=bad_offset)  # type: ignore[arg-type]
+
+    def test_copy_file_range_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            copy_file_range(-1, 4, 1)
+        with self.assertRaises(ValueError):
+            copy_file_range(3, -1, 1)
+        with self.assertRaises(ValueError):
+            copy_file_range(3, 4, -1)
+        with self.assertRaises(ValueError):
+            copy_file_range(3, 4, 1, offset_src=-1)
+        with self.assertRaises(ValueError):
+            copy_file_range(3, 4, 1, offset_dst=-1)
+
+    def test_copy_file_range_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                copy_file_range(3, 4, 1)
