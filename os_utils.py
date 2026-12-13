@@ -10,6 +10,7 @@ import math
 import os
 import platform
 import shutil
+from collections.abc import Mapping
 from typing import IO, Any, Callable, Dict, Iterator, Optional, Sequence
 
 __all__: list[str] = [
@@ -51,6 +52,7 @@ __all__: list[str] = [
     "get_env_var",
     "get_egid",
     "get_euid",
+    "get_exec_path",
     "get_gid",
     "getresgid",
     "getresuid",
@@ -84,6 +86,7 @@ __all__: list[str] = [
     "link",
     "listdir",
     "listxattr",
+    "lockf",
     "lseek",
     "lstat",
     "major",
@@ -92,6 +95,7 @@ __all__: list[str] = [
     "minor",
     "mkdir",
     "mkfifo",
+    "mknod",
     "makedirs",
     "nice",
     "pathconf",
@@ -145,6 +149,7 @@ __all__: list[str] = [
     "setpriority",
     "setsid",
     "setxattr",
+    "splice",
     "stat",
     "statvfs",
     "strerror",
@@ -161,6 +166,9 @@ __all__: list[str] = [
     "urandom",
     "utime",
     "walk",
+    "wait3",
+    "wait4",
+    "waitid",
     "waitpid",
     "waitstatus_to_exitcode",
     "WCOREDUMP",
@@ -6003,6 +6011,412 @@ def copy_file_range(
     return os.copy_file_range(
         src, dst, count, offset_src=offset_src, offset_dst=offset_dst
     )
+
+
+def splice(
+    src: int,
+    dst: int,
+    count: int,
+    offset_src: Optional[int] = None,
+    offset_dst: Optional[int] = None,
+    flags: int = 0,
+) -> int:
+    """Transfer bytes between a pipe and a file descriptor.
+
+    Delegates to :func:`os.splice` (Linux only), which transfers up to
+    *count* bytes from *src* to *dst*, where at least one of the two
+    descriptors must be a pipe. If *offset_src* is not ``None``, reading
+    starts at that offset in *src* and its file position is not changed;
+    otherwise reading starts at the current file position (required for
+    a pipe). The same applies to *offset_dst*. *flags* may combine the
+    ``SPLICE_F_*`` constants from the :mod:`os` module (for example
+    :data:`os.SPLICE_F_MOVE` or :data:`os.SPLICE_F_NONBLOCK`).
+
+    Args:
+        src: Source file descriptor (a non-negative int).
+        dst: Destination file descriptor (a non-negative int).
+        count: Maximum number of bytes to transfer (a non-negative int).
+        offset_src: Starting offset in *src*, or ``None`` for its current
+            position (a non-negative int or ``None``).
+        offset_dst: Starting offset in *dst*, or ``None`` for its current
+            position (a non-negative int or ``None``).
+        flags: Transfer flags (a non-negative int).
+
+    Returns:
+        The number of bytes transferred (a non-negative int).
+
+    Raises:
+        TypeError: If ``src``/``dst``/``count``/``flags`` is not an int
+            (including ``bool``), or ``offset_src``/``offset_dst`` is
+            neither ``None`` nor an int (including ``bool``).
+        ValueError: If ``src``, ``dst``, ``count``, or ``flags`` is
+            negative, or a non-``None`` offset is negative.
+        NotImplementedError: If the platform does not support ``splice``.
+        OSError: If either descriptor is invalid, neither descriptor is
+            a pipe, an explicit offset is given for a pipe, or the
+            transfer otherwise fails.  # audit-ignore: OSError
+            Delegated to :func:`os.splice`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "splice"):
+        ...     src_r, src_w = os.pipe()
+        ...     dst_r, dst_w = os.pipe()
+        ...     _ = os.write(src_w, b"hello world")
+        ...     copied = splice(src_r, dst_w, 5)
+        ...     result = copied == 5 and os.read(dst_r, 5) == b"hello"
+        ...     for fd in (src_r, src_w, dst_r, dst_w):
+        ...         os.close(fd)
+        ...     result
+        True
+    """
+    if not isinstance(src, int) or isinstance(src, bool):
+        raise TypeError("src must be an integer")
+    if src < 0:
+        raise ValueError("src must be non-negative")
+    if not isinstance(dst, int) or isinstance(dst, bool):
+        raise TypeError("dst must be an integer")
+    if dst < 0:
+        raise ValueError("dst must be non-negative")
+    if not isinstance(count, int) or isinstance(count, bool):
+        raise TypeError("count must be an integer")
+    if count < 0:
+        raise ValueError("count must be non-negative")
+    if offset_src is not None:
+        if not isinstance(offset_src, int) or isinstance(offset_src, bool):
+            raise TypeError("offset_src must be an integer or None")
+        if offset_src < 0:
+            raise ValueError("offset_src must be non-negative")
+    if offset_dst is not None:
+        if not isinstance(offset_dst, int) or isinstance(offset_dst, bool):
+            raise TypeError("offset_dst must be an integer or None")
+        if offset_dst < 0:
+            raise ValueError("offset_dst must be non-negative")
+    if not isinstance(flags, int) or isinstance(flags, bool):
+        raise TypeError("flags must be an integer")
+    if flags < 0:
+        raise ValueError("flags must be non-negative")
+    if not hasattr(os, "splice"):
+        raise NotImplementedError("splice is not available on this platform")
+    return os.splice(
+        src, dst, count, offset_src=offset_src, offset_dst=offset_dst, flags=flags
+    )
+
+
+def mknod(
+    path: str,
+    mode: int = 0o600,
+    device: int = 0,
+    *,
+    dir_fd: Optional[int] = None,
+) -> None:
+    """Create a filesystem node at *path*.
+
+    Delegates to :func:`os.mknod` (Unix only), which creates a node (a
+    regular file, a device special file, or a named pipe, according to
+    the file-type bits in *mode*, combined bitwise with one of
+    ``S_IFREG``, ``S_IFCHR``, ``S_IFBLK``, or ``S_IFIFO``) at *path*.
+    *device* selects the device for ``S_IFCHR``/``S_IFBLK`` nodes (see
+    :func:`os.makedev`). If *dir_fd* is not ``None``, *path* is
+    interpreted relative to that directory descriptor.
+
+    Args:
+        path: Path of the node to create (a string).
+        mode: File type and permission bits (a non-negative int).
+        device: Device number for a special file (a non-negative int).
+        dir_fd: Directory descriptor that *path* is relative to, or
+            ``None`` (a non-negative int or ``None``).
+
+    Raises:
+        TypeError: If ``path`` is not a string, ``mode``/``device`` is
+            not an int (including ``bool``), or ``dir_fd`` is neither
+            ``None`` nor an int (including ``bool``).
+        ValueError: If ``mode`` or ``device`` is negative, or a
+            non-``None`` ``dir_fd`` is negative.
+        NotImplementedError: If the platform does not support ``mknod``.
+        OSError: If *path* already exists, its parent directory is
+            missing, permissions are denied, or *dir_fd* is invalid.
+            # audit-ignore: OSError
+            Delegated to :func:`os.mknod`.
+
+    Examples:
+        >>> import os, stat, tempfile
+        >>> if hasattr(os, "mknod"):
+        ...     with tempfile.TemporaryDirectory() as tmp:
+        ...         node = os.path.join(tmp, "node")
+        ...         mknod(node, stat.S_IFREG | 0o600)
+        ...         stat.S_ISREG(os.stat(node).st_mode)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if mode < 0:
+        raise ValueError("mode must be non-negative")
+    if not isinstance(device, int) or isinstance(device, bool):
+        raise TypeError("device must be an integer")
+    if device < 0:
+        raise ValueError("device must be non-negative")
+    if dir_fd is not None:
+        if not isinstance(dir_fd, int) or isinstance(dir_fd, bool):
+            raise TypeError("dir_fd must be an integer or None")
+        if dir_fd < 0:
+            raise ValueError("dir_fd must be non-negative")
+    if not hasattr(os, "mknod"):
+        raise NotImplementedError("mknod is not available on this platform")
+    os.mknod(path, mode=mode, device=device, dir_fd=dir_fd)
+
+
+def lockf(fd: int, command: int, length: int) -> None:
+    """Apply, test, or remove a POSIX lock on *fd*.
+
+    Delegates to :func:`os.lockf` (Unix only), which applies, tests, or
+    removes a POSIX lock on the open file specified by *fd*, starting at
+    its current file position and covering *length* bytes. A *length* of
+    ``0`` locks from the current position to the file's end; a negative
+    *length* locks the bytes before the current position. *command* is
+    one of :data:`os.F_LOCK`, :data:`os.F_TLOCK`, :data:`os.F_ULOCK`, or
+    :data:`os.F_TEST` (the lock is advisory and is not inherited by a
+    child process).
+
+    Args:
+        fd: Open file descriptor (a non-negative int).
+        command: Lock command (a non-negative int; use the ``F_*``
+            constants from the :mod:`os` module).
+        length: Number of bytes to lock; ``0`` means to the end of the
+            file and a negative value covers the bytes before the current
+            position (any int).
+
+    Raises:
+        TypeError: If ``fd``, ``command``, or ``length`` is not an int
+            (including ``bool``).
+        ValueError: If ``fd`` or ``command`` is negative.
+        NotImplementedError: If the platform does not support ``lockf``.
+        OSError: If ``fd`` is not a valid open file descriptor, the lock
+            cannot be obtained, or *command* is not a valid lock command.
+            # audit-ignore: OSError
+            Delegated to :func:`os.lockf`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> if hasattr(os, "lockf"):
+        ...     with tempfile.TemporaryDirectory() as tmp:
+        ...         path = os.path.join(tmp, "file.txt")
+        ...         fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
+        ...         _ = os.write(fd, b"data")
+        ...         lockf(fd, os.F_LOCK, 0)
+        ...         lockf(fd, os.F_TEST, 0)
+        ...         lockf(fd, os.F_ULOCK, 0)
+        ...         os.close(fd)
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(command, int) or isinstance(command, bool):
+        raise TypeError("command must be an integer")
+    if command < 0:
+        raise ValueError("command must be non-negative")
+    if not isinstance(length, int) or isinstance(length, bool):
+        raise TypeError("length must be an integer")
+    if not hasattr(os, "lockf"):
+        raise NotImplementedError("lockf is not available on this platform")
+    os.lockf(fd, command, length)
+
+
+def wait3(options: int = 0) -> tuple[int, int, Any]:
+    """Wait for any child process and return its ID, status, and usage.
+
+    Delegates to :func:`os.wait3` (Unix only), the resource-usage
+    companion to :func:`waitpid`: it waits for any child process to
+    change state (see :func:`os.waitpid` for the *options* flags, such
+    as ``WNOHANG``) and returns a ``(pid, status, rusage)`` tuple, where
+    *rusage* is the child's resource usage (an ``os.rusage`` object).
+
+    Args:
+        options: The wait flags (a non-negative int; for example
+            ``os.WNOHANG``).
+
+    Returns:
+        A ``(pid, status, rusage)`` tuple; *status* is ``0`` for a
+        normally exited child.
+
+    Raises:
+        TypeError: If *options* is not an int (including ``bool``).
+        ValueError: If *options* is negative.
+        NotImplementedError: If the platform does not support ``wait3``.
+        OSError: If the calling process has no children (for example
+            :exc:`ChildProcessError` when every child was already
+            reaped).  # audit-ignore: OSError
+            Delegated to :func:`os.wait3`.
+
+    Examples:
+        >>> import subprocess, sys
+        >>> if hasattr(os, "wait3"):
+        ...     proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        ...     pid, status, _rusage = wait3(0)
+        ...     pid == proc.pid and status == 0
+        True
+    """
+    if not isinstance(options, int) or isinstance(options, bool):
+        raise TypeError("options must be an integer")
+    if options < 0:
+        raise ValueError("options must be non-negative")
+    if not hasattr(os, "wait3"):
+        raise NotImplementedError("wait3 is not available on this platform")
+    return os.wait3(options)
+
+
+def wait4(pid: int, options: int = 0) -> tuple[int, int, Any]:
+    """Wait for a child and return its ID, status, and usage.
+
+    Delegates to :func:`os.wait4` (Unix only), the resource-usage
+    companion to :func:`waitpid`: it waits for the child identified by
+    *pid* (``0`` waits for any child) to change state (see
+    :func:`os.waitpid` for the *options* flags, such as ``WNOHANG``)
+    and returns a ``(pid, status, rusage)`` tuple, where *rusage* is the
+    child's resource usage (an ``os.rusage`` object).
+
+    Args:
+        pid: The child process ID, or ``0`` to wait for any child (a
+            non-negative int).
+        options: The wait flags (a non-negative int; for example
+            ``os.WNOHANG``).
+
+    Returns:
+        A ``(pid, status, rusage)`` tuple; *status* is ``0`` for a
+        normally exited child.
+
+    Raises:
+        TypeError: If *pid* or *options* is not an int (including
+            ``bool``).
+        ValueError: If *pid* or *options* is negative.
+        NotImplementedError: If the platform does not support ``wait4``.
+        OSError: If there is no matching child (for example
+            :exc:`ChildProcessError` when the child was already reaped).
+            # audit-ignore: OSError
+            Delegated to :func:`os.wait4`.
+
+    Examples:
+        >>> import subprocess, sys
+        >>> if hasattr(os, "wait4"):
+        ...     proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        ...     pid, status, _rusage = wait4(proc.pid, 0)
+        ...     pid == proc.pid and status == 0
+        True
+    """
+    if not isinstance(pid, int) or isinstance(pid, bool):
+        raise TypeError("pid must be an integer")
+    if pid < 0:
+        raise ValueError("pid must be non-negative")
+    if not isinstance(options, int) or isinstance(options, bool):
+        raise TypeError("options must be an integer")
+    if options < 0:
+        raise ValueError("options must be non-negative")
+    if not hasattr(os, "wait4"):
+        raise NotImplementedError("wait4 is not available on this platform")
+    return os.wait4(pid, options)
+
+
+def waitid(
+    idtype: int, id: int, options: int
+) -> Optional[os.waitid_result]:
+    """Wait for a process change and return a ``waitid_result``.
+
+    Delegates to :func:`os.waitid` (Unix only), the companion to
+    :func:`waitpid` that reports *why* a process changed state: *idtype*
+    selects what *id* identifies (``P_PID`` for a process ID, ``P_PGID``
+    for a process group ID, or ``P_ALL`` for any child, in which case
+    *id* is ignored), and *options* is built from ``WEXITED``,
+    ``WSTOPPED``, and/or ``WCONTINUED``, optionally ORed with ``WNOHANG``
+    or ``WNOWAIT``.
+
+    Args:
+        idtype: What *id* identifies (a non-negative int; use the
+            ``P_*`` constants from the :mod:`os` module).
+        id: The process or process group ID to wait for (a non-negative
+            int; ignored for ``P_ALL``).
+        options: The wait flags (a non-negative int; build it from the
+            ``W*`` constants from the :mod:`os` module).
+
+    Returns:
+        An ``os.waitid_result`` with ``si_pid``/``si_uid``/``si_signo``/
+        ``si_status``/``si_code`` fields, or ``None`` if ``WNOHANG`` was
+        specified and no child is in a waitable state.
+
+    Raises:
+        TypeError: If ``idtype``, ``id``, or ``options`` is not an int
+            (including ``bool``).
+        ValueError: If ``idtype``, ``id``, or ``options`` is negative.
+        NotImplementedError: If the platform does not support ``waitid``.
+        OSError: If there is no matching child (for example
+            :exc:`ChildProcessError`), or ``idtype``/``options`` is
+            invalid.  # audit-ignore: OSError
+            Delegated to :func:`os.waitid`.
+
+    Examples:
+        >>> import subprocess, sys
+        >>> if hasattr(os, "waitid"):
+        ...     proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        ...     result = waitid(os.P_PID, proc.pid, os.WEXITED)
+        ...     result.si_pid == proc.pid and result.si_status == 0
+        True
+    """
+    if not isinstance(idtype, int) or isinstance(idtype, bool):
+        raise TypeError("idtype must be an integer")
+    if idtype < 0:
+        raise ValueError("idtype must be non-negative")
+    if not isinstance(id, int) or isinstance(id, bool):
+        raise TypeError("id must be an integer")
+    if id < 0:
+        raise ValueError("id must be non-negative")
+    if not isinstance(options, int) or isinstance(options, bool):
+        raise TypeError("options must be an integer")
+    if options < 0:
+        raise ValueError("options must be non-negative")
+    if not hasattr(os, "waitid"):
+        raise NotImplementedError("waitid is not available on this platform")
+    return os.waitid(idtype, id, options)
+
+
+def get_exec_path(env: Optional[Mapping[str, str]] = None) -> list[str]:
+    """Return the directories searched for an executable.
+
+    Delegates to :func:`os.get_exec_path`, which returns the sequence of
+    directories that will be searched for a named executable (similar to
+    a shell) when launching a process. If *env* is ``None``,
+    :data:`os.environ` is used; if *env* has no ``"PATH"`` entry, the
+    operating system's default path is used instead.
+
+    Args:
+        env: Environment variable mapping to read ``"PATH"`` from, or
+            ``None`` for :data:`os.environ` (a mapping of strings to
+            strings, or ``None``).
+
+    Returns:
+        The list of directories on the search path, in order (an empty
+        entry stands for the current directory).
+
+    Raises:
+        TypeError: If *env* is neither ``None`` nor a mapping.
+        NotImplementedError: If the platform does not support
+            ``get_exec_path``.
+
+    Examples:
+        >>> get_exec_path({"PATH": "/a:/b"})
+        ['/a', '/b']
+        >>> import os
+        >>> get_exec_path() == os.get_exec_path()
+        True
+    """
+    if env is not None and not isinstance(env, Mapping):
+        raise TypeError("env must be a mapping or None")
+    if not hasattr(os, "get_exec_path"):
+        raise NotImplementedError(
+            "get_exec_path is not available on this platform"
+        )
+    return os.get_exec_path(env)
 
 
 if __name__ == "__main__":

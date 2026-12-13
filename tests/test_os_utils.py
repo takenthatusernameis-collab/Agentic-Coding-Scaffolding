@@ -54,6 +54,7 @@ from os_utils import (
     get_egid,
     get_env_var,
     get_euid,
+    get_exec_path,
     get_gid,
     get_inheritable,
     get_pid,
@@ -87,6 +88,7 @@ from os_utils import (
     link,
     listdir,
     listxattr,
+    lockf,
     lseek,
     lstat,
     major,
@@ -96,6 +98,7 @@ from os_utils import (
     minor,
     mkdir,
     mkfifo,
+    mknod,
     nice,
     pathconf,
     pidfd_open,
@@ -148,6 +151,7 @@ from os_utils import (
     setsid,
     setuid,
     setxattr,
+    splice,
     stat,
     statvfs,
     strerror,
@@ -163,6 +167,9 @@ from os_utils import (
     unset_env_var,
     urandom,
     utime,
+    wait3,
+    wait4,
+    waitid,
     waitpid,
     waitstatus_to_exitcode,
     walk,
@@ -5473,3 +5480,412 @@ class TestCopyFileRange(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 copy_file_range(3, 4, 1)
+
+
+class TestSplice(unittest.TestCase):
+    def test_splice_pipe_to_pipe(self) -> None:
+        if not hasattr(os, "splice"):
+            self.skipTest("splice not available on this platform")
+        src_r, src_w = os.pipe()
+        dst_r, dst_w = os.pipe()
+        try:
+            os.write(src_w, b"hello world")
+            copied = splice(src_r, dst_w, 5)
+            self.assertEqual(copied, 5)
+            self.assertEqual(os.read(dst_r, 5), b"hello")
+        finally:
+            for fd in (src_r, src_w, dst_r, dst_w):
+                os.close(fd)
+
+    def test_splice_pipe_to_file(self) -> None:
+        if not hasattr(os, "splice"):
+            self.skipTest("splice not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            dst_path = Path(tmp) / "dst.bin"
+            dst_fd = os.open(str(dst_path), os.O_WRONLY | os.O_CREAT, 0o644)
+            src_r, src_w = os.pipe()
+            try:
+                os.write(src_w, b"abcde")
+                copied = splice(src_r, dst_fd, 5)
+            finally:
+                os.close(src_r)
+                os.close(src_w)
+                os.close(dst_fd)
+            self.assertEqual(copied, 5)
+            self.assertEqual(dst_path.read_bytes(), b"abcde")
+
+    def test_splice_file_to_pipe_with_offset(self) -> None:
+        if not hasattr(os, "splice"):
+            self.skipTest("splice not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            src_path = Path(tmp) / "src.bin"
+            src_path.write_bytes(b"hello world")
+            src_fd = os.open(str(src_path), os.O_RDONLY)
+            dst_r, dst_w = os.pipe()
+            try:
+                copied = splice(src_fd, dst_w, 5, offset_src=6)
+                self.assertEqual(copied, 5)
+                self.assertEqual(os.read(dst_r, 5), b"world")
+            finally:
+                os.close(src_fd)
+                os.close(dst_r)
+                os.close(dst_w)
+
+    def test_splice_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "splice", return_value=3) as mock_splice:
+            self.assertEqual(
+                splice(3, 4, 10, offset_src=1, offset_dst=2, flags=1), 3
+            )
+            mock_splice.assert_called_once_with(
+                3, 4, 10, offset_src=1, offset_dst=2, flags=1
+            )
+
+    def test_splice_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(src=bad):
+                with self.assertRaises(TypeError):
+                    splice(bad, 4, 1)  # type: ignore[arg-type]
+            with self.subTest(dst=bad):
+                with self.assertRaises(TypeError):
+                    splice(3, bad, 1)  # type: ignore[arg-type]
+            with self.subTest(count=bad):
+                with self.assertRaises(TypeError):
+                    splice(3, 4, bad)  # type: ignore[arg-type]
+            with self.subTest(flags=bad):
+                with self.assertRaises(TypeError):
+                    splice(3, 4, 1, flags=bad)  # type: ignore[arg-type]
+        for bad_offset in ["0", 0.5, True]:
+            with self.subTest(offset_src=bad_offset):
+                with self.assertRaises(TypeError):
+                    splice(3, 4, 1, offset_src=bad_offset)  # type: ignore[arg-type]
+            with self.subTest(offset_dst=bad_offset):
+                with self.assertRaises(TypeError):
+                    splice(3, 4, 1, offset_dst=bad_offset)  # type: ignore[arg-type]
+
+    def test_splice_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            splice(-1, 4, 1)
+        with self.assertRaises(ValueError):
+            splice(3, -1, 1)
+        with self.assertRaises(ValueError):
+            splice(3, 4, -1)
+        with self.assertRaises(ValueError):
+            splice(3, 4, 1, offset_src=-1)
+        with self.assertRaises(ValueError):
+            splice(3, 4, 1, offset_dst=-1)
+        with self.assertRaises(ValueError):
+            splice(3, 4, 1, flags=-1)
+
+    def test_splice_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                splice(3, 4, 1)
+
+
+class TestMknod(unittest.TestCase):
+    def test_mknod_creates_regular_file(self) -> None:
+        import stat
+
+        if not hasattr(os, "mknod"):
+            self.skipTest("mknod not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            node = os.path.join(tmp, "node")
+            mknod(node, stat.S_IFREG | 0o600)
+            self.assertTrue(stat.S_ISREG(os.stat(node).st_mode))
+            with self.assertRaises(FileExistsError):
+                mknod(node, stat.S_IFREG | 0o600)
+
+    def test_mknod_creates_fifo(self) -> None:
+        import stat
+
+        if not hasattr(os, "mknod"):
+            self.skipTest("mknod not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            node = os.path.join(tmp, "fifo")
+            mknod(node, stat.S_IFIFO | 0o644)
+            self.assertTrue(stat.S_ISFIFO(os.stat(node).st_mode))
+
+    def test_mknod_with_dir_fd(self) -> None:
+        import stat
+
+        if not hasattr(os, "mknod"):
+            self.skipTest("mknod not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            dir_fd = os.open(tmp, os.O_RDONLY)
+            try:
+                mknod("relativnode", stat.S_IFREG | 0o600, dir_fd=dir_fd)
+            finally:
+                os.close(dir_fd)
+            created = os.path.join(tmp, "relativnode")
+            self.assertTrue(stat.S_ISREG(os.stat(created).st_mode))
+
+    def test_mknod_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "mknod", return_value=None) as mock_mknod:
+            mknod("/tmp/node", 0o100600, device=2, dir_fd=3)
+            mock_mknod.assert_called_once_with(
+                "/tmp/node", mode=0o100600, device=2, dir_fd=3
+            )
+
+    def test_mknod_type_error(self) -> None:
+        for bad_path in [123, None, True, b"node"]:
+            with self.subTest(path=bad_path):
+                with self.assertRaises(TypeError):
+                    mknod(bad_path)  # type: ignore[arg-type]
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(mode=bad):
+                with self.assertRaises(TypeError):
+                    mknod("node", bad)  # type: ignore[arg-type]
+            with self.subTest(device=bad):
+                with self.assertRaises(TypeError):
+                    mknod("node", 0o600, bad)  # type: ignore[arg-type]
+        for bad_fd in ["3", 3.5, True]:
+            with self.subTest(dir_fd=bad_fd):
+                with self.assertRaises(TypeError):
+                    mknod("node", 0o600, dir_fd=bad_fd)  # type: ignore[arg-type]
+
+    def test_mknod_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            mknod("node", -1)
+        with self.assertRaises(ValueError):
+            mknod("node", 0o600, device=-1)
+        with self.assertRaises(ValueError):
+            mknod("node", 0o600, dir_fd=-1)
+
+    def test_mknod_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                mknod("node")
+
+
+class TestLockf(unittest.TestCase):
+    def _temp_fd(self) -> tuple[int, str]:
+        tmp = tempfile.mkdtemp()
+        path = os.path.join(tmp, "file.txt")
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
+        os.write(fd, b"0123456789")
+        return fd, tmp
+
+    def test_lockf_lock_test_unlock_round_trip(self) -> None:
+        if not hasattr(os, "lockf"):
+            self.skipTest("lockf not available on this platform")
+        fd, tmp = self._temp_fd()
+        try:
+            self.assertIsNone(lockf(fd, os.F_LOCK, 0))
+            self.assertIsNone(lockf(fd, os.F_TEST, 0))
+            self.assertIsNone(lockf(fd, os.F_ULOCK, 0))
+        finally:
+            os.close(fd)
+            import shutil
+
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_lockf_negative_length_locks_before_position(self) -> None:
+        if not hasattr(os, "lockf"):
+            self.skipTest("lockf not available on this platform")
+        fd, tmp = self._temp_fd()
+        try:
+            os.lseek(fd, 5, 0)
+            self.assertIsNone(lockf(fd, os.F_LOCK, -5))
+            self.assertIsNone(lockf(fd, os.F_TEST, -5))
+            self.assertIsNone(lockf(fd, os.F_ULOCK, -5))
+        finally:
+            os.close(fd)
+            import shutil
+
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_lockf_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "lockf", return_value=None) as mock_lock:
+            lockf(3, 1, 10)
+            mock_lock.assert_called_once_with(3, 1, 10)
+
+    def test_lockf_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    lockf(bad, 1, 0)  # type: ignore[arg-type]
+            with self.subTest(command=bad):
+                with self.assertRaises(TypeError):
+                    lockf(3, bad, 0)  # type: ignore[arg-type]
+            with self.subTest(length=bad):
+                with self.assertRaises(TypeError):
+                    lockf(3, 1, bad)  # type: ignore[arg-type]
+
+    def test_lockf_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            lockf(-1, 1, 0)
+        with self.assertRaises(ValueError):
+            lockf(3, -1, 0)
+
+    def test_lockf_invalid_fd_os_error(self) -> None:
+        if not hasattr(os, "lockf"):
+            self.skipTest("lockf not available on this platform")
+        with self.assertRaises(OSError):
+            lockf(999999, os.F_TEST, 0)
+
+    def test_lockf_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                lockf(3, 1, 0)
+
+
+class TestWait3(unittest.TestCase):
+    def test_wait3_returns_child_pid_status_and_rusage(self) -> None:
+        import subprocess
+        import sys
+
+        if not hasattr(os, "wait3"):
+            self.skipTest("wait3 not available on this platform")
+        proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        pid, status, rusage = wait3(0)
+        self.assertEqual(pid, proc.pid)
+        self.assertEqual(status, 0)
+        self.assertTrue(hasattr(rusage, "ru_utime"))
+
+    def test_wait3_delegates_to_stdlib(self) -> None:
+        sentinel = (11, 22, "rusage")
+        with mock.patch.object(os, "wait3", return_value=sentinel) as mocked:
+            self.assertEqual(wait3(1), sentinel)
+            mocked.assert_called_once_with(1)
+
+    def test_wait3_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(options=bad):
+                with self.assertRaises(TypeError):
+                    wait3(bad)  # type: ignore[arg-type]
+
+    def test_wait3_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            wait3(-1)
+
+    def test_wait3_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                wait3(0)
+
+
+class TestWait4(unittest.TestCase):
+    def test_wait4_returns_child_pid_status_and_rusage(self) -> None:
+        import subprocess
+        import sys
+
+        if not hasattr(os, "wait4"):
+            self.skipTest("wait4 not available on this platform")
+        proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        pid, status, rusage = wait4(proc.pid, 0)
+        self.assertEqual(pid, proc.pid)
+        self.assertEqual(status, 0)
+        self.assertTrue(hasattr(rusage, "ru_utime"))
+
+    def test_wait4_delegates_to_stdlib(self) -> None:
+        sentinel = (11, 22, "rusage")
+        with mock.patch.object(os, "wait4", return_value=sentinel) as mocked:
+            self.assertEqual(wait4(7, 1), sentinel)
+            mocked.assert_called_once_with(7, 1)
+
+    def test_wait4_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(pid=bad):
+                with self.assertRaises(TypeError):
+                    wait4(bad, 0)  # type: ignore[arg-type]
+            with self.subTest(options=bad):
+                with self.assertRaises(TypeError):
+                    wait4(0, bad)  # type: ignore[arg-type]
+
+    def test_wait4_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            wait4(-1, 0)
+        with self.assertRaises(ValueError):
+            wait4(0, -1)
+
+    def test_wait4_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                wait4(0, 0)
+
+
+class TestWaitid(unittest.TestCase):
+    def test_waitid_returns_result_for_child(self) -> None:
+        import subprocess
+        import sys
+
+        if not hasattr(os, "waitid"):
+            self.skipTest("waitid not available on this platform")
+        proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        result = waitid(os.P_PID, proc.pid, os.WEXITED)
+        assert result is not None
+        self.assertEqual(result.si_pid, proc.pid)
+        self.assertEqual(result.si_status, 0)
+
+    def test_waitid_delegates_to_stdlib(self) -> None:
+        sentinel = object()
+        with mock.patch.object(os, "waitid", return_value=sentinel) as mocked:
+            self.assertIs(waitid(1, 7, 4), sentinel)
+            mocked.assert_called_once_with(1, 7, 4)
+
+    def test_waitid_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(idtype=bad):
+                with self.assertRaises(TypeError):
+                    waitid(bad, 7, 4)  # type: ignore[arg-type]
+            with self.subTest(id=bad):
+                with self.assertRaises(TypeError):
+                    waitid(1, bad, 4)  # type: ignore[arg-type]
+            with self.subTest(options=bad):
+                with self.assertRaises(TypeError):
+                    waitid(1, 7, bad)  # type: ignore[arg-type]
+
+    def test_waitid_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            waitid(-1, 7, 4)
+        with self.assertRaises(ValueError):
+            waitid(1, -1, 4)
+        with self.assertRaises(ValueError):
+            waitid(1, 7, -1)
+
+    def test_waitid_invalid_idtype_os_error(self) -> None:
+        if not hasattr(os, "waitid"):
+            self.skipTest("waitid not available on this platform")
+        with self.assertRaises(OSError):
+            waitid(9999, 0, os.WEXITED)
+
+    def test_waitid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                waitid(1, 7, 4)
+
+
+class TestGetExecPath(unittest.TestCase):
+    def test_get_exec_path_matches_stdlib_default(self) -> None:
+        self.assertEqual(get_exec_path(), os.get_exec_path())
+
+    def test_get_exec_path_custom_env(self) -> None:
+        self.assertEqual(get_exec_path({"PATH": "/a:/b"}), ["/a", "/b"])
+        self.assertEqual(get_exec_path({"PATH": ""}), [""])
+
+    def test_get_exec_path_missing_path_uses_default(self) -> None:
+        self.assertEqual(get_exec_path({}), os.get_exec_path({}))
+
+    def test_get_exec_path_accepts_environ(self) -> None:
+        self.assertEqual(
+            get_exec_path(os.environ), os.get_exec_path(os.environ)
+        )
+
+    def test_get_exec_path_delegates_to_stdlib(self) -> None:
+        env = {"PATH": "/x"}
+        with mock.patch.object(
+            os, "get_exec_path", return_value=["/x"]
+        ) as mocked:
+            self.assertEqual(get_exec_path(env), ["/x"])
+            mocked.assert_called_once_with(env)
+
+    def test_get_exec_path_type_error(self) -> None:
+        for bad in [123, "/a:/b", ["/a"], True]:
+            with self.subTest(env=bad):
+                with self.assertRaises(TypeError):
+                    get_exec_path(bad)  # type: ignore[arg-type]
+
+    def test_get_exec_path_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                get_exec_path()
