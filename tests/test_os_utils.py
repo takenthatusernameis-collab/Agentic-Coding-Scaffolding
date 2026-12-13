@@ -78,6 +78,7 @@ from os_utils import (
     isatty,
     kill,
     killpg,
+    lchown,
     link,
     listdir,
     listxattr,
@@ -303,6 +304,69 @@ class TestChown(unittest.TestCase):
         missing = Path(self.temp_dir) / "does_not_exist.txt"
         with self.assertRaises(FileNotFoundError):
             chown(str(missing), -1, -1)
+
+
+class TestLchown(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.mkdtemp()
+        self.target = Path(self.temp_dir) / "file.txt"
+        self.target.write_text("data")
+        self.link = Path(self.temp_dir) / "link.txt"
+        self.link.symlink_to(self.target)
+
+    def tearDown(self) -> None:
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_lchown_unchanged_ownership_on_symlink(self) -> None:
+        if not hasattr(os, "lchown") or not hasattr(os, "geteuid"):
+            self.skipTest("lchown not available on this platform")
+        lchown(str(self.link), -1, -1)
+        st = os.lstat(self.link)
+        self.assertEqual(st.st_uid, os.geteuid())
+        self.assertEqual(st.st_gid, os.getegid())
+        # The target is untouched (the link itself was changed).
+        target_st = os.stat(self.target)
+        self.assertEqual(target_st.st_uid, os.geteuid())
+        self.assertEqual(target_st.st_gid, os.getegid())
+
+    def test_lchown_delegates_to_os_lchown(self) -> None:
+        if not hasattr(os, "lchown"):
+            self.skipTest("lchown not available on this platform")
+        with mock.patch.object(os, "lchown") as mock_lchown:
+            lchown(str(self.link), -1, -1)
+        mock_lchown.assert_called_once_with(str(self.link), -1, -1)
+
+    def test_lchown_type_error(self) -> None:
+        for bad_path in [123, 1.5, None, True]:
+            with self.subTest(path=bad_path):
+                with self.assertRaises(TypeError):
+                    lchown(bad_path, -1, -1)  # type: ignore[arg-type]
+        for bad in ["0", 0.0, None, True]:
+            with self.subTest(value=bad):
+                with self.assertRaises(TypeError):
+                    lchown(str(self.link), bad, -1)  # type: ignore[arg-type]
+                with self.assertRaises(TypeError):
+                    lchown(str(self.link), -1, bad)  # type: ignore[arg-type]
+
+    def test_lchown_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            lchown(str(self.link), -2, -1)
+        with self.assertRaises(ValueError):
+            lchown(str(self.link), -1, -2)
+
+    def test_lchown_missing_path_raises(self) -> None:
+        if not hasattr(os, "lchown"):
+            self.skipTest("lchown not available on this platform")
+        missing = Path(self.temp_dir) / "does_not_exist.txt"
+        with self.assertRaises(FileNotFoundError):
+            lchown(str(missing), -1, -1)
+
+    def test_lchown_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                lchown(str(self.link), -1, -1)
 
 
 class TestScandir(unittest.TestCase):

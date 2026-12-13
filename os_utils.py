@@ -75,6 +75,7 @@ __all__: list[str] = [
     "isatty",
     "kill",
     "killpg",
+    "lchown",
     "link",
     "listdir",
     "listxattr",
@@ -1585,6 +1586,54 @@ def chown(path: str, uid: int, gid: int) -> None:
     if not hasattr(os, "chown"):
         raise NotImplementedError("chown is not available on this platform")
     os.chown(path, uid, gid)
+
+
+def lchown(path: str, uid: int, gid: int) -> None:
+    """Change the owner and group of the link at *path* itself.
+
+    Delegates to :func:`os.lchown`, the symlink-safe companion to
+    `chown`: if *path* is a symbolic link, the link is changed and
+    the file it points to is left untouched.
+
+    Args:
+        path: Path of the file or link whose ownership is changed.
+        uid: The new owner id; use ``-1`` to leave the owner unchanged.
+        gid: The new group id; use ``-1`` to leave the group unchanged.
+
+    Raises:
+        TypeError: If ``path`` is not a string, or ``uid``/``gid`` is not an
+            int (including ``bool``).
+        ValueError: If ``uid`` or ``gid`` is less than ``-1``.
+        NotImplementedError: If the platform does not support ``lchown``.
+        OSError: If the file does not exist, or the change is not
+            permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.lchown`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = os.path.join(tmp, "file.txt")
+        ...     _ = open(target, "w").write("data")
+        ...     link = os.path.join(tmp, "link.txt")
+        ...     os.symlink(target, link)
+        ...     lchown(link, -1, -1)  # leave ownership unchanged
+        ...     st = os.lstat(link)
+        ...     st.st_uid == os.geteuid()
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(uid, int) or isinstance(uid, bool):
+        raise TypeError("uid must be an integer")
+    if uid < -1:
+        raise ValueError("uid must be -1 or non-negative")
+    if not isinstance(gid, int) or isinstance(gid, bool):
+        raise TypeError("gid must be an integer")
+    if gid < -1:
+        raise ValueError("gid must be -1 or non-negative")
+    if not hasattr(os, "lchown"):
+        raise NotImplementedError("lchown is not available on this platform")
+    os.lchown(path, uid, gid)
 
 
 def listdir(path: str = ".") -> list[str]:
