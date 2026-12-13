@@ -96178,6 +96178,24 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added the process-ID setter family: `setuid(uid)`, `seteuid(euid)`, `setreuid(ruid, euid)`, and `setresuid(ruid, euid, suid)`, plus the group-ID counterparts `setgid(gid)`, `setegid(egid)`, `setregid(rgid, egid)`, and `setresgid(rgid, egid, sgid)` — the setter companions to `get_uid`/`get_gid`/`get_euid`/`get_egid`/`getresuid`/`getresgid`. Each validates its arguments (`TypeError` for a wrong type including `bool`; `ValueError` for a negative id in the single-argument forms, or an id below ``-1`` in the ``setre*``/``setres*`` forms, where ``-1`` leaves that id unchanged), raises ``NotImplementedError`` where the stdlib helper is unavailable, documents delegated ``OSError`` (with ``# audit-ignore: OSError``), is listed in `__all__`, and has mock-based doctests that never mutate the calling process's IDs. All eight were verified absent from `os_utils.__all__` (and as attributes) before starting; present in stdlib `os` on this platform. This session also re-embedded the prior checkpoint's `lchown` changes into `scaffold.sh` (the `refresh_scaffold.py --check` staleness left by that checkpoint).
+- **Functions added:** `setuid`, `seteuid`, `setreuid`, `setresuid`, `setgid`, `setegid`, `setregid`, `setresgid`.
+- **Tests:** `tests/test_os_utils.py` — added `TestSetuid` (4 tests), `TestSeteuid` (4), `TestSetreuid` (5), `TestSetresuid` (5), `TestSetgid` (4), `TestSetegid` (4), `TestSetregid` (5), and `TestSetresgid` (5) — 36 tests, all mock-only for delegation (the real setters are never called, so test-process IDs are never mutated), covering per-argument `TypeError`/`ValueError` validation, the ``-1`` leave-unchanged sentinel, and the unavailable-platform `NotImplementedError` path; imported the new helpers (ruff-sorted).
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list the setter family.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers), plus completion of the prior checkpoint's stale scaffold embed.
+- **Validation:** `python -m unittest tests.test_os_utils` — passed including the 36 new tests; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 101 pre-existing notes, no new notes for the new helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full-suite counts recorded in `PROJECT_STATUS.md`. No `.github/workflows/**` changes.
+
+## Unreleased
+
+- **Extension — `os_utils.py`.** Added `lchown(path, uid, gid)` — the symlink-safe companion to `chown`, delegating to :func:`os.lchown` so a symbolic link itself is changed without following it to its target. Validates *path* (must be ``str``) and *uid*/*gid* (``TypeError`` for a wrong type including `bool`; ``ValueError`` for an id below ``-1``, where ``-1`` leaves that id unchanged), raises ``NotImplementedError`` where the stdlib helper is unavailable, documents delegated ``OSError`` (with ``# audit-ignore: OSError``), is listed in `__all__`, and has doctests. Verified absent from `os_utils.__all__` (and as an attribute) before starting; present in stdlib `os` on this platform.
+- **Functions added:** `lchown`.
+- **Tests:** `tests/test_os_utils.py` — added `TestLchown` (6 tests) covering a genuine `-1, -1` round-trip on a temporary symlink (link ownership unchanged, target untouched), mock delegation to `os.lchown`, per-argument `TypeError`/`ValueError` validation, missing-path `FileNotFoundError`, and the unavailable-platform `NotImplementedError` path; imported the new helper (ruff-sorted).
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `lchown`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — passed including the 6 new tests; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 101 pre-existing notes, no new notes for `lchown`; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full-suite counts recorded in `PROJECT_STATUS.md`. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py`.** Added the file-descriptor companion family: `fchmod(fd, mode)` and `fchown(fd, uid, gid)` (the fd companions to `chmod`/`chown`), `statvfs(path)` and `fstatvfs(fd)`, `fdopen(fd, mode="r", buffering=-1, encoding=None, errors=None, newline=None, closefd=True)`, `getrandom(size, flags=0)` (the system-call companion to `urandom`), and `memfd_create(name, flags=MFD_CLOEXEC)`. Each validates its arguments (`TypeError` for a wrong type including `bool`; `ValueError` for a negative *fd*/*size*/*flags*, an out-of-range *mode*, a *uid*/*gid* below ``-1``, an empty *mode*, or *buffering* below ``-1``), raises ``NotImplementedError`` where the stdlib helper is unavailable, documents delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), is listed in `__all__`, and has doctests. All seven were verified absent from `os_utils.__all__` before starting.
 - **Functions added:** `fchmod`, `fchown`, `statvfs`, `fstatvfs`, `fdopen`, `getrandom`, `memfd_create`.
 - **Tests:** `tests/test_os_utils.py` — added `TestFchmod` (5 tests), `TestFchown` (5), `TestStatvfs` (4), `TestFstatvfs` (5), `TestFdopen` (7), `TestGetrandom` (5), and `TestMemfdCreate` (5) — 36 tests covering real round-trips on temporary files/descriptors and an anonymous memfd, mock delegation for `getrandom`/`memfd_create`, per-argument `TypeError`/`ValueError` validation, invalid-fd/missing-path `OSError` paths, the `closefd=False` fd-ownership case, and the unavailable-platform `NotImplementedError` path; imported the new helpers (ruff-sorted).
@@ -99221,7 +99239,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `fchmod` changes the permission bits of an open file descriptor (the fd companion to `chmod`), `chown` changes a file's owner and group, `fchown` changes the owner and group of an open file descriptor (the fd companion to `chown`), `statvfs` returns filesystem statistics for the filesystem containing a path, `fstatvfs` returns filesystem statistics for the filesystem containing an open file descriptor, `fdopen` wraps an open file descriptor in a text or binary file object, `getrandom` returns random bytes from the operating system's generator (the system-call companion to `urandom`, exposing the request flags), `memfd_create` creates an anonymous in-memory file and returns its file descriptor, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `fchmod` changes the permission bits of an open file descriptor (the fd companion to `chmod`), `chown` changes a file's owner and group, `fchown` changes the owner and group of an open file descriptor (the fd companion to `chown`), `lchown` changes the owner and group of a symbolic link itself without following it (the symlink-safe companion to `chown`), `statvfs` returns filesystem statistics for the filesystem containing a path, `fstatvfs` returns filesystem statistics for the filesystem containing an open file descriptor, `fdopen` wraps an open file descriptor in a text or binary file object, `getrandom` returns random bytes from the operating system's generator (the system-call companion to `urandom`, exposing the request flags), `memfd_create` creates an anonymous in-memory file and returns its file descriptor, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, the setter companions `setuid`/`seteuid`/`setreuid`/`setresuid` and `setgid`/`setegid`/`setregid`/`setresgid` set the current process's user and group IDs (the `setre*`/`setres*` forms accept `-1` to leave the corresponding ID unchanged; Unix-only, raising `NotImplementedError` where unavailable), `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135259,6 +135277,7 @@ __all__: list[str] = [
     "isatty",
     "kill",
     "killpg",
+    "lchown",
     "link",
     "listdir",
     "listxattr",
@@ -135304,6 +135323,14 @@ __all__: list[str] = [
     "set_blocking",
     "set_env_var",
     "set_inheritable",
+    "setegid",
+    "seteuid",
+    "setgid",
+    "setregid",
+    "setresgid",
+    "setresuid",
+    "setreuid",
+    "setuid",
     "setgroups",
     "set_umask",
     "setpgid",
@@ -136265,6 +136292,366 @@ def getresgid() -> tuple[int, int, int]:
     return os.getresgid()
 
 
+def setuid(uid: int) -> None:
+    """Set the user ID of the calling process to *uid*.
+
+    Delegates to :func:`os.setuid`, the setter companion to the
+    ``get_uid``/``get_euid``/``getresuid`` accessors. Only available
+    on Unix. Changing process IDs is privileged and effectively
+    irreversible for an unprivileged caller, so callers should be
+    certain of the target ID before delegating.
+
+    Args:
+        uid: The new user ID (a non-negative int).
+
+    Raises:
+        TypeError: If *uid* is not an int (including ``bool``).
+        ValueError: If *uid* is negative.
+        NotImplementedError: If the platform does not support ``setuid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setuid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setuid"):
+        ...     with mock.patch.object(os, "setuid") as mocked:
+        ...         setuid(1000)
+        ...         mocked.assert_called_once_with(1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(uid, int) or isinstance(uid, bool):
+        raise TypeError("uid must be an integer")
+    if uid < 0:
+        raise ValueError("uid must be non-negative")
+    if not hasattr(os, "setuid"):
+        raise NotImplementedError("setuid is not available on this platform")
+    os.setuid(uid)
+
+
+def seteuid(euid: int) -> None:
+    """Set the effective user ID of the calling process to *euid*.
+
+    Delegates to :func:`os.seteuid`, the setter companion to
+    ``get_euid``. Only available on Unix. Changing process IDs is
+    privileged and effectively irreversible for an unprivileged
+    caller, so callers should be certain of the target ID before
+    delegating.
+
+    Args:
+        euid: The new effective user ID (a non-negative int).
+
+    Raises:
+        TypeError: If *euid* is not an int (including ``bool``).
+        ValueError: If *euid* is negative.
+        NotImplementedError: If the platform does not support ``seteuid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.seteuid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "seteuid"):
+        ...     with mock.patch.object(os, "seteuid") as mocked:
+        ...         seteuid(1000)
+        ...         mocked.assert_called_once_with(1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(euid, int) or isinstance(euid, bool):
+        raise TypeError("euid must be an integer")
+    if euid < 0:
+        raise ValueError("euid must be non-negative")
+    if not hasattr(os, "seteuid"):
+        raise NotImplementedError("seteuid is not available on this platform")
+    os.seteuid(euid)
+
+
+def setreuid(ruid: int, euid: int) -> None:
+    """Set the real and effective user IDs of the calling process.
+
+    Delegates to :func:`os.setreuid`, the setter companion to
+    ``getresuid``. Only available on Unix. Either argument may be
+    ``-1`` to leave the corresponding ID unchanged. Changing process
+    IDs is privileged and effectively irreversible for an
+    unprivileged caller, so callers should be certain of the target
+    IDs before delegating.
+
+    Args:
+        ruid: The new real user ID, or ``-1`` to leave it unchanged.
+        euid: The new effective user ID, or ``-1`` to leave it
+            unchanged.
+
+    Raises:
+        TypeError: If *ruid* or *euid* is not an int (including
+            ``bool``).
+        ValueError: If *ruid* or *euid* is less than ``-1``.
+        NotImplementedError: If the platform does not support
+            ``setreuid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setreuid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setreuid"):
+        ...     with mock.patch.object(os, "setreuid") as mocked:
+        ...         setreuid(-1, 1000)
+        ...         mocked.assert_called_once_with(-1, 1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(ruid, int) or isinstance(ruid, bool):
+        raise TypeError("ruid must be an integer")
+    if ruid < -1:
+        raise ValueError("ruid must be -1 or non-negative")
+    if not isinstance(euid, int) or isinstance(euid, bool):
+        raise TypeError("euid must be an integer")
+    if euid < -1:
+        raise ValueError("euid must be -1 or non-negative")
+    if not hasattr(os, "setreuid"):
+        raise NotImplementedError("setreuid is not available on this platform")
+    os.setreuid(ruid, euid)
+
+
+def setresuid(ruid: int, euid: int, suid: int) -> None:
+    """Set the real, effective, and saved user IDs of the calling process.
+
+    Delegates to :func:`os.setresuid`, the setter companion to
+    ``getresuid``. Only available on Unix. Any argument may be ``-1``
+    to leave the corresponding ID unchanged. Changing process IDs is
+    privileged and effectively irreversible for an unprivileged
+    caller, so callers should be certain of the target IDs before
+    delegating.
+
+    Args:
+        ruid: The new real user ID, or ``-1`` to leave it unchanged.
+        euid: The new effective user ID, or ``-1`` to leave it
+            unchanged.
+        suid: The new saved set-user ID, or ``-1`` to leave it
+            unchanged.
+
+    Raises:
+        TypeError: If *ruid*, *euid*, or *suid* is not an int
+            (including ``bool``).
+        ValueError: If *ruid*, *euid*, or *suid* is less than ``-1``.
+        NotImplementedError: If the platform does not support
+            ``setresuid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setresuid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setresuid"):
+        ...     with mock.patch.object(os, "setresuid") as mocked:
+        ...         setresuid(-1, -1, 1000)
+        ...         mocked.assert_called_once_with(-1, -1, 1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(ruid, int) or isinstance(ruid, bool):
+        raise TypeError("ruid must be an integer")
+    if ruid < -1:
+        raise ValueError("ruid must be -1 or non-negative")
+    if not isinstance(euid, int) or isinstance(euid, bool):
+        raise TypeError("euid must be an integer")
+    if euid < -1:
+        raise ValueError("euid must be -1 or non-negative")
+    if not isinstance(suid, int) or isinstance(suid, bool):
+        raise TypeError("suid must be an integer")
+    if suid < -1:
+        raise ValueError("suid must be -1 or non-negative")
+    if not hasattr(os, "setresuid"):
+        raise NotImplementedError("setresuid is not available on this platform")
+    os.setresuid(ruid, euid, suid)
+
+
+def setgid(gid: int) -> None:
+    """Set the group ID of the calling process to *gid*.
+
+    Delegates to :func:`os.setgid`, the setter companion to the
+    ``get_gid``/``get_egid``/``getresgid`` accessors. Only available
+    on Unix. Changing process IDs is privileged and effectively
+    irreversible for an unprivileged caller, so callers should be
+    certain of the target ID before delegating.
+
+    Args:
+        gid: The new group ID (a non-negative int).
+
+    Raises:
+        TypeError: If *gid* is not an int (including ``bool``).
+        ValueError: If *gid* is negative.
+        NotImplementedError: If the platform does not support ``setgid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setgid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setgid"):
+        ...     with mock.patch.object(os, "setgid") as mocked:
+        ...         setgid(1000)
+        ...         mocked.assert_called_once_with(1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(gid, int) or isinstance(gid, bool):
+        raise TypeError("gid must be an integer")
+    if gid < 0:
+        raise ValueError("gid must be non-negative")
+    if not hasattr(os, "setgid"):
+        raise NotImplementedError("setgid is not available on this platform")
+    os.setgid(gid)
+
+
+def setegid(egid: int) -> None:
+    """Set the effective group ID of the calling process to *egid*.
+
+    Delegates to :func:`os.setegid`, the setter companion to
+    ``get_egid``. Only available on Unix. Changing process IDs is
+    privileged and effectively irreversible for an unprivileged
+    caller, so callers should be certain of the target ID before
+    delegating.
+
+    Args:
+        egid: The new effective group ID (a non-negative int).
+
+    Raises:
+        TypeError: If *egid* is not an int (including ``bool``).
+        ValueError: If *egid* is negative.
+        NotImplementedError: If the platform does not support ``setegid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setegid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setegid"):
+        ...     with mock.patch.object(os, "setegid") as mocked:
+        ...         setegid(1000)
+        ...         mocked.assert_called_once_with(1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(egid, int) or isinstance(egid, bool):
+        raise TypeError("egid must be an integer")
+    if egid < 0:
+        raise ValueError("egid must be non-negative")
+    if not hasattr(os, "setegid"):
+        raise NotImplementedError("setegid is not available on this platform")
+    os.setegid(egid)
+
+
+def setregid(rgid: int, egid: int) -> None:
+    """Set the real and effective group IDs of the calling process.
+
+    Delegates to :func:`os.setregid`, the setter companion to
+    ``getresgid``. Only available on Unix. Either argument may be
+    ``-1`` to leave the corresponding ID unchanged. Changing process
+    IDs is privileged and effectively irreversible for an
+    unprivileged caller, so callers should be certain of the target
+    IDs before delegating.
+
+    Args:
+        rgid: The new real group ID, or ``-1`` to leave it unchanged.
+        egid: The new effective group ID, or ``-1`` to leave it
+            unchanged.
+
+    Raises:
+        TypeError: If *rgid* or *egid* is not an int (including
+            ``bool``).
+        ValueError: If *rgid* or *egid* is less than ``-1``.
+        NotImplementedError: If the platform does not support
+            ``setregid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setregid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setregid"):
+        ...     with mock.patch.object(os, "setregid") as mocked:
+        ...         setregid(-1, 1000)
+        ...         mocked.assert_called_once_with(-1, 1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(rgid, int) or isinstance(rgid, bool):
+        raise TypeError("rgid must be an integer")
+    if rgid < -1:
+        raise ValueError("rgid must be -1 or non-negative")
+    if not isinstance(egid, int) or isinstance(egid, bool):
+        raise TypeError("egid must be an integer")
+    if egid < -1:
+        raise ValueError("egid must be -1 or non-negative")
+    if not hasattr(os, "setregid"):
+        raise NotImplementedError("setregid is not available on this platform")
+    os.setregid(rgid, egid)
+
+
+def setresgid(rgid: int, egid: int, sgid: int) -> None:
+    """Set the real, effective, and saved group IDs of the calling process.
+
+    Delegates to :func:`os.setresgid`, the setter companion to
+    ``getresgid``. Only available on Unix. Any argument may be ``-1``
+    to leave the corresponding ID unchanged. Changing process IDs is
+    privileged and effectively irreversible for an unprivileged
+    caller, so callers should be certain of the target IDs before
+    delegating.
+
+    Args:
+        rgid: The new real group ID, or ``-1`` to leave it unchanged.
+        egid: The new effective group ID, or ``-1`` to leave it
+            unchanged.
+        sgid: The new saved set-group ID, or ``-1`` to leave it
+            unchanged.
+
+    Raises:
+        TypeError: If *rgid*, *egid*, or *sgid* is not an int
+            (including ``bool``).
+        ValueError: If *rgid*, *egid*, or *sgid* is less than ``-1``.
+        NotImplementedError: If the platform does not support
+            ``setresgid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setresgid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setresgid"):
+        ...     with mock.patch.object(os, "setresgid") as mocked:
+        ...         setresgid(-1, -1, 1000)
+        ...         mocked.assert_called_once_with(-1, -1, 1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(rgid, int) or isinstance(rgid, bool):
+        raise TypeError("rgid must be an integer")
+    if rgid < -1:
+        raise ValueError("rgid must be -1 or non-negative")
+    if not isinstance(egid, int) or isinstance(egid, bool):
+        raise TypeError("egid must be an integer")
+    if egid < -1:
+        raise ValueError("egid must be -1 or non-negative")
+    if not isinstance(sgid, int) or isinstance(sgid, bool):
+        raise TypeError("sgid must be an integer")
+    if sgid < -1:
+        raise ValueError("sgid must be -1 or non-negative")
+    if not hasattr(os, "setresgid"):
+        raise NotImplementedError("setresgid is not available on this platform")
+    os.setresgid(rgid, egid, sgid)
+
+
 def times() -> os.times_result:
     """Return process timing information for the current process.
 
@@ -136769,6 +137156,54 @@ def chown(path: str, uid: int, gid: int) -> None:
     if not hasattr(os, "chown"):
         raise NotImplementedError("chown is not available on this platform")
     os.chown(path, uid, gid)
+
+
+def lchown(path: str, uid: int, gid: int) -> None:
+    """Change the owner and group of the link at *path* itself.
+
+    Delegates to :func:`os.lchown`, the symlink-safe companion to
+    `chown`: if *path* is a symbolic link, the link is changed and
+    the file it points to is left untouched.
+
+    Args:
+        path: Path of the file or link whose ownership is changed.
+        uid: The new owner id; use ``-1`` to leave the owner unchanged.
+        gid: The new group id; use ``-1`` to leave the group unchanged.
+
+    Raises:
+        TypeError: If ``path`` is not a string, or ``uid``/``gid`` is not an
+            int (including ``bool``).
+        ValueError: If ``uid`` or ``gid`` is less than ``-1``.
+        NotImplementedError: If the platform does not support ``lchown``.
+        OSError: If the file does not exist, or the change is not
+            permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.lchown`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = os.path.join(tmp, "file.txt")
+        ...     _ = open(target, "w").write("data")
+        ...     link = os.path.join(tmp, "link.txt")
+        ...     os.symlink(target, link)
+        ...     lchown(link, -1, -1)  # leave ownership unchanged
+        ...     st = os.lstat(link)
+        ...     st.st_uid == os.geteuid()
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not isinstance(uid, int) or isinstance(uid, bool):
+        raise TypeError("uid must be an integer")
+    if uid < -1:
+        raise ValueError("uid must be -1 or non-negative")
+    if not isinstance(gid, int) or isinstance(gid, bool):
+        raise TypeError("gid must be an integer")
+    if gid < -1:
+        raise ValueError("gid must be -1 or non-negative")
+    if not hasattr(os, "lchown"):
+        raise NotImplementedError("lchown is not available on this platform")
+    os.lchown(path, uid, gid)
 
 
 def listdir(path: str = ".") -> list[str]:
@@ -140335,6 +140770,7 @@ from os_utils import (
     isatty,
     kill,
     killpg,
+    lchown,
     link,
     listdir,
     listxattr,
@@ -140381,11 +140817,19 @@ from os_utils import (
     set_env_var,
     set_inheritable,
     set_umask,
+    setegid,
+    seteuid,
+    setgid,
     setgroups,
     setpgid,
     setpgrp,
     setpriority,
+    setregid,
+    setresgid,
+    setresuid,
+    setreuid,
     setsid,
+    setuid,
     setxattr,
     stat,
     statvfs,
@@ -140560,6 +141004,69 @@ class TestChown(unittest.TestCase):
         missing = Path(self.temp_dir) / "does_not_exist.txt"
         with self.assertRaises(FileNotFoundError):
             chown(str(missing), -1, -1)
+
+
+class TestLchown(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.mkdtemp()
+        self.target = Path(self.temp_dir) / "file.txt"
+        self.target.write_text("data")
+        self.link = Path(self.temp_dir) / "link.txt"
+        self.link.symlink_to(self.target)
+
+    def tearDown(self) -> None:
+        import shutil
+
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
+
+    def test_lchown_unchanged_ownership_on_symlink(self) -> None:
+        if not hasattr(os, "lchown") or not hasattr(os, "geteuid"):
+            self.skipTest("lchown not available on this platform")
+        lchown(str(self.link), -1, -1)
+        st = os.lstat(self.link)
+        self.assertEqual(st.st_uid, os.geteuid())
+        self.assertEqual(st.st_gid, os.getegid())
+        # The target is untouched (the link itself was changed).
+        target_st = os.stat(self.target)
+        self.assertEqual(target_st.st_uid, os.geteuid())
+        self.assertEqual(target_st.st_gid, os.getegid())
+
+    def test_lchown_delegates_to_os_lchown(self) -> None:
+        if not hasattr(os, "lchown"):
+            self.skipTest("lchown not available on this platform")
+        with mock.patch.object(os, "lchown") as mock_lchown:
+            lchown(str(self.link), -1, -1)
+        mock_lchown.assert_called_once_with(str(self.link), -1, -1)
+
+    def test_lchown_type_error(self) -> None:
+        for bad_path in [123, 1.5, None, True]:
+            with self.subTest(path=bad_path):
+                with self.assertRaises(TypeError):
+                    lchown(bad_path, -1, -1)  # type: ignore[arg-type]
+        for bad in ["0", 0.0, None, True]:
+            with self.subTest(value=bad):
+                with self.assertRaises(TypeError):
+                    lchown(str(self.link), bad, -1)  # type: ignore[arg-type]
+                with self.assertRaises(TypeError):
+                    lchown(str(self.link), -1, bad)  # type: ignore[arg-type]
+
+    def test_lchown_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            lchown(str(self.link), -2, -1)
+        with self.assertRaises(ValueError):
+            lchown(str(self.link), -1, -2)
+
+    def test_lchown_missing_path_raises(self) -> None:
+        if not hasattr(os, "lchown"):
+            self.skipTest("lchown not available on this platform")
+        missing = Path(self.temp_dir) / "does_not_exist.txt"
+        with self.assertRaises(FileNotFoundError):
+            lchown(str(missing), -1, -1)
+
+    def test_lchown_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                lchown(str(self.link), -1, -1)
 
 
 class TestScandir(unittest.TestCase):
@@ -143833,6 +144340,282 @@ class TestSetgroups(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 setgroups([1, 2])
+
+
+class TestSetuid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setuid_delegates_to_os_setuid(self) -> None:
+        if not hasattr(os, "setuid"):
+            self.skipTest("setuid not available on this platform")
+        with mock.patch.object(os, "setuid") as mocked:
+            setuid(1000)
+        mocked.assert_called_once_with(1000)
+
+    def test_setuid_type_error(self) -> None:
+        for bad_uid in ["1000", 1.5, None, True, [1000]]:
+            with self.subTest(uid=bad_uid):
+                with self.assertRaises(TypeError):
+                    setuid(bad_uid)  # type: ignore[arg-type]
+
+    def test_setuid_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            setuid(-1)
+
+    def test_setuid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setuid(1000)
+
+
+class TestSeteuid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_seteuid_delegates_to_os_seteuid(self) -> None:
+        if not hasattr(os, "seteuid"):
+            self.skipTest("seteuid not available on this platform")
+        with mock.patch.object(os, "seteuid") as mocked:
+            seteuid(1000)
+        mocked.assert_called_once_with(1000)
+
+    def test_seteuid_type_error(self) -> None:
+        for bad_euid in ["1000", 1.5, None, True, [1000]]:
+            with self.subTest(euid=bad_euid):
+                with self.assertRaises(TypeError):
+                    seteuid(bad_euid)  # type: ignore[arg-type]
+
+    def test_seteuid_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            seteuid(-1)
+
+    def test_seteuid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                seteuid(1000)
+
+
+class TestSetreuid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setreuid_delegates_to_os_setreuid(self) -> None:
+        if not hasattr(os, "setreuid"):
+            self.skipTest("setreuid not available on this platform")
+        with mock.patch.object(os, "setreuid") as mocked:
+            setreuid(1000, 1001)
+        mocked.assert_called_once_with(1000, 1001)
+
+    def test_setreuid_accepts_minus_one_sentinel(self) -> None:
+        if not hasattr(os, "setreuid"):
+            self.skipTest("setreuid not available on this platform")
+        with mock.patch.object(os, "setreuid") as mocked:
+            setreuid(-1, -1)
+            setreuid(-1, 1000)
+            setreuid(1000, -1)
+        self.assertEqual(mocked.call_count, 3)
+
+    def test_setreuid_type_error(self) -> None:
+        for bad in ["1000", 1.5, None, True]:
+            with self.subTest(argument="ruid", value=bad):
+                with self.assertRaises(TypeError):
+                    setreuid(bad, 1000)  # type: ignore[arg-type]
+            with self.subTest(argument="euid", value=bad):
+                with self.assertRaises(TypeError):
+                    setreuid(1000, bad)  # type: ignore[arg-type]
+
+    def test_setreuid_value_error_below_minus_one(self) -> None:
+        with self.assertRaises(ValueError):
+            setreuid(-2, 1000)
+        with self.assertRaises(ValueError):
+            setreuid(1000, -2)
+
+    def test_setreuid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setreuid(-1, 1000)
+
+
+class TestSetresuid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setresuid_delegates_to_os_setresuid(self) -> None:
+        if not hasattr(os, "setresuid"):
+            self.skipTest("setresuid not available on this platform")
+        with mock.patch.object(os, "setresuid") as mocked:
+            setresuid(1000, 1001, 1002)
+        mocked.assert_called_once_with(1000, 1001, 1002)
+
+    def test_setresuid_accepts_minus_one_sentinel(self) -> None:
+        if not hasattr(os, "setresuid"):
+            self.skipTest("setresuid not available on this platform")
+        with mock.patch.object(os, "setresuid") as mocked:
+            setresuid(-1, -1, -1)
+            setresuid(-1, 1000, -1)
+        self.assertEqual(mocked.call_count, 2)
+        mocked.assert_any_call(-1, -1, -1)
+        mocked.assert_any_call(-1, 1000, -1)
+
+    def test_setresuid_type_error(self) -> None:
+        for bad in ["1000", 1.5, None, True]:
+            with self.subTest(argument="ruid", value=bad):
+                with self.assertRaises(TypeError):
+                    setresuid(bad, 1000, 1000)  # type: ignore[arg-type]
+            with self.subTest(argument="euid", value=bad):
+                with self.assertRaises(TypeError):
+                    setresuid(1000, bad, 1000)  # type: ignore[arg-type]
+            with self.subTest(argument="suid", value=bad):
+                with self.assertRaises(TypeError):
+                    setresuid(1000, 1000, bad)  # type: ignore[arg-type]
+
+    def test_setresuid_value_error_below_minus_one(self) -> None:
+        with self.assertRaises(ValueError):
+            setresuid(-2, 1000, 1000)
+        with self.assertRaises(ValueError):
+            setresuid(1000, -2, 1000)
+        with self.assertRaises(ValueError):
+            setresuid(1000, 1000, -2)
+
+    def test_setresuid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setresuid(-1, -1, 1000)
+
+
+class TestSetgid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setgid_delegates_to_os_setgid(self) -> None:
+        if not hasattr(os, "setgid"):
+            self.skipTest("setgid not available on this platform")
+        with mock.patch.object(os, "setgid") as mocked:
+            setgid(1000)
+        mocked.assert_called_once_with(1000)
+
+    def test_setgid_type_error(self) -> None:
+        for bad_gid in ["1000", 1.5, None, True, [1000]]:
+            with self.subTest(gid=bad_gid):
+                with self.assertRaises(TypeError):
+                    setgid(bad_gid)  # type: ignore[arg-type]
+
+    def test_setgid_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            setgid(-1)
+
+    def test_setgid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setgid(1000)
+
+
+class TestSetegid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setegid_delegates_to_os_setegid(self) -> None:
+        if not hasattr(os, "setegid"):
+            self.skipTest("setegid not available on this platform")
+        with mock.patch.object(os, "setegid") as mocked:
+            setegid(1000)
+        mocked.assert_called_once_with(1000)
+
+    def test_setegid_type_error(self) -> None:
+        for bad_egid in ["1000", 1.5, None, True, [1000]]:
+            with self.subTest(egid=bad_egid):
+                with self.assertRaises(TypeError):
+                    setegid(bad_egid)  # type: ignore[arg-type]
+
+    def test_setegid_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            setegid(-1)
+
+    def test_setegid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setegid(1000)
+
+
+class TestSetregid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setregid_delegates_to_os_setregid(self) -> None:
+        if not hasattr(os, "setregid"):
+            self.skipTest("setregid not available on this platform")
+        with mock.patch.object(os, "setregid") as mocked:
+            setregid(1000, 1001)
+        mocked.assert_called_once_with(1000, 1001)
+
+    def test_setregid_accepts_minus_one_sentinel(self) -> None:
+        if not hasattr(os, "setregid"):
+            self.skipTest("setregid not available on this platform")
+        with mock.patch.object(os, "setregid") as mocked:
+            setregid(-1, -1)
+            setregid(-1, 1000)
+            setregid(1000, -1)
+        self.assertEqual(mocked.call_count, 3)
+
+    def test_setregid_type_error(self) -> None:
+        for bad in ["1000", 1.5, None, True]:
+            with self.subTest(argument="rgid", value=bad):
+                with self.assertRaises(TypeError):
+                    setregid(bad, 1000)  # type: ignore[arg-type]
+            with self.subTest(argument="egid", value=bad):
+                with self.assertRaises(TypeError):
+                    setregid(1000, bad)  # type: ignore[arg-type]
+
+    def test_setregid_value_error_below_minus_one(self) -> None:
+        with self.assertRaises(ValueError):
+            setregid(-2, 1000)
+        with self.assertRaises(ValueError):
+            setregid(1000, -2)
+
+    def test_setregid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setregid(-1, 1000)
+
+
+class TestSetresgid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setresgid_delegates_to_os_setresgid(self) -> None:
+        if not hasattr(os, "setresgid"):
+            self.skipTest("setresgid not available on this platform")
+        with mock.patch.object(os, "setresgid") as mocked:
+            setresgid(1000, 1001, 1002)
+        mocked.assert_called_once_with(1000, 1001, 1002)
+
+    def test_setresgid_accepts_minus_one_sentinel(self) -> None:
+        if not hasattr(os, "setresgid"):
+            self.skipTest("setresgid not available on this platform")
+        with mock.patch.object(os, "setresgid") as mocked:
+            setresgid(-1, -1, -1)
+            setresgid(-1, 1000, -1)
+        self.assertEqual(mocked.call_count, 2)
+        mocked.assert_any_call(-1, -1, -1)
+        mocked.assert_any_call(-1, 1000, -1)
+
+    def test_setresgid_type_error(self) -> None:
+        for bad in ["1000", 1.5, None, True]:
+            with self.subTest(argument="rgid", value=bad):
+                with self.assertRaises(TypeError):
+                    setresgid(bad, 1000, 1000)  # type: ignore[arg-type]
+            with self.subTest(argument="egid", value=bad):
+                with self.assertRaises(TypeError):
+                    setresgid(1000, bad, 1000)  # type: ignore[arg-type]
+            with self.subTest(argument="sgid", value=bad):
+                with self.assertRaises(TypeError):
+                    setresgid(1000, 1000, bad)  # type: ignore[arg-type]
+
+    def test_setresgid_value_error_below_minus_one(self) -> None:
+        with self.assertRaises(ValueError):
+            setresgid(-2, 1000, 1000)
+        with self.assertRaises(ValueError):
+            setresgid(1000, -2, 1000)
+        with self.assertRaises(ValueError):
+            setresgid(1000, 1000, -2)
+
+    def test_setresgid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setresgid(-1, -1, 1000)
 
 
 class TestTcgetpgrp(unittest.TestCase):

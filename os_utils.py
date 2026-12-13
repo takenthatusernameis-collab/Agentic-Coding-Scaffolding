@@ -121,6 +121,14 @@ __all__: list[str] = [
     "set_blocking",
     "set_env_var",
     "set_inheritable",
+    "setegid",
+    "seteuid",
+    "setgid",
+    "setregid",
+    "setresgid",
+    "setresuid",
+    "setreuid",
+    "setuid",
     "setgroups",
     "set_umask",
     "setpgid",
@@ -1080,6 +1088,366 @@ def getresgid() -> tuple[int, int, int]:
     if not hasattr(os, "getresgid"):
         raise NotImplementedError("getresgid is not available on this platform")
     return os.getresgid()
+
+
+def setuid(uid: int) -> None:
+    """Set the user ID of the calling process to *uid*.
+
+    Delegates to :func:`os.setuid`, the setter companion to the
+    ``get_uid``/``get_euid``/``getresuid`` accessors. Only available
+    on Unix. Changing process IDs is privileged and effectively
+    irreversible for an unprivileged caller, so callers should be
+    certain of the target ID before delegating.
+
+    Args:
+        uid: The new user ID (a non-negative int).
+
+    Raises:
+        TypeError: If *uid* is not an int (including ``bool``).
+        ValueError: If *uid* is negative.
+        NotImplementedError: If the platform does not support ``setuid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setuid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setuid"):
+        ...     with mock.patch.object(os, "setuid") as mocked:
+        ...         setuid(1000)
+        ...         mocked.assert_called_once_with(1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(uid, int) or isinstance(uid, bool):
+        raise TypeError("uid must be an integer")
+    if uid < 0:
+        raise ValueError("uid must be non-negative")
+    if not hasattr(os, "setuid"):
+        raise NotImplementedError("setuid is not available on this platform")
+    os.setuid(uid)
+
+
+def seteuid(euid: int) -> None:
+    """Set the effective user ID of the calling process to *euid*.
+
+    Delegates to :func:`os.seteuid`, the setter companion to
+    ``get_euid``. Only available on Unix. Changing process IDs is
+    privileged and effectively irreversible for an unprivileged
+    caller, so callers should be certain of the target ID before
+    delegating.
+
+    Args:
+        euid: The new effective user ID (a non-negative int).
+
+    Raises:
+        TypeError: If *euid* is not an int (including ``bool``).
+        ValueError: If *euid* is negative.
+        NotImplementedError: If the platform does not support ``seteuid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.seteuid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "seteuid"):
+        ...     with mock.patch.object(os, "seteuid") as mocked:
+        ...         seteuid(1000)
+        ...         mocked.assert_called_once_with(1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(euid, int) or isinstance(euid, bool):
+        raise TypeError("euid must be an integer")
+    if euid < 0:
+        raise ValueError("euid must be non-negative")
+    if not hasattr(os, "seteuid"):
+        raise NotImplementedError("seteuid is not available on this platform")
+    os.seteuid(euid)
+
+
+def setreuid(ruid: int, euid: int) -> None:
+    """Set the real and effective user IDs of the calling process.
+
+    Delegates to :func:`os.setreuid`, the setter companion to
+    ``getresuid``. Only available on Unix. Either argument may be
+    ``-1`` to leave the corresponding ID unchanged. Changing process
+    IDs is privileged and effectively irreversible for an
+    unprivileged caller, so callers should be certain of the target
+    IDs before delegating.
+
+    Args:
+        ruid: The new real user ID, or ``-1`` to leave it unchanged.
+        euid: The new effective user ID, or ``-1`` to leave it
+            unchanged.
+
+    Raises:
+        TypeError: If *ruid* or *euid* is not an int (including
+            ``bool``).
+        ValueError: If *ruid* or *euid* is less than ``-1``.
+        NotImplementedError: If the platform does not support
+            ``setreuid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setreuid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setreuid"):
+        ...     with mock.patch.object(os, "setreuid") as mocked:
+        ...         setreuid(-1, 1000)
+        ...         mocked.assert_called_once_with(-1, 1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(ruid, int) or isinstance(ruid, bool):
+        raise TypeError("ruid must be an integer")
+    if ruid < -1:
+        raise ValueError("ruid must be -1 or non-negative")
+    if not isinstance(euid, int) or isinstance(euid, bool):
+        raise TypeError("euid must be an integer")
+    if euid < -1:
+        raise ValueError("euid must be -1 or non-negative")
+    if not hasattr(os, "setreuid"):
+        raise NotImplementedError("setreuid is not available on this platform")
+    os.setreuid(ruid, euid)
+
+
+def setresuid(ruid: int, euid: int, suid: int) -> None:
+    """Set the real, effective, and saved user IDs of the calling process.
+
+    Delegates to :func:`os.setresuid`, the setter companion to
+    ``getresuid``. Only available on Unix. Any argument may be ``-1``
+    to leave the corresponding ID unchanged. Changing process IDs is
+    privileged and effectively irreversible for an unprivileged
+    caller, so callers should be certain of the target IDs before
+    delegating.
+
+    Args:
+        ruid: The new real user ID, or ``-1`` to leave it unchanged.
+        euid: The new effective user ID, or ``-1`` to leave it
+            unchanged.
+        suid: The new saved set-user ID, or ``-1`` to leave it
+            unchanged.
+
+    Raises:
+        TypeError: If *ruid*, *euid*, or *suid* is not an int
+            (including ``bool``).
+        ValueError: If *ruid*, *euid*, or *suid* is less than ``-1``.
+        NotImplementedError: If the platform does not support
+            ``setresuid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setresuid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setresuid"):
+        ...     with mock.patch.object(os, "setresuid") as mocked:
+        ...         setresuid(-1, -1, 1000)
+        ...         mocked.assert_called_once_with(-1, -1, 1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(ruid, int) or isinstance(ruid, bool):
+        raise TypeError("ruid must be an integer")
+    if ruid < -1:
+        raise ValueError("ruid must be -1 or non-negative")
+    if not isinstance(euid, int) or isinstance(euid, bool):
+        raise TypeError("euid must be an integer")
+    if euid < -1:
+        raise ValueError("euid must be -1 or non-negative")
+    if not isinstance(suid, int) or isinstance(suid, bool):
+        raise TypeError("suid must be an integer")
+    if suid < -1:
+        raise ValueError("suid must be -1 or non-negative")
+    if not hasattr(os, "setresuid"):
+        raise NotImplementedError("setresuid is not available on this platform")
+    os.setresuid(ruid, euid, suid)
+
+
+def setgid(gid: int) -> None:
+    """Set the group ID of the calling process to *gid*.
+
+    Delegates to :func:`os.setgid`, the setter companion to the
+    ``get_gid``/``get_egid``/``getresgid`` accessors. Only available
+    on Unix. Changing process IDs is privileged and effectively
+    irreversible for an unprivileged caller, so callers should be
+    certain of the target ID before delegating.
+
+    Args:
+        gid: The new group ID (a non-negative int).
+
+    Raises:
+        TypeError: If *gid* is not an int (including ``bool``).
+        ValueError: If *gid* is negative.
+        NotImplementedError: If the platform does not support ``setgid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setgid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setgid"):
+        ...     with mock.patch.object(os, "setgid") as mocked:
+        ...         setgid(1000)
+        ...         mocked.assert_called_once_with(1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(gid, int) or isinstance(gid, bool):
+        raise TypeError("gid must be an integer")
+    if gid < 0:
+        raise ValueError("gid must be non-negative")
+    if not hasattr(os, "setgid"):
+        raise NotImplementedError("setgid is not available on this platform")
+    os.setgid(gid)
+
+
+def setegid(egid: int) -> None:
+    """Set the effective group ID of the calling process to *egid*.
+
+    Delegates to :func:`os.setegid`, the setter companion to
+    ``get_egid``. Only available on Unix. Changing process IDs is
+    privileged and effectively irreversible for an unprivileged
+    caller, so callers should be certain of the target ID before
+    delegating.
+
+    Args:
+        egid: The new effective group ID (a non-negative int).
+
+    Raises:
+        TypeError: If *egid* is not an int (including ``bool``).
+        ValueError: If *egid* is negative.
+        NotImplementedError: If the platform does not support ``setegid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setegid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setegid"):
+        ...     with mock.patch.object(os, "setegid") as mocked:
+        ...         setegid(1000)
+        ...         mocked.assert_called_once_with(1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(egid, int) or isinstance(egid, bool):
+        raise TypeError("egid must be an integer")
+    if egid < 0:
+        raise ValueError("egid must be non-negative")
+    if not hasattr(os, "setegid"):
+        raise NotImplementedError("setegid is not available on this platform")
+    os.setegid(egid)
+
+
+def setregid(rgid: int, egid: int) -> None:
+    """Set the real and effective group IDs of the calling process.
+
+    Delegates to :func:`os.setregid`, the setter companion to
+    ``getresgid``. Only available on Unix. Either argument may be
+    ``-1`` to leave the corresponding ID unchanged. Changing process
+    IDs is privileged and effectively irreversible for an
+    unprivileged caller, so callers should be certain of the target
+    IDs before delegating.
+
+    Args:
+        rgid: The new real group ID, or ``-1`` to leave it unchanged.
+        egid: The new effective group ID, or ``-1`` to leave it
+            unchanged.
+
+    Raises:
+        TypeError: If *rgid* or *egid* is not an int (including
+            ``bool``).
+        ValueError: If *rgid* or *egid* is less than ``-1``.
+        NotImplementedError: If the platform does not support
+            ``setregid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setregid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setregid"):
+        ...     with mock.patch.object(os, "setregid") as mocked:
+        ...         setregid(-1, 1000)
+        ...         mocked.assert_called_once_with(-1, 1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(rgid, int) or isinstance(rgid, bool):
+        raise TypeError("rgid must be an integer")
+    if rgid < -1:
+        raise ValueError("rgid must be -1 or non-negative")
+    if not isinstance(egid, int) or isinstance(egid, bool):
+        raise TypeError("egid must be an integer")
+    if egid < -1:
+        raise ValueError("egid must be -1 or non-negative")
+    if not hasattr(os, "setregid"):
+        raise NotImplementedError("setregid is not available on this platform")
+    os.setregid(rgid, egid)
+
+
+def setresgid(rgid: int, egid: int, sgid: int) -> None:
+    """Set the real, effective, and saved group IDs of the calling process.
+
+    Delegates to :func:`os.setresgid`, the setter companion to
+    ``getresgid``. Only available on Unix. Any argument may be ``-1``
+    to leave the corresponding ID unchanged. Changing process IDs is
+    privileged and effectively irreversible for an unprivileged
+    caller, so callers should be certain of the target IDs before
+    delegating.
+
+    Args:
+        rgid: The new real group ID, or ``-1`` to leave it unchanged.
+        egid: The new effective group ID, or ``-1`` to leave it
+            unchanged.
+        sgid: The new saved set-group ID, or ``-1`` to leave it
+            unchanged.
+
+    Raises:
+        TypeError: If *rgid*, *egid*, or *sgid* is not an int
+            (including ``bool``).
+        ValueError: If *rgid*, *egid*, or *sgid* is less than ``-1``.
+        NotImplementedError: If the platform does not support
+            ``setresgid``.
+        OSError: If the change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.setresgid`, which raises
+            :class:`PermissionError` when not permitted.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "setresgid"):
+        ...     with mock.patch.object(os, "setresgid") as mocked:
+        ...         setresgid(-1, -1, 1000)
+        ...         mocked.assert_called_once_with(-1, -1, 1000)
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(rgid, int) or isinstance(rgid, bool):
+        raise TypeError("rgid must be an integer")
+    if rgid < -1:
+        raise ValueError("rgid must be -1 or non-negative")
+    if not isinstance(egid, int) or isinstance(egid, bool):
+        raise TypeError("egid must be an integer")
+    if egid < -1:
+        raise ValueError("egid must be -1 or non-negative")
+    if not isinstance(sgid, int) or isinstance(sgid, bool):
+        raise TypeError("sgid must be an integer")
+    if sgid < -1:
+        raise ValueError("sgid must be -1 or non-negative")
+    if not hasattr(os, "setresgid"):
+        raise NotImplementedError("setresgid is not available on this platform")
+    os.setresgid(rgid, egid, sgid)
 
 
 def times() -> os.times_result:

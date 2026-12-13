@@ -125,11 +125,19 @@ from os_utils import (
     set_env_var,
     set_inheritable,
     set_umask,
+    setegid,
+    seteuid,
+    setgid,
     setgroups,
     setpgid,
     setpgrp,
     setpriority,
+    setregid,
+    setresgid,
+    setresuid,
+    setreuid,
     setsid,
+    setuid,
     setxattr,
     stat,
     statvfs,
@@ -3640,6 +3648,282 @@ class TestSetgroups(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 setgroups([1, 2])
+
+
+class TestSetuid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setuid_delegates_to_os_setuid(self) -> None:
+        if not hasattr(os, "setuid"):
+            self.skipTest("setuid not available on this platform")
+        with mock.patch.object(os, "setuid") as mocked:
+            setuid(1000)
+        mocked.assert_called_once_with(1000)
+
+    def test_setuid_type_error(self) -> None:
+        for bad_uid in ["1000", 1.5, None, True, [1000]]:
+            with self.subTest(uid=bad_uid):
+                with self.assertRaises(TypeError):
+                    setuid(bad_uid)  # type: ignore[arg-type]
+
+    def test_setuid_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            setuid(-1)
+
+    def test_setuid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setuid(1000)
+
+
+class TestSeteuid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_seteuid_delegates_to_os_seteuid(self) -> None:
+        if not hasattr(os, "seteuid"):
+            self.skipTest("seteuid not available on this platform")
+        with mock.patch.object(os, "seteuid") as mocked:
+            seteuid(1000)
+        mocked.assert_called_once_with(1000)
+
+    def test_seteuid_type_error(self) -> None:
+        for bad_euid in ["1000", 1.5, None, True, [1000]]:
+            with self.subTest(euid=bad_euid):
+                with self.assertRaises(TypeError):
+                    seteuid(bad_euid)  # type: ignore[arg-type]
+
+    def test_seteuid_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            seteuid(-1)
+
+    def test_seteuid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                seteuid(1000)
+
+
+class TestSetreuid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setreuid_delegates_to_os_setreuid(self) -> None:
+        if not hasattr(os, "setreuid"):
+            self.skipTest("setreuid not available on this platform")
+        with mock.patch.object(os, "setreuid") as mocked:
+            setreuid(1000, 1001)
+        mocked.assert_called_once_with(1000, 1001)
+
+    def test_setreuid_accepts_minus_one_sentinel(self) -> None:
+        if not hasattr(os, "setreuid"):
+            self.skipTest("setreuid not available on this platform")
+        with mock.patch.object(os, "setreuid") as mocked:
+            setreuid(-1, -1)
+            setreuid(-1, 1000)
+            setreuid(1000, -1)
+        self.assertEqual(mocked.call_count, 3)
+
+    def test_setreuid_type_error(self) -> None:
+        for bad in ["1000", 1.5, None, True]:
+            with self.subTest(argument="ruid", value=bad):
+                with self.assertRaises(TypeError):
+                    setreuid(bad, 1000)  # type: ignore[arg-type]
+            with self.subTest(argument="euid", value=bad):
+                with self.assertRaises(TypeError):
+                    setreuid(1000, bad)  # type: ignore[arg-type]
+
+    def test_setreuid_value_error_below_minus_one(self) -> None:
+        with self.assertRaises(ValueError):
+            setreuid(-2, 1000)
+        with self.assertRaises(ValueError):
+            setreuid(1000, -2)
+
+    def test_setreuid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setreuid(-1, 1000)
+
+
+class TestSetresuid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setresuid_delegates_to_os_setresuid(self) -> None:
+        if not hasattr(os, "setresuid"):
+            self.skipTest("setresuid not available on this platform")
+        with mock.patch.object(os, "setresuid") as mocked:
+            setresuid(1000, 1001, 1002)
+        mocked.assert_called_once_with(1000, 1001, 1002)
+
+    def test_setresuid_accepts_minus_one_sentinel(self) -> None:
+        if not hasattr(os, "setresuid"):
+            self.skipTest("setresuid not available on this platform")
+        with mock.patch.object(os, "setresuid") as mocked:
+            setresuid(-1, -1, -1)
+            setresuid(-1, 1000, -1)
+        self.assertEqual(mocked.call_count, 2)
+        mocked.assert_any_call(-1, -1, -1)
+        mocked.assert_any_call(-1, 1000, -1)
+
+    def test_setresuid_type_error(self) -> None:
+        for bad in ["1000", 1.5, None, True]:
+            with self.subTest(argument="ruid", value=bad):
+                with self.assertRaises(TypeError):
+                    setresuid(bad, 1000, 1000)  # type: ignore[arg-type]
+            with self.subTest(argument="euid", value=bad):
+                with self.assertRaises(TypeError):
+                    setresuid(1000, bad, 1000)  # type: ignore[arg-type]
+            with self.subTest(argument="suid", value=bad):
+                with self.assertRaises(TypeError):
+                    setresuid(1000, 1000, bad)  # type: ignore[arg-type]
+
+    def test_setresuid_value_error_below_minus_one(self) -> None:
+        with self.assertRaises(ValueError):
+            setresuid(-2, 1000, 1000)
+        with self.assertRaises(ValueError):
+            setresuid(1000, -2, 1000)
+        with self.assertRaises(ValueError):
+            setresuid(1000, 1000, -2)
+
+    def test_setresuid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setresuid(-1, -1, 1000)
+
+
+class TestSetgid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setgid_delegates_to_os_setgid(self) -> None:
+        if not hasattr(os, "setgid"):
+            self.skipTest("setgid not available on this platform")
+        with mock.patch.object(os, "setgid") as mocked:
+            setgid(1000)
+        mocked.assert_called_once_with(1000)
+
+    def test_setgid_type_error(self) -> None:
+        for bad_gid in ["1000", 1.5, None, True, [1000]]:
+            with self.subTest(gid=bad_gid):
+                with self.assertRaises(TypeError):
+                    setgid(bad_gid)  # type: ignore[arg-type]
+
+    def test_setgid_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            setgid(-1)
+
+    def test_setgid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setgid(1000)
+
+
+class TestSetegid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setegid_delegates_to_os_setegid(self) -> None:
+        if not hasattr(os, "setegid"):
+            self.skipTest("setegid not available on this platform")
+        with mock.patch.object(os, "setegid") as mocked:
+            setegid(1000)
+        mocked.assert_called_once_with(1000)
+
+    def test_setegid_type_error(self) -> None:
+        for bad_egid in ["1000", 1.5, None, True, [1000]]:
+            with self.subTest(egid=bad_egid):
+                with self.assertRaises(TypeError):
+                    setegid(bad_egid)  # type: ignore[arg-type]
+
+    def test_setegid_value_error_negative(self) -> None:
+        with self.assertRaises(ValueError):
+            setegid(-1)
+
+    def test_setegid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setegid(1000)
+
+
+class TestSetregid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setregid_delegates_to_os_setregid(self) -> None:
+        if not hasattr(os, "setregid"):
+            self.skipTest("setregid not available on this platform")
+        with mock.patch.object(os, "setregid") as mocked:
+            setregid(1000, 1001)
+        mocked.assert_called_once_with(1000, 1001)
+
+    def test_setregid_accepts_minus_one_sentinel(self) -> None:
+        if not hasattr(os, "setregid"):
+            self.skipTest("setregid not available on this platform")
+        with mock.patch.object(os, "setregid") as mocked:
+            setregid(-1, -1)
+            setregid(-1, 1000)
+            setregid(1000, -1)
+        self.assertEqual(mocked.call_count, 3)
+
+    def test_setregid_type_error(self) -> None:
+        for bad in ["1000", 1.5, None, True]:
+            with self.subTest(argument="rgid", value=bad):
+                with self.assertRaises(TypeError):
+                    setregid(bad, 1000)  # type: ignore[arg-type]
+            with self.subTest(argument="egid", value=bad):
+                with self.assertRaises(TypeError):
+                    setregid(1000, bad)  # type: ignore[arg-type]
+
+    def test_setregid_value_error_below_minus_one(self) -> None:
+        with self.assertRaises(ValueError):
+            setregid(-2, 1000)
+        with self.assertRaises(ValueError):
+            setregid(1000, -2)
+
+    def test_setregid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setregid(-1, 1000)
+
+
+class TestSetresgid(unittest.TestCase):
+    """Mock-only tests: the real setter is never called."""
+
+    def test_setresgid_delegates_to_os_setresgid(self) -> None:
+        if not hasattr(os, "setresgid"):
+            self.skipTest("setresgid not available on this platform")
+        with mock.patch.object(os, "setresgid") as mocked:
+            setresgid(1000, 1001, 1002)
+        mocked.assert_called_once_with(1000, 1001, 1002)
+
+    def test_setresgid_accepts_minus_one_sentinel(self) -> None:
+        if not hasattr(os, "setresgid"):
+            self.skipTest("setresgid not available on this platform")
+        with mock.patch.object(os, "setresgid") as mocked:
+            setresgid(-1, -1, -1)
+            setresgid(-1, 1000, -1)
+        self.assertEqual(mocked.call_count, 2)
+        mocked.assert_any_call(-1, -1, -1)
+        mocked.assert_any_call(-1, 1000, -1)
+
+    def test_setresgid_type_error(self) -> None:
+        for bad in ["1000", 1.5, None, True]:
+            with self.subTest(argument="rgid", value=bad):
+                with self.assertRaises(TypeError):
+                    setresgid(bad, 1000, 1000)  # type: ignore[arg-type]
+            with self.subTest(argument="egid", value=bad):
+                with self.assertRaises(TypeError):
+                    setresgid(1000, bad, 1000)  # type: ignore[arg-type]
+            with self.subTest(argument="sgid", value=bad):
+                with self.assertRaises(TypeError):
+                    setresgid(1000, 1000, bad)  # type: ignore[arg-type]
+
+    def test_setresgid_value_error_below_minus_one(self) -> None:
+        with self.assertRaises(ValueError):
+            setresgid(-2, 1000, 1000)
+        with self.assertRaises(ValueError):
+            setresgid(1000, -2, 1000)
+        with self.assertRaises(ValueError):
+            setresgid(1000, 1000, -2)
+
+    def test_setresgid_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                setresgid(-1, -1, 1000)
 
 
 class TestTcgetpgrp(unittest.TestCase):
