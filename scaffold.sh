@@ -96178,6 +96178,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Extension — `os_utils.py`.** Added the file-descriptor companion family: `fchmod(fd, mode)` and `fchown(fd, uid, gid)` (the fd companions to `chmod`/`chown`), `statvfs(path)` and `fstatvfs(fd)`, `fdopen(fd, mode="r", buffering=-1, encoding=None, errors=None, newline=None, closefd=True)`, `getrandom(size, flags=0)` (the system-call companion to `urandom`), and `memfd_create(name, flags=MFD_CLOEXEC)`. Each validates its arguments (`TypeError` for a wrong type including `bool`; `ValueError` for a negative *fd*/*size*/*flags*, an out-of-range *mode*, a *uid*/*gid* below ``-1``, an empty *mode*, or *buffering* below ``-1``), raises ``NotImplementedError`` where the stdlib helper is unavailable, documents delegated ``OSError`` (with ``# audit-ignore: OSError`` markers), is listed in `__all__`, and has doctests. All seven were verified absent from `os_utils.__all__` before starting.
+- **Functions added:** `fchmod`, `fchown`, `statvfs`, `fstatvfs`, `fdopen`, `getrandom`, `memfd_create`.
+- **Tests:** `tests/test_os_utils.py` — added `TestFchmod` (5 tests), `TestFchown` (5), `TestStatvfs` (4), `TestFstatvfs` (5), `TestFdopen` (7), `TestGetrandom` (5), and `TestMemfdCreate` (5) — 36 tests covering real round-trips on temporary files/descriptors and an anonymous memfd, mock delegation for `getrandom`/`memfd_create`, per-argument `TypeError`/`ValueError` validation, invalid-fd/missing-path `OSError` paths, the `closefd=False` fd-ownership case, and the unavailable-platform `NotImplementedError` path; imported the new helpers (ruff-sorted).
+- **Documentation:** Updated `README.md` "Operating System Utilities Module" prose to list `fchmod`, `fchown`, `statvfs`, `fstatvfs`, `fdopen`, `getrandom`, and `memfd_create`.
+- **Defect class:** additive extension (existing module extended; no behavior change to existing callers).
+- **Validation:** `python -m unittest tests.test_os_utils` — 561 passed (1 skipped), including the 36 new tests; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 101 pre-existing notes, no new notes for the new helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Extension — `os_utils.py` (completion of prior checkpoint).** The previous checkpoint had added bare wrappers for `getresuid`, `getresgid`, `times`, `device_encoding`, and the eight wait-status helpers `WIFEXITED`/`WIFSIGNALED`/`WIFSTOPPED`/`WIFCONTINUED`/`WCOREDUMP`/`WEXITSTATUS`/`WTERMSIG`/`WSTOPSIG` appended after the ``__main__`` block, without docstrings, argument validation, or tests for six of the ``W*`` names (`scan_untested.py` failed). Brought all ten to the established `os_utils` pattern: moved before the ``__main__`` block, added full docstrings with doctests, `TypeError` (non-int, including `bool`) / `ValueError` (negative) validation for `device_encoding(fd)` and every `W*(status)` helper, `NotImplementedError` where the stdlib helper is unavailable (replacing the `False` fallbacks in `WCOREDUMP`/`WIFCONTINUED`), an accurate `os.times_result` return type for `times()` (was `Any`), and the `"times"` `__all__` entry moved next to `tcsetpgrp`/`ttyname`. All ten names remain in `__all__`.
 - **Functions added:** `getresuid`, `getresgid`, `times`, `device_encoding`, `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, `WSTOPSIG` (hardened; names unchanged).
 - **Tests:** `tests/test_os_utils.py` — replaced the 5 weak tests with `TestGetresuid` (3), `TestGetresgid` (3), `TestTimes` (2), `TestDeviceEncoding` (5), and `TestWaitStatusPredicates` (9) — 22 tests covering stdlib parity for every helper, effective-ID consistency, per-argument `TypeError`/`ValueError` validation, semantic decode checks (exited/signaled/stopped/continued/coredump statuses), and the unavailable-platform `NotImplementedError` path; imported the six previously untested `W*` helpers (ruff-sorted).
@@ -99212,7 +99221,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `chown` changes a file's owner and group, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `fchmod` changes the permission bits of an open file descriptor (the fd companion to `chmod`), `chown` changes a file's owner and group, `fchown` changes the owner and group of an open file descriptor (the fd companion to `chown`), `statvfs` returns filesystem statistics for the filesystem containing a path, `fstatvfs` returns filesystem statistics for the filesystem containing an open file descriptor, `fdopen` wraps an open file descriptor in a text or binary file object, `getrandom` returns random bytes from the operating system's generator (the system-call companion to `urandom`, exposing the request flags), `memfd_create` creates an anonymous in-memory file and returns its file descriptor, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -135185,7 +135194,7 @@ import math
 import os
 import platform
 import shutil
-from typing import Any, Callable, Dict, Iterator, Optional, Sequence
+from typing import IO, Any, Callable, Dict, Iterator, Optional, Sequence
 
 __all__: list[str] = [
     "access",
@@ -135203,11 +135212,15 @@ __all__: list[str] = [
     "find_executable",
     "fspath",
     "fchdir",
+    "fchmod",
+    "fchown",
     "fdatasync",
+    "fdopen",
     "fsdecode",
     "fsencode",
     "fsync",
     "fstat",
+    "fstatvfs",
     "ftruncate",
     "fpathconf",
     "get_cpu_count",
@@ -135229,6 +135242,7 @@ __all__: list[str] = [
     "get_platform_info",
     "get_ppid",
     "getpriority",
+    "getrandom",
     "get_terminal_size",
     "get_uid",
     "get_umask",
@@ -135252,6 +135266,7 @@ __all__: list[str] = [
     "lstat",
     "major",
     "makedev",
+    "memfd_create",
     "minor",
     "mkdir",
     "mkfifo",
@@ -135297,6 +135312,7 @@ __all__: list[str] = [
     "setsid",
     "setxattr",
     "stat",
+    "statvfs",
     "strerror",
     "symlink",
     "sync",
@@ -139890,6 +139906,347 @@ def sched_get_priority_max(policy: int) -> int:
     return os.sched_get_priority_max(policy)
 
 
+def fchmod(fd: int, mode: int) -> None:
+    """Change the permission bits (mode) of the open file described by *fd*.
+
+    Delegates to :func:`os.fchmod`, the file-descriptor companion to
+    `chmod`.
+
+    Args:
+        fd: Open file descriptor whose mode is changed (a non-negative int).
+        mode: The new permission bits (e.g. ``0o644``). Must be an integer
+            between ``0`` and ``0o777``.
+
+    Raises:
+        TypeError: If ``fd`` or ``mode`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative, or ``mode`` is negative or
+            greater than ``0o777``.
+        NotImplementedError: If the platform does not support ``fchmod``.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
+            Delegated to :func:`os.fchmod`.
+
+    Examples:
+        >>> import os, stat, tempfile
+        >>> fd, path = tempfile.mkstemp()
+        >>> try:
+        ...     fchmod(fd, 0o600)
+        ...     stat.S_IMODE(os.fstat(fd).st_mode) == 0o600
+        ... finally:
+        ...     os.close(fd)
+        ...     os.unlink(path)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if mode < 0 or mode > 0o777:
+        raise ValueError("mode must be between 0 and 0o777")
+    if not hasattr(os, "fchmod"):
+        raise NotImplementedError("fchmod is not available on this platform")
+    os.fchmod(fd, mode)
+
+
+def fchown(fd: int, uid: int, gid: int) -> None:
+    """Change the owner and group of the open file described by *fd*.
+
+    Delegates to :func:`os.fchown`, the file-descriptor companion to
+    `chown`.
+
+    Args:
+        fd: Open file descriptor whose ownership is changed (a
+            non-negative int).
+        uid: The new owner id; use ``-1`` to leave the owner unchanged.
+        gid: The new group id; use ``-1`` to leave the group unchanged.
+
+    Raises:
+        TypeError: If ``fd``, ``uid``, or ``gid`` is not an int
+            (including ``bool``).
+        ValueError: If ``fd`` is negative, or ``uid``/``gid`` is less
+            than ``-1``.
+        NotImplementedError: If the platform does not support ``fchown``.
+        OSError: If ``fd`` is not a valid open file descriptor, or the
+            change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.fchown`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> fd, path = tempfile.mkstemp()
+        >>> try:
+        ...     fchown(fd, -1, -1)  # leave ownership unchanged
+        ...     st = os.fstat(fd)
+        ...     st.st_uid == os.geteuid()
+        ... finally:
+        ...     os.close(fd)
+        ...     os.unlink(path)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(uid, int) or isinstance(uid, bool):
+        raise TypeError("uid must be an integer")
+    if uid < -1:
+        raise ValueError("uid must be -1 or non-negative")
+    if not isinstance(gid, int) or isinstance(gid, bool):
+        raise TypeError("gid must be an integer")
+    if gid < -1:
+        raise ValueError("gid must be -1 or non-negative")
+    if not hasattr(os, "fchown"):
+        raise NotImplementedError("fchown is not available on this platform")
+    os.fchown(fd, uid, gid)
+
+
+def statvfs(path: str) -> os.statvfs_result:
+    """Return filesystem statistics for the filesystem containing *path*.
+
+    Delegates to :func:`os.statvfs`.
+
+    Args:
+        path: Path to a file or directory on the filesystem to query.
+
+    Returns:
+        An :class:`os.statvfs_result` with the filesystem's block and
+        inode statistics.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        NotImplementedError: If the platform does not support ``statvfs``.
+        OSError: If *path* does not exist.  # audit-ignore: OSError
+            Delegated to :func:`os.statvfs`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "statvfs"):
+        ...     isinstance(statvfs("/"), os.statvfs_result)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not hasattr(os, "statvfs"):
+        raise NotImplementedError("statvfs is not available on this platform")
+    return os.statvfs(path)
+
+
+def fstatvfs(fd: int) -> os.statvfs_result:
+    """Return filesystem statistics for the filesystem containing *fd*.
+
+    Delegates to :func:`os.fstatvfs`, the file-descriptor companion to
+    `statvfs`.
+
+    Args:
+        fd: Open file descriptor on the filesystem to query (a
+            non-negative int).
+
+    Returns:
+        An :class:`os.statvfs_result` with the filesystem's block and
+        inode statistics.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        NotImplementedError: If the platform does not support ``fstatvfs``.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
+            Delegated to :func:`os.fstatvfs`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> fd, path = tempfile.mkstemp()
+        >>> try:
+        ...     if hasattr(os, "fstatvfs"):
+        ...         isinstance(fstatvfs(fd), os.statvfs_result)
+        ...     else:
+        ...         True
+        ... finally:
+        ...     os.close(fd)
+        ...     os.unlink(path)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "fstatvfs"):
+        raise NotImplementedError("fstatvfs is not available on this platform")
+    return os.fstatvfs(fd)
+
+
+def fdopen(
+    fd: int,
+    mode: str = "r",
+    buffering: int = -1,
+    encoding: Optional[str] = None,
+    errors: Optional[str] = None,
+    newline: Optional[str] = None,
+    closefd: bool = True,
+) -> IO[Any]:
+    """Wrap the open file descriptor *fd* in a file object.
+
+    Delegates to :func:`os.fdopen`, which builds a text or binary file
+    object around an existing low-level file descriptor. Unless
+    ``closefd`` is ``False``, closing the returned file object also
+    closes *fd*.
+
+    Args:
+        fd: Open file descriptor to wrap (a non-negative int).
+        mode: The mode string, as for :func:`open` (default: ``"r"``).
+        buffering: Buffering policy; ``-1`` selects the default.
+        encoding: Text encoding, or ``None`` for the locale encoding.
+        errors: Error handler name, or ``None`` for the default.
+        newline: Newline translation argument, as for :func:`open`.
+        closefd: Whether closing the file object closes *fd*.
+
+    Returns:
+        A file object supporting the given *mode*.
+
+    Raises:
+        TypeError: If ``fd``/``buffering`` is not an int (including
+            ``bool``), ``mode``/``encoding``/``errors``/``newline`` is
+            not a string (or ``None`` where allowed), or ``closefd`` is
+            not a bool.
+        ValueError: If ``fd`` is negative, ``mode`` is empty, or
+            ``buffering`` is less than ``-1``.
+        NotImplementedError: If the platform does not support ``fdopen``.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
+            Delegated to :func:`os.fdopen`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT)
+        ...     _ = os.write(fd, b"data")
+        ...     _ = os.lseek(fd, 0, os.SEEK_SET)
+        ...     with fdopen(fd) as fp:
+        ...         _ = fp.read()
+        ...     open(path).read()
+        'data'
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(mode, str):
+        raise TypeError("mode must be a string")
+    if not mode:
+        raise ValueError("mode must be non-empty")
+    if not isinstance(buffering, int) or isinstance(buffering, bool):
+        raise TypeError("buffering must be an integer")
+    if buffering < -1:
+        raise ValueError("buffering must be -1 or non-negative")
+    if encoding is not None and not isinstance(encoding, str):
+        raise TypeError("encoding must be a string or None")
+    if errors is not None and not isinstance(errors, str):
+        raise TypeError("errors must be a string or None")
+    if newline is not None and not isinstance(newline, str):
+        raise TypeError("newline must be a string or None")
+    if not isinstance(closefd, bool):
+        raise TypeError("closefd must be a bool")
+    if not hasattr(os, "fdopen"):
+        raise NotImplementedError("fdopen is not available on this platform")
+    return os.fdopen(
+        fd,
+        mode=mode,
+        buffering=buffering,
+        encoding=encoding,
+        errors=errors,
+        newline=newline,
+        closefd=closefd,
+    )
+
+
+def getrandom(size: int, flags: int = 0) -> bytes:
+    """Return *size* random bytes from the operating system's generator.
+
+    Delegates to :func:`os.getrandom`, the system-call companion to
+    `urandom`: unlike :func:`os.urandom` it exposes the blocking and
+    non-blocking *flags* (for example :data:`os.GRND_NONBLOCK`).
+
+    Args:
+        size: Number of bytes to generate (a non-negative int).
+        flags: Flag bits controlling the request (a non-negative int).
+
+    Returns:
+        A bytes object of length *size*.
+
+    Raises:
+        TypeError: If ``size`` or ``flags`` is not an int (including
+            ``bool``).
+        ValueError: If ``size`` or ``flags`` is negative.
+        NotImplementedError: If the platform does not support ``getrandom``.
+        OSError: If the request cannot be satisfied (for example an
+            invalid *flags* value, or a non-blocking request made when
+            no entropy is available).  # audit-ignore: OSError
+            Delegated to :func:`os.getrandom`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getrandom"):
+        ...     len(getrandom(16)) == 16 and getrandom(0) == b""
+        True
+    """
+    if not isinstance(size, int) or isinstance(size, bool):
+        raise TypeError("size must be an integer")
+    if size < 0:
+        raise ValueError("size must be non-negative")
+    if not isinstance(flags, int) or isinstance(flags, bool):
+        raise TypeError("flags must be an integer")
+    if flags < 0:
+        raise ValueError("flags must be non-negative")
+    if not hasattr(os, "getrandom"):
+        raise NotImplementedError("getrandom is not available on this platform")
+    return os.getrandom(size, flags)
+
+
+def memfd_create(name: str, flags: int = getattr(os, "MFD_CLOEXEC", 0)) -> int:
+    """Create an anonymous in-memory file and return its file descriptor.
+
+    Delegates to :func:`os.memfd_create` (Linux only).
+
+    Args:
+        name: Name shown for the file in ``/proc`` (any string,
+            including the empty string).
+        flags: Creation flags, for example :data:`os.MFD_CLOEXEC`,
+            combined with bitwise-or (a non-negative int).
+
+    Returns:
+        The new file descriptor (an int); the caller owns it and must
+        close it with :func:`os.close`.
+
+    Raises:
+        TypeError: If ``name`` is not a string, or ``flags`` is not an
+            int (including ``bool``).
+        ValueError: If ``flags`` is negative.
+        NotImplementedError: If the platform does not support
+            ``memfd_create``.
+        OSError: If the file cannot be created.  # audit-ignore: OSError
+            Delegated to :func:`os.memfd_create`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "memfd_create"):
+        ...     fd = memfd_create("os_utils_test")
+        ...     _ = os.write(fd, b"data")
+        ...     _ = os.lseek(fd, 0, os.SEEK_SET)
+        ...     data = os.read(fd, 4)
+        ...     os.close(fd)
+        ...     data == b"data"
+        True
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a string")
+    if not isinstance(flags, int) or isinstance(flags, bool):
+        raise TypeError("flags must be an integer")
+    if flags < 0:
+        raise ValueError("flags must be non-negative")
+    if not hasattr(os, "memfd_create"):
+        raise NotImplementedError("memfd_create is not available on this platform")
+    return os.memfd_create(name, flags)
+
+
 if __name__ == "__main__":
     import json
 
@@ -139929,13 +140286,17 @@ from os_utils import (
     dup2,
     expand_path,
     fchdir,
+    fchmod,
+    fchown,
     fdatasync,
+    fdopen,
     find_executable,
     fpathconf,
     fsdecode,
     fsencode,
     fspath,
     fstat,
+    fstatvfs,
     fsync,
     ftruncate,
     get_blocking,
@@ -139962,6 +140323,7 @@ from os_utils import (
     getpgid,
     getpgrp,
     getpriority,
+    getrandom,
     getresgid,
     getresuid,
     getsid,
@@ -139981,6 +140343,7 @@ from os_utils import (
     major,
     makedev,
     makedirs,
+    memfd_create,
     minor,
     mkdir,
     mkfifo,
@@ -140025,6 +140388,7 @@ from os_utils import (
     setsid,
     setxattr,
     stat,
+    statvfs,
     strerror,
     symlink,
     sync,
@@ -144249,6 +144613,301 @@ class TestWaitStatusPredicates(unittest.TestCase):
                 with mock.patch.object(os_utils, "hasattr", return_value=False):
                     with self.assertRaises(NotImplementedError):
                         func(0)
+
+
+class TestFchmod(unittest.TestCase):
+    def test_fchmod_changes_mode(self) -> None:
+        if not hasattr(os, "fchmod"):
+            self.skipTest("fchmod not available on this platform")
+        fd, path = tempfile.mkstemp()
+        try:
+            fchmod(fd, 0o600)
+            self.assertEqual(os.fstat(fd).st_mode & 0o777, 0o600)
+        finally:
+            os.close(fd)
+            os.unlink(path)
+
+    def test_fchmod_type_error(self) -> None:
+        for bad_fd in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad_fd):
+                with self.assertRaises(TypeError):
+                    fchmod(bad_fd, 0o644)  # type: ignore[arg-type]
+        for bad_mode in ["0o644", 644.0, None, True]:
+            with self.subTest(mode=bad_mode):
+                with self.assertRaises(TypeError):
+                    fchmod(0, bad_mode)  # type: ignore[arg-type]
+
+    def test_fchmod_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            fchmod(-1, 0o644)
+        with self.assertRaises(ValueError):
+            fchmod(0, -1)
+        with self.assertRaises(ValueError):
+            fchmod(0, 0o1000)
+
+    def test_fchmod_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "fchmod"):
+            self.skipTest("fchmod not available on this platform")
+        with self.assertRaises(OSError):
+            fchmod(999999, 0o644)
+
+    def test_fchmod_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                fchmod(0, 0o644)
+
+
+class TestFchown(unittest.TestCase):
+    def test_fchown_unchanged_ownership(self) -> None:
+        if not hasattr(os, "fchown") or not hasattr(os, "geteuid"):
+            self.skipTest("fchown not available on this platform")
+        fd, path = tempfile.mkstemp()
+        try:
+            fchown(fd, -1, -1)
+            st = os.fstat(fd)
+            self.assertEqual(st.st_uid, os.geteuid())
+            self.assertEqual(st.st_gid, os.getegid())
+        finally:
+            os.close(fd)
+            os.unlink(path)
+
+    def test_fchown_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(value=bad):
+                with self.assertRaises(TypeError):
+                    fchown(bad, -1, -1)  # type: ignore[arg-type]
+                with self.assertRaises(TypeError):
+                    fchown(0, bad, -1)  # type: ignore[arg-type]
+                with self.assertRaises(TypeError):
+                    fchown(0, -1, bad)  # type: ignore[arg-type]
+
+    def test_fchown_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            fchown(-1, -1, -1)
+        with self.assertRaises(ValueError):
+            fchown(0, -2, -1)
+        with self.assertRaises(ValueError):
+            fchown(0, -1, -2)
+
+    def test_fchown_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "fchown"):
+            self.skipTest("fchown not available on this platform")
+        with self.assertRaises(OSError):
+            fchown(999999, -1, -1)
+
+    def test_fchown_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                fchown(0, -1, -1)
+
+
+class TestStatvfs(unittest.TestCase):
+    def test_statvfs_matches_stdlib(self) -> None:
+        if not hasattr(os, "statvfs"):
+            self.skipTest("statvfs not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            result = statvfs(tmp)
+            self.assertIsInstance(result, os.statvfs_result)
+            self.assertEqual(result.f_bsize, os.statvfs(tmp).f_bsize)
+            self.assertEqual(result.f_namemax, os.statvfs(tmp).f_namemax)
+            self.assertGreater(result.f_bsize, 0)
+
+    def test_statvfs_type_error(self) -> None:
+        for bad in [123, 1.5, None, True, b"/tmp"]:
+            with self.subTest(path=bad):
+                with self.assertRaises(TypeError):
+                    statvfs(bad)  # type: ignore[arg-type]
+
+    def test_statvfs_missing_path_raises(self) -> None:
+        if not hasattr(os, "statvfs"):
+            self.skipTest("statvfs not available on this platform")
+        with self.assertRaises(OSError):
+            statvfs("/nonexistent/os_utils_statvfs_missing_path")
+
+    def test_statvfs_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                statvfs("/")
+
+
+class TestFstatvfs(unittest.TestCase):
+    def test_fstatvfs_matches_stdlib(self) -> None:
+        if not hasattr(os, "fstatvfs") or not hasattr(os, "statvfs"):
+            self.skipTest("fstatvfs not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            fd = os.open(tmp, os.O_RDONLY)
+            try:
+                result = fstatvfs(fd)
+                self.assertIsInstance(result, os.statvfs_result)
+                self.assertEqual(result.f_bsize, os.statvfs(tmp).f_bsize)
+                self.assertEqual(result.f_bsize, os.fstatvfs(fd).f_bsize)
+            finally:
+                os.close(fd)
+
+    def test_fstatvfs_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    fstatvfs(bad)  # type: ignore[arg-type]
+
+    def test_fstatvfs_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            fstatvfs(-1)
+
+    def test_fstatvfs_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "fstatvfs"):
+            self.skipTest("fstatvfs not available on this platform")
+        with self.assertRaises(OSError):
+            fstatvfs(999999)
+
+    def test_fstatvfs_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                fstatvfs(0)
+
+
+class TestFdopen(unittest.TestCase):
+    def test_fdopen_text_round_trip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_RDWR | os.O_CREAT)
+            _ = os.write(fd, b"data")
+            _ = os.lseek(fd, 0, os.SEEK_SET)
+            with fdopen(fd) as fp:
+                self.assertEqual(fp.read(), "data")
+            with open(path) as fp:
+                self.assertEqual(fp.read(), "data")
+
+    def test_fdopen_binary_mode(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.bin")
+            fd = os.open(path, os.O_RDWR | os.O_CREAT)
+            _ = os.write(fd, b"data")
+            _ = os.lseek(fd, 0, os.SEEK_SET)
+            with fdopen(fd, "rb") as fp:
+                self.assertEqual(fp.read(), b"data")
+
+    def test_fdopen_closefd_false_keeps_fd_open(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_RDWR | os.O_CREAT)
+            try:
+                with fdopen(fd, "r+", closefd=False) as fp:
+                    fp.write("data")
+                self.assertTrue(os.fstat(fd).st_size >= 0)
+            finally:
+                os.close(fd)
+
+    def test_fdopen_type_error(self) -> None:
+        for bad_fd in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad_fd):
+                with self.assertRaises(TypeError):
+                    fdopen(bad_fd)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, buffering="x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, buffering=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, encoding=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, errors=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, newline=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, closefd="yes")  # type: ignore[arg-type]
+
+    def test_fdopen_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            fdopen(-1)
+        with self.assertRaises(ValueError):
+            fdopen(0, "")
+        with self.assertRaises(ValueError):
+            fdopen(0, buffering=-2)
+
+    def test_fdopen_invalid_fd_raises(self) -> None:
+        with self.assertRaises(OSError):
+            fdopen(999999)
+
+    def test_fdopen_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                fdopen(0)
+
+
+class TestGetrandom(unittest.TestCase):
+    def test_getrandom_length(self) -> None:
+        if not hasattr(os, "getrandom"):
+            self.skipTest("getrandom not available on this platform")
+        data = getrandom(16)
+        self.assertIsInstance(data, bytes)
+        self.assertEqual(len(data), 16)
+        self.assertEqual(getrandom(0), b"")
+
+    def test_getrandom_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "getrandom", return_value=b"xy") as mock_random:
+            self.assertEqual(getrandom(2, 0), b"xy")
+            mock_random.assert_called_once_with(2, 0)
+
+    def test_getrandom_type_error(self) -> None:
+        for bad in ["16", 1.5, None, True]:
+            with self.subTest(size=bad):
+                with self.assertRaises(TypeError):
+                    getrandom(bad)  # type: ignore[arg-type]
+        for bad_flags in ["0", 0.5, None, False]:
+            with self.subTest(flags=bad_flags):
+                with self.assertRaises(TypeError):
+                    getrandom(1, bad_flags)  # type: ignore[arg-type]
+
+    def test_getrandom_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            getrandom(-1)
+        with self.assertRaises(ValueError):
+            getrandom(1, -1)
+
+    def test_getrandom_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getrandom(1)
+
+
+class TestMemfdCreate(unittest.TestCase):
+    def test_memfd_create_write_read_round_trip(self) -> None:
+        if not hasattr(os, "memfd_create"):
+            self.skipTest("memfd_create not available on this platform")
+        fd = memfd_create("os_utils_test")
+        try:
+            self.assertIsInstance(fd, int)
+            _ = os.write(fd, b"data")
+            _ = os.lseek(fd, 0, os.SEEK_SET)
+            self.assertEqual(os.read(fd, 4), b"data")
+        finally:
+            os.close(fd)
+
+    def test_memfd_create_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "memfd_create", return_value=42) as mock_create:
+            self.assertEqual(memfd_create("name", 0), 42)
+            mock_create.assert_called_once_with("name", 0)
+
+    def test_memfd_create_type_error(self) -> None:
+        for bad_name in [123, 1.5, None, True]:
+            with self.subTest(name=bad_name):
+                with self.assertRaises(TypeError):
+                    memfd_create(bad_name)  # type: ignore[arg-type]
+        for bad_flags in ["0", 0.5, None, True]:
+            with self.subTest(flags=bad_flags):
+                with self.assertRaises(TypeError):
+                    memfd_create("name", bad_flags)  # type: ignore[arg-type]
+
+    def test_memfd_create_value_error_negative_flags(self) -> None:
+        with self.assertRaises(ValueError):
+            memfd_create("name", -1)
+
+    def test_memfd_create_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                memfd_create("name")
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

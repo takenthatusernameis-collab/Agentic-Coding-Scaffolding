@@ -10,7 +10,7 @@ import math
 import os
 import platform
 import shutil
-from typing import Any, Callable, Dict, Iterator, Optional, Sequence
+from typing import IO, Any, Callable, Dict, Iterator, Optional, Sequence
 
 __all__: list[str] = [
     "access",
@@ -28,11 +28,15 @@ __all__: list[str] = [
     "find_executable",
     "fspath",
     "fchdir",
+    "fchmod",
+    "fchown",
     "fdatasync",
+    "fdopen",
     "fsdecode",
     "fsencode",
     "fsync",
     "fstat",
+    "fstatvfs",
     "ftruncate",
     "fpathconf",
     "get_cpu_count",
@@ -54,6 +58,7 @@ __all__: list[str] = [
     "get_platform_info",
     "get_ppid",
     "getpriority",
+    "getrandom",
     "get_terminal_size",
     "get_uid",
     "get_umask",
@@ -77,6 +82,7 @@ __all__: list[str] = [
     "lstat",
     "major",
     "makedev",
+    "memfd_create",
     "minor",
     "mkdir",
     "mkfifo",
@@ -122,6 +128,7 @@ __all__: list[str] = [
     "setsid",
     "setxattr",
     "stat",
+    "statvfs",
     "strerror",
     "symlink",
     "sync",
@@ -4713,6 +4720,347 @@ def sched_get_priority_max(policy: int) -> int:
             "sched_get_priority_max is not available on this platform"
         )
     return os.sched_get_priority_max(policy)
+
+
+def fchmod(fd: int, mode: int) -> None:
+    """Change the permission bits (mode) of the open file described by *fd*.
+
+    Delegates to :func:`os.fchmod`, the file-descriptor companion to
+    `chmod`.
+
+    Args:
+        fd: Open file descriptor whose mode is changed (a non-negative int).
+        mode: The new permission bits (e.g. ``0o644``). Must be an integer
+            between ``0`` and ``0o777``.
+
+    Raises:
+        TypeError: If ``fd`` or ``mode`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative, or ``mode`` is negative or
+            greater than ``0o777``.
+        NotImplementedError: If the platform does not support ``fchmod``.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
+            Delegated to :func:`os.fchmod`.
+
+    Examples:
+        >>> import os, stat, tempfile
+        >>> fd, path = tempfile.mkstemp()
+        >>> try:
+        ...     fchmod(fd, 0o600)
+        ...     stat.S_IMODE(os.fstat(fd).st_mode) == 0o600
+        ... finally:
+        ...     os.close(fd)
+        ...     os.unlink(path)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if mode < 0 or mode > 0o777:
+        raise ValueError("mode must be between 0 and 0o777")
+    if not hasattr(os, "fchmod"):
+        raise NotImplementedError("fchmod is not available on this platform")
+    os.fchmod(fd, mode)
+
+
+def fchown(fd: int, uid: int, gid: int) -> None:
+    """Change the owner and group of the open file described by *fd*.
+
+    Delegates to :func:`os.fchown`, the file-descriptor companion to
+    `chown`.
+
+    Args:
+        fd: Open file descriptor whose ownership is changed (a
+            non-negative int).
+        uid: The new owner id; use ``-1`` to leave the owner unchanged.
+        gid: The new group id; use ``-1`` to leave the group unchanged.
+
+    Raises:
+        TypeError: If ``fd``, ``uid``, or ``gid`` is not an int
+            (including ``bool``).
+        ValueError: If ``fd`` is negative, or ``uid``/``gid`` is less
+            than ``-1``.
+        NotImplementedError: If the platform does not support ``fchown``.
+        OSError: If ``fd`` is not a valid open file descriptor, or the
+            change is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.fchown`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> fd, path = tempfile.mkstemp()
+        >>> try:
+        ...     fchown(fd, -1, -1)  # leave ownership unchanged
+        ...     st = os.fstat(fd)
+        ...     st.st_uid == os.geteuid()
+        ... finally:
+        ...     os.close(fd)
+        ...     os.unlink(path)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(uid, int) or isinstance(uid, bool):
+        raise TypeError("uid must be an integer")
+    if uid < -1:
+        raise ValueError("uid must be -1 or non-negative")
+    if not isinstance(gid, int) or isinstance(gid, bool):
+        raise TypeError("gid must be an integer")
+    if gid < -1:
+        raise ValueError("gid must be -1 or non-negative")
+    if not hasattr(os, "fchown"):
+        raise NotImplementedError("fchown is not available on this platform")
+    os.fchown(fd, uid, gid)
+
+
+def statvfs(path: str) -> os.statvfs_result:
+    """Return filesystem statistics for the filesystem containing *path*.
+
+    Delegates to :func:`os.statvfs`.
+
+    Args:
+        path: Path to a file or directory on the filesystem to query.
+
+    Returns:
+        An :class:`os.statvfs_result` with the filesystem's block and
+        inode statistics.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        NotImplementedError: If the platform does not support ``statvfs``.
+        OSError: If *path* does not exist.  # audit-ignore: OSError
+            Delegated to :func:`os.statvfs`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "statvfs"):
+        ...     isinstance(statvfs("/"), os.statvfs_result)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not hasattr(os, "statvfs"):
+        raise NotImplementedError("statvfs is not available on this platform")
+    return os.statvfs(path)
+
+
+def fstatvfs(fd: int) -> os.statvfs_result:
+    """Return filesystem statistics for the filesystem containing *fd*.
+
+    Delegates to :func:`os.fstatvfs`, the file-descriptor companion to
+    `statvfs`.
+
+    Args:
+        fd: Open file descriptor on the filesystem to query (a
+            non-negative int).
+
+    Returns:
+        An :class:`os.statvfs_result` with the filesystem's block and
+        inode statistics.
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``).
+        ValueError: If ``fd`` is negative.
+        NotImplementedError: If the platform does not support ``fstatvfs``.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
+            Delegated to :func:`os.fstatvfs`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> fd, path = tempfile.mkstemp()
+        >>> try:
+        ...     if hasattr(os, "fstatvfs"):
+        ...         isinstance(fstatvfs(fd), os.statvfs_result)
+        ...     else:
+        ...         True
+        ... finally:
+        ...     os.close(fd)
+        ...     os.unlink(path)
+        True
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not hasattr(os, "fstatvfs"):
+        raise NotImplementedError("fstatvfs is not available on this platform")
+    return os.fstatvfs(fd)
+
+
+def fdopen(
+    fd: int,
+    mode: str = "r",
+    buffering: int = -1,
+    encoding: Optional[str] = None,
+    errors: Optional[str] = None,
+    newline: Optional[str] = None,
+    closefd: bool = True,
+) -> IO[Any]:
+    """Wrap the open file descriptor *fd* in a file object.
+
+    Delegates to :func:`os.fdopen`, which builds a text or binary file
+    object around an existing low-level file descriptor. Unless
+    ``closefd`` is ``False``, closing the returned file object also
+    closes *fd*.
+
+    Args:
+        fd: Open file descriptor to wrap (a non-negative int).
+        mode: The mode string, as for :func:`open` (default: ``"r"``).
+        buffering: Buffering policy; ``-1`` selects the default.
+        encoding: Text encoding, or ``None`` for the locale encoding.
+        errors: Error handler name, or ``None`` for the default.
+        newline: Newline translation argument, as for :func:`open`.
+        closefd: Whether closing the file object closes *fd*.
+
+    Returns:
+        A file object supporting the given *mode*.
+
+    Raises:
+        TypeError: If ``fd``/``buffering`` is not an int (including
+            ``bool``), ``mode``/``encoding``/``errors``/``newline`` is
+            not a string (or ``None`` where allowed), or ``closefd`` is
+            not a bool.
+        ValueError: If ``fd`` is negative, ``mode`` is empty, or
+            ``buffering`` is less than ``-1``.
+        NotImplementedError: If the platform does not support ``fdopen``.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
+            Delegated to :func:`os.fdopen`.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file.txt")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT)
+        ...     _ = os.write(fd, b"data")
+        ...     _ = os.lseek(fd, 0, os.SEEK_SET)
+        ...     with fdopen(fd) as fp:
+        ...         _ = fp.read()
+        ...     open(path).read()
+        'data'
+    """
+    if not isinstance(fd, int) or isinstance(fd, bool):
+        raise TypeError("fd must be an integer")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(mode, str):
+        raise TypeError("mode must be a string")
+    if not mode:
+        raise ValueError("mode must be non-empty")
+    if not isinstance(buffering, int) or isinstance(buffering, bool):
+        raise TypeError("buffering must be an integer")
+    if buffering < -1:
+        raise ValueError("buffering must be -1 or non-negative")
+    if encoding is not None and not isinstance(encoding, str):
+        raise TypeError("encoding must be a string or None")
+    if errors is not None and not isinstance(errors, str):
+        raise TypeError("errors must be a string or None")
+    if newline is not None and not isinstance(newline, str):
+        raise TypeError("newline must be a string or None")
+    if not isinstance(closefd, bool):
+        raise TypeError("closefd must be a bool")
+    if not hasattr(os, "fdopen"):
+        raise NotImplementedError("fdopen is not available on this platform")
+    return os.fdopen(
+        fd,
+        mode=mode,
+        buffering=buffering,
+        encoding=encoding,
+        errors=errors,
+        newline=newline,
+        closefd=closefd,
+    )
+
+
+def getrandom(size: int, flags: int = 0) -> bytes:
+    """Return *size* random bytes from the operating system's generator.
+
+    Delegates to :func:`os.getrandom`, the system-call companion to
+    `urandom`: unlike :func:`os.urandom` it exposes the blocking and
+    non-blocking *flags* (for example :data:`os.GRND_NONBLOCK`).
+
+    Args:
+        size: Number of bytes to generate (a non-negative int).
+        flags: Flag bits controlling the request (a non-negative int).
+
+    Returns:
+        A bytes object of length *size*.
+
+    Raises:
+        TypeError: If ``size`` or ``flags`` is not an int (including
+            ``bool``).
+        ValueError: If ``size`` or ``flags`` is negative.
+        NotImplementedError: If the platform does not support ``getrandom``.
+        OSError: If the request cannot be satisfied (for example an
+            invalid *flags* value, or a non-blocking request made when
+            no entropy is available).  # audit-ignore: OSError
+            Delegated to :func:`os.getrandom`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "getrandom"):
+        ...     len(getrandom(16)) == 16 and getrandom(0) == b""
+        True
+    """
+    if not isinstance(size, int) or isinstance(size, bool):
+        raise TypeError("size must be an integer")
+    if size < 0:
+        raise ValueError("size must be non-negative")
+    if not isinstance(flags, int) or isinstance(flags, bool):
+        raise TypeError("flags must be an integer")
+    if flags < 0:
+        raise ValueError("flags must be non-negative")
+    if not hasattr(os, "getrandom"):
+        raise NotImplementedError("getrandom is not available on this platform")
+    return os.getrandom(size, flags)
+
+
+def memfd_create(name: str, flags: int = getattr(os, "MFD_CLOEXEC", 0)) -> int:
+    """Create an anonymous in-memory file and return its file descriptor.
+
+    Delegates to :func:`os.memfd_create` (Linux only).
+
+    Args:
+        name: Name shown for the file in ``/proc`` (any string,
+            including the empty string).
+        flags: Creation flags, for example :data:`os.MFD_CLOEXEC`,
+            combined with bitwise-or (a non-negative int).
+
+    Returns:
+        The new file descriptor (an int); the caller owns it and must
+        close it with :func:`os.close`.
+
+    Raises:
+        TypeError: If ``name`` is not a string, or ``flags`` is not an
+            int (including ``bool``).
+        ValueError: If ``flags`` is negative.
+        NotImplementedError: If the platform does not support
+            ``memfd_create``.
+        OSError: If the file cannot be created.  # audit-ignore: OSError
+            Delegated to :func:`os.memfd_create`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "memfd_create"):
+        ...     fd = memfd_create("os_utils_test")
+        ...     _ = os.write(fd, b"data")
+        ...     _ = os.lseek(fd, 0, os.SEEK_SET)
+        ...     data = os.read(fd, 4)
+        ...     os.close(fd)
+        ...     data == b"data"
+        True
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a string")
+    if not isinstance(flags, int) or isinstance(flags, bool):
+        raise TypeError("flags must be an integer")
+    if flags < 0:
+        raise ValueError("flags must be non-negative")
+    if not hasattr(os, "memfd_create"):
+        raise NotImplementedError("memfd_create is not available on this platform")
+    return os.memfd_create(name, flags)
 
 
 if __name__ == "__main__":

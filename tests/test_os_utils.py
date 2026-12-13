@@ -29,13 +29,17 @@ from os_utils import (
     dup2,
     expand_path,
     fchdir,
+    fchmod,
+    fchown,
     fdatasync,
+    fdopen,
     find_executable,
     fpathconf,
     fsdecode,
     fsencode,
     fspath,
     fstat,
+    fstatvfs,
     fsync,
     ftruncate,
     get_blocking,
@@ -62,6 +66,7 @@ from os_utils import (
     getpgid,
     getpgrp,
     getpriority,
+    getrandom,
     getresgid,
     getresuid,
     getsid,
@@ -81,6 +86,7 @@ from os_utils import (
     major,
     makedev,
     makedirs,
+    memfd_create,
     minor,
     mkdir,
     mkfifo,
@@ -125,6 +131,7 @@ from os_utils import (
     setsid,
     setxattr,
     stat,
+    statvfs,
     strerror,
     symlink,
     sync,
@@ -4349,3 +4356,298 @@ class TestWaitStatusPredicates(unittest.TestCase):
                 with mock.patch.object(os_utils, "hasattr", return_value=False):
                     with self.assertRaises(NotImplementedError):
                         func(0)
+
+
+class TestFchmod(unittest.TestCase):
+    def test_fchmod_changes_mode(self) -> None:
+        if not hasattr(os, "fchmod"):
+            self.skipTest("fchmod not available on this platform")
+        fd, path = tempfile.mkstemp()
+        try:
+            fchmod(fd, 0o600)
+            self.assertEqual(os.fstat(fd).st_mode & 0o777, 0o600)
+        finally:
+            os.close(fd)
+            os.unlink(path)
+
+    def test_fchmod_type_error(self) -> None:
+        for bad_fd in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad_fd):
+                with self.assertRaises(TypeError):
+                    fchmod(bad_fd, 0o644)  # type: ignore[arg-type]
+        for bad_mode in ["0o644", 644.0, None, True]:
+            with self.subTest(mode=bad_mode):
+                with self.assertRaises(TypeError):
+                    fchmod(0, bad_mode)  # type: ignore[arg-type]
+
+    def test_fchmod_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            fchmod(-1, 0o644)
+        with self.assertRaises(ValueError):
+            fchmod(0, -1)
+        with self.assertRaises(ValueError):
+            fchmod(0, 0o1000)
+
+    def test_fchmod_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "fchmod"):
+            self.skipTest("fchmod not available on this platform")
+        with self.assertRaises(OSError):
+            fchmod(999999, 0o644)
+
+    def test_fchmod_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                fchmod(0, 0o644)
+
+
+class TestFchown(unittest.TestCase):
+    def test_fchown_unchanged_ownership(self) -> None:
+        if not hasattr(os, "fchown") or not hasattr(os, "geteuid"):
+            self.skipTest("fchown not available on this platform")
+        fd, path = tempfile.mkstemp()
+        try:
+            fchown(fd, -1, -1)
+            st = os.fstat(fd)
+            self.assertEqual(st.st_uid, os.geteuid())
+            self.assertEqual(st.st_gid, os.getegid())
+        finally:
+            os.close(fd)
+            os.unlink(path)
+
+    def test_fchown_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(value=bad):
+                with self.assertRaises(TypeError):
+                    fchown(bad, -1, -1)  # type: ignore[arg-type]
+                with self.assertRaises(TypeError):
+                    fchown(0, bad, -1)  # type: ignore[arg-type]
+                with self.assertRaises(TypeError):
+                    fchown(0, -1, bad)  # type: ignore[arg-type]
+
+    def test_fchown_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            fchown(-1, -1, -1)
+        with self.assertRaises(ValueError):
+            fchown(0, -2, -1)
+        with self.assertRaises(ValueError):
+            fchown(0, -1, -2)
+
+    def test_fchown_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "fchown"):
+            self.skipTest("fchown not available on this platform")
+        with self.assertRaises(OSError):
+            fchown(999999, -1, -1)
+
+    def test_fchown_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                fchown(0, -1, -1)
+
+
+class TestStatvfs(unittest.TestCase):
+    def test_statvfs_matches_stdlib(self) -> None:
+        if not hasattr(os, "statvfs"):
+            self.skipTest("statvfs not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            result = statvfs(tmp)
+            self.assertIsInstance(result, os.statvfs_result)
+            self.assertEqual(result.f_bsize, os.statvfs(tmp).f_bsize)
+            self.assertEqual(result.f_namemax, os.statvfs(tmp).f_namemax)
+            self.assertGreater(result.f_bsize, 0)
+
+    def test_statvfs_type_error(self) -> None:
+        for bad in [123, 1.5, None, True, b"/tmp"]:
+            with self.subTest(path=bad):
+                with self.assertRaises(TypeError):
+                    statvfs(bad)  # type: ignore[arg-type]
+
+    def test_statvfs_missing_path_raises(self) -> None:
+        if not hasattr(os, "statvfs"):
+            self.skipTest("statvfs not available on this platform")
+        with self.assertRaises(OSError):
+            statvfs("/nonexistent/os_utils_statvfs_missing_path")
+
+    def test_statvfs_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                statvfs("/")
+
+
+class TestFstatvfs(unittest.TestCase):
+    def test_fstatvfs_matches_stdlib(self) -> None:
+        if not hasattr(os, "fstatvfs") or not hasattr(os, "statvfs"):
+            self.skipTest("fstatvfs not available on this platform")
+        with tempfile.TemporaryDirectory() as tmp:
+            fd = os.open(tmp, os.O_RDONLY)
+            try:
+                result = fstatvfs(fd)
+                self.assertIsInstance(result, os.statvfs_result)
+                self.assertEqual(result.f_bsize, os.statvfs(tmp).f_bsize)
+                self.assertEqual(result.f_bsize, os.fstatvfs(fd).f_bsize)
+            finally:
+                os.close(fd)
+
+    def test_fstatvfs_type_error(self) -> None:
+        for bad in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad):
+                with self.assertRaises(TypeError):
+                    fstatvfs(bad)  # type: ignore[arg-type]
+
+    def test_fstatvfs_value_error_negative_fd(self) -> None:
+        with self.assertRaises(ValueError):
+            fstatvfs(-1)
+
+    def test_fstatvfs_invalid_fd_raises(self) -> None:
+        if not hasattr(os, "fstatvfs"):
+            self.skipTest("fstatvfs not available on this platform")
+        with self.assertRaises(OSError):
+            fstatvfs(999999)
+
+    def test_fstatvfs_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                fstatvfs(0)
+
+
+class TestFdopen(unittest.TestCase):
+    def test_fdopen_text_round_trip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_RDWR | os.O_CREAT)
+            _ = os.write(fd, b"data")
+            _ = os.lseek(fd, 0, os.SEEK_SET)
+            with fdopen(fd) as fp:
+                self.assertEqual(fp.read(), "data")
+            with open(path) as fp:
+                self.assertEqual(fp.read(), "data")
+
+    def test_fdopen_binary_mode(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.bin")
+            fd = os.open(path, os.O_RDWR | os.O_CREAT)
+            _ = os.write(fd, b"data")
+            _ = os.lseek(fd, 0, os.SEEK_SET)
+            with fdopen(fd, "rb") as fp:
+                self.assertEqual(fp.read(), b"data")
+
+    def test_fdopen_closefd_false_keeps_fd_open(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "file.txt")
+            fd = os.open(path, os.O_RDWR | os.O_CREAT)
+            try:
+                with fdopen(fd, "r+", closefd=False) as fp:
+                    fp.write("data")
+                self.assertTrue(os.fstat(fd).st_size >= 0)
+            finally:
+                os.close(fd)
+
+    def test_fdopen_type_error(self) -> None:
+        for bad_fd in ["1", 1.5, None, True]:
+            with self.subTest(fd=bad_fd):
+                with self.assertRaises(TypeError):
+                    fdopen(bad_fd)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, buffering="x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, buffering=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, encoding=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, errors=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, newline=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            fdopen(0, closefd="yes")  # type: ignore[arg-type]
+
+    def test_fdopen_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            fdopen(-1)
+        with self.assertRaises(ValueError):
+            fdopen(0, "")
+        with self.assertRaises(ValueError):
+            fdopen(0, buffering=-2)
+
+    def test_fdopen_invalid_fd_raises(self) -> None:
+        with self.assertRaises(OSError):
+            fdopen(999999)
+
+    def test_fdopen_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                fdopen(0)
+
+
+class TestGetrandom(unittest.TestCase):
+    def test_getrandom_length(self) -> None:
+        if not hasattr(os, "getrandom"):
+            self.skipTest("getrandom not available on this platform")
+        data = getrandom(16)
+        self.assertIsInstance(data, bytes)
+        self.assertEqual(len(data), 16)
+        self.assertEqual(getrandom(0), b"")
+
+    def test_getrandom_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "getrandom", return_value=b"xy") as mock_random:
+            self.assertEqual(getrandom(2, 0), b"xy")
+            mock_random.assert_called_once_with(2, 0)
+
+    def test_getrandom_type_error(self) -> None:
+        for bad in ["16", 1.5, None, True]:
+            with self.subTest(size=bad):
+                with self.assertRaises(TypeError):
+                    getrandom(bad)  # type: ignore[arg-type]
+        for bad_flags in ["0", 0.5, None, False]:
+            with self.subTest(flags=bad_flags):
+                with self.assertRaises(TypeError):
+                    getrandom(1, bad_flags)  # type: ignore[arg-type]
+
+    def test_getrandom_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            getrandom(-1)
+        with self.assertRaises(ValueError):
+            getrandom(1, -1)
+
+    def test_getrandom_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getrandom(1)
+
+
+class TestMemfdCreate(unittest.TestCase):
+    def test_memfd_create_write_read_round_trip(self) -> None:
+        if not hasattr(os, "memfd_create"):
+            self.skipTest("memfd_create not available on this platform")
+        fd = memfd_create("os_utils_test")
+        try:
+            self.assertIsInstance(fd, int)
+            _ = os.write(fd, b"data")
+            _ = os.lseek(fd, 0, os.SEEK_SET)
+            self.assertEqual(os.read(fd, 4), b"data")
+        finally:
+            os.close(fd)
+
+    def test_memfd_create_delegates_to_stdlib(self) -> None:
+        with mock.patch.object(os, "memfd_create", return_value=42) as mock_create:
+            self.assertEqual(memfd_create("name", 0), 42)
+            mock_create.assert_called_once_with("name", 0)
+
+    def test_memfd_create_type_error(self) -> None:
+        for bad_name in [123, 1.5, None, True]:
+            with self.subTest(name=bad_name):
+                with self.assertRaises(TypeError):
+                    memfd_create(bad_name)  # type: ignore[arg-type]
+        for bad_flags in ["0", 0.5, None, True]:
+            with self.subTest(flags=bad_flags):
+                with self.assertRaises(TypeError):
+                    memfd_create("name", bad_flags)  # type: ignore[arg-type]
+
+    def test_memfd_create_value_error_negative_flags(self) -> None:
+        with self.assertRaises(ValueError):
+            memfd_create("name", -1)
+
+    def test_memfd_create_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                memfd_create("name")

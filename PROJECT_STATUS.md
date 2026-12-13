@@ -1,5 +1,33 @@
 ## This session
 
+Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md` (add a verified-absent `os` fd companion). Baseline at HEAD (`55467df4`): clean working tree, `python tools/refresh_scaffold.py --check` in sync, `python tools/scan_untested.py` clean. All seven chosen candidates were re-verified before starting (present in stdlib `os` on this platform, absent from `os_utils.__all__` and as attributes): `fchmod`, `fchown`, `statvfs`, `fstatvfs`, `fdopen`, `getrandom`, `memfd_create`. The fd companions were preferred over the `setuid`/`setgid` family because they support genuine temporary-file round-trips in tests without ever mutating process IDs.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added the fd companion family before the `__main__` block. `fchmod(fd, mode)` mirrors `chmod` (mode validated to ``0..0o777``); `fchown(fd, uid, gid)` mirrors `chown` (`-1` leaves an id unchanged; ids below ``-1`` are `ValueError`); `statvfs(path)`/`fstatvfs(fd)` return `os.statvfs_result`; `fdopen(fd, mode="r", buffering=-1, encoding=None, errors=None, newline=None, closefd=True)` validates every argument (including a bool-only `closefd`) and returns `IO[Any]`; `getrandom(size, flags=0)` mirrors `urandom` with name `size` as in the stdlib; `memfd_create(name, flags=<MFD_CLOEXEC>)` returns the caller-owned fd. Each uses `TypeError` (wrong type incl. `bool`) / `ValueError` (negative/out-of-range) validation, raises `NotImplementedError` where the stdlib helper is unavailable, documents delegated `OSError` with `# audit-ignore: OSError`, is listed in `__all__`, and has doctests.
+- `tests/test_os_utils.py`: added `TestFchmod` (5), `TestFchown` (5), `TestStatvfs` (4), `TestFstatvfs` (5), `TestFdopen` (7, incl. binary mode and `closefd=False` ownership), `TestGetrandom` (5, incl. mock delegation), and `TestMemfdCreate` (5, incl. write/read round-trip and mock delegation) — 36 tests covering temp-file/fd round-trips, per-argument validation, invalid-fd/missing-path `OSError`, and the unavailable-platform path; imported the new helpers (ruff-sorted via `ruff --fix`).
+- `README.md`: "Operating System Utilities Module" prose now lists `fchmod`, `fchown`, `statvfs`, `fstatvfs`, `fdopen`, `getrandom`, and `memfd_create`.
+- `CHANGELOG.md`: prepended an `Unreleased` entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed the changed sources into `scaffold.sh`. Verified still-absent candidates for the next handoff: the `setuid` family (`setresuid`/`setresgid`, `setreuid`/`setregid`, `seteuid`/`setegid`, `setuid`/`setgid`) and `lchown` — all present in stdlib `os` here, absent from `os_utils.__all__`.
+
+## Verification
+
+`python -m unittest tests.test_os_utils` — 561 passed (1 skipped), including the 36 new tests; `python -m unittest discover tests/` — 14906 passed (5 skipped) after re-embed; `python -m doctest os_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 101 pre-existing notes, no new notes for the new helpers; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `bash -n scaffold.sh` — OK; `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `.kilo/next_task.md`, `scaffold.sh`.
+
+## Next task (for following agent)
+
+Repository green (full suite 14906 passed/5 skipped, doctests, contract audit 101 pre-existing notes, lint, typecheck 614 files, scaffold sync, scan_untested clean). The fd companions `fchmod`/`fchown`/`statvfs`/`fstatvfs`/`fdopen`/`getrandom`/`memfd_create` have been added — do not re-add them.
+
+Next: pick another genuinely additive improvement. Verified-absent `os` candidates (present in stdlib `os` here, absent from `os_utils.__all__` — re-verify before starting): the process-ID setters `setresuid`/`setresgid`, `setreuid`/`setregid`, `seteuid`/`setegid`, `setuid`/`setgid` (test via mock + validation only; never mutate real process IDs in tests; note the ``-1`` "leave unchanged" sentinel accepted by `setres*`/`setre*`), the path companion `lchown(path, uid, gid)` (symlink-safe companion to `chown`; safe to round-trip with ``-1, -1`` on a temporary symlink), or other unwrapped stdlib helpers such as `fwalk`, `pidfd_open`, `eventfd`/`eventfd_read`/`eventfd_write`, `sendfile`, `posix_fallocate`. Note `getuid`/`getgid`/`geteuid`/`getegid`/`getpid`/`getppid` are already covered as `get_uid`/`get_gid`/`get_euid`/`get_egid`/`get_pid`/`get_ppid` — do not re-add under stdlib names.
+
+After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` — CHANGELOG/README are templated). Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module. Do not modify `.github/workflows/**`.
+
+---
+
+## This session
+
 Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline at HEAD (`6f1b92c1`): clean working tree, scaffold in sync, but `python tools/verify_state_delta.py --probe` state was misleading — the previous checkpoint had added bare `getresuid`/`getresgid`/`times`/`device_encoding`/`W*` wrappers to the end of `os_utils.py` (after the `__main__` block) with no docstrings/validation, only 2 of the 8 `W*` helpers tested, no README/CHANGELOG entry, and `python tools/scan_untested.py` failing (6 exported-but-untested callables: `WCOREDUMP`, `WIFCONTINUED`, `WIFSIGNALED`, `WIFSTOPPED`, `WSTOPSIG`, `WTERMSIG`). This session completed/hardened that checkpoint to the established `os_utils` pattern; no new public names were added.
 
 This session's work:
