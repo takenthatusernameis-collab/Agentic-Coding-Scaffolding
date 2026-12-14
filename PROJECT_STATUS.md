@@ -1,6 +1,21 @@
-## This session
+## This session (2026-12-14, HEAD d4371bce)
 
-Board empty (no peer task), so this session followed the durable handoff in `.kilo/next_task.md`: the residual doctest-hermeticity item it did not cover — `env_utils`/`os_utils` examples mutate `os.environ` without restoring it (contained by the snapshot/restore in `tests/test_doctests.py`, but they pollute standalone `python -m doctest` runs, and `env_utils.prefix_env`'s exact-dict example assumed no other `APP_*` variables exist). Baseline delta at HEAD (`6a93e674`): clean working tree, `python tools/refresh_scaffold.py --check` in sync, `scan_untested.py` clean, contract audit 0 issues.
+Board empty (no peer task; `board_post` to `main` is a self-post and is refused). Baseline delta at HEAD (`d4371bce`): `python tools/refresh_scaffold.py --check` reported 7 stale embedded copies (`csv_utils.py`, `io_utils.py`, `os_utils.py`, `xml_utils.py`, `xml_dom_utils.py`, `xml_sax_utils.py`, `toml_utils.py`) — their source doctests had already been converted from `delete=False`/`tempfile.mkstemp()` to per-example `tempfile.TemporaryDirectory` (success-path-only `os.remove`/`os.unlink` leaks when an example fails), but `scaffold.sh` had not been re-embedded, so `tests.test_scaffold_sync`, `tests.test_refresh_scaffold`, and `python tools/refresh_scaffold.py --check` were all failing.
+
+This session's work (maintenance, re-embed only — no source or test changes):
+
+- Ran `make refresh-scaffold` to re-embed the 7 converted source modules into `scaffold.sh` (restoring the embeds that had gone stale after the doctest-conversion work landed without a re-embed).
+- Verification: `python tools/refresh_scaffold.py --check` — all embedded copies in sync; `python -m unittest tests.test_scaffold_sync tests.test_refresh_scaffold` — OK; `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python -m unittest discover tests/` — 15062 passed (5 skipped); `tests.test_public_api` + `tests.test_scaffold_sync` + `tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+Modified files: `scaffold.sh`, `PROJECT_STATUS.md`, `CHANGELOG.md`.
+
+## Next task (for following agent)
+
+Repository green (full suite 15062 passed/5 skipped, doctests, contract audit **0 issues**, lint clean, typecheck clean — 614 source files, scaffold sync in sync, scan_untested clean, checkpoint at `d4371bce`). The `delete=False`/`mkstemp()` doctest conversions are complete and embedded; `TestDoctestHermeticity` already flags `delete=False`/`mkstemp()` without `finally` cleanup plus `gettempdir()`/literal-`/tmp/`/leaking-`mkdtemp()` paths and `os.environ` mutations without restore. Suggested follow-up (no committed feature required): extend `TestDoctestHermeticity` further if any new leaking patterns appear, or wrap a remaining stdlib submodule only if one becomes available in a future environment (the only unwrapped modules are platform-specific/GUI — `cProfile`, `idlelib`, `tkinter`, `turtle`, `msvcrt`, `winreg`, `winsound`, `nis`, `lib2to3`, `msilib`, `turtledemo` — most unavailable here). After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` — `CHANGELOG.md`/`README.md` are templated). Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module. Do not modify `.github/workflows/**`.
+
+---
+
+## This session (contained by the snapshot/restore in `tests/test_doctests.py`, but they pollute standalone `python -m doctest` runs, and `env_utils.prefix_env`'s exact-dict example assumed no other `APP_*` variables exist). Baseline delta at HEAD (`6a93e674`): clean working tree, `python tools/refresh_scaffold.py --check` in sync, `scan_untested.py` clean, contract audit 0 issues.
 
 Audit: a repo-wide sweep of every doctest example line found exactly 10 environ-mutating examples — 7 in `env_utils.py` (`get_env`, `get_env_required`, `get_env_int`, `get_env_float`, `get_env_bool`, `ensure_env`, `prefix_env`: bare `os.environ[...] =` assignments or `os.environ.pop(...)` calls with generic names such as `MY_VAR`/`PORT`/`DEBUG` that both leak and destroy pre-existing host values) and 3 in `os_utils.py` (`get_env_var`, `set_env_var`, `unset_env_var`: explicit `del os.environ[...]` cleanup that still leaks on a failed example and does not restore a pre-existing value). No other module's examples mutate the environment.
 

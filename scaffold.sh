@@ -56780,14 +56780,16 @@ def read_csv(
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as fh:
-        ...     path = fh.name
-        ...     _ = fh.write(b"name,age\\nAlice,30\\n")
-        >>> read_csv(path, delimiter=",")
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.csv")
+        ...     with open(path, "w", newline="") as fh:
+        ...         _ = fh.write("name,age\\nAlice,30\\n")
+        ...     by_delimiter = read_csv(path, delimiter=",")
+        ...     by_dialect = read_csv(path, dialect="excel")
+        >>> by_delimiter
         [{'name': 'Alice', 'age': '30'}]
-        >>> read_csv(path, dialect="excel")
+        >>> by_dialect
         [{'name': 'Alice', 'age': '30'}]
-        >>> os.remove(path)
     """
     if dialect is not None:
         if isinstance(dialect, str):
@@ -56832,14 +56834,16 @@ def read_csv_as_lists(
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as fh:
-        ...     path = fh.name
-        ...     _ = fh.write(b"name,age\\nAlice,30\\n")
-        >>> read_csv_as_lists(path, delimiter=",")
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.csv")
+        ...     with open(path, "w", newline="") as fh:
+        ...         _ = fh.write("name,age\\nAlice,30\\n")
+        ...     by_delimiter = read_csv_as_lists(path, delimiter=",")
+        ...     by_dialect = read_csv_as_lists(path, dialect="excel")
+        >>> by_delimiter
         [['name', 'age'], ['Alice', '30']]
-        >>> read_csv_as_lists(path, dialect="excel")
+        >>> by_dialect
         [['name', 'age'], ['Alice', '30']]
-        >>> os.remove(path)
     """
     if dialect is not None:
         if isinstance(dialect, str):
@@ -120203,13 +120207,13 @@ def append_bytes(path: Union[str, Path], data: bytes) -> None:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
-        ...     _ = f.write(b"first\\n")
-        ...     p = f.name
-        >>> append_bytes(p, b"second\\n")
-        >>> read_bytes(p)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = os.path.join(tmp, "data.bin")
+        ...     with open(p, "wb") as f:
+        ...         _ = f.write(b"first\\n")
+        ...     append_bytes(p, b"second\\n")
+        ...     read_bytes(p)
         b'first\\nsecond\\n'
-        >>> os.unlink(p)
     """
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a string or path-like object")
@@ -120345,17 +120349,19 @@ def has_lines(path: Union[str, Path]) -> bool:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
-        ...     _ = f.write("hello\\nworld\\n")
-        ...     p = f.name
-        >>> has_lines(p)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = os.path.join(tmp, "lines.txt")
+        ...     e = os.path.join(tmp, "empty.txt")
+        ...     with open(p, "w") as f:
+        ...         _ = f.write("hello\\nworld\\n")
+        ...     with open(e, "w") as f:
+        ...         _ = f.write("")
+        ...     nonempty = has_lines(p)
+        ...     empty = has_lines(e)
+        >>> nonempty
         True
-        >>> with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
-        ...     _ = f.write("")
-        ...     e = f.name
-        >>> has_lines(e)
+        >>> empty
         False
-        >>> os.unlink(p); os.unlink(e)
     """
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a string or path-like object")
@@ -120378,12 +120384,12 @@ def read_bytes(path: Union[str, Path]) -> bytes:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
-        ...     _ = f.write(b"binary data")
-        ...     p = f.name
-        >>> read_bytes(p)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = os.path.join(tmp, "data.bin")
+        ...     with open(p, "wb") as f:
+        ...         _ = f.write(b"binary data")
+        ...     read_bytes(p)
         b'binary data'
-        >>> os.unlink(p)
     """
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a string or path-like object")
@@ -120408,12 +120414,12 @@ def read_text(path: Union[str, Path], encoding: str = "utf-8") -> str:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
-        ...     _ = f.write("text data")
-        ...     p = f.name
-        >>> read_text(p)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = os.path.join(tmp, "data.txt")
+        ...     with open(p, "w") as f:
+        ...         _ = f.write("text data")
+        ...     read_text(p)
         'text data'
-        >>> os.unlink(p)
     """
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a string or path-like object")
@@ -120435,12 +120441,11 @@ def write_bytes(path: Union[str, Path], data: bytes) -> None:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
-        ...     p = f.name
-        >>> write_bytes(p, b"binary data")
-        >>> read_bytes(p)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = os.path.join(tmp, "data.bin")
+        ...     write_bytes(p, b"binary data")
+        ...     read_bytes(p)
         b'binary data'
-        >>> os.unlink(p)
     """
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a string or path-like object")
@@ -120468,12 +120473,11 @@ def write_text(path: Union[str, Path], content: str, encoding: str = "utf-8") ->
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
-        ...     p = f.name
-        >>> write_text(p, "text data")
-        >>> read_text(p)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = os.path.join(tmp, "data.txt")
+        ...     write_text(p, "text data")
+        ...     read_text(p)
         'text data'
-        >>> os.unlink(p)
     """
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a string or path-like object")
@@ -137739,15 +137743,16 @@ def fstat(fd: int) -> os.stat_result:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp()
-        >>> try:
-        ...     with open(path, "w") as fp:
-        ...         _ = fp.write("hello")
-        ...     st = fstat(fd)
-        ...     st.st_size == 5
-        ... finally:
-        ...     os.close(fd)
-        ...     os.unlink(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        ...     try:
+        ...         with open(path, "w") as fp:
+        ...             _ = fp.write("hello")
+        ...         st = fstat(fd)
+        ...         st.st_size == 5
+        ...     finally:
+        ...         os.close(fd)
         True
     """
     if isinstance(fd, bool) or not isinstance(fd, int):
@@ -140479,13 +140484,14 @@ def fchmod(fd: int, mode: int) -> None:
 
     Examples:
         >>> import os, stat, tempfile
-        >>> fd, path = tempfile.mkstemp()
-        >>> try:
-        ...     fchmod(fd, 0o600)
-        ...     stat.S_IMODE(os.fstat(fd).st_mode) == 0o600
-        ... finally:
-        ...     os.close(fd)
-        ...     os.unlink(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        ...     try:
+        ...         fchmod(fd, 0o600)
+        ...         stat.S_IMODE(os.fstat(fd).st_mode) == 0o600
+        ...     finally:
+        ...         os.close(fd)
         True
     """
     if not isinstance(fd, int) or isinstance(fd, bool):
@@ -140525,14 +140531,15 @@ def fchown(fd: int, uid: int, gid: int) -> None:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp()
-        >>> try:
-        ...     fchown(fd, -1, -1)  # leave ownership unchanged
-        ...     st = os.fstat(fd)
-        ...     st.st_uid == os.geteuid()
-        ... finally:
-        ...     os.close(fd)
-        ...     os.unlink(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        ...     try:
+        ...         fchown(fd, -1, -1)  # leave ownership unchanged
+        ...         st = os.fstat(fd)
+        ...         st.st_uid == os.geteuid()
+        ...     finally:
+        ...         os.close(fd)
         True
     """
     if not isinstance(fd, int) or isinstance(fd, bool):
@@ -140606,15 +140613,16 @@ def fstatvfs(fd: int) -> os.statvfs_result:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp()
-        >>> try:
-        ...     if hasattr(os, "fstatvfs"):
-        ...         isinstance(fstatvfs(fd), os.statvfs_result)
-        ...     else:
-        ...         True
-        ... finally:
-        ...     os.close(fd)
-        ...     os.unlink(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        ...     try:
+        ...         if hasattr(os, "fstatvfs"):
+        ...             isinstance(fstatvfs(fd), os.statvfs_result)
+        ...         else:
+        ...             True
+        ...     finally:
+        ...         os.close(fd)
         True
     """
     if not isinstance(fd, int) or isinstance(fd, bool):
@@ -141145,13 +141153,14 @@ def posix_fallocate(fd: int, offset: int, length: int) -> None:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp()
-        >>> try:
-        ...     posix_fallocate(fd, 0, 10)
-        ...     os.fstat(fd).st_size >= 10
-        ... finally:
-        ...     os.close(fd)
-        ...     os.unlink(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        ...     try:
+        ...         posix_fallocate(fd, 0, 10)
+        ...         os.fstat(fd).st_size >= 10
+        ...     finally:
+        ...         os.close(fd)
         True
     """
     if not isinstance(fd, int) or isinstance(fd, bool):
@@ -141204,12 +141213,13 @@ def posix_fadvise(fd: int, offset: int, length: int, advice: int) -> None:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp()
-        >>> try:
-        ...     posix_fadvise(fd, 0, 0, os.POSIX_FADV_NORMAL)
-        ... finally:
-        ...     os.close(fd)
-        ...     os.unlink(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        ...     try:
+        ...         posix_fadvise(fd, 0, 0, os.POSIX_FADV_NORMAL)
+        ...     finally:
+        ...         os.close(fd)
     """
     if not isinstance(fd, int) or isinstance(fd, bool):
         raise TypeError("fd must be an integer")
@@ -185790,13 +185800,13 @@ def parse_xml(path: Union[str, os.PathLike[str]]) -> ET.ElementTree[ET.Element]:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
-        ...     path = fh.name
-        ...     _ = fh.write(b"<root><child>text</child></root>")
-        >>> tree = parse_xml(path)
-        >>> tree.getroot().tag
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.xml")
+        ...     with open(path, "wb") as fh:
+        ...         _ = fh.write(b"<root><child>text</child></root>")
+        ...     tree = parse_xml(path)
+        ...     tree.getroot().tag
         'root'
-        >>> os.remove(path)
     """
     if not isinstance(path, (str, os.PathLike)):
         raise TypeError("path must be a string or path-like object")
@@ -185856,19 +185866,19 @@ def iterparse(
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
-        ...     path = fh.name
-        ...     _ = fh.write(b"<root><child>text</child></root>")
-        >>> pairs = [(event, elem.tag) for event, elem in iterparse(path)]
-        >>> pairs
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.xml")
+        ...     with open(path, "wb") as fh:
+        ...         _ = fh.write(b"<root><child>text</child></root>")
+        ...     first = [(event, elem.tag) for event, elem in iterparse(path)]
+        ...     pairs = [
+        ...         (event, elem.tag)
+        ...         for event, elem in iterparse(path, events=("start", "end"))
+        ...     ]
+        >>> first
         [('end', 'child'), ('end', 'root')]
-        >>> pairs = [
-        ...     (event, elem.tag)
-        ...     for event, elem in iterparse(path, events=("start", "end"))
-        ... ]
         >>> pairs
         [('start', 'root'), ('start', 'child'), ('end', 'child'), ('end', 'root')]
-        >>> os.remove(path)
     """
     if not isinstance(source, (str, os.PathLike)) and not hasattr(source, "read"):
         raise TypeError("source must be a string, path-like, or file-like object")
@@ -219072,13 +219082,13 @@ def parse(path: Union[str, os.PathLike[str]]) -> Document:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
-        ...     path = fh.name
-        ...     _ = fh.write(b"<root><child>text</child></root>")
-        >>> doc = parse(path)
-        >>> doc.documentElement.tagName
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.xml")
+        ...     with open(path, "wb") as fh:
+        ...         _ = fh.write(b"<root><child>text</child></root>")
+        ...     doc = parse(path)
+        ...     doc.documentElement.tagName
         'root'
-        >>> os.remove(path)
     """
     if not isinstance(path, (str, os.PathLike)):
         raise TypeError("path must be a string or path-like object")
@@ -223359,10 +223369,11 @@ def parse_xml_sax(source: object, handler: ContentHandler) -> None:
 
     >>> import tempfile, os
     >>> handler = _RecordingHandler()
-    >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
-    ...     path = fh.name
-    ...     _ = fh.write(b'<root><child a="1">text</child></root>')
-    >>> parse_xml_sax(path, handler)
+    >>> with tempfile.TemporaryDirectory() as tmp:
+    ...     path = os.path.join(tmp, "data.xml")
+    ...     with open(path, "wb") as fh:
+    ...         _ = fh.write(b'<root><child a="1">text</child></root>')
+    ...     parse_xml_sax(path, handler)
     >>> handler.events[0]
     ('start', 'root', {})
     >>> handler.events[1]
@@ -223373,7 +223384,6 @@ def parse_xml_sax(source: object, handler: ContentHandler) -> None:
     ('end', 'child')
     >>> handler.events[4]
     ('end', 'root')
-    >>> os.remove(path)
 
     Raises:
         TypeError: If *source* is not a string, path-like object, or
@@ -226555,13 +226565,12 @@ def write_toml(path: str, data: dict) -> None:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp(suffix=".toml")
-        >>> os.close(fd)
-        >>> write_toml(path, {"title": "example", "count": 2})
-        >>> from tomllib_utils import read_toml
-        >>> read_toml(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.toml")
+        ...     write_toml(path, {"title": "example", "count": 2})
+        ...     from tomllib_utils import read_toml
+        ...     read_toml(path)
         {'title': 'example', 'count': 2}
-        >>> os.unlink(path)
     """
     if not isinstance(path, str):
         raise TypeError(f"path must be a string, got {type(path).__name__}")
@@ -226751,12 +226760,11 @@ def update_toml_file(path: str, updates: dict) -> dict:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp(suffix=".toml")
-        >>> os.close(fd)
-        >>> write_toml(path, {"a": 1, "b": {"c": 2}})
-        >>> update_toml_file(path, {"b": {"d": 3}})
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.toml")
+        ...     write_toml(path, {"a": 1, "b": {"c": 2}})
+        ...     update_toml_file(path, {"b": {"d": 3}})
         {'a': 1, 'b': {'c': 2, 'd': 3}}
-        >>> os.unlink(path)
     """
     if not isinstance(path, str):
         raise TypeError(f"path must be a string, got {type(path).__name__}")
