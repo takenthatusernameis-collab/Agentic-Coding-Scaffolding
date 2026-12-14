@@ -22,15 +22,16 @@ that expects absence fail, and append/read examples observe prior contents).
 A bare ``tempfile.mkdtemp()`` leaks its directory unless the same example
 removes it (for example with :func:`shutil.rmtree`). Creating a tempfile
 with ``delete=False``, or a file with ``tempfile.mkstemp()``, likewise leaks
-unless the same example removes it from a ``finally`` clause (which runs even
-when the example fails) -- manual removal on the success path alone is not
-enough, because a failed example never reaches it. The preferred pattern is
-a per-example :class:`tempfile.TemporaryDirectory`, or a
-``NamedTemporaryFile`` left at its default ``delete=True`` so the context
-manager removes it on close; an example that truly needs a raw descriptor
-opens one explicitly inside a ``TemporaryDirectory`` (``os.open``) and
-closes it in a ``finally`` clause. The ``TestDoctestHermeticity`` suite
-below enforces those rules.
+unless the creation sits inside the ``try`` whose ``finally`` body actually
+removes the created file or closes its descriptor -- the restoration must
+enclose the creation, not merely exist somewhere in the docstring. Manual
+removal on the success path alone is not enough, because a failed example
+never reaches it. The preferred pattern is a per-example
+:class:`tempfile.TemporaryDirectory`, or a ``NamedTemporaryFile`` left at its
+default ``delete=True`` so the context manager removes it on close; an
+example that truly needs a raw descriptor opens one explicitly inside a
+``TemporaryDirectory`` (``os.open``) and closes it in a ``finally`` clause.
+The ``TestDoctestHermeticity`` suite below enforces those rules.
 
 Examples must likewise be hermetic with respect to ``os.environ``: setting,
 deleting, or mutating a variable through a helper (``set_env``,
@@ -88,6 +89,58 @@ def _iter_module_names():
 _DELETE_FALSE_RE = re.compile(r"\bdelete\s*=\s*False\b")
 _MKSTEMP_RE = re.compile(r"\bmkstemp\s*\(")
 _FINALLY_RE = re.compile(r"\bfinally\s*:")
+_TRY_RE = re.compile(r"\btry\s*:")
+_UNLINK_RE = re.compile(r"\bos\.unlink\s*\(")
+_REMOVE_RE = re.compile(r"\bos\.remove\s*\(")
+_UNLINK_METHOD_RE = re.compile(r"\.unlink\s*\(")
+_CLOSE_RE = re.compile(r"\bos\.close\s*\(")
+
+
+def _finally_cleanup_kinds(lines: list[tuple[int, str, str]]) -> dict[int, set[str]]:
+    """Map each example line inside a ``try`` to the cleanup kinds its enclosing
+    ``finally`` body performs.
+
+    Cleanup kinds are ``"unlink"`` (an ``os.unlink``/``os.remove``/``.unlink()``
+    call) and ``"close"`` (an ``os.close`` call). Kinds from every enclosing
+    ``finally`` body are unioned, so an outer ``finally`` can clean up an inner
+    mutation. Lines outside any ``try`` map to an empty set.
+    """
+    cleanup: dict[int, set[str]] = {}
+    i = 0
+    n = len(lines)
+    while i < n:
+        indent, content, _ = lines[i]
+        if content.lstrip().startswith("try:"):
+            j = i + 1
+            finally_idx = None
+            while j < n:
+                jndent, jcontent, _ = lines[j]
+                if jndent < indent:
+                    break
+                if jndent == indent and jcontent.lstrip().startswith("finally:"):
+                    finally_idx = j
+                    break
+                j += 1
+            if finally_idx is not None:
+                kinds: set[str] = set()
+                for k in range(finally_idx + 1, n):
+                    kndent, kcontent, _ = lines[k]
+                    if kndent <= indent:
+                        break
+                    if (
+                        _UNLINK_RE.search(kcontent)
+                        or _REMOVE_RE.search(kcontent)
+                        or _UNLINK_METHOD_RE.search(kcontent)
+                    ):
+                        kinds.add("unlink")
+                    if _CLOSE_RE.search(kcontent):
+                        kinds.add("close")
+                for k in range(i + 1, finally_idx):
+                    kndent, _, _ = lines[k]
+                    if kndent > indent:
+                        cleanup.setdefault(k, set()).update(kinds)
+        i += 1
+    return cleanup
 
 
 def hermeticity_violations(docstring: str) -> list[str]:
@@ -96,30 +149,50 @@ def hermeticity_violations(docstring: str) -> list[str]:
     Only lines that are part of a doctest example (``>>>``/``...`` prompts)
     are inspected; prose mentioning a temp helper is not a violation. A line
     is a violation when it builds a path from ``tempfile.gettempdir()``,
-    assigns a literal ``"/tmp/..."`` path, calls ``tempfile.mkdtemp()``
+    assigns a literal ``"/tmp/..."`` path, or calls ``tempfile.mkdtemp()``
     when no example line in the same docstring removes the directory tree
-    (``shutil.rmtree``), or creates a tempfile with ``delete=False`` / a
-    file with ``mkstemp()`` when no example line in the same docstring
-    cleans up from a ``finally`` clause (success-path-only removal leaks
-    when the example fails before reaching it).
+    (``shutil.rmtree``).
+
+    A line that creates a tempfile with ``delete=False`` or ``mkstemp()`` is a
+    violation unless it sits inside the ``try`` whose ``finally`` body actually
+    cleans up the created resource: ``delete=False`` needs an ``os.unlink``/
+    ``os.remove``/``.unlink()`` cleanup in the ``finally``, and ``mkstemp()``
+    needs both ``os.close`` and ``os.unlink``/``os.remove`` cleanup in the
+    ``finally``. Success-path-only removal leaks when the example fails before
+    reaching it, so cleanup must be in a ``finally`` clause that encloses the
+    creation. A ``finally`` that exists but does not clean up the specific
+    resource does not exempt the line. Lines outside any ``try``/``finally``
+    are always flagged. The preferred pattern is a per-example
+    :class:`tempfile.TemporaryDirectory`, or a ``NamedTemporaryFile`` left at
+    its default ``delete=True`` so the context manager removes it on close;
+    an example that truly needs a raw descriptor opens one explicitly inside a
+    ``TemporaryDirectory`` (``os.open``) and closes it in a ``finally`` clause.
     """
-    lines = [
-        line.strip()
-        for line in docstring.splitlines()
-        if line.strip().startswith((">>>", "..."))
-    ]
-    cleaned = any("rmtree" in line for line in lines)
-    cleaned_in_finally = any(_FINALLY_RE.search(line) for line in lines)
+    examples: list[tuple[int, str, str]] = []
+    for raw in docstring.splitlines():
+        stripped = raw.strip()
+        if stripped.startswith((">>>", "...")):
+            content = stripped[3:]
+            if content.startswith(" "):
+                content = content[1:]
+            examples.append((len(content) - len(content.lstrip()), content, stripped))
+    if not examples:
+        return []
+    cleaned = any("rmtree" in content for _, content, _ in examples)
+    cleanup = _finally_cleanup_kinds(examples)
     violations: list[str] = []
-    for line in lines:
-        if "gettempdir()" in line or re.search(r'["\']/tmp/', line):
-            violations.append(line)
-        elif "mkdtemp()" in line and not cleaned:
-            violations.append(line)
-        elif _DELETE_FALSE_RE.search(line) and not cleaned_in_finally:
-            violations.append(line)
-        elif _MKSTEMP_RE.search(line) and not cleaned_in_finally:
-            violations.append(line)
+    for idx, (_, content, original) in enumerate(examples):
+        if "gettempdir()" in content or re.search(r'["\']/tmp/', content):
+            violations.append(original)
+        elif "mkdtemp()" in content and not cleaned:
+            violations.append(original)
+        elif _DELETE_FALSE_RE.search(content):
+            if "unlink" not in cleanup.get(idx, set()):
+                violations.append(original)
+        elif _MKSTEMP_RE.search(content):
+            kinds = cleanup.get(idx, set())
+            if "close" not in kinds or "unlink" not in kinds:
+                violations.append(original)
     return violations
 
 
@@ -434,10 +507,9 @@ class TestDoctestHermeticity(unittest.TestCase):
 
     def test_allows_delete_false_with_finally_cleanup(self) -> None:
         docstring = (
-            '>>> with tempfile.NamedTemporaryFile(delete=False) as fh:\n'
-            "...     path = fh.name\n"
             ">>> try:\n"
-            "...     pass\n"
+            '...     with tempfile.NamedTemporaryFile(delete=False) as fh:\n'
+            "...         path = fh.name\n"
             "... finally:\n"
             "...     os.unlink(path)\n"
         )
@@ -449,11 +521,61 @@ class TestDoctestHermeticity(unittest.TestCase):
 
     def test_allows_mkstemp_with_finally_cleanup(self) -> None:
         docstring = (
-            ">>> fd, path = tempfile.mkstemp()\n"
             ">>> try:\n"
-            "...     pass\n"
+            "...     fd, path = tempfile.mkstemp()\n"
             "... finally:\n"
             "...     os.close(fd)\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_delete_false_inside_try_without_finally_unlink(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            '...     with tempfile.NamedTemporaryFile(delete=False) as fh:\n'
+            "...         path = fh.name\n"
+            "... finally:\n"
+            "...     pass\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_delete_false_inside_try_with_unrelated_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            '...     with tempfile.NamedTemporaryFile(delete=False) as fh:\n'
+            "...         path = fh.name\n"
+            "... finally:\n"
+            "...     chdir(original)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_inside_try_without_finally_close(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, path = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_inside_try_without_finally_unlink(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, path = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_delete_false_restored_by_outer_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     try:\n"
+            '...         with tempfile.NamedTemporaryFile(delete=False) as fh:\n'
+            "...             path = fh.name\n"
+            "...     finally:\n"
+            "...         chdir(original)\n"
+            "... finally:\n"
             "...     os.unlink(path)\n"
         )
         self.assertEqual(hermeticity_violations(docstring), [])
