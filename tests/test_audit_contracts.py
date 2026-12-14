@@ -28,6 +28,19 @@ HELPER_RAISED_SOURCE = (
     "    require(x)\n"
 )
 
+#: A module whose documented exception is never raised: the function body
+#: does not call any same-module helper, so the documented ``TypeError``
+#: cannot be traced to a raise.
+UNRAISED_RAISES_SOURCE = (
+    "def f(x):\n"
+    "    '''Summary.\n"
+    "\n"
+    "    Raises:\n"
+    "        TypeError: If x is wrong.\n"
+    "    '''\n"
+    "    return x\n"
+)
+
 
 def load_tool():
     """Return the audit tool module loaded from its file path."""
@@ -603,6 +616,33 @@ class TestCli(unittest.TestCase):
         self.assertEqual(shallow.returncode, 0, shallow.stderr)
         self.assertEqual(json.loads(default.stdout)["issues"], [])
         self.assertEqual(len(json.loads(shallow.stdout)["issues"]), 1)
+
+    def test_strict_without_issues_returns_zero(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "clean.py"
+            path.write_text("def f(x):\n    '''Summary.\n'''\n")
+            result = self._run("--json", "--strict", str(path))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["issues"], [])
+
+    def test_strict_with_issues_returns_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "issue.py"
+            path.write_text(UNRAISED_RAISES_SOURCE)
+            default = self._run("--json", str(path))
+            strict = self._run("--json", "--strict", str(path))
+        self.assertEqual(default.returncode, 0, default.stderr)
+        self.assertEqual(json.loads(default.stdout)["issues"][0]["function"], "f")
+        self.assertEqual(strict.returncode, 1, strict.stderr)
+        self.assertEqual(len(json.loads(strict.stdout)["issues"]), 1)
+
+    def test_strict_with_syntax_error_returns_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "broken.py"
+            path.write_text("def f(:\n")
+            result = self._run("--json", "--strict", str(path))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("could not parse", result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

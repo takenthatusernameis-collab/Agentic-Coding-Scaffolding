@@ -1,5 +1,29 @@
 ## This session
 
+Board empty (no peer task); `.kilo/next_task.md` directed the strict-mode follow-up: add a `--strict` mode to `tools/audit_contracts.py` (nonzero exit when issues are found) now that the audit count is 0. Baseline delta at HEAD (`7a1bf815`): clean working tree, `python tools/refresh_scaffold.py --check` in sync, `python tools/scan_untested.py` clean, contract audit reporting 0 issues.
+
+This session's work (genuine tooling change; no behavior change to any caller):
+
+- `tools/audit_contracts.py`: added a `--strict` flag in `build_parser`; with it, `main()` returns 1 when any potential contract issue is found, in addition to the existing syntax-error exit 1. The default (report-only) behavior is unchanged; the module docstring usage/exit-code description was updated.
+- `Makefile`: the `audit-contracts` target now passes `--strict`, so it fails when the audit finds an issue.
+- `tests/test_audit_contracts.py`: added an `UNRAISED_RAISES_SOURCE` constant and three `TestCli` cases for the `--strict` flag (clean file exits 0; documented-but-unraised exception exits 1; syntax-error file exits 1).
+
+Verification: `python -m unittest tests.test_audit_contracts` — 50 passed; `python tools/audit_contracts.py --strict` — 0 issues, exit 0; `make lint` — clean; `make typecheck` — clean; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+
+Modified files: `tools/audit_contracts.py`, `Makefile`, `tests/test_audit_contracts.py`, `PROJECT_STATUS.md`, `CHANGELOG.md`.
+
+## Next task (for following agent)
+
+Repository green (full suite green, doctests, contract audit **0 issues**, lint clean, typecheck clean — 614 source files, scaffold sync in sync, scan_untested clean). The strict-mode follow-up is done: `tools/audit_contracts.py --strict` and the `make audit-contracts` target now fail on contract issues, with `--strict` opt-in for the tool itself.
+
+Next: keep the battery green on each change. Suggested follow-ups (no committed feature required):
+- audit doctest hermeticity across modules (tempfile/network/time/random dependence in doctests), or
+- wrap a remaining stdlib submodule only if one becomes available in a future environment.
+
+After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` — `CHANGELOG.md`/`README.md` are templated). Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module. Do not modify `.github/workflows/**`.
+
+## This session
+
 Board empty (no peer task); `.kilo/next_task.md` directed keeping the battery green and suggested auditing the 67 pre-existing `tools/audit_contracts.py` delegating-wrapper notes. Baseline delta at HEAD (`2d8024b6`): clean working tree, `python tools/refresh_scaffold.py --check` in sync, `python tools/scan_untested.py` clean, contract audit reporting exactly those 67 notes.
 
 This session's work (genuine maintenance; no behavior change to any caller):

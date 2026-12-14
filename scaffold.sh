@@ -96178,6 +96178,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Tooling — `tools/audit_contracts.py` / `Makefile`.** Added a `--strict` flag to the contract-audit tool: when given, the process exits with status 1 if any potential contract issue is found (previously issues were reported on stdout but the exit code stayed 0 unless a file failed to scan). The tool's default (report-only) behavior is unchanged; the `make audit-contracts` target now passes `--strict`, so it fails when the audit finds an issue.
+- **Functions added:** none (tooling only).
+- **Tests:** `tests/test_audit_contracts.py` — added an `UNRAISED_RAISES_SOURCE` constant and three `TestCli` cases for the `--strict` flag (50 total).
+- **Documentation:** `PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** tooling (opt-in strict mode for the audit exit code).
+- **Validation:** `python -m unittest tests.test_audit_contracts` — 50 passed; `python tools/audit_contracts.py --strict` — 0 issues, exit 0; `make lint` — clean; `make typecheck` — clean; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Maintenance — contract-audit triage (`os_utils.py`, `pathlib_utils.py`, `threading_utils.py`).** Eliminated all 67 remaining `tools/audit_contracts.py` delegating-wrapper notes (62 in `os_utils.py`, 4 in `pathlib_utils.py` `owner`/`group`, 1 in `threading_utils.py` `get_native_id`): each flagged `Raises:` entry is raised by the delegated stdlib call the wrapper invokes (`os.<fn>`, `Path.owner`/`Path.group`, `threading.get_native_id`), verified function by function before triage, so it now carries an `# audit-ignore: <Exc>` marker on the entry's last line (or, where that would exceed the 100-character lint limit — `symlink` `FileNotFoundError`, `major`/`minor` `OverflowError`, `get_native_id` `RuntimeError` — on an indented continuation line, the pattern already used elsewhere in the repo). `make audit-contracts` now reports `0 potential contract issue(s)`; no behavior change to any caller and no new tests needed (the existing `tests/test_audit_contracts.py` suppression tests cover the mechanism).
 - **Functions added:** none (docstring annotation only).
 - **Tests:** no new tests; `tests.test_os_utils`, `tests.test_pathlib_utils`, `tests.test_threading_utils`, and `tests.test_audit_contracts` pass unchanged.

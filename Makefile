@@ -117,7 +117,7 @@ verify:
 ## Audit docstring ``Raises:`` clauses against the exceptions each function raises
 audit-contracts:
 	@echo "Auditing docstring Raises: clauses..."
-	@python tools/audit_contracts.py
+	@python tools/audit_contracts.py --strict
 
 ## Install pre-commit hooks into .git/hooks
 pre-commit-install:

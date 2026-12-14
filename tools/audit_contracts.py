@@ -43,11 +43,12 @@ reviewed delegation no longer reappears in every future audit. Multiple types
 may be listed, comma-separated (``# audit-ignore: OSError, ValueError``).
 
 Usage:
-    python tools/audit_contracts.py [--json] [--summary] [--depth N]
+    python tools/audit_contracts.py [--json] [--summary] [--depth N] [--strict]
 
 Exit codes:
     0  scan completed (issues, if any, are reported on stdout)
-    1  a syntax error prevented a file from being scanned
+    1  a syntax error prevented a file from being scanned,
+        or --strict was given and potential contract issues were found
     2  invalid command-line arguments
 """
 
@@ -432,6 +433,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=3,
         help="Maximum same-module helper-call depth to follow (default: 3).",
     )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit with status 1 when potential contract issues are found, "
+        "not only when a file cannot be scanned.",
+    )
     return parser
 
 
@@ -481,7 +488,9 @@ def main(argv: List[str] | None = None) -> int:
     else:
         print(format_text(issues, len(files)))
 
-    return 1 if syntax_errors else 0
+    if syntax_errors or (args.strict and issues):
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
