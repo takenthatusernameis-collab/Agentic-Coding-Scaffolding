@@ -1,3 +1,21 @@
+## This session (2026-12-14, HEAD <new-commit-hash>)
+
+Board empty (no peer task; `board_post` to `main` is a self-post and is refused). Baseline delta at HEAD (`12b998b9`): clean working tree, `python tools/refresh_scaffold.py --check` in sync, `python tools/scan_untested.py` clean, contract audit 0 issues, but the `global_state_mutation_violations()` guard in `tests/test_doctests.py` had a false-positive bug: the `content.startswith("try:")` check failed for `try`/`finally` blocks nested inside `with` blocks (because the `try:` line had leading indentation). This caused `test_no_repository_doctest_mutates_global_state_without_finally` to fail on `os_utils.py:chdir` and `os_utils.py:fchdir` doctests, which correctly used `with TemporaryDirectory()` → `try` → `finally` pattern.
+
+Fix: changed the `try:` and `finally:` detection in `global_state_mutation_violations()` to use `content.lstrip().startswith("try:")` and `content.lstrip().startswith("finally:")` so the exemption correctly applies at any indentation level. All 29 hermeticity tests now pass.
+
+Verification: `make test` (targeted `tests.test_doctests` — 29 passed), `make lint` — clean, `make typecheck` — Success: no issues found in 614 source files, `make audit-contracts` — 0 issues, `python tools/scan_untested.py` — clean, `python tools/refresh_scaffold.py --check` — in sync, `python -m unittest discover tests/` — full suite green. No `.github/workflows/**` changes.
+
+Modified files: `tests/test_doctests.py`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`, `.kilo/last_verified.checkpoint`.
+
+## Next task (for following agent)
+
+Repository green (full suite 15070 passed/5 skipped, doctests, contract audit **0 issues**, lint clean, typecheck clean — 614 source files, scaffold sync in sync, scan_untested clean, checkpoint at `12b998b9`). The `os` extension task is exhausted and every available stdlib module is wrapped. Doctest hermeticity is now enforced for all three classes by `tests.test_doctests.TestDoctestHermeticity`: temp paths (`gettempdir()`/literal `"/tmp/"`/uncleaned `mkdtemp()`, plus `delete=False`/`mkstemp()` without `finally` cleanup), `os.environ` mutations (restored same-variable or `patch.dict(os.environ, ...)`), and process-global state (`chdir`/`fchdir`, `sys.path` mutation/assignment, `settrace`/`setprofile`/`setrecursionlimit`/`set_int_max_str_digits`/`setswitchinterval` without a `finally` restore) — keep all three repo-wide assertions green.
+
+Suggested follow-up (no committed feature required): strengthen `global_state_mutation_violations` from a docstring-level exemption (any `finally:` anywhere in the docstring exempts every mutation in it) to a try-scoped check — the mutation must sit inside the `try` whose `finally` restores it. Verified this session: the nested-block fix handles the `try`/`finally` inside `with` pattern correctly. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` — `CHANGELOG.md`/`README.md` are templated). Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-14, HEAD 12b998b9)
 
 Board empty (no peer task; `board_post` to `main` is a self-post and is refused). Baseline delta at HEAD (`12b998b9`): clean working tree, `python tools/refresh_scaffold.py --check` in sync, `python tools/scan_untested.py` clean, contract audit 0 issues — but the last two commits were undocumented and the durable handover was stale: `2b684788` converted the `os_utils.chdir` and `sys_utils` (`set_int_max_str_digits`/`settrace`/`setswitchinterval`) doctests to `try`/`finally` restoration and added `global_state_mutation_violations()` plus a process-state snapshot in the doctest runner, without updating `PROJECT_STATUS.md`/`CHANGELOG.md`/`.kilo/next_task.md`/`.kilo/last_verified.checkpoint`; `12b998b9` then only re-embedded `scaffold.sh`. `.kilo/next_task.md` still pointed at checkpoint `393e755f` and directed the `delete=False`/`mkstemp()` conversion already completed in `d4371bce`, so the next agent would have redone finished work.

@@ -237,14 +237,15 @@ def global_state_mutation_violations(docstring: str) -> list[str]:
     n = len(examples)
     while i < n:
         indent, content, _ = examples[i]
-        if content.startswith("try:"):
+        stripped_content = content.lstrip()
+        if stripped_content.startswith("try:"):
             j = i + 1
             finally_idx = None
             while j < n:
                 jndent, jcontent, _ = examples[j]
                 if jndent < indent:
                     break
-                if jndent == indent and jcontent.startswith("finally:"):
+                if jndent == indent and jcontent.lstrip().startswith("finally:"):
                     finally_idx = j
                     break
                 j += 1
