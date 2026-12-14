@@ -61,6 +61,7 @@ __all__: list[str] = [
     "getlogin",
     "getgroups",
     "getgrouplist",
+    "initgroups",
     "get_pid",
     "get_platform_info",
     "get_ppid",
@@ -569,6 +570,42 @@ def getgrouplist(user: str, group: int) -> list[int]:
     if not hasattr(os, "getgrouplist"):
         raise NotImplementedError("getgrouplist is not available on this platform")
     return list(os.getgrouplist(user, group))
+
+
+def initgroups(user: str, group: int) -> None:
+    """Initialize the supplementary group access list for the calling process.
+
+    Delegates to :func:`os.initgroups`. Sets the groups the *user* belongs
+    to (as determined by the system group database), with *group* as the
+    primary group. Only available on Unix (requires privileges).
+
+    Args:
+        user: The user name (str).
+        group: The primary group ID (a non-negative int).
+
+    Raises:
+        TypeError: If *user* is not a str or *group* is not an int
+            (including ``bool``).
+        ValueError: If *group* is negative.
+        NotImplementedError: If the platform does not support ``initgroups``.
+        OSError: If the operation is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.initgroups`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "initgroups"):
+        ...     initgroups is not None
+        True
+    """
+    if not isinstance(user, str):
+        raise TypeError("user must be a str")
+    if isinstance(group, bool) or not isinstance(group, int):
+        raise TypeError("group must be an int")
+    if group < 0:
+        raise ValueError("group must be non-negative")
+    if not hasattr(os, "initgroups"):
+        raise NotImplementedError("initgroups is not available on this platform")
+    os.initgroups(user, group)
 
 
 def getpriority(which: int, who: int) -> int:

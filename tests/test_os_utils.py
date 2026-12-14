@@ -66,6 +66,7 @@ from os_utils import (
     get_user_home,
     get_username,
     getgrouplist,
+    initgroups,
     getgroups,
     getloadavg,
     getlogin,
@@ -3375,6 +3376,30 @@ class TestGetgrouplist(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 getgrouplist("root", 0)
+
+
+class TestInitgroups(unittest.TestCase):
+    def test_initgroups_delegates_to_os_initgroups(self) -> None:
+        if not hasattr(os, "initgroups"):
+            self.skipTest("initgroups not available on this platform")
+        with mock.patch.object(os, "initgroups") as mocked:
+            initgroups("root", 0)
+        mocked.assert_called_once_with("root", 0)
+
+    def test_initgroups_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            initgroups(123, 0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            initgroups("root", True)
+
+    def test_initgroups_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            initgroups("root", -1)
+
+    def test_initgroups_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                initgroups("root", 0)
 
 
 class TestGetpgid(unittest.TestCase):
