@@ -99,6 +99,7 @@ __all__: list[str] = [
     "mknod",
     "makedirs",
     "nice",
+    "openpty",
     "pathconf",
     "pipe",
     "pipe2",
@@ -844,6 +845,31 @@ def getsid(pid: int) -> int:
     if not hasattr(os, "getsid"):
         raise NotImplementedError("getsid is not available on this platform")
     return os.getsid(pid)
+
+
+def openpty() -> tuple[int, int]:
+    """Open a pseudo-terminal pair and return ``(master, slave)`` file descriptors.
+
+    Delegates to :func:`os.openpty`. Only available on Unix.
+
+    Returns:
+        A ``(master_fd, slave_fd)`` tuple of non-negative ints.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``openpty``.
+        OSError: If the pseudo-terminal cannot be opened.  # audit-ignore: OSError
+            Delegated to :func:`os.openpty`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "openpty"):
+        ...     master, slave = openpty()
+        ...     isinstance(master, int) and isinstance(slave, int)
+        True
+    """
+    if not hasattr(os, "openpty"):
+        raise NotImplementedError("openpty is not available on this platform")
+    return os.openpty()
 
 
 def tcgetpgrp(fd: int) -> int:

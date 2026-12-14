@@ -66,7 +66,6 @@ from os_utils import (
     get_user_home,
     get_username,
     getgrouplist,
-    initgroups,
     getgroups,
     getloadavg,
     getlogin,
@@ -78,6 +77,7 @@ from os_utils import (
     getresuid,
     getsid,
     getxattr,
+    initgroups,
     is_executable,
     is_linux,
     is_macos,
@@ -101,6 +101,7 @@ from os_utils import (
     mkfifo,
     mknod,
     nice,
+    openpty,
     pathconf,
     pidfd_open,
     pipe,
@@ -5914,3 +5915,18 @@ class TestGetExecPath(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 get_exec_path()
+
+
+class TestOpenpty(unittest.TestCase):
+    def test_openpty_delegates_to_os_openpty(self) -> None:
+        if not hasattr(os, "openpty"):
+            self.skipTest("openpty not available on this platform")
+        with mock.patch.object(os, "openpty", return_value=(10, 11)) as mocked:
+            self.assertEqual(openpty(), (10, 11))
+            mocked.assert_called_once_with()
+
+    def test_openpty_unavailable_raises(self) -> None:
+        if hasattr(os, "openpty"):
+            self.skipTest("openpty available on this platform")
+        with self.assertRaises(NotImplementedError):
+            openpty()
