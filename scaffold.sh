@@ -96200,6 +96200,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Maintenance — scaffold re-embed (`scaffold.sh`).** Re-embedded two stale copies into `scaffold.sh` after the `os_utils.py` and `tests/test_os_utils.py` embeds had gone stale: `openpty` was added to `os_utils.py` and its `__all__`/import block, and `tests/test_os_utils.py` gained `TestOpenpty` plus a correctly sorted `initgroups` import (restoring the import order the stale embed had broken). No source or test behavior changes — only the generator embeds were refreshed. Restores `tests.test_scaffold_sync`, `tests.test_refresh_scaffold`, and `python tools/refresh_scaffold.py --check` to green.
+- **Functions added:** none (re-embed only).
+- **Tests:** `tests/test_scaffold_sync.py` and `tests/test_refresh_scaffold.py` pass after re-embed; `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- **Documentation:** `PROJECT_STATUS.md`/`CHANGELOG.md`/`.kilo/next_task.md` updated.
+- **Defect class:** maintenance (stale scaffold embed; no behavior change to any caller).
+- **Validation:** `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — all embedded copies in sync; `python -m unittest tests.test_scaffold_sync tests.test_refresh_scaffold tests.test_public_api tests.test_doctests` — OK. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Maintenance — doctest global-state hermeticity extended process-global mutator coverage (`tests/test_doctests.py`).** Extended `_PROCESS_STATE_KIND_RES` in `global_state_mutation_violations()` with five new process-global mutators that have a symmetric same-call restore: `os.umask`, `signal.signal`, `locale.setlocale`, `threading.stack_size`, `socket.setdefaulttimeout`. Added 15 tests (flags-without-finally, allows-with-matching-finally, and flags-with-unrelated-finally per kind); `TestDoctestHermeticity` grows from 51 to 66 tests. A repo-wide sweep found zero doctest example lines using any of these mutators, so the repo-wide `test_no_repository_doctest_mutates_global_state_without_finally` assertion stays green with no example conversions needed. No behavior change to any caller (test guard + docstring only).
 - **Functions added:** none (test guard + docstring only).
 - **Tests:** `tests/test_doctests.py` — 15 new tests for the five new mutator kinds; all 66 hermeticity tests pass; full suite 15113 passed (5 skipped).
@@ -135466,6 +135475,7 @@ __all__: list[str] = [
     "mknod",
     "makedirs",
     "nice",
+    "openpty",
     "pathconf",
     "pipe",
     "pipe2",
@@ -136211,6 +136221,31 @@ def getsid(pid: int) -> int:
     if not hasattr(os, "getsid"):
         raise NotImplementedError("getsid is not available on this platform")
     return os.getsid(pid)
+
+
+def openpty() -> tuple[int, int]:
+    """Open a pseudo-terminal pair and return ``(master, slave)`` file descriptors.
+
+    Delegates to :func:`os.openpty`. Only available on Unix.
+
+    Returns:
+        A ``(master_fd, slave_fd)`` tuple of non-negative ints.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``openpty``.
+        OSError: If the pseudo-terminal cannot be opened.  # audit-ignore: OSError
+            Delegated to :func:`os.openpty`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "openpty"):
+        ...     master, slave = openpty()
+        ...     isinstance(master, int) and isinstance(slave, int)
+        True
+    """
+    if not hasattr(os, "openpty"):
+        raise NotImplementedError("openpty is not available on this platform")
+    return os.openpty()
 
 
 def tcgetpgrp(fd: int) -> int:
@@ -141919,7 +141954,6 @@ from os_utils import (
     get_user_home,
     get_username,
     getgrouplist,
-    initgroups,
     getgroups,
     getloadavg,
     getlogin,
@@ -141931,6 +141965,7 @@ from os_utils import (
     getresuid,
     getsid,
     getxattr,
+    initgroups,
     is_executable,
     is_linux,
     is_macos,
@@ -141954,6 +141989,7 @@ from os_utils import (
     mkfifo,
     mknod,
     nice,
+    openpty,
     pathconf,
     pidfd_open,
     pipe,
@@ -147767,6 +147803,21 @@ class TestGetExecPath(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 get_exec_path()
+
+
+class TestOpenpty(unittest.TestCase):
+    def test_openpty_delegates_to_os_openpty(self) -> None:
+        if not hasattr(os, "openpty"):
+            self.skipTest("openpty not available on this platform")
+        with mock.patch.object(os, "openpty", return_value=(10, 11)) as mocked:
+            self.assertEqual(openpty(), (10, 11))
+            mocked.assert_called_once_with()
+
+    def test_openpty_unavailable_raises(self) -> None:
+        if hasattr(os, "openpty"):
+            self.skipTest("openpty available on this platform")
+        with self.assertRaises(NotImplementedError):
+            openpty()
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---
