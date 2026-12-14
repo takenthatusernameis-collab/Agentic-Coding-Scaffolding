@@ -38,12 +38,16 @@ Examples must likewise be hermetic with respect to ``os.environ``: setting,
 deleting, or mutating a variable through a helper (``set_env``,
 ``ensure_env``, ``set_env_var``, ``unset_env_var``, ``os.putenv``, ...) leaks
 into standalone ``python -m doctest`` runs even though the runner above
-snapshots and restores the environment. Such an example must either wrap its
-mutations in ``unittest.mock.patch.dict(os.environ, ...)`` (which restores the
-previous environment on exit, even when the example fails; ``clear=True``
-also makes exact-match examples such as ``prefix_env`` independent of the
-variables the host already defines) or remove/restore every variable it sets
-before the example ends. The same suite enforces this rule.
+snapshots and restores the environment. Such an example must either place
+its mutations lexically inside a ``unittest.mock.patch.dict(os.environ,
+...)`` ``with`` block (which restores the previous environment on exit, even
+when the example fails; ``clear=True`` also makes exact-match examples such
+as ``prefix_env`` independent of the variables the host already defines) or
+place each mutation inside the ``try`` whose ``finally`` body removes or
+restores that same variable -- a ``patch.dict`` block or a success-path
+``del``/``pop``/``unset_env*`` elsewhere in the docstring does not count,
+because a failed example never reaches it. The same suite enforces this
+rule.
 
 Examples must likewise be hermetic with respect to process-global state:
 the working directory (``chdir``/``fchdir``), ``sys.path``, the trace
@@ -215,64 +219,166 @@ _ENVIRON_SET_RE = re.compile(
 )
 _ENVIRON_UPDATE_RE = re.compile(r"\benviron\.update\s*\((.*)")
 _ENVIRON_KEY_RE = re.compile(r"""["']([^"']+)["']\s*:""")
+_PATCH_DICT_ENVIRON_RE = re.compile(r"\bpatch\.dict\s*\(\s*(?:os\.)?environ\b")
+
+
+def _environ_mutation(content: str) -> tuple[str, set[str]] | None:
+    """Classify an example line's ``os.environ`` mutation, if any.
+
+    Returns ``("delete", vars)`` for a removal (``del``/``pop``/
+    ``unset_env*``/``unsetenv``), ``("set", vars)`` for a named assignment,
+    ``environ.update``/``setdefault``, or a mutating helper, ``("clear",
+    set())`` for ``environ.clear()``, and ``("any", set())`` for a mutation
+    whose variable cannot be named statically. ``None`` means the line does
+    not mutate ``os.environ``.
+    """
+    if "environ.clear()" in content:
+        return ("clear", set())
+    delete = _ENVIRON_DELETE_RE.search(content)
+    if delete is not None:
+        var = next(group for group in delete.groups() if group is not None)
+        return ("delete", {var})
+    assign = _ENVIRON_ASSIGN_RE.search(content)
+    if assign is not None:
+        return ("set", {assign.group(1)})
+    setter = _ENVIRON_SET_RE.search(content)
+    if setter is not None:
+        var = next(group for group in setter.groups() if group is not None)
+        return ("set", {var})
+    update = _ENVIRON_UPDATE_RE.search(content)
+    if update is not None:
+        keys = set(_ENVIRON_KEY_RE.findall(update.group(1)))
+        return ("set", keys) if keys else ("any", set())
+    if _ENVIRON_ANY_ASSIGN_RE.search(content) is not None:
+        return ("any", set())
+    return None
+
+
+def _patch_dict_scoped_lines(
+    lines: list[tuple[int, str, str]],
+) -> set[int]:
+    """Return indices of lines lexically inside a ``patch.dict(os.environ)``
+    ``with`` block.
+
+    A ``with patch.dict(os.environ, ...)`` line scopes every following
+    example line indented deeper than the ``with`` itself, until a line
+    dedents back to (or past) the ``with`` level. Mutations elsewhere in
+    the docstring are not covered by the block.
+    """
+    scoped: set[int] = set()
+    for i, (indent, content, _) in enumerate(lines):
+        stripped = content.lstrip()
+        if not (stripped.startswith("with ") or stripped.startswith("async with ")):
+            continue
+        if _PATCH_DICT_ENVIRON_RE.search(content) is None:
+            continue
+        for k in range(i + 1, len(lines)):
+            kndent, _, _ = lines[k]
+            if kndent <= indent:
+                break
+            scoped.add(k)
+    return scoped
+
+
+def _finally_environ_restored_vars(
+    lines: list[tuple[int, str, str]],
+) -> tuple[dict[int, set[str]], set[int]]:
+    """Map each line inside a ``try`` to the variable names its enclosing
+    ``finally`` bodies touch, and return the ``finally``-body line indices.
+
+    Variables from every enclosing ``finally`` body are unioned, so an
+    outer ``finally`` can restore an inner mutation. Lines in a
+    ``finally`` body are the restoration lines themselves and are returned
+    separately so they are not flagged as unpaired mutations.
+    """
+    restored: dict[int, set[str]] = {}
+    finally_body: set[int] = set()
+    i = 0
+    n = len(lines)
+    while i < n:
+        indent, content, _ = lines[i]
+        if content.lstrip().startswith("try:"):
+            j = i + 1
+            finally_idx = None
+            while j < n:
+                jndent, jcontent, _ = lines[j]
+                if jndent < indent:
+                    break
+                if jndent == indent and jcontent.lstrip().startswith("finally:"):
+                    finally_idx = j
+                    break
+                j += 1
+            if finally_idx is not None:
+                body: list[int] = []
+                for k in range(finally_idx + 1, n):
+                    kndent, _, _ = lines[k]
+                    if kndent <= indent:
+                        break
+                    body.append(k)
+                    finally_body.add(k)
+                restored_vars: set[str] = set()
+                for k in body:
+                    mutation = _environ_mutation(lines[k][1])
+                    if mutation is not None:
+                        restored_vars.update(mutation[1])
+                for k in range(i + 1, finally_idx):
+                    kndent, _, _ = lines[k]
+                    if kndent > indent:
+                        restored.setdefault(k, set()).update(restored_vars)
+        i += 1
+    return restored, finally_body
 
 
 def environ_mutation_violations(docstring: str) -> list[str]:
     """Return doctest example lines that mutate ``os.environ`` without restoring it.
 
     Only lines that are part of a doctest example (``>>>``/``...`` prompts)
-    are inspected. A docstring that patches ``os.environ`` with
-    ``unittest.mock.patch.dict`` is always safe: the context manager restores
-    the previous environment on exit, even if the example fails. Otherwise a
-    line that sets a named variable (an ``environ[...]`` assignment,
-    ``environ.update``/``setdefault``, or a mutating helper such as
-    ``set_env``/``ensure_env``/``set_env_var``) is a violation unless a later
-    line removes that same variable (``del os.environ[...]``,
-    ``os.environ.pop(...)``, or ``unset_env``/``unset_env_var``). Deleting a
-    variable that the example did not set is itself a violation, because it
-    destroys a value the host process may have defined.
+    are inspected. A mutation is safe only when it sits lexically inside a
+    ``with patch.dict(os.environ, ...)`` block (the context manager restores
+    the previous environment on exit, even if the example fails), or when
+    it sits inside the ``try`` whose ``finally`` body removes/restores that
+    same variable (``del os.environ[...]``, ``os.environ.pop(...)``, or
+    ``unset_env``/``unset_env_var`` in the ``finally``). Restoration counts
+    are unioned across enclosing ``try`` constructs. A ``patch.dict`` block
+    elsewhere in the docstring, or a success-path-only removal, does not
+    exempt a mutation: a failed example never reaches the latter, and the
+    former does not enclose the mutation. Deleting a variable the example
+    did not restore from a ``finally`` (or patch) is itself a violation,
+    because it destroys a value the host process may have defined.
+    ``environ.clear()`` is flagged unless it sits inside a ``patch.dict``
+    block, because ``finally`` restoration via ``clear()`` followed by an
+    update is not reconstructed here. Lines in a ``finally`` body are the
+    restoration lines themselves and are exempt.
     """
-    lines = [
-        line.strip()
-        for line in docstring.splitlines()
-        if line.strip().startswith((">>>", "..."))
-    ]
-    if any("patch.dict(os.environ" in line for line in lines):
+    examples: list[tuple[int, str, str]] = []
+    for raw in docstring.splitlines():
+        stripped = raw.strip()
+        if stripped.startswith((">>>", "...")):
+            content = stripped[3:]
+            if content.startswith(" "):
+                content = content[1:]
+            examples.append((len(content) - len(content.lstrip()), content, stripped))
+    if not examples:
         return []
+    patch_scoped = _patch_dict_scoped_lines(examples)
+    restored, finally_body = _finally_environ_restored_vars(examples)
     violations: list[str] = []
-    pending: dict[str, str] = {}
-    for line in lines:
-        if "environ.clear()" in line:
-            violations.append(line)
+    for idx, (_, content, original) in enumerate(examples):
+        mutation = _environ_mutation(content)
+        if mutation is None:
             continue
-        delete = _ENVIRON_DELETE_RE.search(line)
-        if delete is not None:
-            var = next(group for group in delete.groups() if group is not None)
-            if var in pending:
-                del pending[var]
-            else:
-                violations.append(line)
+        kind, variables = mutation
+        if kind == "clear":
+            if idx not in patch_scoped:
+                violations.append(original)
             continue
-        assign = _ENVIRON_ASSIGN_RE.search(line)
-        if assign is not None:
-            pending.setdefault(assign.group(1), line)
+        if idx in patch_scoped or idx in finally_body:
             continue
-        setter = _ENVIRON_SET_RE.search(line)
-        if setter is not None:
-            var = next(group for group in setter.groups() if group is not None)
-            pending.setdefault(var, line)
+        if kind == "delete" or kind == "any":
+            violations.append(original)
             continue
-        update = _ENVIRON_UPDATE_RE.search(line)
-        if update is not None:
-            keys = _ENVIRON_KEY_RE.findall(update.group(1))
-            if not keys:
-                violations.append(line)
-            for key in keys:
-                pending.setdefault(key, line)
-            continue
-        if _ENVIRON_ANY_ASSIGN_RE.search(line) is not None:
-            violations.append(line)
-    violations.extend(line for line in pending.values() if line not in violations)
+        if not variables.issubset(restored.get(idx, set())):
+            violations.append(original)
     return violations
 
 
@@ -663,19 +769,68 @@ class TestDoctestHermeticity(unittest.TestCase):
         docstring = '>>> set_env_var("MY_VAR", "hello")\n'
         self.assertEqual(len(environ_mutation_violations(docstring)), 1)
 
-    def test_allows_environ_assignment_restored_by_del(self) -> None:
+    def test_flags_environ_assignment_with_success_path_del_only(self) -> None:
         docstring = (
             '>>> os.environ["MY_VAR"] = "hello"\n'
             '>>> del os.environ["MY_VAR"]\n'
         )
-        self.assertEqual(environ_mutation_violations(docstring), [])
+        self.assertEqual(len(environ_mutation_violations(docstring)), 2)
 
-    def test_allows_environ_assignment_restored_by_unset_helper(self) -> None:
+    def test_flags_environ_assignment_with_success_path_unset_only(self) -> None:
         docstring = (
             '>>> os.environ["MY_VAR"] = "hello"\n'
             '>>> unset_env_var("MY_VAR")\n'
         )
+        self.assertEqual(len(environ_mutation_violations(docstring)), 2)
+
+    def test_allows_environ_assignment_restored_by_del_in_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            '...     os.environ["MY_VAR"] = "hello"\n'
+            "... finally:\n"
+            '...     del os.environ["MY_VAR"]\n'
+        )
         self.assertEqual(environ_mutation_violations(docstring), [])
+
+    def test_allows_environ_assignment_restored_by_unset_in_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            '...     os.environ["MY_VAR"] = "hello"\n'
+            "... finally:\n"
+            '...     unset_env_var("MY_VAR")\n'
+        )
+        self.assertEqual(environ_mutation_violations(docstring), [])
+
+    def test_allows_environ_assignment_restored_by_outer_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     try:\n"
+            '...         os.environ["MY_VAR"] = "hello"\n'
+            "...     finally:\n"
+            "...         pass\n"
+            "... finally:\n"
+            '...     del os.environ["MY_VAR"]\n'
+        )
+        self.assertEqual(environ_mutation_violations(docstring), [])
+
+    def test_flags_environ_assignment_restored_by_unrelated_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            '...     os.environ["MY_VAR"] = "hello"\n'
+            "... finally:\n"
+            '...     del os.environ["OTHER_VAR"]\n'
+        )
+        self.assertEqual(len(environ_mutation_violations(docstring)), 1)
+
+    def test_flags_environ_assignment_with_restore_inside_try_body(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            '...     os.environ["MY_VAR"] = "hello"\n'
+            '...     del os.environ["MY_VAR"]\n'
+            "... finally:\n"
+            "...     pass\n"
+        )
+        self.assertEqual(len(environ_mutation_violations(docstring)), 2)
 
     def test_allows_patch_dict_environ(self) -> None:
         docstring = (
@@ -683,6 +838,30 @@ class TestDoctestHermeticity(unittest.TestCase):
             '...     prefix_env("APP_")\n'
         )
         self.assertEqual(environ_mutation_violations(docstring), [])
+
+    def test_allows_mutating_helper_inside_patch_dict(self) -> None:
+        docstring = (
+            ">>> with patch.dict(os.environ, {}, clear=True):\n"
+            '...     set_env_var("MY_VAR", "hello")\n'
+            '...     unset_env_var("MY_VAR")\n'
+        )
+        self.assertEqual(environ_mutation_violations(docstring), [])
+
+    def test_flags_environ_assignment_after_patch_dict_block(self) -> None:
+        docstring = (
+            ">>> with patch.dict(os.environ, {}, clear=True):\n"
+            "...     pass\n"
+            '>>> os.environ["MY_VAR"] = "hello"\n'
+        )
+        self.assertEqual(len(environ_mutation_violations(docstring)), 1)
+
+    def test_flags_environ_assignment_before_patch_dict_block(self) -> None:
+        docstring = (
+            '>>> os.environ["MY_VAR"] = "hello"\n'
+            ">>> with patch.dict(os.environ, {}, clear=True):\n"
+            "...     pass\n"
+        )
+        self.assertEqual(len(environ_mutation_violations(docstring)), 1)
 
     def test_no_repository_doctest_mutates_environ_without_restore(self) -> None:
         findings: list[str] = []
