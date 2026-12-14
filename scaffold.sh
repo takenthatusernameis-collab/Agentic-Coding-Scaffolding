@@ -96200,12 +96200,12 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
-- **Maintenance — doctest global-state hermeticity `try`/`finally` detection fixed for nested blocks (`tests/test_doctests.py`).** The `global_state_mutation_violations()` scanner flagged false positives for `chdir`/`fchdir` mutations inside a `try`/`finally` when the `try` was nested inside a `with` block (the `content.startswith("try:")` check failed because the line had leading indentation). Changed the check to use `content.lstrip().startswith("try:")` and `content.lstrip().startswith("finally:")` so the exemption correctly applies at any indentation level. The `os_utils.py` `chdir` and `fchdir` doctests (which use `with TemporaryDirectory()` → `try` → `finally` pattern) now pass the repo-wide `test_no_repository_doctest_mutates_global_state_without_finally` assertion. No behavior change to any caller (test logic only).
-- **Functions added:** none (test guard fix only).
-- **Tests:** `tests/test_doctests.py` — fixed `global_state_mutation_violations()` to handle nested blocks; all 29 hermeticity tests pass.
+- **Maintenance — doctest global-state hermeticity try-scoped check (`tests/test_doctests.py`).** Strengthened `global_state_mutation_violations()` so only mutations lexically inside a `try`/`finally` construct are exempted; a mutation after the construct (or outside any `try`) is flagged as a violation. Finally-body lines remain exempted because they contain intentional restoration calls and always execute. Updated the docstring to describe the try-scoped check instead of the previous docstring-level exemption ("any `finally:` anywhere exempts every mutation"). Added `test_flags_global_state_mutation_after_try_finally` — a `chdir` after a `try`/`finally` construct is flagged. Doctest hermeticity test count rises from 29 to 30. No behavior change to any caller (test logic only).
+- **Functions added:** none (test guard + docstring only).
+- **Tests:** `tests/test_doctests.py` — strengthened `global_state_mutation_violations()` to a try-scoped check; added `test_flags_global_state_mutation_after_try_finally`; all 30 hermeticity tests pass; full suite 15071 passed (5 skipped).
 - **Documentation:** `PROJECT_STATUS.md`/`CHANGELOG.md`/`.kilo/next_task.md` updated; will re-embed via `make refresh-scaffold`.
-- **Defect class:** maintenance (false-positive doctest-hermeticity flag for correctly guarded nested examples).
-- **Validation:** `make test` (targeted `tests.test_doctests` — 29 passed), `make lint` — clean, `make typecheck` — Success: no issues found in 614 source files, `make audit-contracts` — 0 issues, `python tools/scan_untested.py` — clean, `python tools/refresh_scaffold.py --check` — in sync, `python -m unittest discover tests/` — full suite green. No `.github/workflows/**` changes.
+- **Defect class:** maintenance (doctest-hermeticity guard scope clarification; no behavior change).
+- **Validation:** `python -m unittest tests.test_doctests` — 30 passed; `python -m unittest discover tests/` — 15071 passed (5 skipped); `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
 
 ## Unreleased
 

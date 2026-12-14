@@ -216,10 +216,12 @@ def global_state_mutation_violations(docstring: str) -> list[str]:
     function (``settrace``), the profile function (``setprofile``), the
     recursion limit (``setrecursionlimit``), the int-to-string digit limit
     (``set_int_max_str_digits``), or the thread switch interval
-    (``setswitchinterval``) is a violation unless some example line in the
-    same docstring restores state from a ``finally`` clause:
-    success-path-only restoration never runs when the example fails, so
-    the mutated state leaks into every later example (and, for ``chdir``,
+    (``setswitchinterval``) is a violation unless the mutation sits inside
+    the ``try`` whose ``finally`` restores state: mutations lexically inside
+    a ``try``/``finally`` construct are exempted, but a mutation after the
+    construct (or outside any ``try``) leaks into every later example and is
+    flagged. Success-path-only restoration never runs when an example fails,
+    so the mutated state leaks into every later example (and, for ``chdir``,
     can strand the process in a deleted directory).
     """
     examples: list[tuple[int, str, str]] = []
@@ -509,6 +511,16 @@ class TestDoctestHermeticity(unittest.TestCase):
             "...     settrace(previous)\n"
         )
         self.assertEqual(global_state_mutation_violations(docstring), [])
+
+    def test_flags_global_state_mutation_after_try_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     chdir(tmp)\n"
+            "... finally:\n"
+            "...     chdir(original)\n"
+            ">>> chdir(leak)\n"
+        )
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 1)
 
     def test_ignores_prose_global_state_mentions(self) -> None:
         docstring = "This example calls chdir() and sys.path.insert() internally.\n"
