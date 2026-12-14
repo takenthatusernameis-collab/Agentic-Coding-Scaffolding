@@ -336,6 +336,7 @@ def get_native_id() -> int:
 
     Raises:
         RuntimeError: If the platform does not support native thread IDs.
+            # audit-ignore: RuntimeError
 
     Examples:
         >>> native_id = get_native_id()

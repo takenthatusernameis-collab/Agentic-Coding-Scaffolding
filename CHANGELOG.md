@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Maintenance — contract-audit triage (`os_utils.py`, `pathlib_utils.py`, `threading_utils.py`).** Eliminated all 67 remaining `tools/audit_contracts.py` delegating-wrapper notes (62 in `os_utils.py`, 4 in `pathlib_utils.py` `owner`/`group`, 1 in `threading_utils.py` `get_native_id`): each flagged `Raises:` entry is raised by the delegated stdlib call the wrapper invokes (`os.<fn>`, `Path.owner`/`Path.group`, `threading.get_native_id`), verified function by function before triage, so it now carries an `# audit-ignore: <Exc>` marker on the entry's last line (or, where that would exceed the 100-character lint limit — `symlink` `FileNotFoundError`, `major`/`minor` `OverflowError`, `get_native_id` `RuntimeError` — on an indented continuation line, the pattern already used elsewhere in the repo). `make audit-contracts` now reports `0 potential contract issue(s)`; no behavior change to any caller and no new tests needed (the existing `tests/test_audit_contracts.py` suppression tests cover the mechanism).
+- **Functions added:** none (docstring annotation only).
+- **Tests:** no new tests; `tests.test_os_utils`, `tests.test_pathlib_utils`, `tests.test_threading_utils`, and `tests.test_audit_contracts` pass unchanged.
+- **Documentation:** `PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** maintenance (permanent triage of low-signal audit false positives per the audit tool's own guidance).
+- **Validation:** `make audit-contracts` — 0 issues (was 67); `make lint` — clean; `make typecheck` — clean (614 source files); `python tools/scan_untested.py` — clean; `python -m doctest os_utils.py pathlib_utils.py threading_utils.py` — OK; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — 15040 passed (5 skipped). No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Maintenance — `os_utils.py` / `scaffold.sh`.** Fixed three `make lint` (E501) failures in `os_utils.py`: the `fsdecode` `TypeError` and the `mkdir`/`makedirs` `FileExistsError` `Raises:` description lines exceeded 100 characters once the trailing `# audit-ignore:` markers were counted; the descriptions are now wrapped and the `# audit-ignore: <Exc>` markers moved onto indented continuation lines (the pattern already used elsewhere in the repo). Also re-embedded the updated `os_utils.py` into `scaffold.sh` (the embed had gone stale for `os_utils.py`).
 - **Functions added:** none (documentation formatting only; no behavior change to any caller).
 - **Tests:** no new tests.

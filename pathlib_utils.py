@@ -807,8 +807,8 @@ def owner(path: Union[str, Path]) -> str:
 
     Raises:
         TypeError: If *path* is not a ``str`` or :class:`Path`.
-        KeyError: If the owning user has no name.
-        OSError: If the path cannot be stat-ed.
+        KeyError: If the owning user has no name.  # audit-ignore: KeyError
+        OSError: If the path cannot be stat-ed.  # audit-ignore: OSError
 
     Examples:
         >>> from pathlib import Path
@@ -837,8 +837,8 @@ def group(path: Union[str, Path]) -> str:
 
     Raises:
         TypeError: If *path* is not a ``str`` or :class:`Path`.
-        KeyError: If the owning group has no name.
-        OSError: If the path cannot be stat-ed.
+        KeyError: If the owning group has no name.  # audit-ignore: KeyError
+        OSError: If the path cannot be stat-ed.  # audit-ignore: OSError
 
     Examples:
         >>> from pathlib import Path

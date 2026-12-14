@@ -1,5 +1,31 @@
 ## This session
 
+Board empty (no peer task); `.kilo/next_task.md` directed keeping the battery green and suggested auditing the 67 pre-existing `tools/audit_contracts.py` delegating-wrapper notes. Baseline delta at HEAD (`2d8024b6`): clean working tree, `python tools/refresh_scaffold.py --check` in sync, `python tools/scan_untested.py` clean, contract audit reporting exactly those 67 notes.
+
+This session's work (genuine maintenance; no behavior change to any caller):
+
+- Verified every flagged function delegates to a stdlib call that can raise the documented type (`os.<fn>` from 42 `os_utils` wrappers, `Path.owner`/`Path.group` in `pathlib_utils.py`, `threading.get_native_id`), with wrapper-level `TypeError`/`ValueError` validation already raised explicitly where documented — so all 67 notes are the low-signal delegation false positives the audit tool's own docstring says to triage permanently, not missing validation.
+- `os_utils.py` (62 entries), `pathlib_utils.py` (4: `owner`/`group` `KeyError`/`OSError`), `threading_utils.py` (1: `get_native_id` `RuntimeError`): added `# audit-ignore: <Exc>` markers to each flagged `Raises:` entry — on the entry's last line where it fits the 100-character lint limit, otherwise (4 entries: `symlink` `FileNotFoundError`, `major`/`minor` `OverflowError`, `get_native_id` `RuntimeError`) on an indented continuation line, matching the existing repo pattern. `make audit-contracts` now reports 0 potential contract issues.
+- `CHANGELOG.md`: prepended an `Unreleased` entry describing the triage.
+- Ran `make refresh-scaffold` to re-embed the changed sources into `scaffold.sh`; advanced `.kilo/last_verified.checkpoint` to HEAD (`2d8024b6`) after the battery.
+
+Verification: `make audit-contracts` — 0 issues (was 67); `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `python tools/scan_untested.py` — clean; `python -m doctest os_utils.py pathlib_utils.py threading_utils.py` — OK; `python -m unittest tests.test_os_utils tests.test_pathlib_utils tests.test_threading_utils tests.test_audit_contracts` — 773 passed (1 skipped); `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — 15040 passed (5 skipped), exit 0. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `pathlib_utils.py`, `threading_utils.py`, `scaffold.sh`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`, `.kilo/last_verified.checkpoint`.
+
+## Next task (for following agent)
+
+Repository green (full suite green, doctests, contract audit **0 issues**, lint clean, typecheck clean — 614 source files, scaffold sync in sync, scan_untested clean). The `os` extension task remains exhausted and every stdlib module available in this environment already has a `*_utils.py` wrapper (only platform-specific/GUI modules — `cProfile`, `idlelib`, `tkinter`, `turtle`, `msvcrt`, `winreg`, `winsound`, `nis`, `lib2to3`, `msilib`, `turtledemo` — remain unwrapped, most unavailable here).
+
+Next: keep the battery green on each change. Suggested follow-ups (no committed feature required):
+- audit doctest hermeticity across modules (tempfile/network/time/random dependence in doctests), or
+- consider a strict mode for `tools/audit_contracts.py` (nonzero exit when issues are found) now that the count is 0 — check `Makefile`/`tests/test_audit_contracts.py`/pre-commit wiring first; do not modify `.github/workflows/**`, or
+- wrap a remaining stdlib submodule only if one becomes available in a future environment.
+
+After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` — `CHANGELOG.md`/`README.md` are templated). Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module. Do not modify `.github/workflows/**`.
+
+## This session
+
 Board empty (no peer task); `.kilo/next_task.md` directed the maintenance pass: execute the previous task and keep the battery green on each change, then update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry.
 
 Baseline at HEAD (`ebbe4ad8`): clean working tree, but `python tools/refresh_scaffold.py --check` reported `os_utils.py` stale (the embed had gone stale), and `make lint` failed with 3 E501 errors in `os_utils.py` — the `fsdecode` `TypeError` and the `mkdir`/`makedirs` `FileExistsError` `Raises:` description lines exceeded 100 characters once the trailing `# audit-ignore:` markers were counted.

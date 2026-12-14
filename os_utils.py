@@ -1843,9 +1843,9 @@ def chdir(path: str) -> None:
 
     Raises:
         TypeError: If ``path`` is not a string.
-        FileNotFoundError: If the directory does not exist.
-        NotADirectoryError: If ``path`` is not a directory.
-        PermissionError: If permission is denied.
+        FileNotFoundError: If the directory does not exist.  # audit-ignore: FileNotFoundError
+        NotADirectoryError: If ``path`` is not a directory.  # audit-ignore: NotADirectoryError
+        PermissionError: If permission is denied.  # audit-ignore: PermissionError
 
     Examples:
         >>> import os, tempfile
@@ -2299,10 +2299,10 @@ def renames(old: str, new: str) -> None:
 
     Raises:
         TypeError: If ``old`` or ``new`` is not a string.
-        FileNotFoundError: If ``old`` does not exist.
-        FileExistsError: If ``new`` exists (platform-dependent).
-        PermissionError: If permission is denied.
-        OSError: If a parent directory cannot be created or removed.
+        FileNotFoundError: If ``old`` does not exist.  # audit-ignore: FileNotFoundError
+        FileExistsError: If ``new`` exists (platform-dependent).  # audit-ignore: FileExistsError
+        PermissionError: If permission is denied.  # audit-ignore: PermissionError
+        OSError: If a parent directory cannot be created or removed.  # audit-ignore: OSError
 
     Examples:
         >>> import os, tempfile
@@ -2340,9 +2340,9 @@ def scandir(path: str = ".") -> Iterator[os.DirEntry[str]]:
 
     Raises:
         TypeError: If ``path`` is not a string.
-        FileNotFoundError: If the directory does not exist.
-        NotADirectoryError: If ``path`` is not a directory.
-        PermissionError: If permission is denied.
+        FileNotFoundError: If the directory does not exist.  # audit-ignore: FileNotFoundError
+        NotADirectoryError: If ``path`` is not a directory.  # audit-ignore: NotADirectoryError
+        PermissionError: If permission is denied.  # audit-ignore: PermissionError
 
     Examples:
         >>> import os, tempfile
@@ -2372,8 +2372,8 @@ def stat(path: str) -> os.stat_result:
 
     Raises:
         TypeError: If ``path`` is not a string.
-        FileNotFoundError: If the path does not exist.
-        PermissionError: If permission is denied.
+        FileNotFoundError: If the path does not exist.  # audit-ignore: FileNotFoundError
+        PermissionError: If permission is denied.  # audit-ignore: PermissionError
 
     Examples:
         >>> import os, tempfile
@@ -2406,8 +2406,8 @@ def lstat(path: str) -> os.stat_result:
 
     Raises:
         TypeError: If ``path`` is not a string.
-        FileNotFoundError: If the path does not exist.
-        PermissionError: If permission is denied.
+        FileNotFoundError: If the path does not exist.  # audit-ignore: FileNotFoundError
+        PermissionError: If permission is denied.  # audit-ignore: PermissionError
 
     Examples:
         >>> import os, tempfile
@@ -2439,7 +2439,7 @@ def fstat(fd: int) -> os.stat_result:
     Raises:
         TypeError: If ``fd`` is not an integer (including ``bool``).
         ValueError: If ``fd`` is negative.
-        OSError: If ``fd`` is not a valid open file descriptor.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
 
     Examples:
         >>> import os, tempfile
@@ -2494,7 +2494,7 @@ def getlogin() -> str:
 
     Raises:
         NotImplementedError: If the platform does not support getlogin.
-        OSError: If the login name cannot be determined.
+        OSError: If the login name cannot be determined.  # audit-ignore: OSError
 
     Examples:
         >>> import os
@@ -2573,7 +2573,7 @@ def readlink(path: str) -> str:
 
     Raises:
         TypeError: If *path* is not a string.
-        OSError: If *path* is not a symbolic link or does not exist.
+        OSError: If *path* is not a symbolic link or does not exist.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support symlinks.
 
     Examples:
@@ -2607,9 +2607,10 @@ def symlink(src: str, dst: str, target_is_directory: bool = False) -> None:
     Raises:
         TypeError: If ``src`` or ``dst`` is not a string, or
             ``target_is_directory`` is not a bool.
-        FileExistsError: If ``dst`` already exists.
+        FileExistsError: If ``dst`` already exists.  # audit-ignore: FileExistsError
         FileNotFoundError: If a parent directory of *dst* does not exist.
-        PermissionError: If permission is denied.
+            # audit-ignore: FileNotFoundError
+        PermissionError: If permission is denied.  # audit-ignore: PermissionError
         NotImplementedError: If the platform does not support symlinks.
 
     Examples:
@@ -2648,10 +2649,10 @@ def link(src: str, dst: str) -> None:
 
     Raises:
         TypeError: If ``src`` or ``dst`` is not a string.
-        FileExistsError: If ``dst`` already exists.
-        FileNotFoundError: If ``src`` does not exist.
-        PermissionError: If permission is denied.
-        OSError: If ``src`` is a directory.
+        FileExistsError: If ``dst`` already exists.  # audit-ignore: FileExistsError
+        FileNotFoundError: If ``src`` does not exist.  # audit-ignore: FileNotFoundError
+        PermissionError: If permission is denied.  # audit-ignore: PermissionError
+        OSError: If ``src`` is a directory.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support hard links.
 
     Examples:
@@ -2697,7 +2698,7 @@ def lseek(fd: int, offset: int, whence: int = os.SEEK_SET) -> int:
             (including ``bool``).
         ValueError: If ``fd`` is negative.
         OSError: If ``fd`` is not a valid open file descriptor, or *whence*
-            is invalid for the platform.
+            is invalid for the platform.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``lseek``.
 
     Examples:
@@ -2748,7 +2749,7 @@ def read(fd: int, n: int) -> bytes:
         TypeError: If ``fd`` or ``n`` is not an int (including ``bool``).
         ValueError: If ``fd`` or ``n`` is negative.
         OSError: If ``fd`` is not a valid open file descriptor, or is not
-            open for reading.
+            open for reading.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``read``.
 
     Examples:
@@ -2800,7 +2801,7 @@ def write(fd: int, data: bytes | bytearray | memoryview) -> int:
             is not bytes-like.
         ValueError: If ``fd`` is negative.
         OSError: If ``fd`` is not a valid open file descriptor, or is not
-            open for writing.
+            open for writing.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``write``.
 
     Examples:
@@ -2849,7 +2850,7 @@ def pread(fd: int, n: int, offset: int) -> bytes:
             ``bool``).
         ValueError: If ``fd``, ``n``, or ``offset`` is negative.
         OSError: If ``fd`` is not a valid open file descriptor, or is not
-            open for reading.
+            open for reading.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``pread``.
 
     Examples:
@@ -2906,7 +2907,7 @@ def pwrite(fd: int, data: bytes | bytearray | memoryview, offset: int) -> int:
             or *data* is not bytes-like.
         ValueError: If ``fd`` or ``offset`` is negative.
         OSError: If ``fd`` is not a valid open file descriptor, or is not
-            open for writing.
+            open for writing.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``pwrite``.
 
     Examples:
@@ -2964,7 +2965,7 @@ def preadv(fd: int, buffers: Sequence[bytearray | memoryview], offset: int) -> i
             :class:`memoryview`; or if ``offset`` is not an int.
         ValueError: If ``fd`` or ``offset`` is negative.
         OSError: If ``fd`` is not a valid open file descriptor, or is not
-            open for reading.
+            open for reading.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``preadv``.
 
     Examples:
@@ -3036,7 +3037,7 @@ def pwritev(fd: int, buffers: Sequence[bytes | bytearray | memoryview], offset: 
             buffer is not bytes-like; or if ``offset`` is not an int.
         ValueError: If ``fd`` or ``offset`` is negative.
         OSError: If ``fd`` is not a valid open file descriptor, or is not
-            open for writing.
+            open for writing.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``pwritev``.
 
     Examples:
@@ -3101,7 +3102,7 @@ def readv(fd: int, buffers: Sequence[bytearray | memoryview]) -> int:
             :class:`memoryview`.
         ValueError: If ``fd`` is negative.
         OSError: If ``fd`` is not a valid open file descriptor, or is not
-            open for reading.
+            open for reading.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``readv``.
 
     Examples:
@@ -3169,7 +3170,7 @@ def writev(fd: int, buffers: Sequence[bytes | bytearray | memoryview]) -> int:
             buffer is not bytes-like.
         ValueError: If ``fd`` is negative.
         OSError: If ``fd`` is not a valid open file descriptor, or is not
-            open for writing.
+            open for writing.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``writev``.
 
     Examples:
@@ -3223,9 +3224,9 @@ def utime(path: str, times: Optional[Sequence[float]] = None) -> None:
             sequence of exactly two numbers (``bool`` elements included).
         ValueError: If an element of ``times`` is not finite (NaN or
             infinite).
-        FileNotFoundError: If ``path`` does not exist.
-        PermissionError: If permission is denied.
-        OverflowError: If a time is out of range for the platform.
+        FileNotFoundError: If ``path`` does not exist.  # audit-ignore: FileNotFoundError
+        PermissionError: If permission is denied.  # audit-ignore: PermissionError
+        OverflowError: If a time is out of range for the platform.  # audit-ignore: OverflowError
 
     Examples:
         >>> import os, tempfile
@@ -3333,9 +3334,9 @@ def truncate(path: str, length: int) -> None:
         TypeError: If ``path`` is not a string, or ``length`` is not an int
             (including ``bool``).
         ValueError: If ``length`` is negative.
-        FileNotFoundError: If ``path`` does not exist.
-        PermissionError: If permission is denied.
-        IsADirectoryError: If ``path`` is a directory.
+        FileNotFoundError: If ``path`` does not exist.  # audit-ignore: FileNotFoundError
+        PermissionError: If permission is denied.  # audit-ignore: PermissionError
+        IsADirectoryError: If ``path`` is a directory.  # audit-ignore: IsADirectoryError
 
     Examples:
         >>> import os, tempfile
@@ -3371,7 +3372,7 @@ def ftruncate(fd: int, length: int) -> None:
     Raises:
         TypeError: If ``fd`` or ``length`` is not an int (including ``bool``).
         ValueError: If ``fd`` or ``length`` is negative.
-        OSError: If ``fd`` is not a valid open file descriptor.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``ftruncate``.
 
     Examples:
@@ -3415,7 +3416,7 @@ def fsync(fd: int) -> None:
     Raises:
         TypeError: If ``fd`` is not an int (including ``bool``).
         ValueError: If ``fd`` is negative.
-        OSError: If ``fd`` is not a valid open file descriptor.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support fsync.
 
     Examples:
@@ -3450,9 +3451,9 @@ def mkfifo(path: str, mode: int = 0o666) -> None:
         TypeError: If ``path`` is not a string or ``mode`` is not an int
             (including ``bool``).
         ValueError: If ``mode`` is negative or greater than ``0o777``.
-        FileExistsError: If *path* already exists.
-        FileNotFoundError: If a parent directory does not exist.
-        PermissionError: If permission is denied.
+        FileExistsError: If *path* already exists.  # audit-ignore: FileExistsError
+        FileNotFoundError: If a parent directory does not exist.  # audit-ignore: FileNotFoundError
+        PermissionError: If permission is denied.  # audit-ignore: PermissionError
         NotImplementedError: If the platform does not support mkfifo.
 
     Examples:
@@ -3487,7 +3488,7 @@ def fdatasync(fd: int) -> None:
     Raises:
         TypeError: If ``fd`` is not an int (including ``bool``).
         ValueError: If ``fd`` is negative.
-        OSError: If ``fd`` is not a valid open file descriptor.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support fdatasync.
 
     Examples:
@@ -3521,7 +3522,7 @@ def pipe() -> tuple[int, int]:
         A ``(read_fd, write_fd)`` tuple of two non-negative integers.
 
     Raises:
-        OSError: If the pipe cannot be created.
+        OSError: If the pipe cannot be created.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support pipes.
 
     Examples:
@@ -3558,7 +3559,7 @@ def pipe2(flags: int = 0) -> tuple[int, int]:
         TypeError: If ``flags`` is not an int (including ``bool``).
         ValueError: If ``flags`` is negative.
         OSError: If the pipe cannot be created or *flags* contains invalid
-            bits for the platform.
+            bits for the platform.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``pipe2``.
 
     Examples:
@@ -3596,7 +3597,7 @@ def dup(fd: int) -> int:
     Raises:
         TypeError: If ``fd`` is not an int (including ``bool``).
         ValueError: If ``fd`` is negative.
-        OSError: If ``fd`` is not a valid open file descriptor.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``dup``.
 
     Examples:
@@ -3637,7 +3638,7 @@ def dup2(fd: int, fd2: int) -> int:
     Raises:
         TypeError: If ``fd`` or ``fd2`` is not an int (including ``bool``).
         ValueError: If ``fd`` or ``fd2`` is negative.
-        OSError: If ``fd`` is not a valid open file descriptor.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``dup2``.
 
     Examples:
@@ -3681,7 +3682,7 @@ def close(fd: int) -> None:
     Raises:
         TypeError: If ``fd`` is not an int (including ``bool``).
         ValueError: If ``fd`` is negative.
-        OSError: If ``fd`` is not a valid open file descriptor.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``close``.
 
     Examples:
@@ -3819,6 +3820,7 @@ def major(device: int) -> int:
         TypeError: If ``device`` is not an int (including ``bool``).
         ValueError: If ``device`` is negative.
         OverflowError: If ``device`` is too large for the underlying C type.
+            # audit-ignore: OverflowError
         NotImplementedError: If the platform does not support ``major``.
 
     Examples:
@@ -3853,6 +3855,7 @@ def minor(device: int) -> int:
         TypeError: If ``device`` is not an int (including ``bool``).
         ValueError: If ``device`` is negative.
         OverflowError: If ``device`` is too large for the underlying C type.
+            # audit-ignore: OverflowError
         NotImplementedError: If the platform does not support ``minor``.
 
     Examples:
@@ -3888,7 +3891,7 @@ def makedev(major_number: int, minor_number: int) -> int:
         TypeError: If either argument is not an int (including ``bool``).
         ValueError: If either argument is negative.
         OverflowError: If either argument is too large for the underlying
-            C type.
+            C type.  # audit-ignore: OverflowError
         NotImplementedError: If the platform does not support ``makedev``.
 
     Examples:
@@ -3926,7 +3929,7 @@ def get_blocking(fd: int) -> bool:
     Raises:
         TypeError: If ``fd`` is not an int (including ``bool``).
         ValueError: If ``fd`` is negative.
-        OSError: If ``fd`` is not a valid open file descriptor.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``get_blocking``.
 
     Examples:
@@ -3965,7 +3968,7 @@ def set_blocking(fd: int, blocking: bool) -> None:
         TypeError: If ``fd`` is not an int (including ``bool``), or
             ``blocking`` is not a bool.
         ValueError: If ``fd`` is negative.
-        OSError: If ``fd`` is not a valid open file descriptor.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``set_blocking``.
 
     Examples:
@@ -4006,7 +4009,7 @@ def get_inheritable(fd: int) -> bool:
     Raises:
         TypeError: If ``fd`` is not an int (including ``bool``).
         ValueError: If ``fd`` is negative.
-        OSError: If ``fd`` is not a valid open file descriptor.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support
             ``get_inheritable``.
 
@@ -4047,7 +4050,7 @@ def set_inheritable(fd: int, inheritable: bool) -> None:
         TypeError: If ``fd`` is not an int (including ``bool``), or
             ``inheritable`` is not a bool.
         ValueError: If ``fd`` is negative.
-        OSError: If ``fd`` is not a valid open file descriptor.
+        OSError: If ``fd`` is not a valid open file descriptor.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support
             ``set_inheritable``.
 
@@ -4090,7 +4093,7 @@ def ttyname(fd: int) -> str:
     Raises:
         TypeError: If ``fd`` is not an int (including ``bool``).
         ValueError: If ``fd`` is negative.
-        OSError: If ``fd`` is not associated with a terminal.
+        OSError: If ``fd`` is not associated with a terminal.  # audit-ignore: OSError
         NotImplementedError: If the platform does not support ``ttyname``.
 
     Examples:
@@ -4497,7 +4500,7 @@ def listxattr(path: str) -> list[str]:
     Raises:
         TypeError: If *path* is not a string.
         NotImplementedError: If the platform does not support listxattr.
-        OSError: If *path* does not exist.
+        OSError: If *path* does not exist.  # audit-ignore: OSError
 
     Examples:
         >>> import os, tempfile
@@ -4529,7 +4532,7 @@ def getxattr(path: str, attribute: str) -> bytes:
     Raises:
         TypeError: If *path* is not a string or *attribute* is not a string.
         NotImplementedError: If the platform does not support getxattr.
-        OSError: If the file does not exist or the attribute is not set.
+        OSError: If the file does not exist or the attribute is not set.  # audit-ignore: OSError
 
     Examples:
         >>> import os, tempfile
@@ -4563,7 +4566,7 @@ def setxattr(path: str, attribute: str, value: bytes | bytearray | memoryview) -
         TypeError: If *path* is not a string, *attribute* is not a string,
             or *value* is not bytes-like.
         NotImplementedError: If the platform does not support setxattr.
-        OSError: If the file does not exist or the attribute cannot be set.
+        OSError: If the file does not exist or the attribute cannot be set.  # audit-ignore: OSError
 
     Examples:
         >>> import os, tempfile
@@ -4595,7 +4598,7 @@ def removexattr(path: str, attribute: str) -> None:
     Raises:
         TypeError: If *path* is not a string or *attribute* is not a string.
         NotImplementedError: If the platform does not support removexattr.
-        OSError: If the file does not exist or the attribute is not set.
+        OSError: If the file does not exist or the attribute is not set.  # audit-ignore: OSError
 
     Examples:
         >>> import os, tempfile
