@@ -42,6 +42,19 @@ previous environment on exit, even when the example fails; ``clear=True``
 also makes exact-match examples such as ``prefix_env`` independent of the
 variables the host already defines) or remove/restore every variable it sets
 before the example ends. The same suite enforces this rule.
+
+Examples must likewise be hermetic with respect to process-global state:
+the working directory (``chdir``), ``sys.path``, the trace function
+(``settrace``), the int-to-string digit limit
+(``set_int_max_str_digits``), and the thread switch interval
+(``setswitchinterval``). Restoring such state on the success path alone
+leaks it into every later example when the example fails (a changed
+working directory also strands the process inside a directory the
+``TemporaryDirectory`` exit then deletes); the restoration must sit in a
+``finally`` clause. The runner additionally snapshots and restores this
+state around the whole run, as it already does for ``os.environ``, as
+containment for any example that still leaks. The same suite enforces
+the ``finally`` rule.
 """
 
 import ast
@@ -50,6 +63,7 @@ import importlib
 import io
 import os
 import re
+import sys
 import unittest
 from collections.abc import Callable
 from pathlib import Path
@@ -182,6 +196,36 @@ def environ_mutation_violations(docstring: str) -> list[str]:
     return violations
 
 
+_PROCESS_STATE_MUTATION_RE = re.compile(
+    r"\b(?:chdir|settrace|set_int_max_str_digits|setswitchinterval)\s*\("
+    r"|\bsys\.path\.(?:insert|append)\s*\("
+)
+
+
+def global_state_mutation_violations(docstring: str) -> list[str]:
+    """Return doctest example lines that mutate process-global state.
+
+    Only lines that are part of a doctest example (``>>>``/``...`` prompts)
+    are inspected; prose mentioning a mutator is not a violation. A call
+    that changes the working directory (``chdir``), ``sys.path``
+    (``sys.path.insert``/``append``), the trace function (``settrace``),
+    the int-to-string digit limit (``set_int_max_str_digits``), or the
+    thread switch interval (``setswitchinterval``) is a violation unless
+    some example line in the same docstring restores state from a
+    ``finally`` clause: success-path-only restoration never runs when the
+    example fails, so the mutated state leaks into every later example
+    (and, for ``chdir``, can strand the process in a deleted directory).
+    """
+    lines = [
+        line.strip()
+        for line in docstring.splitlines()
+        if line.strip().startswith((">>>", "..."))
+    ]
+    if any(_FINALLY_RE.search(line) for line in lines):
+        return []
+    return [line for line in lines if _PROCESS_STATE_MUTATION_RE.search(line)]
+
+
 def _docstring_violations(
     path: Path, checker: Callable[[str], list[str]] = hermeticity_violations
 ) -> list[str]:
@@ -221,6 +265,11 @@ class TestDoctests(unittest.TestCase):
 
     def test_every_doctest_example_passes(self) -> None:
         saved_env = os.environ.copy()
+        saved_cwd = os.getcwd()
+        saved_path = list(sys.path)
+        saved_trace = sys.gettrace()
+        saved_max_digits = sys.get_int_max_str_digits()
+        saved_switch_interval = sys.getswitchinterval()
         failures: list[str] = []
         attempted = 0
         try:
@@ -248,6 +297,11 @@ class TestDoctests(unittest.TestCase):
         finally:
             os.environ.clear()
             os.environ.update(saved_env)
+            os.chdir(saved_cwd)
+            sys.path[:] = saved_path
+            sys.settrace(saved_trace)
+            sys.set_int_max_str_digits(saved_max_digits)
+            sys.setswitchinterval(saved_switch_interval)
 
         self.assertGreater(attempted, 0, "no doctest examples were executed")
         self.assertEqual(failures, [], "\n\n".join(failures))

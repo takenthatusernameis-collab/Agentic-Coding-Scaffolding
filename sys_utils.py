@@ -283,10 +283,13 @@ def set_int_max_str_digits(maxdigits: int) -> None:
 
     Examples:
         >>> original = get_int_max_str_digits()
-        >>> set_int_max_str_digits(1000)
-        >>> get_int_max_str_digits() == 1000
+        >>> try:
+        ...     set_int_max_str_digits(1000)
+        ...     limited = get_int_max_str_digits() == 1000
+        ... finally:
+        ...     set_int_max_str_digits(original)
+        >>> limited
         True
-        >>> set_int_max_str_digits(original)
     """
     if not isinstance(maxdigits, int) or isinstance(maxdigits, bool):
         raise TypeError("maxdigits must be an integer")
@@ -440,11 +443,16 @@ def settrace(func: Optional[Callable[..., Any]]) -> Optional[Callable[..., Any]]
         >>> def tracer(frame, event, arg):
         ...     return tracer
         >>> previous = settrace(tracer)
-        >>> gettrace() is tracer
+        >>> try:
+        ...     installed = gettrace() is tracer
+        ...     removed = settrace(None) is tracer
+        ... finally:
+        ...     settrace(previous)
+        >>> installed
         True
-        >>> settrace(None) is tracer
+        >>> removed
         True
-        >>> gettrace() is None
+        >>> gettrace() is previous
         True
     """
     if func is not None and not callable(func):
@@ -543,10 +551,13 @@ def setswitchinterval(interval: float) -> None:
 
     Examples:
         >>> original = getswitchinterval()
-        >>> setswitchinterval(0.01)
-        >>> getswitchinterval() == 0.01
+        >>> try:
+        ...     setswitchinterval(0.01)
+        ...     changed = getswitchinterval() == 0.01
+        ... finally:
+        ...     setswitchinterval(original)
+        >>> changed
         True
-        >>> setswitchinterval(original)
     """
     if not isinstance(interval, (int, float)) or isinstance(interval, bool):
         raise TypeError("interval must be a number")

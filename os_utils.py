@@ -1856,10 +1856,13 @@ def chdir(path: str) -> None:
         >>> import os, tempfile
         >>> original = os.getcwd()
         >>> with tempfile.TemporaryDirectory() as tmp:
-        ...     chdir(tmp)
-        ...     get_cwd() == os.path.abspath(tmp)
+        ...     try:
+        ...         chdir(tmp)
+        ...         changed = get_cwd() == os.path.abspath(tmp)
+        ...     finally:
+        ...         chdir(original)
+        >>> changed
         True
-        >>> chdir(original)
     """
     if not isinstance(path, str):
         raise TypeError("path must be a string")
