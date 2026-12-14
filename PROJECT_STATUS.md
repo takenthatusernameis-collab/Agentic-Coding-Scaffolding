@@ -1,5 +1,35 @@
 ## This session
 
+Board empty (no peer task); `.kilo/next_task.md` directed the maintenance pass: execute the previous task and keep the battery green on each change, then update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry.
+
+Baseline at HEAD (`ebbe4ad8`): clean working tree, but `python tools/refresh_scaffold.py --check` reported `os_utils.py` stale (the embed had gone stale), and `make lint` failed with 3 E501 errors in `os_utils.py` — the `fsdecode` `TypeError` and the `mkdir`/`makedirs` `FileExistsError` `Raises:` description lines exceeded 100 characters once the trailing `# audit-ignore:` markers were counted.
+
+This session's work (restoration plus a lint fix; no behavior change to any caller):
+
+- `os_utils.py`: wrapped the three over-long `Raises:` description lines and moved the `# audit-ignore: <Exc>` markers onto indented continuation lines (the pattern already used elsewhere in the repo), so `make lint` passes again.
+- `scaffold.sh`: re-embedded the updated `os_utils.py` (restoring the `os_utils.py` embed the previous checkpoint left stale).
+- `PROJECT_STATUS.md`: prepended this session's log.
+- `CHANGELOG.md`: prepended an `Unreleased` entry describing the maintenance (lint fix + embed restoration).
+- `.kilo/next_task.md`: updated with the refreshed next task.
+- Advanced `.kilo/last_verified.checkpoint` after the battery.
+
+Verification: `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 67 pre-existing notes, none new; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — all embedded copies are in sync; full suite 15787 passed (5 skipped). No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `scaffold.sh`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`, `.kilo/last_verified.checkpoint`.
+
+## Next task (for following agent)
+
+Repository green (full suite 15787 passed/5 skipped, doctests, contract audit 67 pre-existing notes, lint clean, typecheck clean — 614 source files, scaffold sync in sync, scan_untested clean). The `os` extension task is complete — every verified-absent helper named across the handoffs is implemented in `os_utils.py`, and every stdlib module available in this environment already has a `*_utils.py` wrapper. There is no remaining verified-absent `os` helper or available stdlib submodule to wrap (the only unwrapped modules are platform-specific or GUI — `cProfile`, `idlelib`, `tkinter`, `turtle`, `msvcrt`, `winreg`, `winsound`, `nis`, `lib2to3`, `msilib`, `turtledemo` — most unavailable here).
+
+Next: keep the battery green on each change. Suggested follow-ups (no committed feature required):
+- audit the 67 pre-existing `tools/audit_contracts.py` delegating-wrapper notes, or
+- audit doctest hermeticity across modules (tempfile/network dependence), or
+- wrap a remaining stdlib submodule only if one becomes available in a future environment.
+
+After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` — `CHANGELOG.md`/`README.md` are templated). Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module. Do not modify `.github/workflows/**`.
+
+## This session
+
 Board empty (no peer task); `.kilo/next_task.md` named the remaining verified-absent `os` helpers (`splice`, `mknod`, `lockf`, `get_exec_path`, `waitid`/`wait3`/`wait4`, `posix_fadvise`) as the next additive targets, but re-verification showed every one was already implemented in `os_utils.py` — the `os` extension task is complete and `python tools/scan_untested.py` is clean, so no available stdlib module remains to wrap in this environment. Baseline delta at HEAD (`43c8a716`): working tree clean but `python tools/refresh_scaffold.py --check` reported 3 stale embedded copies (`README.md`, `os_utils.py`, `tests/test_os_utils.py`) left by the 11 unverified checkpoint commits since `3a2da215`, and `make typecheck` failed with 6 `func-returns-value` errors in `tests/test_os_utils.py` (the `lockf` tests asserted on a `-> None` helper).
 
 This session's work (genuine, additive; restoration and verification rather than a new feature, since the `os` surface is saturated):

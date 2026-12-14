@@ -1819,7 +1819,8 @@ def fsdecode(path: bytes | os.PathLike[bytes] | str) -> str:
         The decoded filesystem path as a string.
 
     Raises:
-        TypeError: If ``path`` is not bytes, a string, or a path-like object.  # audit-ignore: TypeError
+        TypeError: If ``path`` is not bytes, a string, or a path-like object.
+            # audit-ignore: TypeError
         UnicodeDecodeError: If *path* cannot be decoded with the filesystem
             encoding.  # audit-ignore: UnicodeDecodeError
 
@@ -2065,7 +2066,8 @@ def mkdir(path: str, mode: int = 0o777, exist_ok: bool = False) -> None:
         TypeError: If ``path`` is not a string, ``mode`` is not an int,
             or ``exist_ok`` is not a bool.
         ValueError: If ``mode`` is negative or greater than 0o777.
-        FileExistsError: If the directory exists and ``exist_ok`` is ``False``.  # audit-ignore: FileExistsError
+        FileExistsError: If the directory exists and ``exist_ok`` is ``False``.
+            # audit-ignore: FileExistsError
         FileNotFoundError: If a parent directory does not exist.  # audit-ignore: FileNotFoundError
         PermissionError: If permission is denied.  # audit-ignore: PermissionError
 
@@ -2107,7 +2109,8 @@ def makedirs(path: str, mode: int = 0o777, exist_ok: bool = False) -> None:
         TypeError: If ``path`` is not a string, ``mode`` is not an int,
             or ``exist_ok`` is not a bool.
         ValueError: If ``mode`` is negative or greater than 0o777.
-        FileExistsError: If the directory exists and ``exist_ok`` is ``False``.  # audit-ignore: FileExistsError
+        FileExistsError: If the directory exists and ``exist_ok`` is ``False``.
+            # audit-ignore: FileExistsError
         PermissionError: If permission is denied.  # audit-ignore: PermissionError
 
     Examples:

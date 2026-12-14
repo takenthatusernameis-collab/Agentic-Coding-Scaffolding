@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Maintenance — `os_utils.py` / `scaffold.sh`.** Fixed three `make lint` (E501) failures in `os_utils.py`: the `fsdecode` `TypeError` and the `mkdir`/`makedirs` `FileExistsError` `Raises:` description lines exceeded 100 characters once the trailing `# audit-ignore:` markers were counted; the descriptions are now wrapped and the `# audit-ignore: <Exc>` markers moved onto indented continuation lines (the pattern already used elsewhere in the repo). Also re-embedded the updated `os_utils.py` into `scaffold.sh` (the embed had gone stale for `os_utils.py`).
+- **Functions added:** none (documentation formatting only; no behavior change to any caller).
+- **Tests:** no new tests.
+- **Documentation:** `PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** defect (lint E501).
+- **Validation:** `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 67 pre-existing notes, none new; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — all embedded copies are in sync; full suite 15787 passed (5 skipped). No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Maintenance — `scaffold.sh` / `tests/test_os_utils.py`.** Restored the scaffold-embed invariant: `python tools/refresh_scaffold.py --check` now reports all embedded copies in sync after re-embedding `README.md`, `os_utils.py`, and `tests/test_os_utils.py` (left stale by the 11 unverified checkpoint commits since `3a2da215`). Fixed a `make typecheck` regression in `tests/test_os_utils.py`: the `TestLockf` tests asserted on `lockf`, which is declared `-> None`, triggering 6 `func-returns-value` errors; replaced `self.assertIsNone(lockf(...))` call sites with bare `lockf(...)` statements. Installed dev dependencies (`ruff`, `mypy`, `pytest`) and ran the full verification battery green: lint clean, typecheck clean (614 source files), audit-contracts 101 pre-existing notes, scan_untested clean, scaffold sync in sync, full suite 15040 passed (5 skipped). Advanced `.kilo/last_verified.checkpoint` to HEAD (`43c8a716`). The `os` extension task is complete — every verified-absent `os` helper is implemented and no available stdlib module remains unwrapped.
 - **Functions added:** none (restoration and verification; `os_utils.py` surface is saturated).
 - **Tests:** no new tests; existing `tests/test_os_utils.py` `TestLockf` call sites adjusted.
