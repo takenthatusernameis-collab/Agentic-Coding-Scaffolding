@@ -79,12 +79,12 @@ def copy2(src: Union[str, Path], dst: Union[str, Path]) -> str:
 
     Examples:
         >>> import tempfile, os
-        >>> src = os.path.join(tempfile.gettempdir(), "kilo_copy2_src.txt")
-        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_copy2_dst.txt")
-        >>> _ = open(src, "w").write("x")
-        >>> copy2(src, dst)  # doctest: +ELLIPSIS
-        '.../kilo_copy2_dst.txt'
-        >>> os.remove(src); os.remove(dst)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "copy2_src.txt")
+        ...     dst = os.path.join(tmp, "copy2_dst.txt")
+        ...     _ = open(src, "w").write("x")
+        ...     copy2(src, dst)  # doctest: +ELLIPSIS
+        '.../copy2_dst.txt'
     """
     if not isinstance(src, (str, Path)):
         raise TypeError("src must be a str or Path")
@@ -113,14 +113,14 @@ def copystat(src: Union[str, Path], dst: Union[str, Path]) -> None:
 
     Examples:
         >>> import tempfile, os, stat
-        >>> src = os.path.join(tempfile.gettempdir(), "kilo_copystat_src.txt")
-        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_copystat_dst.txt")
-        >>> _ = open(src, "w").write("x")
-        >>> _ = open(dst, "w").write("y")
-        >>> copystat(src, dst)
-        >>> stat.S_IMODE(os.stat(src).st_mode) == stat.S_IMODE(os.stat(dst).st_mode)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "copystat_src.txt")
+        ...     dst = os.path.join(tmp, "copystat_dst.txt")
+        ...     _ = open(src, "w").write("x")
+        ...     _ = open(dst, "w").write("y")
+        ...     copystat(src, dst)
+        ...     stat.S_IMODE(os.stat(src).st_mode) == stat.S_IMODE(os.stat(dst).st_mode)
         True
-        >>> os.remove(src); os.remove(dst)
     """
     if not isinstance(src, (str, Path)):
         raise TypeError("src must be a str or Path")
@@ -151,16 +151,16 @@ def copymode(src: Union[str, Path], dst: Union[str, Path]) -> None:
 
     Examples:
         >>> import os, stat, tempfile
-        >>> src = os.path.join(tempfile.gettempdir(), "kilo_copymode_src.txt")
-        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_copymode_dst.txt")
-        >>> _ = open(src, "w").write("x")
-        >>> _ = open(dst, "w").write("y")
-        >>> os.chmod(src, 0o600)
-        >>> os.chmod(dst, 0o644)
-        >>> copymode(src, dst)
-        >>> stat.S_IMODE(os.stat(dst).st_mode) == stat.S_IMODE(os.stat(src).st_mode)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "copymode_src.txt")
+        ...     dst = os.path.join(tmp, "copymode_dst.txt")
+        ...     _ = open(src, "w").write("x")
+        ...     _ = open(dst, "w").write("y")
+        ...     os.chmod(src, 0o600)
+        ...     os.chmod(dst, 0o644)
+        ...     copymode(src, dst)
+        ...     stat.S_IMODE(os.stat(dst).st_mode) == stat.S_IMODE(os.stat(src).st_mode)
         True
-        >>> os.remove(src); os.remove(dst)
     """
     if not isinstance(src, (str, Path)):
         raise TypeError("src must be a str or Path")

@@ -45660,11 +45660,11 @@ def read_text(path: Union[str, Path]) -> str:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_read_text.txt")
-        >>> _ = open(path, "w").write("hello")
-        >>> read_text(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "read_text.txt")
+        ...     _ = open(path, "w").write("hello")
+        ...     read_text(path)
         'hello'
-        >>> os.remove(path)
     """
     path = _require_path(path)
     with open(path, "r", encoding="utf-8") as f:
@@ -45687,11 +45687,11 @@ def read_bytes(path: Union[str, Path]) -> bytes:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_read_bytes.bin")
-        >>> _ = open(path, "wb").write(b"binary data")
-        >>> read_bytes(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "read_bytes.bin")
+        ...     _ = open(path, "wb").write(b"binary data")
+        ...     read_bytes(path)
         b'binary data'
-        >>> os.remove(path)
     """
     path = _require_path(path)
     with open(path, "rb") as f:
@@ -45717,11 +45717,11 @@ def read_lines(path: Union[str, Path]) -> List[str]:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_read_lines.txt")
-        >>> _ = open(path, "w").write("first\\nsecond\\nthird")
-        >>> read_lines(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "read_lines.txt")
+        ...     _ = open(path, "w").write("first\\nsecond\\nthird")
+        ...     read_lines(path)
         ['first', 'second', 'third']
-        >>> os.remove(path)
     """
     path = _require_path(path)
     with open(path, "r", encoding="utf-8") as f:
@@ -45741,11 +45741,11 @@ def write_bytes(path: Union[str, Path], data: bytes) -> None:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_write_bytes.bin")
-        >>> write_bytes(path, b"binary data")
-        >>> read_bytes(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "write_bytes.bin")
+        ...     write_bytes(path, b"binary data")
+        ...     read_bytes(path)
         b'binary data'
-        >>> os.remove(path)
     """
     path = _require_path(path)
     if not isinstance(data, (bytes, bytearray)):
@@ -45774,11 +45774,11 @@ def write_lines(path: Union[str, Path], lines: List[str]) -> None:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_write_lines.txt")
-        >>> write_lines(path, ["alpha", "beta", "gamma"])
-        >>> read_lines(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "write_lines.txt")
+        ...     write_lines(path, ["alpha", "beta", "gamma"])
+        ...     read_lines(path)
         ['alpha', 'beta', 'gamma']
-        >>> os.remove(path)
     """
     path = _require_path(path)
     if not isinstance(lines, list):
@@ -45829,12 +45829,12 @@ def append_text(path: Union[str, Path], content: str, encoding: str = "utf-8") -
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_append_text.txt")
-        >>> append_text(path, "one")
-        >>> append_text(path, "two")
-        >>> read_text(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "append_text.txt")
+        ...     append_text(path, "one")
+        ...     append_text(path, "two")
+        ...     read_text(path)
         'onetwo'
-        >>> os.remove(path)
     """
     path = _require_path(path)
     path = Path(path)
@@ -45861,11 +45861,11 @@ def read_json(path: Union[str, Path]) -> Any:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_read_json.json")
-        >>> _ = open(path, "w").write('{"a": 1}')
-        >>> read_json(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "read_json.json")
+        ...     _ = open(path, "w").write('{"a": 1}')
+        ...     read_json(path)
         {'a': 1}
-        >>> os.remove(path)
     """
     path = _require_path(path)
     with open(path, "r", encoding="utf-8") as f:
@@ -45910,11 +45910,11 @@ def ensure_dir(path: Union[str, Path]) -> Path:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_ensure_dir")
-        >>> result = ensure_dir(path)
-        >>> os.path.isdir(result)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "ensure_dir")
+        ...     result = ensure_dir(path)
+        ...     os.path.isdir(result)
         True
-        >>> os.rmdir(result)
     """
     path = _require_path(path)
     path = Path(path)
@@ -45993,15 +45993,19 @@ def move_file(src: Union[str, Path], dst: Union[str, Path]) -> None:
 
     Examples:
         >>> import tempfile, os
-        >>> src = os.path.join(tempfile.gettempdir(), "kilo_move_src.txt")
-        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_move_dst.txt")
-        >>> _ = open(src, "w").write("moved")
-        >>> move_file(src, dst)
-        >>> read_text(dst)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "move_src.txt")
+        ...     dst = os.path.join(tmp, "move_dst.txt")
+        ...     _ = open(src, "w").write("moved")
+        ...     move_file(src, dst)
+        ...     read_text(dst)
         'moved'
-        >>> os.path.exists(src)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "move_src.txt")
+        ...     _ = open(src, "w").write("moved")
+        ...     move_file(src, os.path.join(tmp, "move_dst.txt"))
+        ...     os.path.exists(src)
         False
-        >>> os.remove(dst)
     """
     src = _require_path(src, "src")
     dst = _require_path(dst, "dst")
@@ -46027,13 +46031,15 @@ def file_exists(path: Union[str, Path]) -> bool:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_exists.txt")
-        >>> file_exists(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file_exists.txt")
+        ...     file_exists(path)
         False
-        >>> _ = open(path, "w").write("x")
-        >>> file_exists(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file_exists.txt")
+        ...     _ = open(path, "w").write("x")
+        ...     file_exists(path)
         True
-        >>> os.remove(path)
     """
     path = _require_path(path)
     return Path(path).exists()
@@ -46055,11 +46061,11 @@ def get_file_size(path: Union[str, Path]) -> int:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_size.txt")
-        >>> _ = open(path, "w").write("12345")
-        >>> get_file_size(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file_size.txt")
+        ...     _ = open(path, "w").write("12345")
+        ...     get_file_size(path)
         5
-        >>> os.remove(path)
     """
     path = _require_path(path)
     return Path(path).stat().st_size
@@ -46085,14 +46091,12 @@ def get_file_mtime(path: Union[str, Path]) -> float:
 
     Examples:
         >>> import tempfile, os, time
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_mtime.txt")
-        >>> _ = open(path, "w").write("x")
-        >>> mtime = get_file_mtime(path)
-        >>> isinstance(mtime, float)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file_mtime.txt")
+        ...     _ = open(path, "w").write("x")
+        ...     mtime = get_file_mtime(path)
+        ...     isinstance(mtime, float) and abs(mtime - time.time()) < 60
         True
-        >>> abs(mtime - time.time()) < 60
-        True
-        >>> os.remove(path)
     """
     path = _require_path(path)
     return Path(path).stat().st_mtime
@@ -46118,14 +46122,12 @@ def get_file_atime(path: Union[str, Path]) -> float:
 
     Examples:
         >>> import tempfile, os, time
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_atime.txt")
-        >>> _ = open(path, "w").write("x")
-        >>> atime = get_file_atime(path)
-        >>> isinstance(atime, float)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file_atime.txt")
+        ...     _ = open(path, "w").write("x")
+        ...     atime = get_file_atime(path)
+        ...     isinstance(atime, float) and abs(atime - time.time()) < 60
         True
-        >>> abs(atime - time.time()) < 60
-        True
-        >>> os.remove(path)
     """
     path = _require_path(path)
     return Path(path).stat().st_atime
@@ -46151,14 +46153,12 @@ def get_file_ctime(path: Union[str, Path]) -> float:
 
     Examples:
         >>> import tempfile, os, time
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_ctime.txt")
-        >>> _ = open(path, "w").write("x")
-        >>> ctime = get_file_ctime(path)
-        >>> isinstance(ctime, float)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file_ctime.txt")
+        ...     _ = open(path, "w").write("x")
+        ...     ctime = get_file_ctime(path)
+        ...     isinstance(ctime, float) and abs(ctime - time.time()) < 60
         True
-        >>> abs(ctime - time.time()) < 60
-        True
-        >>> os.remove(path)
     """
     path = _require_path(path)
     return Path(path).stat().st_ctime
@@ -56379,12 +56379,14 @@ def read_json_safe(path: str, default: Any = None) -> Any:
 
     Examples:
         >>> import tempfile, os
-        >>> d = tempfile.mkdtemp()
-        >>> p = os.path.join(d, "x.json")
-        >>> read_json_safe(p, default=[])
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     p = os.path.join(d, "x.json")
+        ...     read_json_safe(p, default=[])
         []
-        >>> write_json(p, {"a": 1})
-        >>> read_json_safe(p)
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     p = os.path.join(d, "x.json")
+        ...     write_json(p, {"a": 1})
+        ...     read_json_safe(p)
         {'a': 1}
     """
     try:
@@ -56523,11 +56525,16 @@ def merge_json_file(path: str, updates: dict, indent: int = 4, ensure_ascii: boo
         ValueError: If the file does not contain valid JSON.
 
     Examples:
-        >>> path = "/tmp/kilo_json_merge_doctest.json"
-        >>> write_json(path, {"a": 1})
-        >>> merge_json_file(path, {"b": 2})
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "merge.json")
+        ...     write_json(path, {"a": 1})
+        ...     merge_json_file(path, {"b": 2})
         {'a': 1, 'b': 2}
-        >>> read_json(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "merge.json")
+        ...     write_json(path, {"a": 1, "b": 2})
+        ...     read_json(path)
         {'a': 1, 'b': 2}
     """
     if not isinstance(path, str):
@@ -56604,9 +56611,11 @@ def write_jsonl(path: str, records: list) -> None:
         ValueError: If any record is not JSON-serializable.
 
     Examples:
-        >>> path = "/tmp/kilo_jsonl_write_doctest.jsonl"
-        >>> write_jsonl(path, [{"a": 1}, {"b": 2}])
-        >>> read_jsonl(path)
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "write.jsonl")
+        ...     write_jsonl(path, [{"a": 1}, {"b": 2}])
+        ...     read_jsonl(path)
         [{'a': 1}, {'b': 2}]
     """
     if not isinstance(path, str):
@@ -56647,12 +56656,12 @@ def read_jsonl(path: str) -> list:
         ValueError: If any non-empty line is not valid JSON.
 
     Examples:
-        >>> path = "/tmp/kilo_jsonl_read_doctest.jsonl"
-        >>> write_jsonl(path, [{"a": 1}, {"b": 2}])
-        >>> read_jsonl(path)
-        [{'a': 1}, {'b': 2}]
-        >>> read_jsonl(path) == read_jsonl(path)
-        True
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "read.jsonl")
+        ...     write_jsonl(path, [{"a": 1}, {"b": 2}])
+        ...     (read_jsonl(path), read_jsonl(path) == read_jsonl(path))
+        ([{'a': 1}, {'b': 2}], True)
     """
     if not isinstance(path, str):
         raise TypeError(f"path must be a string, got {type(path).__name__}")
@@ -56690,9 +56699,11 @@ def iter_jsonl(path: str):
         ValueError: If any non-empty line is not valid JSON.
 
     Examples:
-        >>> path = "/tmp/kilo_jsonl_iter_doctest.jsonl"
-        >>> write_jsonl(path, [{"x": 10}, {"x": 20}])
-        >>> list(iter_jsonl(path))
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "iter.jsonl")
+        ...     write_jsonl(path, [{"x": 10}, {"x": 20}])
+        ...     list(iter_jsonl(path))
         [{'x': 10}, {'x': 20}]
     """
     if not isinstance(path, str):
@@ -94226,12 +94237,12 @@ def copy2(src: Union[str, Path], dst: Union[str, Path]) -> str:
 
     Examples:
         >>> import tempfile, os
-        >>> src = os.path.join(tempfile.gettempdir(), "kilo_copy2_src.txt")
-        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_copy2_dst.txt")
-        >>> _ = open(src, "w").write("x")
-        >>> copy2(src, dst)  # doctest: +ELLIPSIS
-        '.../kilo_copy2_dst.txt'
-        >>> os.remove(src); os.remove(dst)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "copy2_src.txt")
+        ...     dst = os.path.join(tmp, "copy2_dst.txt")
+        ...     _ = open(src, "w").write("x")
+        ...     copy2(src, dst)  # doctest: +ELLIPSIS
+        '.../copy2_dst.txt'
     """
     if not isinstance(src, (str, Path)):
         raise TypeError("src must be a str or Path")
@@ -94260,14 +94271,14 @@ def copystat(src: Union[str, Path], dst: Union[str, Path]) -> None:
 
     Examples:
         >>> import tempfile, os, stat
-        >>> src = os.path.join(tempfile.gettempdir(), "kilo_copystat_src.txt")
-        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_copystat_dst.txt")
-        >>> _ = open(src, "w").write("x")
-        >>> _ = open(dst, "w").write("y")
-        >>> copystat(src, dst)
-        >>> stat.S_IMODE(os.stat(src).st_mode) == stat.S_IMODE(os.stat(dst).st_mode)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "copystat_src.txt")
+        ...     dst = os.path.join(tmp, "copystat_dst.txt")
+        ...     _ = open(src, "w").write("x")
+        ...     _ = open(dst, "w").write("y")
+        ...     copystat(src, dst)
+        ...     stat.S_IMODE(os.stat(src).st_mode) == stat.S_IMODE(os.stat(dst).st_mode)
         True
-        >>> os.remove(src); os.remove(dst)
     """
     if not isinstance(src, (str, Path)):
         raise TypeError("src must be a str or Path")
@@ -94298,16 +94309,16 @@ def copymode(src: Union[str, Path], dst: Union[str, Path]) -> None:
 
     Examples:
         >>> import os, stat, tempfile
-        >>> src = os.path.join(tempfile.gettempdir(), "kilo_copymode_src.txt")
-        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_copymode_dst.txt")
-        >>> _ = open(src, "w").write("x")
-        >>> _ = open(dst, "w").write("y")
-        >>> os.chmod(src, 0o600)
-        >>> os.chmod(dst, 0o644)
-        >>> copymode(src, dst)
-        >>> stat.S_IMODE(os.stat(dst).st_mode) == stat.S_IMODE(os.stat(src).st_mode)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "copymode_src.txt")
+        ...     dst = os.path.join(tmp, "copymode_dst.txt")
+        ...     _ = open(src, "w").write("x")
+        ...     _ = open(dst, "w").write("y")
+        ...     os.chmod(src, 0o600)
+        ...     os.chmod(dst, 0o644)
+        ...     copymode(src, dst)
+        ...     stat.S_IMODE(os.stat(dst).st_mode) == stat.S_IMODE(os.stat(src).st_mode)
         True
-        >>> os.remove(src); os.remove(dst)
     """
     if not isinstance(src, (str, Path)):
         raise TypeError("src must be a str or Path")
@@ -96176,6 +96187,15 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased
+
+- **Maintenance — doctest hermeticity (`file_utils.py`, `shutil_utils.py`, `json_utils.py`, `logging_handlers_utils.py`, `calendar_utils.py`, `asyncio_streams_utils.py`, `tests/test_doctests.py`).** Audited every doctest example for tempfile/network/time/random dependence and eliminated the non-hermetic filesystem patterns: 14 `file_utils` and 3 `shutil_utils` examples built paths from `tempfile.gettempdir()` joined with fixed `kilo_*` filenames (parallel runs collide, and a stale leftover makes absence/append examples observe prior state); 4 `json_utils` examples used literal `/tmp/kilo_*_doctest.*` paths and left the files behind (also non-portable off POSIX); `json_utils.read_json_safe` and the three `logging_handlers_utils` factory examples leaked a bare `tempfile.mkdtemp()` directory that was never removed. All of these now use a per-example `tempfile.TemporaryDirectory` (handlers are closed before the directory is removed). `calendar_utils.timegm` compared two separate `time.gmtime()` calls, which flips at a second boundary; it now captures one `now` value and compares against it. `asyncio_streams_utils.connect_unix` illustrated a fixed `/tmp/socket` path; its example now builds the socket path inside a `TemporaryDirectory`. Seeded/shape-only random checks (`random_utils`), `socketpair` round-trips, and the `+SKIP` timing examples were verified hermetic and left unchanged. Added a regression guard in `tests/test_doctests.py`: a `TestDoctestHermeticity` suite (7 tests) whose scanner flags `gettempdir()` paths, literal `"/tmp/..."` paths, and `mkdtemp()` without `rmtree` cleanup in any doctest example (prose mentions and cleaned-up `mkdtemp` stay allowed), and asserts the whole repository is clean — it caught the `connect_unix` fixed socket path on first run. No behavior change to any caller (docstring examples and one test module only).
+- **Functions added:** none (doctest examples + test guard only).
+- **Tests:** `tests/test_doctests.py` — added `hermeticity_violations()`/`_docstring_violations()` helpers and `TestDoctestHermeticity` (7 tests: scanner flags fixed-temp/literal-tmp/leaking-mkdtemp, allows cleaned `mkdtemp`/`TemporaryDirectory`/prose, and a repo-wide no-violations assertion).
+- **Documentation:** `PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** maintenance (doctest hermeticity; parallel-collision and stale-state flakes, leaked temp dirs).
+- **Validation:** `python -m doctest file_utils.py shutil_utils.py json_utils.py logging_handlers_utils.py calendar_utils.py asyncio_streams_utils.py` — OK, with no `/tmp/kilo_*` leftovers after the run (previously 4 leaked); `python -m unittest tests.test_doctests tests.test_file_utils tests.test_shutil_utils tests.test_json_utils tests.test_logging_handlers_utils tests.test_calendar_utils tests.test_asyncio_streams_utils` — 280 passed; `python -m unittest discover tests/` — 15050 passed (5 skipped); `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
 ## Unreleased
 
 - **Tooling — `tools/audit_contracts.py` / `Makefile`.** Added a `--strict` flag to the contract-audit tool: when given, the process exits with status 1 if any potential contract issue is found (previously issues were reported on stdout but the exit code stayed 0 unless a file failed to scan). The tool's default (report-only) behavior is unchanged; the `make audit-contracts` target now passes `--strict`, so it fails when the audit finds an issue.
@@ -101326,10 +101346,11 @@ def timegm(time_tuple: tuple[int, ...]) -> int:
         >>> timegm((1970, 1, 1, 0, 0, 0))
         0
         >>> import time
-        >>> ts = timegm(time.gmtime())
+        >>> now = time.gmtime()
+        >>> ts = timegm(now)
         >>> isinstance(ts, int)
         True
-        >>> time.gmtime(ts)[:6] == time.gmtime()[:6]
+        >>> time.gmtime(ts)[:6] == now[:6]
         True
     """
     if not isinstance(time_tuple, (tuple, list)):
@@ -220185,14 +220206,13 @@ def make_rotating_file_handler(
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.mkdtemp(), "rot.log")
-        >>> handler = make_rotating_file_handler(path, max_bytes=1024, backup_count=3)
-        >>> handler.maxBytes
-        1024
-        >>> handler.backupCount
-        3
-        >>> handler.close()
-        >>> make_rotating_file_handler(path, max_bytes=-1)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "rot.log")
+        ...     handler = make_rotating_file_handler(path, max_bytes=1024, backup_count=3)
+        ...     handler.close()
+        ...     (handler.maxBytes, handler.backupCount)
+        (1024, 3)
+        >>> make_rotating_file_handler("rot.log", max_bytes=-1)
         Traceback (most recent call last):
             ...
         ValueError: max_bytes must be >= 0
@@ -220242,15 +220262,14 @@ def make_timed_rotating_handler(
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.mkdtemp(), "timed.log")
-        >>> handler = make_timed_rotating_handler(path, when="D", interval=2)
-        >>> handler.when
-        'D'
-        >>> handler.interval
-        172800
-        >>> handler.close()
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "timed.log")
+        ...     handler = make_timed_rotating_handler(path, when="D", interval=2)
+        ...     handler.close()
+        ...     (handler.when, handler.interval)
+        ('D', 172800)
         >>> try:
-        ...     make_timed_rotating_handler(path, when="fortnight")
+        ...     make_timed_rotating_handler("timed.log", when="fortnight")
         ... except ValueError:
         ...     print("raised")
         raised
@@ -220294,11 +220313,13 @@ def make_watched_file_handler(
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.mkdtemp(), "watched.log")
-        >>> handler = make_watched_file_handler(path)
-        >>> isinstance(handler, WatchedFileHandler)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "watched.log")
+        ...     handler = make_watched_file_handler(path)
+        ...     ok = isinstance(handler, WatchedFileHandler)
+        ...     handler.close()
+        ...     ok
         True
-        >>> handler.close()
     """
     _require_str("filename", filename)
     if not isinstance(delay, bool):
@@ -225713,10 +225734,12 @@ async def connect_unix(
         ValueError: If *limit* is not positive or *timeout* is invalid.
 
     Examples:
+        >>> import os, tempfile
         >>> async def example():
-        ...     reader, writer = await connect_unix("/tmp/socket")
-        ...     writer.close()
-        ...     await writer.wait_closed()
+        ...     with tempfile.TemporaryDirectory() as tmp:
+        ...         reader, writer = await connect_unix(os.path.join(tmp, "socket"))
+        ...         writer.close()
+        ...         await writer.wait_closed()
     """
     _require_str("path", path)
     limit = _require_positive_int("limit", limit)

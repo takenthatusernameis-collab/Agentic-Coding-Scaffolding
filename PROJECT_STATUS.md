@@ -1,5 +1,34 @@
 ## This session
 
+Board empty (no peer task); `.kilo/next_task.md` directed auditing doctest hermeticity across modules (tempfile/network/time/random dependence in doctests). Baseline delta at HEAD (`1a4beec0`): clean working tree, `python tools/refresh_scaffold.py --check` in sync, `python tools/scan_untested.py` clean, contract audit reporting 0 issues.
+
+Audit result: network examples are hermetic (`socketpair` round-trips only, no external connections), random examples are seeded or shape-only (`random_utils`), timing examples that print elapsed values are correctly `+SKIP`, and most tempfile examples already use `TemporaryDirectory`. Twenty-six examples were not hermetic, and all were converted to per-example `TemporaryDirectory` (handlers closed before removal):
+
+- `file_utils.py` (14 functions) and `shutil_utils.py` (`copy2`/`copystat`/`copymode`): paths built from `tempfile.gettempdir()` joined with fixed `kilo_*` filenames — parallel doctest runs collide on the same names and a stale leftover makes `file_exists`/`append_text` observe prior state. The `get_file_mtime`/`get_file_atime`/`get_file_ctime` examples now produce a single boolean (`isinstance(...) and abs(... - time.time()) < 60`) as the with-block's output.
+- `json_utils.py`: `merge_json_file`/`write_jsonl`/`read_jsonl`/`iter_jsonl` used literal `/tmp/kilo_*_doctest.*` paths (leaked files, non-portable off POSIX), and `read_json_safe` leaked a bare `mkdtemp()` directory — all now `TemporaryDirectory`.
+- `logging_handlers_utils.py`: the three factory examples leaked a bare `mkdtemp()` directory; now `TemporaryDirectory` with the handler closed before the directory is removed (invalid-argument examples keep literal relative paths — validation raises before any file is created).
+- `calendar_utils.py` `timegm`: captured `time.gmtime()` twice, so the equality could flip at a second boundary; now captures one `now` and compares against it.
+- `asyncio_streams_utils.py` `connect_unix`: illustrated a fixed `/tmp/socket` path (inside a never-called coroutine); the example now builds the socket path under a `TemporaryDirectory`.
+
+Regression guard: `tests/test_doctests.py` gained `hermeticity_violations()`/`_docstring_violations()` plus `TestDoctestHermeticity` (7 tests) — the scanner flags `gettempdir()` paths, literal `"/tmp/..."` paths, and `mkdtemp()` without `rmtree` cleanup in doctest example lines (prose and cleaned-up `mkdtemp` allowed), and a repo-wide test asserts zero findings. It caught the `connect_unix` fixed socket path on its first run; the repository is now clean. Ran `make refresh-scaffold` (6 embedded copies refreshed) and advanced `.kilo/last_verified.checkpoint` to HEAD (`1a4beec0`) after the battery.
+
+Verification: `python -m doctest` on the six edited modules — OK, and no `/tmp/kilo_*` leftovers after the full-suite run (previously 4 leaked files); `python -m unittest tests.test_doctests tests.test_file_utils tests.test_shutil_utils tests.test_json_utils tests.test_logging_handlers_utils tests.test_calendar_utils tests.test_asyncio_streams_utils` — 280 passed; `python -m unittest discover tests/` — 15050 passed (5 skipped); `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+Modified files: `file_utils.py`, `shutil_utils.py`, `json_utils.py`, `logging_handlers_utils.py`, `calendar_utils.py`, `asyncio_streams_utils.py`, `tests/test_doctests.py`, `scaffold.sh`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`, `.kilo/last_verified.checkpoint`.
+
+## Next task (for following agent)
+
+Repository green (full suite 15050 passed/5 skipped, doctests, contract audit **0 issues**, lint clean, typecheck clean — 614 source files, scaffold sync in sync, scan_untested clean). Doctest hermeticity is now enforced for temp paths: `tests.test_doctests.TestDoctestHermeticity` fails on `gettempdir()` fixed paths, literal `"/tmp/..."` paths, and uncleaned `mkdtemp()` in any doctest example — keep it green (use `tempfile.TemporaryDirectory` per example).
+
+Suggested follow-ups (no committed feature required):
+- the residual hermeticity item the guard does not cover: `env_utils`/`os_utils` examples mutate `os.environ` (contained by the snapshot/restore in `tests/test_doctests.py`, but they pollute standalone `python -m doctest` runs, and `env_utils.prefix_env`'s exact-dict example assumes no other `APP_*` variables exist) — consider restoring each variable at the end of its example, or
+- convert the remaining success-path-only cleanups (`delete=False` + manual `os.remove`/`os.unlink` in `csv_utils`/`io_utils`/`xml_*_utils` doctests, `mkstemp` + `os.unlink` in `os_utils`/`toml_utils`) to `TemporaryDirectory`/`try/finally` so a failed example cannot leak its file, or
+- wrap a remaining stdlib submodule only if one becomes available in a future environment (only platform-specific/GUI modules — `cProfile`, `idlelib`, `tkinter`, `turtle`, `msvcrt`, `winreg`, `winsound`, `nis`, `lib2to3`, `msilib`, `turtledemo` — remain unwrapped, most unavailable here).
+
+After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` — `CHANGELOG.md`/`README.md` are templated). Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module. Do not modify `.github/workflows/**`.
+
+## This session
+
 Board empty (no peer task); `.kilo/next_task.md` directed the strict-mode follow-up: add a `--strict` mode to `tools/audit_contracts.py` (nonzero exit when issues are found) now that the audit count is 0. Baseline delta at HEAD (`7a1bf815`): clean working tree, `python tools/refresh_scaffold.py --check` in sync, `python tools/scan_untested.py` clean, contract audit reporting 0 issues.
 
 This session's work (genuine tooling change; no behavior change to any caller):

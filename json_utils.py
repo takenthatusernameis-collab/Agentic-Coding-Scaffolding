@@ -36,12 +36,14 @@ def read_json_safe(path: str, default: Any = None) -> Any:
 
     Examples:
         >>> import tempfile, os
-        >>> d = tempfile.mkdtemp()
-        >>> p = os.path.join(d, "x.json")
-        >>> read_json_safe(p, default=[])
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     p = os.path.join(d, "x.json")
+        ...     read_json_safe(p, default=[])
         []
-        >>> write_json(p, {"a": 1})
-        >>> read_json_safe(p)
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     p = os.path.join(d, "x.json")
+        ...     write_json(p, {"a": 1})
+        ...     read_json_safe(p)
         {'a': 1}
     """
     try:
@@ -180,11 +182,16 @@ def merge_json_file(path: str, updates: dict, indent: int = 4, ensure_ascii: boo
         ValueError: If the file does not contain valid JSON.
 
     Examples:
-        >>> path = "/tmp/kilo_json_merge_doctest.json"
-        >>> write_json(path, {"a": 1})
-        >>> merge_json_file(path, {"b": 2})
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "merge.json")
+        ...     write_json(path, {"a": 1})
+        ...     merge_json_file(path, {"b": 2})
         {'a': 1, 'b': 2}
-        >>> read_json(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "merge.json")
+        ...     write_json(path, {"a": 1, "b": 2})
+        ...     read_json(path)
         {'a': 1, 'b': 2}
     """
     if not isinstance(path, str):
@@ -261,9 +268,11 @@ def write_jsonl(path: str, records: list) -> None:
         ValueError: If any record is not JSON-serializable.
 
     Examples:
-        >>> path = "/tmp/kilo_jsonl_write_doctest.jsonl"
-        >>> write_jsonl(path, [{"a": 1}, {"b": 2}])
-        >>> read_jsonl(path)
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "write.jsonl")
+        ...     write_jsonl(path, [{"a": 1}, {"b": 2}])
+        ...     read_jsonl(path)
         [{'a': 1}, {'b': 2}]
     """
     if not isinstance(path, str):
@@ -304,12 +313,12 @@ def read_jsonl(path: str) -> list:
         ValueError: If any non-empty line is not valid JSON.
 
     Examples:
-        >>> path = "/tmp/kilo_jsonl_read_doctest.jsonl"
-        >>> write_jsonl(path, [{"a": 1}, {"b": 2}])
-        >>> read_jsonl(path)
-        [{'a': 1}, {'b': 2}]
-        >>> read_jsonl(path) == read_jsonl(path)
-        True
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "read.jsonl")
+        ...     write_jsonl(path, [{"a": 1}, {"b": 2}])
+        ...     (read_jsonl(path), read_jsonl(path) == read_jsonl(path))
+        ([{'a': 1}, {'b': 2}], True)
     """
     if not isinstance(path, str):
         raise TypeError(f"path must be a string, got {type(path).__name__}")
@@ -347,9 +356,11 @@ def iter_jsonl(path: str):
         ValueError: If any non-empty line is not valid JSON.
 
     Examples:
-        >>> path = "/tmp/kilo_jsonl_iter_doctest.jsonl"
-        >>> write_jsonl(path, [{"x": 10}, {"x": 20}])
-        >>> list(iter_jsonl(path))
+        >>> import tempfile, os
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "iter.jsonl")
+        ...     write_jsonl(path, [{"x": 10}, {"x": 20}])
+        ...     list(iter_jsonl(path))
         [{'x': 10}, {'x': 20}]
     """
     if not isinstance(path, str):

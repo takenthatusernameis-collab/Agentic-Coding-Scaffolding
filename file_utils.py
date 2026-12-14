@@ -55,11 +55,11 @@ def read_text(path: Union[str, Path]) -> str:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_read_text.txt")
-        >>> _ = open(path, "w").write("hello")
-        >>> read_text(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "read_text.txt")
+        ...     _ = open(path, "w").write("hello")
+        ...     read_text(path)
         'hello'
-        >>> os.remove(path)
     """
     path = _require_path(path)
     with open(path, "r", encoding="utf-8") as f:
@@ -82,11 +82,11 @@ def read_bytes(path: Union[str, Path]) -> bytes:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_read_bytes.bin")
-        >>> _ = open(path, "wb").write(b"binary data")
-        >>> read_bytes(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "read_bytes.bin")
+        ...     _ = open(path, "wb").write(b"binary data")
+        ...     read_bytes(path)
         b'binary data'
-        >>> os.remove(path)
     """
     path = _require_path(path)
     with open(path, "rb") as f:
@@ -112,11 +112,11 @@ def read_lines(path: Union[str, Path]) -> List[str]:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_read_lines.txt")
-        >>> _ = open(path, "w").write("first\\nsecond\\nthird")
-        >>> read_lines(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "read_lines.txt")
+        ...     _ = open(path, "w").write("first\\nsecond\\nthird")
+        ...     read_lines(path)
         ['first', 'second', 'third']
-        >>> os.remove(path)
     """
     path = _require_path(path)
     with open(path, "r", encoding="utf-8") as f:
@@ -136,11 +136,11 @@ def write_bytes(path: Union[str, Path], data: bytes) -> None:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_write_bytes.bin")
-        >>> write_bytes(path, b"binary data")
-        >>> read_bytes(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "write_bytes.bin")
+        ...     write_bytes(path, b"binary data")
+        ...     read_bytes(path)
         b'binary data'
-        >>> os.remove(path)
     """
     path = _require_path(path)
     if not isinstance(data, (bytes, bytearray)):
@@ -169,11 +169,11 @@ def write_lines(path: Union[str, Path], lines: List[str]) -> None:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_write_lines.txt")
-        >>> write_lines(path, ["alpha", "beta", "gamma"])
-        >>> read_lines(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "write_lines.txt")
+        ...     write_lines(path, ["alpha", "beta", "gamma"])
+        ...     read_lines(path)
         ['alpha', 'beta', 'gamma']
-        >>> os.remove(path)
     """
     path = _require_path(path)
     if not isinstance(lines, list):
@@ -224,12 +224,12 @@ def append_text(path: Union[str, Path], content: str, encoding: str = "utf-8") -
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_append_text.txt")
-        >>> append_text(path, "one")
-        >>> append_text(path, "two")
-        >>> read_text(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "append_text.txt")
+        ...     append_text(path, "one")
+        ...     append_text(path, "two")
+        ...     read_text(path)
         'onetwo'
-        >>> os.remove(path)
     """
     path = _require_path(path)
     path = Path(path)
@@ -256,11 +256,11 @@ def read_json(path: Union[str, Path]) -> Any:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_read_json.json")
-        >>> _ = open(path, "w").write('{"a": 1}')
-        >>> read_json(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "read_json.json")
+        ...     _ = open(path, "w").write('{"a": 1}')
+        ...     read_json(path)
         {'a': 1}
-        >>> os.remove(path)
     """
     path = _require_path(path)
     with open(path, "r", encoding="utf-8") as f:
@@ -305,11 +305,11 @@ def ensure_dir(path: Union[str, Path]) -> Path:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_ensure_dir")
-        >>> result = ensure_dir(path)
-        >>> os.path.isdir(result)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "ensure_dir")
+        ...     result = ensure_dir(path)
+        ...     os.path.isdir(result)
         True
-        >>> os.rmdir(result)
     """
     path = _require_path(path)
     path = Path(path)
@@ -388,15 +388,19 @@ def move_file(src: Union[str, Path], dst: Union[str, Path]) -> None:
 
     Examples:
         >>> import tempfile, os
-        >>> src = os.path.join(tempfile.gettempdir(), "kilo_move_src.txt")
-        >>> dst = os.path.join(tempfile.gettempdir(), "kilo_move_dst.txt")
-        >>> _ = open(src, "w").write("moved")
-        >>> move_file(src, dst)
-        >>> read_text(dst)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "move_src.txt")
+        ...     dst = os.path.join(tmp, "move_dst.txt")
+        ...     _ = open(src, "w").write("moved")
+        ...     move_file(src, dst)
+        ...     read_text(dst)
         'moved'
-        >>> os.path.exists(src)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = os.path.join(tmp, "move_src.txt")
+        ...     _ = open(src, "w").write("moved")
+        ...     move_file(src, os.path.join(tmp, "move_dst.txt"))
+        ...     os.path.exists(src)
         False
-        >>> os.remove(dst)
     """
     src = _require_path(src, "src")
     dst = _require_path(dst, "dst")
@@ -422,13 +426,15 @@ def file_exists(path: Union[str, Path]) -> bool:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_exists.txt")
-        >>> file_exists(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file_exists.txt")
+        ...     file_exists(path)
         False
-        >>> _ = open(path, "w").write("x")
-        >>> file_exists(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file_exists.txt")
+        ...     _ = open(path, "w").write("x")
+        ...     file_exists(path)
         True
-        >>> os.remove(path)
     """
     path = _require_path(path)
     return Path(path).exists()
@@ -450,11 +456,11 @@ def get_file_size(path: Union[str, Path]) -> int:
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_size.txt")
-        >>> _ = open(path, "w").write("12345")
-        >>> get_file_size(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file_size.txt")
+        ...     _ = open(path, "w").write("12345")
+        ...     get_file_size(path)
         5
-        >>> os.remove(path)
     """
     path = _require_path(path)
     return Path(path).stat().st_size
@@ -480,14 +486,12 @@ def get_file_mtime(path: Union[str, Path]) -> float:
 
     Examples:
         >>> import tempfile, os, time
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_mtime.txt")
-        >>> _ = open(path, "w").write("x")
-        >>> mtime = get_file_mtime(path)
-        >>> isinstance(mtime, float)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file_mtime.txt")
+        ...     _ = open(path, "w").write("x")
+        ...     mtime = get_file_mtime(path)
+        ...     isinstance(mtime, float) and abs(mtime - time.time()) < 60
         True
-        >>> abs(mtime - time.time()) < 60
-        True
-        >>> os.remove(path)
     """
     path = _require_path(path)
     return Path(path).stat().st_mtime
@@ -513,14 +517,12 @@ def get_file_atime(path: Union[str, Path]) -> float:
 
     Examples:
         >>> import tempfile, os, time
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_atime.txt")
-        >>> _ = open(path, "w").write("x")
-        >>> atime = get_file_atime(path)
-        >>> isinstance(atime, float)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file_atime.txt")
+        ...     _ = open(path, "w").write("x")
+        ...     atime = get_file_atime(path)
+        ...     isinstance(atime, float) and abs(atime - time.time()) < 60
         True
-        >>> abs(atime - time.time()) < 60
-        True
-        >>> os.remove(path)
     """
     path = _require_path(path)
     return Path(path).stat().st_atime
@@ -546,14 +548,12 @@ def get_file_ctime(path: Union[str, Path]) -> float:
 
     Examples:
         >>> import tempfile, os, time
-        >>> path = os.path.join(tempfile.gettempdir(), "kilo_file_ctime.txt")
-        >>> _ = open(path, "w").write("x")
-        >>> ctime = get_file_ctime(path)
-        >>> isinstance(ctime, float)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "file_ctime.txt")
+        ...     _ = open(path, "w").write("x")
+        ...     ctime = get_file_ctime(path)
+        ...     isinstance(ctime, float) and abs(ctime - time.time()) < 60
         True
-        >>> abs(ctime - time.time()) < 60
-        True
-        >>> os.remove(path)
     """
     path = _require_path(path)
     return Path(path).stat().st_ctime

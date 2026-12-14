@@ -179,10 +179,12 @@ async def connect_unix(
         ValueError: If *limit* is not positive or *timeout* is invalid.
 
     Examples:
+        >>> import os, tempfile
         >>> async def example():
-        ...     reader, writer = await connect_unix("/tmp/socket")
-        ...     writer.close()
-        ...     await writer.wait_closed()
+        ...     with tempfile.TemporaryDirectory() as tmp:
+        ...         reader, writer = await connect_unix(os.path.join(tmp, "socket"))
+        ...         writer.close()
+        ...         await writer.wait_closed()
     """
     _require_str("path", path)
     limit = _require_positive_int("limit", limit)

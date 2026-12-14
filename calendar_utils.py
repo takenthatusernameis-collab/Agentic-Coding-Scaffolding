@@ -543,10 +543,11 @@ def timegm(time_tuple: tuple[int, ...]) -> int:
         >>> timegm((1970, 1, 1, 0, 0, 0))
         0
         >>> import time
-        >>> ts = timegm(time.gmtime())
+        >>> now = time.gmtime()
+        >>> ts = timegm(now)
         >>> isinstance(ts, int)
         True
-        >>> time.gmtime(ts)[:6] == time.gmtime()[:6]
+        >>> time.gmtime(ts)[:6] == now[:6]
         True
     """
     if not isinstance(time_tuple, (tuple, list)):

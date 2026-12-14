@@ -114,14 +114,13 @@ def make_rotating_file_handler(
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.mkdtemp(), "rot.log")
-        >>> handler = make_rotating_file_handler(path, max_bytes=1024, backup_count=3)
-        >>> handler.maxBytes
-        1024
-        >>> handler.backupCount
-        3
-        >>> handler.close()
-        >>> make_rotating_file_handler(path, max_bytes=-1)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "rot.log")
+        ...     handler = make_rotating_file_handler(path, max_bytes=1024, backup_count=3)
+        ...     handler.close()
+        ...     (handler.maxBytes, handler.backupCount)
+        (1024, 3)
+        >>> make_rotating_file_handler("rot.log", max_bytes=-1)
         Traceback (most recent call last):
             ...
         ValueError: max_bytes must be >= 0
@@ -171,15 +170,14 @@ def make_timed_rotating_handler(
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.mkdtemp(), "timed.log")
-        >>> handler = make_timed_rotating_handler(path, when="D", interval=2)
-        >>> handler.when
-        'D'
-        >>> handler.interval
-        172800
-        >>> handler.close()
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "timed.log")
+        ...     handler = make_timed_rotating_handler(path, when="D", interval=2)
+        ...     handler.close()
+        ...     (handler.when, handler.interval)
+        ('D', 172800)
         >>> try:
-        ...     make_timed_rotating_handler(path, when="fortnight")
+        ...     make_timed_rotating_handler("timed.log", when="fortnight")
         ... except ValueError:
         ...     print("raised")
         raised
@@ -223,11 +221,13 @@ def make_watched_file_handler(
 
     Examples:
         >>> import tempfile, os
-        >>> path = os.path.join(tempfile.mkdtemp(), "watched.log")
-        >>> handler = make_watched_file_handler(path)
-        >>> isinstance(handler, WatchedFileHandler)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "watched.log")
+        ...     handler = make_watched_file_handler(path)
+        ...     ok = isinstance(handler, WatchedFileHandler)
+        ...     handler.close()
+        ...     ok
         True
-        >>> handler.close()
     """
     _require_str("filename", filename)
     if not isinstance(delay, bool):
