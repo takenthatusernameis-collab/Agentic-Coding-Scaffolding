@@ -24,8 +24,12 @@ inside the ``try`` whose ``finally`` body removes the directory tree (for
 example with :func:`shutil.rmtree`). Creating a tempfile with
 ``delete=False``, or a file with ``tempfile.mkstemp()``, likewise leaks
 unless the creation sits inside the ``try`` whose ``finally`` body actually
-removes the created file or closes its descriptor -- the restoration must
-enclose the creation, not merely exist somewhere in the docstring. Manual
+removes the created file or closes its descriptor -- matched by the created
+resource's own variable (its assignment target, ``.name`` form, or name
+assigned from either; for ``mkstemp()`` the fd and path targets are distinct)
+-- the restoration must enclose the creation, not merely exist somewhere in
+the docstring, and a ``finally`` cleaning up some other variable does not
+count. Manual
 removal on the success path alone is not enough, because a failed example
 never reaches it. The preferred pattern is a per-example
 :class:`tempfile.TemporaryDirectory`, or a ``NamedTemporaryFile`` left at its
@@ -96,24 +100,129 @@ _MKDTEMP_RE = re.compile(r"\bmkdtemp\s*\(")
 _MKSTEMP_RE = re.compile(r"\bmkstemp\s*\(")
 _FINALLY_RE = re.compile(r"\bfinally\s*:")
 _TRY_RE = re.compile(r"\btry\s*:")
-_UNLINK_RE = re.compile(r"\bos\.unlink\s*\(")
-_REMOVE_RE = re.compile(r"\bos\.remove\s*\(")
-_UNLINK_METHOD_RE = re.compile(r"\.unlink\s*\(")
-_CLOSE_RE = re.compile(r"\bos\.close\s*\(")
-_RMTREE_RE = re.compile(r"\brmtree\s*\(")
+_IDENTIFIER_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_DOTTED_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
+_UNLINK_CALL_RE = re.compile(r"\b(?:os\.unlink|os\.remove)\s*\(\s*([^,)]*)")
+_CLOSE_CALL_RE = re.compile(r"\bos\.close\s*\(\s*([^,)]*)")
+_RMTREE_CALL_RE = re.compile(r"\brmtree\s*\(\s*([^,)]*)")
+_UNLINK_METHOD_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_.]*)\.unlink\s*\(")
+_ASSIGNED_NAMES_RE = re.compile(
+    r"\(?([A-Za-z_][A-Za-z0-9_\s,]*?)\)?\s*(?::[^=]+)?=(?!=)"
+)
+_WITH_AS_RE = re.compile(r"\bwith\b.*\bas\s+([A-Za-z_][A-Za-z0-9_]*)")
 
 
-def _finally_cleanup_kinds(lines: list[tuple[int, str, str]]) -> dict[int, set[str]]:
-    """Map each example line inside a ``try`` to the cleanup kinds its enclosing
-    ``finally`` body performs.
+def _target_names(expr: str) -> set[str]:
+    """Return the identifiers (and dotted names) referenced by *expr*."""
+    return set(_IDENTIFIER_RE.findall(expr)) | set(_DOTTED_RE.findall(expr))
 
-    Cleanup kinds are ``"unlink"`` (an ``os.unlink``/``os.remove``/``.unlink()``
-    call), ``"close"`` (an ``os.close`` call), and ``"rmtree"`` (a ``rmtree``
-    call). Kinds from every enclosing ``finally`` body are unioned, so an
-    outer ``finally`` can clean up an inner mutation. Lines outside any
-    ``try`` map to an empty set.
+
+def _assigned_names(content: str) -> list[str]:
+    """Return the names assigned by a simple assignment line, if any."""
+    match = _ASSIGNED_NAMES_RE.match(content.lstrip())
+    if match is None:
+        return []
+    return _IDENTIFIER_RE.findall(match.group(1))
+
+
+def _expand_creation_targets(
+    lines: list[tuple[int, str, str]], idx: int, seeds: list[str]
+) -> set[str]:
+    """Expand *seeds* with ``.name`` forms and later aliases of the seeded names.
+
+    A ``NamedTemporaryFile`` created with ``delete=False`` is usually cleaned
+    up through a name derived from the file object (``fh.name``, or a variable
+    assigned from it such as ``path = fh.name``), so each seed also contributes
+    its ``.name`` form and any later assignment whose right-hand side
+    references a known target contributes its left-hand names (transitively).
     """
-    cleanup: dict[int, set[str]] = {}
+    targets: set[str] = set()
+    for name in seeds:
+        targets.add(name)
+        targets.add(f"{name}.name")
+    changed = True
+    while changed:
+        changed = False
+        for _, content, _ in lines[idx + 1 :]:
+            lhs = _assigned_names(content)
+            if not lhs:
+                continue
+            rhs = content.split("=", 1)[1] if "=" in content else ""
+            if not _target_names(rhs) & targets:
+                continue
+            for name in lhs:
+                for candidate in (name, f"{name}.name"):
+                    if candidate not in targets:
+                        targets.add(candidate)
+                        changed = True
+    return targets
+
+
+def _creation_targets(
+    lines: list[tuple[int, str, str]], idx: int
+) -> tuple[set[str], set[str], set[str]]:
+    """Return cleanup targets for a creation line: all, fd, and path targets.
+
+    Targets come from the assignment (``tmpdir = ...``, ``fd, path = ...``) or
+    the ``with ... as fh`` binding on the creation line, expanded with
+    ``.name`` forms and later aliases. For a ``mkstemp()`` tuple unpacking the
+    fd and path targets are kept distinct, so a swapped
+    ``os.close(path)``/``os.unlink(fd)`` pair does not count as cleanup.
+    """
+    content = lines[idx][1]
+    lhs = _assigned_names(content)
+    if not lhs:
+        with_match = _WITH_AS_RE.search(content.lstrip())
+        lhs = [with_match.group(1)] if with_match is not None else []
+    targets = _expand_creation_targets(lines, idx, lhs)
+    if len(lhs) >= 2:
+        fd_targets = _expand_creation_targets(lines, idx, [lhs[0]])
+        path_targets = _expand_creation_targets(lines, idx, [lhs[1]])
+    else:
+        fd_targets = targets
+        path_targets = targets
+    return targets, fd_targets, path_targets
+
+
+def _cleanup_targets_in_line(content: str) -> dict[str, set[str]]:
+    """Return the cleanup kinds in a ``finally`` line and their target names.
+
+    Kinds are ``"unlink"`` (``os.unlink``/``os.remove``/``.unlink()``),
+    ``"close"`` (``os.close``), and ``"rmtree"`` (``rmtree``). Target names are
+    the identifiers in the call's first argument (or the receiver for a
+    ``.unlink()`` method call).
+    """
+    kinds: dict[str, set[str]] = {}
+    for match in _UNLINK_CALL_RE.finditer(content):
+        kinds.setdefault("unlink", set()).update(_target_names(match.group(1)))
+    method_match = _UNLINK_METHOD_RE.search(content)
+    if method_match is not None and method_match.group(1) != "os":
+        receiver = method_match.group(1)
+        targets = {receiver, receiver.split(".")[0]}
+        kinds.setdefault("unlink", set()).update(targets)
+    elif ".unlink(" in content and "unlink" not in kinds:
+        prefix = content.split(".unlink(", 1)[0]
+        targets = _target_names(prefix) - {"os"}
+        if targets:
+            kinds.setdefault("unlink", set()).update(targets)
+    for match in _CLOSE_CALL_RE.finditer(content):
+        kinds.setdefault("close", set()).update(_target_names(match.group(1)))
+    for match in _RMTREE_CALL_RE.finditer(content):
+        kinds.setdefault("rmtree", set()).update(_target_names(match.group(1)))
+    return kinds
+
+
+def _finally_cleanup_targets(
+    lines: list[tuple[int, str, str]],
+) -> dict[int, dict[str, set[str]]]:
+    """Map each line inside a ``try`` to the cleanup targets its ``finally`` cleans.
+
+    The value maps each cleanup kind to the target names cleaned by the
+    enclosing ``finally`` bodies. Targets from every enclosing ``finally``
+    body are unioned per kind, so an outer ``finally`` can clean up an inner
+    creation. Lines outside any ``try`` map to an empty dict.
+    """
+    cleanup: dict[int, dict[str, set[str]]] = {}
     i = 0
     n = len(lines)
     while i < n:
@@ -130,27 +239,38 @@ def _finally_cleanup_kinds(lines: list[tuple[int, str, str]]) -> dict[int, set[s
                     break
                 j += 1
             if finally_idx is not None:
-                kinds: set[str] = set()
+                kinds: dict[str, set[str]] = {}
                 for k in range(finally_idx + 1, n):
                     kndent, kcontent, _ = lines[k]
                     if kndent <= indent:
                         break
-                    if (
-                        _UNLINK_RE.search(kcontent)
-                        or _REMOVE_RE.search(kcontent)
-                        or _UNLINK_METHOD_RE.search(kcontent)
-                    ):
-                        kinds.add("unlink")
-                    if _CLOSE_RE.search(kcontent):
-                        kinds.add("close")
-                    if _RMTREE_RE.search(kcontent):
-                        kinds.add("rmtree")
+                    for kind, targets in _cleanup_targets_in_line(kcontent).items():
+                        kinds.setdefault(kind, set()).update(targets)
                 for k in range(i + 1, finally_idx):
                     kndent, _, _ = lines[k]
                     if kndent > indent:
-                        cleanup.setdefault(k, set()).update(kinds)
+                        per_line = cleanup.setdefault(k, {})
+                        for kind, targets in kinds.items():
+                            per_line.setdefault(kind, set()).update(targets)
         i += 1
     return cleanup
+
+
+def _kind_cleans_target(
+    cleanup_for_line: dict[str, set[str]], kind: str, targets: set[str]
+) -> bool:
+    """Return whether *kind* cleanup in the ``finally`` cleans *targets*.
+
+    A creation whose variable cannot be determined statically (an anonymous
+    call with no assignment or ``as`` binding) falls back to kind-only
+    matching; a named creation requires the cleanup to name that very
+    variable (or an alias / ``.name`` form of it).
+    """
+    if kind not in cleanup_for_line:
+        return False
+    if not targets:
+        return True
+    return bool(cleanup_for_line[kind] & targets)
 
 
 def hermeticity_violations(docstring: str) -> list[str]:
@@ -164,19 +284,26 @@ def hermeticity_violations(docstring: str) -> list[str]:
     A line that creates a resource with ``mkdtemp()``, creates a tempfile
     with ``delete=False``, or calls ``mkstemp()`` is a violation unless it
     sits inside the ``try`` whose ``finally`` body actually cleans up the
-    created resource: ``mkdtemp()`` needs a ``rmtree`` cleanup in the
-    ``finally``, ``delete=False`` needs an ``os.unlink``/``os.remove``/
-    ``.unlink()`` cleanup in the ``finally``, and ``mkstemp()`` needs both
-    ``os.close`` and ``os.unlink``/``os.remove`` cleanup in the ``finally``.
-    Success-path-only removal leaks when the example fails before reaching
-    it, so cleanup must be in a ``finally`` clause that encloses the
-    creation. A ``finally`` that exists but does not clean up the specific
-    resource does not exempt the line. Lines outside any ``try``/``finally``
-    are always flagged. The preferred pattern is a per-example
-    :class:`tempfile.TemporaryDirectory`, or a ``NamedTemporaryFile`` left at
-    its default ``delete=True`` so the context manager removes it on close;
-    an example that truly needs a raw descriptor opens one explicitly inside a
-    ``TemporaryDirectory`` (``os.open``) and closes it in a ``finally`` clause.
+    created resource *by its own variable*: ``mkdtemp()`` needs a ``rmtree``
+    cleanup of the assigned directory variable in the ``finally``,
+    ``delete=False`` needs an ``os.unlink``/``os.remove``/``.unlink()``
+    cleanup of the created file's name -- the assignment target, its
+    ``.name`` attribute, or a variable assigned from either -- in the
+    ``finally``, and ``mkstemp()`` needs both ``os.close`` of its fd variable
+    and ``os.unlink``/``os.remove`` of its path variable in the ``finally``
+    (the tuple targets are kept distinct, so swapped ones do not count). A
+    ``finally`` that cleans up some *other* variable does not exempt the
+    line. A creation with no statically determinable variable (an anonymous
+    call) falls back to kind-only matching. Success-path-only removal leaks
+    when the example fails before reaching it, so cleanup must be in a
+    ``finally`` clause that encloses the creation. A ``finally`` that exists
+    but does not clean up the specific resource does not exempt the line.
+    Lines outside any ``try``/``finally`` are always flagged. The preferred
+    pattern is a per-example :class:`tempfile.TemporaryDirectory`, or a
+    ``NamedTemporaryFile`` left at its default ``delete=True`` so the context
+    manager removes it on close; an example that truly needs a raw descriptor
+    opens one explicitly inside a ``TemporaryDirectory`` (``os.open``) and
+    closes it in a ``finally`` clause.
     """
     examples: list[tuple[int, str, str]] = []
     for raw in docstring.splitlines():
@@ -188,20 +315,25 @@ def hermeticity_violations(docstring: str) -> list[str]:
             examples.append((len(content) - len(content.lstrip()), content, stripped))
     if not examples:
         return []
-    cleanup = _finally_cleanup_kinds(examples)
+    cleanup = _finally_cleanup_targets(examples)
     violations: list[str] = []
     for idx, (_, content, original) in enumerate(examples):
         if "gettempdir()" in content or re.search(r'["\']/tmp/', content):
             violations.append(original)
         elif _MKDTEMP_RE.search(content):
-            if "rmtree" not in cleanup.get(idx, set()):
+            targets, _, _ = _creation_targets(examples, idx)
+            if not _kind_cleans_target(cleanup.get(idx, {}), "rmtree", targets):
                 violations.append(original)
         elif _DELETE_FALSE_RE.search(content):
-            if "unlink" not in cleanup.get(idx, set()):
+            targets, _, _ = _creation_targets(examples, idx)
+            if not _kind_cleans_target(cleanup.get(idx, {}), "unlink", targets):
                 violations.append(original)
         elif _MKSTEMP_RE.search(content):
-            kinds = cleanup.get(idx, set())
-            if "close" not in kinds or "unlink" not in kinds:
+            _, fd_targets, path_targets = _creation_targets(examples, idx)
+            for_line = cleanup.get(idx, {})
+            if not _kind_cleans_target(
+                for_line, "close", fd_targets
+            ) or not _kind_cleans_target(for_line, "unlink", path_targets):
                 violations.append(original)
     return violations
 
@@ -749,6 +881,85 @@ class TestDoctestHermeticity(unittest.TestCase):
             "...     os.unlink(path)\n"
         )
         self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkdtemp_with_finally_rmtree_of_other_variable(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     tmpdir = tempfile.mkdtemp()\n"
+            "... finally:\n"
+            "...     shutil.rmtree(other_dir, ignore_errors=True)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkdtemp_with_finally_rmtree_of_aliased_variable(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     tmpdir = tempfile.mkdtemp()\n"
+            "...     alias = tmpdir\n"
+            "... finally:\n"
+            "...     shutil.rmtree(alias, ignore_errors=True)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_delete_false_with_finally_unlink_of_other_path(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            '...     with tempfile.NamedTemporaryFile(delete=False) as fh:\n'
+            "...         path = fh.name\n"
+            "... finally:\n"
+            "...     os.unlink(other_path)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_delete_false_with_finally_unlink_of_file_name(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            '...     with tempfile.NamedTemporaryFile(delete=False) as fh:\n'
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.unlink(fh.name)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_delete_false_with_finally_unlink_method_of_path(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            '...     with tempfile.NamedTemporaryFile(delete=False) as fh:\n'
+            "...         path = fh.name\n"
+            "... finally:\n"
+            "...     path.unlink()\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_delete_false_with_finally_unlink_method_of_other(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            '...     with tempfile.NamedTemporaryFile(delete=False) as fh:\n'
+            "...         path = fh.name\n"
+            "... finally:\n"
+            "...     other_path.unlink()\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_finally_cleanup_of_other_variables(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, path = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(other_fd)\n"
+            "...     os.unlink(other_path)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_swapped_finally_cleanup_targets(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, path = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(path)\n"
+            "...     os.unlink(fd)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
 
     def test_ignores_prose_mentions(self) -> None:
         docstring = "This example uses tempfile.gettempdir() internally.\n"
