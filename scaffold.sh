@@ -96200,6 +96200,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Maintenance — scaffold re-embed after doctest `delete=False`/`mkstemp()` conversion.** Re-embedded seven stale source-module copies into `scaffold.sh` after their doctests were converted from `delete=False`/`tempfile.mkstemp()` to per-example `tempfile.TemporaryDirectory` (success-path-only removal leaks when an example fails): `csv_utils.py`, `io_utils.py`, `os_utils.py`, `xml_utils.py`, `xml_dom_utils.py`, `xml_sax_utils.py`, `toml_utils.py`. No source or test changes — the conversion and its tests landed earlier; only the `scaffold.sh` embeds had gone stale. Restores `tests.test_scaffold_sync`, `tests.test_refresh_scaffold`, and `python tools/refresh_scaffold.py --check` to green.
+- **Functions added:** none (re-embed only).
+- **Tests:** `tests/test_scaffold_sync.py` (287 subtests), `tests/test_refresh_scaffold.py`, `python tools/refresh_scaffold.py --check` — all pass after re-embed.
+- **Documentation:** `PROJECT_STATUS.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** maintenance (stale scaffold embed; no behavior change to any caller).
+- **Validation:** `python tools/refresh_scaffold.py --check` — all embedded copies in sync; `python -m unittest tests.test_scaffold_sync tests.test_refresh_scaffold` — OK; `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python -m unittest discover tests/` — 15062 passed (5 skipped). No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Maintenance — doctest environ hermeticity (`env_utils.py`, `os_utils.py`, `tests/test_doctests.py`).** Eliminated the residual non-hermetic doctest class the temp-path guard did not cover: examples that mutate `os.environ` without restoring it. Seven `env_utils` examples (`get_env`, `get_env_required`, `get_env_int`, `get_env_float`, `get_env_bool`, `ensure_env`, `prefix_env`) assigned generic names (`MY_VAR`, `PORT`, `DEBUG`, ...) or `pop`ped variables outright — leaking into standalone `python -m doctest` runs and destroying pre-existing host values — and `prefix_env`'s exact-dict expectation assumed no other `APP_*` variables existed. Three `os_utils` examples (`get_env_var`, `set_env_var`, `unset_env_var`) cleaned up with a success-path `del os.environ[...]` that leaks when an example fails and does not restore a pre-existing value. All 10 now wrap their mutations in `unittest.mock.patch.dict(os.environ, ...)` (restores on exit even on failure; `clear=True` where absence or an exact match matters, notably `prefix_env`); a repo-wide sweep confirmed no other module's examples mutate the environment. Added a regression guard: `environ_mutation_violations()` in `tests/test_doctests.py` flags unrestored `environ[...]` assignments, `environ.pop`/`clear`/`update`/`setdefault`, and unrestored `set_env`/`ensure_env`/`set_env_var`/`putenv` calls (same-variable `del`/`pop`/`unset_env*` restoration and `patch.dict(os.environ, ...)` stay allowed), asserted clean repo-wide. Verified with a polluted host environment (`MY_VAR=orig`, `APP_OUTSIDE=leaked` preset) that standalone doctests pass and leave `os.environ` unchanged. No behavior change to any caller (docstring examples and one test module only).
 - **Functions added:** none (doctest examples + test guard only).
 - **Tests:** `tests/test_doctests.py` — added `environ_mutation_violations()` (and generalized `_docstring_violations()` to take a checker) plus 7 `TestDoctestHermeticity` cases (flags unrestored assignment/pop/helper-call; allows `del`/`unset_env*` restoration and `patch.dict(os.environ, ...)`; repo-wide clean assertion) — 18 tests in the file total.
@@ -137151,10 +137160,13 @@ def chdir(path: str) -> None:
         >>> import os, tempfile
         >>> original = os.getcwd()
         >>> with tempfile.TemporaryDirectory() as tmp:
-        ...     chdir(tmp)
-        ...     get_cwd() == os.path.abspath(tmp)
+        ...     try:
+        ...         chdir(tmp)
+        ...         changed = get_cwd() == os.path.abspath(tmp)
+        ...     finally:
+        ...         chdir(original)
+        >>> changed
         True
-        >>> chdir(original)
     """
     if not isinstance(path, str):
         raise TypeError("path must be a string")
@@ -171653,10 +171665,13 @@ def set_int_max_str_digits(maxdigits: int) -> None:
 
     Examples:
         >>> original = get_int_max_str_digits()
-        >>> set_int_max_str_digits(1000)
-        >>> get_int_max_str_digits() == 1000
+        >>> try:
+        ...     set_int_max_str_digits(1000)
+        ...     limited = get_int_max_str_digits() == 1000
+        ... finally:
+        ...     set_int_max_str_digits(original)
+        >>> limited
         True
-        >>> set_int_max_str_digits(original)
     """
     if not isinstance(maxdigits, int) or isinstance(maxdigits, bool):
         raise TypeError("maxdigits must be an integer")
@@ -171810,11 +171825,16 @@ def settrace(func: Optional[Callable[..., Any]]) -> Optional[Callable[..., Any]]
         >>> def tracer(frame, event, arg):
         ...     return tracer
         >>> previous = settrace(tracer)
-        >>> gettrace() is tracer
+        >>> try:
+        ...     installed = gettrace() is tracer
+        ...     removed = settrace(None) is tracer
+        ... finally:
+        ...     settrace(previous)
+        >>> installed
         True
-        >>> settrace(None) is tracer
+        >>> removed
         True
-        >>> gettrace() is None
+        >>> gettrace() is previous
         True
     """
     if func is not None and not callable(func):
@@ -171913,10 +171933,13 @@ def setswitchinterval(interval: float) -> None:
 
     Examples:
         >>> original = getswitchinterval()
-        >>> setswitchinterval(0.01)
-        >>> getswitchinterval() == 0.01
+        >>> try:
+        ...     setswitchinterval(0.01)
+        ...     changed = getswitchinterval() == 0.01
+        ... finally:
+        ...     setswitchinterval(original)
+        >>> changed
         True
-        >>> setswitchinterval(original)
     """
     if not isinstance(interval, (int, float)) or isinstance(interval, bool):
         raise TypeError("interval must be a number")
