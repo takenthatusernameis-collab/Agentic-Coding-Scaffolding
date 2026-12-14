@@ -44,8 +44,9 @@ variables the host already defines) or remove/restore every variable it sets
 before the example ends. The same suite enforces this rule.
 
 Examples must likewise be hermetic with respect to process-global state:
-the working directory (``chdir``), ``sys.path``, the trace function
-(``settrace``), the int-to-string digit limit
+the working directory (``chdir``/``fchdir``), ``sys.path``, the trace
+function (``settrace``), the profile function (``setprofile``), the
+recursion limit (``setrecursionlimit``), the int-to-string digit limit
 (``set_int_max_str_digits``), and the thread switch interval
 (``setswitchinterval``). Restoring such state on the success path alone
 leaks it into every later example when the example fails (a changed
@@ -197,8 +198,10 @@ def environ_mutation_violations(docstring: str) -> list[str]:
 
 
 _PROCESS_STATE_MUTATION_RE = re.compile(
-    r"\b(?:chdir|settrace|set_int_max_str_digits|setswitchinterval)\s*\("
-    r"|\bsys\.path\.(?:insert|append)\s*\("
+    r"\b(?:chdir|fchdir|settrace|setprofile|setrecursionlimit"
+    r"|set_int_max_str_digits|setswitchinterval)\s*\("
+    r"|\bsys\.path\.(?:insert|append|remove|pop|extend|clear)\s*\("
+    r"|\bsys\.path\s*(?:=(?!=)|\[)"
 )
 
 
@@ -207,14 +210,17 @@ def global_state_mutation_violations(docstring: str) -> list[str]:
 
     Only lines that are part of a doctest example (``>>>``/``...`` prompts)
     are inspected; prose mentioning a mutator is not a violation. A call
-    that changes the working directory (``chdir``), ``sys.path``
-    (``sys.path.insert``/``append``), the trace function (``settrace``),
-    the int-to-string digit limit (``set_int_max_str_digits``), or the
-    thread switch interval (``setswitchinterval``) is a violation unless
-    some example line in the same docstring restores state from a
-    ``finally`` clause: success-path-only restoration never runs when the
-    example fails, so the mutated state leaks into every later example
-    (and, for ``chdir``, can strand the process in a deleted directory).
+    that changes the working directory (``chdir``/``fchdir``), ``sys.path``
+    (``sys.path.insert``/``append``/``remove``/``pop``/``extend``/``clear``
+    or an assignment to ``sys.path`` or one of its items), the trace
+    function (``settrace``), the profile function (``setprofile``), the
+    recursion limit (``setrecursionlimit``), the int-to-string digit limit
+    (``set_int_max_str_digits``), or the thread switch interval
+    (``setswitchinterval``) is a violation unless some example line in the
+    same docstring restores state from a ``finally`` clause:
+    success-path-only restoration never runs when the example fails, so
+    the mutated state leaks into every later example (and, for ``chdir``,
+    can strand the process in a deleted directory).
     """
     lines = [
         line.strip()
@@ -268,6 +274,8 @@ class TestDoctests(unittest.TestCase):
         saved_cwd = os.getcwd()
         saved_path = list(sys.path)
         saved_trace = sys.gettrace()
+        saved_profile = sys.getprofile()
+        saved_recursion_limit = sys.getrecursionlimit()
         saved_max_digits = sys.get_int_max_str_digits()
         saved_switch_interval = sys.getswitchinterval()
         failures: list[str] = []
@@ -300,6 +308,8 @@ class TestDoctests(unittest.TestCase):
             os.chdir(saved_cwd)
             sys.path[:] = saved_path
             sys.settrace(saved_trace)
+            sys.setprofile(saved_profile)
+            sys.setrecursionlimit(saved_recursion_limit)
             sys.set_int_max_str_digits(saved_max_digits)
             sys.setswitchinterval(saved_switch_interval)
 
@@ -308,8 +318,9 @@ class TestDoctests(unittest.TestCase):
 
 
 class TestDoctestHermeticity(unittest.TestCase):
-    """Doctest examples must not use shared/leaking temp locations or mutate
-    ``os.environ`` without restoring it."""
+    """Doctest examples must not use shared/leaking temp locations, mutate
+    ``os.environ`` without restoring it, or mutate process-global state
+    without restoring it from a ``finally`` clause."""
 
     def test_flags_gettempdir_fixed_path(self) -> None:
         docstring = '>>> path = os.path.join(tempfile.gettempdir(), "x.txt")\n'
@@ -426,6 +437,54 @@ class TestDoctestHermeticity(unittest.TestCase):
             if path.name.startswith("_"):
                 continue
             findings.extend(_docstring_violations(path, environ_mutation_violations))
+        self.assertEqual(findings, [], "\n".join(findings))
+
+    def test_flags_chdir_without_finally_restore(self) -> None:
+        docstring = '>>> chdir(tmp)\n>>> chdir(original)\n'
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 2)
+
+    def test_flags_fchdir_without_finally_restore(self) -> None:
+        docstring = ">>> fchdir(fd)\n"
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 1)
+
+    def test_flags_sys_path_insert_without_finally_restore(self) -> None:
+        docstring = '>>> sys.path.insert(0, tmpdir)\n>>> sys.path.remove(tmpdir)\n'
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 2)
+
+    def test_flags_setprofile_and_setrecursionlimit_without_finally(self) -> None:
+        docstring = ">>> sys.setprofile(profiler)\n>>> sys.setrecursionlimit(200)\n"
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 2)
+
+    def test_flags_settrace_without_finally_restore(self) -> None:
+        docstring = (
+            ">>> settrace(tracer)\n"
+            ">>> set_int_max_str_digits(1000)\n"
+            ">>> setswitchinterval(0.01)\n"
+        )
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 3)
+
+    def test_allows_global_state_mutation_with_finally_restore(self) -> None:
+        docstring = (
+            ">>> previous = gettrace()\n"
+            ">>> try:\n"
+            "...     settrace(tracer)\n"
+            "... finally:\n"
+            "...     settrace(previous)\n"
+        )
+        self.assertEqual(global_state_mutation_violations(docstring), [])
+
+    def test_ignores_prose_global_state_mentions(self) -> None:
+        docstring = "This example calls chdir() and sys.path.insert() internally.\n"
+        self.assertEqual(global_state_mutation_violations(docstring), [])
+
+    def test_no_repository_doctest_mutates_global_state_without_finally(self) -> None:
+        findings: list[str] = []
+        for path in sorted(REPOSITORY_ROOT.glob("*.py")):
+            if path.name.startswith("_"):
+                continue
+            findings.extend(
+                _docstring_violations(path, global_state_mutation_violations)
+            )
         self.assertEqual(findings, [], "\n".join(findings))
 
 

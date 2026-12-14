@@ -306,8 +306,8 @@ def as_file(package: str | ModuleType, resource: str) -> Iterator[Any]:
         ...     _ = fh.write("")
         >>> with open(os.path.join(pkgdir, "data.txt"), "w") as fh:
         ...     _ = fh.write("hello")
-        >>> sys.path.insert(0, tmpdir)
         >>> try:
+        ...     sys.path.insert(0, tmpdir)
         ...     with as_file("test_asfile_pkg_doctest", "data.txt") as p:
         ...         print(p.read_text())
         ... finally:

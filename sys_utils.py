@@ -442,8 +442,9 @@ def settrace(func: Optional[Callable[..., Any]]) -> Optional[Callable[..., Any]]
     Examples:
         >>> def tracer(frame, event, arg):
         ...     return tracer
-        >>> previous = settrace(tracer)
+        >>> previous = gettrace()
         >>> try:
+        ...     settrace(tracer)
         ...     installed = gettrace() is tracer
         ...     removed = settrace(None) is tracer
         ... finally:
