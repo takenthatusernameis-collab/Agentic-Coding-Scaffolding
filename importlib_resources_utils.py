@@ -299,14 +299,14 @@ def as_file(package: str | ModuleType, resource: str) -> Iterator[Any]:
         >>> import tempfile
         >>> import sys
         >>> import os
-        >>> tmpdir = tempfile.mkdtemp()
-        >>> pkgdir = os.path.join(tmpdir, "test_asfile_pkg_doctest")
-        >>> os.mkdir(pkgdir)
-        >>> with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
-        ...     _ = fh.write("")
-        >>> with open(os.path.join(pkgdir, "data.txt"), "w") as fh:
-        ...     _ = fh.write("hello")
         >>> try:
+        ...     tmpdir = tempfile.mkdtemp()
+        ...     pkgdir = os.path.join(tmpdir, "test_asfile_pkg_doctest")
+        ...     os.mkdir(pkgdir)
+        ...     with open(os.path.join(pkgdir, "__init__.py"), "w") as fh:
+        ...         _ = fh.write("")
+        ...     with open(os.path.join(pkgdir, "data.txt"), "w") as fh:
+        ...         _ = fh.write("hello")
         ...     sys.path.insert(0, tmpdir)
         ...     with as_file("test_asfile_pkg_doctest", "data.txt") as p:
         ...         print(p.read_text())
