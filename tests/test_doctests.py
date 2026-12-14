@@ -197,12 +197,32 @@ def environ_mutation_violations(docstring: str) -> list[str]:
     return violations
 
 
+_PROCESS_STATE_KIND_RES: dict[str, re.Pattern[str]] = {
+    "cwd": re.compile(r"\b(?:chdir|fchdir)\s*\("),
+    "sys.path": re.compile(
+        r"\bsys\.path\.(?:insert|append|remove|pop|extend|clear)\s*\("
+        r"|\bsys\.path\s*(?:=(?!=)|\[)"
+    ),
+    "settrace": re.compile(r"\bsettrace\s*\("),
+    "setprofile": re.compile(r"\bsetprofile\s*\("),
+    "setrecursionlimit": re.compile(r"\bsetrecursionlimit\s*\("),
+    "set_int_max_str_digits": re.compile(r"\bset_int_max_str_digits\s*\("),
+    "setswitchinterval": re.compile(r"\bsetswitchinterval\s*\("),
+}
 _PROCESS_STATE_MUTATION_RE = re.compile(
-    r"\b(?:chdir|fchdir|settrace|setprofile|setrecursionlimit"
-    r"|set_int_max_str_digits|setswitchinterval)\s*\("
-    r"|\bsys\.path\.(?:insert|append|remove|pop|extend|clear)\s*\("
-    r"|\bsys\.path\s*(?:=(?!=)|\[)"
+    "|".join(f"(?:{pattern.pattern})" for pattern in _PROCESS_STATE_KIND_RES.values())
 )
+
+
+def _process_state_kinds(content: str) -> set[str]:
+    """Return the process-state variables mutated by an example line."""
+    if _PROCESS_STATE_MUTATION_RE.search(content) is None:
+        return set()
+    return {
+        kind
+        for kind, pattern in _PROCESS_STATE_KIND_RES.items()
+        if pattern.search(content)
+    }
 
 
 def global_state_mutation_violations(docstring: str) -> list[str]:
@@ -217,12 +237,18 @@ def global_state_mutation_violations(docstring: str) -> list[str]:
     recursion limit (``setrecursionlimit``), the int-to-string digit limit
     (``set_int_max_str_digits``), or the thread switch interval
     (``setswitchinterval``) is a violation unless the mutation sits inside
-    the ``try`` whose ``finally`` restores state: mutations lexically inside
-    a ``try``/``finally`` construct are exempted, but a mutation after the
-    construct (or outside any ``try``) leaks into every later example and is
-    flagged. Success-path-only restoration never runs when an example fails,
-    so the mutated state leaks into every later example (and, for ``chdir``,
-    can strand the process in a deleted directory).
+    the ``try`` whose ``finally`` restores that specific state variable:
+    mutations lexically inside a ``try``/``finally`` construct are exempted
+    only when the matching ``finally`` body mutates the same variable back
+    (``chdir``/``fchdir`` share the working-directory variable, so either
+    one restores the other; any ``sys.path`` mutation restores ``sys.path``).
+    A mutation of a variable the ``finally`` does not restore, a mutation
+    after the construct, or a mutation outside any ``try`` leaks into every
+    later example and is flagged. Restoration in ``finally``-body lines
+    themselves is exempted, because those lines are the restoration calls
+    and always execute. Success-path-only restoration never runs when an
+    example fails, so the mutated state leaks into every later example
+    (and, for ``chdir``, can strand the process in a deleted directory).
     """
     examples: list[tuple[int, str, str]] = []
     for raw in docstring.splitlines():
@@ -235,6 +261,7 @@ def global_state_mutation_violations(docstring: str) -> list[str]:
     if not examples:
         return []
     exempt: set[int] = set()
+    restored: dict[int, set[str]] = {}
     i = 0
     n = len(examples)
     while i < n:
@@ -252,21 +279,27 @@ def global_state_mutation_violations(docstring: str) -> list[str]:
                     break
                 j += 1
             if finally_idx is not None:
-                for k in range(i + 1, finally_idx):
-                    kndent, _, _ = examples[k]
-                    if kndent > indent:
-                        exempt.add(k)
+                finally_body: list[int] = []
                 for k in range(finally_idx + 1, n):
                     kndent, _, _ = examples[k]
                     if kndent <= indent:
                         break
+                    finally_body.append(k)
                     exempt.add(k)
+                restored_kinds: set[str] = set()
+                for k in finally_body:
+                    restored_kinds.update(_process_state_kinds(examples[k][1]))
+                for k in range(i + 1, finally_idx):
+                    kndent, _, _ = examples[k]
+                    if kndent > indent:
+                        restored.setdefault(k, set()).update(restored_kinds)
         i += 1
     violations: list[str] = []
     for idx, (_, content, original) in enumerate(examples):
         if idx in exempt:
             continue
-        if _PROCESS_STATE_MUTATION_RE.search(content):
+        kinds = _process_state_kinds(content)
+        if kinds and not kinds.issubset(restored.get(idx, set())):
             violations.append(original)
     return violations
 
@@ -521,6 +554,50 @@ class TestDoctestHermeticity(unittest.TestCase):
             ">>> chdir(leak)\n"
         )
         self.assertEqual(len(global_state_mutation_violations(docstring)), 1)
+
+    def test_flags_global_state_mutation_not_restored_by_matching_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     settrace(tracer)\n"
+            "... finally:\n"
+            "...     chdir(original)\n"
+        )
+        self.assertEqual(
+            global_state_mutation_violations(docstring),
+            ["...     settrace(tracer)"],
+        )
+
+    def test_allows_each_mutation_restored_by_matching_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     chdir(tmp)\n"
+            "...     sys.path.insert(0, tmp)\n"
+            "... finally:\n"
+            "...     chdir(original)\n"
+            "...     sys.path.remove(tmp)\n"
+        )
+        self.assertEqual(global_state_mutation_violations(docstring), [])
+
+    def test_allows_fchdir_restored_by_chdir_in_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fchdir(fd)\n"
+            "... finally:\n"
+            "...     chdir(original)\n"
+        )
+        self.assertEqual(global_state_mutation_violations(docstring), [])
+
+    def test_allows_mutation_restored_by_outer_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     try:\n"
+            "...         settrace(tracer)\n"
+            "...     finally:\n"
+            "...         chdir(original)\n"
+            "... finally:\n"
+            "...     settrace(previous)\n"
+        )
+        self.assertEqual(global_state_mutation_violations(docstring), [])
 
     def test_ignores_prose_global_state_mentions(self) -> None:
         docstring = "This example calls chdir() and sys.path.insert() internally.\n"
