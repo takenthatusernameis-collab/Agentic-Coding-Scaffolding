@@ -393,6 +393,11 @@ _PROCESS_STATE_KIND_RES: dict[str, re.Pattern[str]] = {
     "setrecursionlimit": re.compile(r"\bsetrecursionlimit\s*\("),
     "set_int_max_str_digits": re.compile(r"\bset_int_max_str_digits\s*\("),
     "setswitchinterval": re.compile(r"\bsetswitchinterval\s*\("),
+    "umask": re.compile(r"\bos\.umask\s*\("),
+    "signal.signal": re.compile(r"\bsignal\.signal\s*\("),
+    "locale.setlocale": re.compile(r"\blocale\.setlocale\s*\("),
+    "threading.stack_size": re.compile(r"\bthreading\.stack_size\s*\("),
+    "socket.setdefaulttimeout": re.compile(r"\bsocket\.setdefaulttimeout\s*\("),
 }
 _PROCESS_STATE_MUTATION_RE = re.compile(
     "|".join(f"(?:{pattern.pattern})" for pattern in _PROCESS_STATE_KIND_RES.values())
@@ -958,6 +963,119 @@ class TestDoctestHermeticity(unittest.TestCase):
             "...     settrace(previous)\n"
         )
         self.assertEqual(global_state_mutation_violations(docstring), [])
+
+    def test_flags_umask_without_finally(self) -> None:
+        docstring = ">>> os.umask(0o022)\n>>> os.umask(0o077)\n"
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 2)
+
+    def test_flags_signal_signal_without_finally(self) -> None:
+        docstring = ">>> signal.signal(signal.SIGINT, handler)\n"
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 1)
+
+    def test_flags_locale_setlocale_without_finally(self) -> None:
+        docstring = (
+            ">>> locale.setlocale(locale.LC_ALL, 'C')\n"
+            ">>> locale.setlocale(locale.LC_ALL, 'en_US')\n"
+        )
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 2)
+
+    def test_flags_threading_stack_size_without_finally(self) -> None:
+        docstring = ">>> threading.stack_size(65536)\n>>> threading.stack_size(32768)\n"
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 2)
+
+    def test_flags_socket_setdefaulttimeout_without_finally(self) -> None:
+        docstring = ">>> socket.setdefaulttimeout(30.0)\n>>> socket.setdefaulttimeout(10.0)\n"
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 2)
+
+    def test_allows_umask_restored_by_matching_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     previous = os.umask(0o077)\n"
+            "... finally:\n"
+            "...     os.umask(previous)\n"
+        )
+        self.assertEqual(global_state_mutation_violations(docstring), [])
+
+    def test_allows_signal_signal_restored_by_matching_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     previous = signal.signal(signal.SIGINT, handler)\n"
+            "... finally:\n"
+            "...     signal.signal(signal.SIGINT, previous)\n"
+        )
+        self.assertEqual(global_state_mutation_violations(docstring), [])
+
+    def test_allows_locale_setlocale_restored_by_matching_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     previous = locale.setlocale(locale.LC_ALL, 'en_US')\n"
+            "... finally:\n"
+            "...     locale.setlocale(locale.LC_ALL, previous)\n"
+        )
+        self.assertEqual(global_state_mutation_violations(docstring), [])
+
+    def test_allows_threading_stack_size_restored_by_matching_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     previous = threading.stack_size(32768)\n"
+            "... finally:\n"
+            "...     threading.stack_size(previous)\n"
+        )
+        self.assertEqual(global_state_mutation_violations(docstring), [])
+
+    def test_allows_socket_setdefaulttimeout_restored_by_matching_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     previous = socket.setdefaulttimeout(10.0)\n"
+            "... finally:\n"
+            "...     socket.setdefaulttimeout(previous)\n"
+        )
+        self.assertEqual(global_state_mutation_violations(docstring), [])
+
+    def test_flags_umask_restored_by_unrelated_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     os.umask(0o077)\n"
+            "... finally:\n"
+            "...     chdir(original)\n"
+        )
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 1)
+
+    def test_flags_signal_signal_restored_by_unrelated_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     signal.signal(signal.SIGINT, handler)\n"
+            "... finally:\n"
+            "...     chdir(original)\n"
+        )
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 1)
+
+    def test_flags_locale_setlocale_restored_by_unrelated_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     locale.setlocale(locale.LC_ALL, 'en_US')\n"
+            "... finally:\n"
+            "...     chdir(original)\n"
+        )
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 1)
+
+    def test_flags_threading_stack_size_restored_by_unrelated_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     threading.stack_size(32768)\n"
+            "... finally:\n"
+            "...     chdir(original)\n"
+        )
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 1)
+
+    def test_flags_socket_setdefaulttimeout_restored_by_unrelated_finally(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     socket.setdefaulttimeout(10.0)\n"
+            "... finally:\n"
+            "...     chdir(original)\n"
+        )
+        self.assertEqual(len(global_state_mutation_violations(docstring)), 1)
 
     def test_ignores_prose_global_state_mentions(self) -> None:
         docstring = "This example calls chdir() and sys.path.insert() internally.\n"

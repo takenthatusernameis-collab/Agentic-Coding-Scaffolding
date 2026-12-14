@@ -96200,6 +96200,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Maintenance — doctest global-state hermeticity extended process-global mutator coverage (`tests/test_doctests.py`).** Extended `_PROCESS_STATE_KIND_RES` in `global_state_mutation_violations()` with five new process-global mutators that have a symmetric same-call restore: `os.umask`, `signal.signal`, `locale.setlocale`, `threading.stack_size`, `socket.setdefaulttimeout`. Added 15 tests (flags-without-finally, allows-with-matching-finally, and flags-with-unrelated-finally per kind); `TestDoctestHermeticity` grows from 51 to 66 tests. A repo-wide sweep found zero doctest example lines using any of these mutators, so the repo-wide `test_no_repository_doctest_mutates_global_state_without_finally` assertion stays green with no example conversions needed. No behavior change to any caller (test guard + docstring only).
+- **Functions added:** none (test guard + docstring only).
+- **Tests:** `tests/test_doctests.py` — 15 new tests for the five new mutator kinds; all 66 hermeticity tests pass; full suite 15113 passed (5 skipped).
+- **Documentation:** `PROJECT_STATUS.md`/`CHANGELOG.md`/`.kilo/next_task.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** maintenance (doctest-hermeticity guard coverage; no behavior change).
+- **Validation:** `python -m unittest tests.test_doctests.TestDoctestHermeticity` — 66 passed; `python -m unittest tests.test_doctests tests.test_env_utils tests.test_os_utils tests.test_scaffold_sync tests.test_public_api` — OK (828 tests, 1 skipped); `python -m unittest discover tests/` — 15113 passed (5 skipped); `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Maintenance — doctest environ hermeticity `patch.dict` scoping and per-variable `finally` restore (`tests/test_doctests.py`).** Tightened `environ_mutation_violations()`, the last docstring-level exemption among the three hermeticity guards: it previously returned clean for a whole docstring when any `patch.dict(os.environ, ...)` line appeared anywhere, and accepted a success-path `del`/`pop`/`unset_env*` restore. A mutation is now safe only when it sits lexically inside a `with patch.dict(os.environ, ...)` block (`_patch_dict_scoped_lines()`: lines indented deeper than the `with`, until dedent) or inside the `try` whose `finally` body removes/restores that same variable (`_finally_environ_restored_vars()` extracts per-variable names from enclosing `finally` bodies via the new `_environ_mutation()` classifier, unioned across enclosing `try` constructs so an outer `finally` can restore an inner mutation); `finally`-body restoration lines themselves are exempt, while a success-path `del`/`pop`/`unset_*`, an unrelated-variable `finally` restore, or a mutation before/after the `patch.dict` block is flagged. `environ.clear()` remains flagged unless inside a `patch.dict` block. Replaced `test_allows_environ_assignment_restored_by_del` and `test_allows_environ_assignment_restored_by_unset_helper` with success-path-flagging variants and added `test_allows_environ_assignment_restored_by_del_in_finally`, `test_allows_environ_assignment_restored_by_unset_in_finally`, `test_allows_environ_assignment_restored_by_outer_finally`, `test_flags_environ_assignment_restored_by_unrelated_finally`, `test_flags_environ_assignment_with_restore_inside_try_body`, `test_allows_mutating_helper_inside_patch_dict`, `test_flags_environ_assignment_after_patch_dict_block`, and `test_flags_environ_assignment_before_patch_dict_block`; `TestDoctestHermeticity` grows from 43 to 51 tests. A repo-wide sweep before starting confirmed the only environ-mutating example lines in the repository (`env_utils` `ensure_env`; `os_utils` `set_env_var`/`unset_env_var`) already sit inside `patch.dict` blocks, so the repo-wide assertion stays green with no example conversions needed. No behavior change to any caller (test guard + docstring only).
 - **Functions added:** none (test guard + docstring only).
 - **Tests:** `tests/test_doctests.py` — `patch.dict` lexical scoping and per-variable `finally` restore for the environ guard; 8 net new tests (8 added, 2 replaced); all 51 hermeticity tests pass; full suite 15094 passed (5 skipped).
@@ -135419,6 +135428,7 @@ __all__: list[str] = [
     "getlogin",
     "getgroups",
     "getgrouplist",
+    "initgroups",
     "get_pid",
     "get_platform_info",
     "get_ppid",
@@ -135927,6 +135937,42 @@ def getgrouplist(user: str, group: int) -> list[int]:
     if not hasattr(os, "getgrouplist"):
         raise NotImplementedError("getgrouplist is not available on this platform")
     return list(os.getgrouplist(user, group))
+
+
+def initgroups(user: str, group: int) -> None:
+    """Initialize the supplementary group access list for the calling process.
+
+    Delegates to :func:`os.initgroups`. Sets the groups the *user* belongs
+    to (as determined by the system group database), with *group* as the
+    primary group. Only available on Unix (requires privileges).
+
+    Args:
+        user: The user name (str).
+        group: The primary group ID (a non-negative int).
+
+    Raises:
+        TypeError: If *user* is not a str or *group* is not an int
+            (including ``bool``).
+        ValueError: If *group* is negative.
+        NotImplementedError: If the platform does not support ``initgroups``.
+        OSError: If the operation is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.initgroups`.
+
+    Examples:
+        >>> import os
+        >>> if hasattr(os, "initgroups"):
+        ...     initgroups is not None
+        True
+    """
+    if not isinstance(user, str):
+        raise TypeError("user must be a str")
+    if isinstance(group, bool) or not isinstance(group, int):
+        raise TypeError("group must be an int")
+    if group < 0:
+        raise ValueError("group must be non-negative")
+    if not hasattr(os, "initgroups"):
+        raise NotImplementedError("initgroups is not available on this platform")
+    os.initgroups(user, group)
 
 
 def getpriority(which: int, who: int) -> int:
@@ -141873,6 +141919,7 @@ from os_utils import (
     get_user_home,
     get_username,
     getgrouplist,
+    initgroups,
     getgroups,
     getloadavg,
     getlogin,
@@ -145182,6 +145229,30 @@ class TestGetgrouplist(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 getgrouplist("root", 0)
+
+
+class TestInitgroups(unittest.TestCase):
+    def test_initgroups_delegates_to_os_initgroups(self) -> None:
+        if not hasattr(os, "initgroups"):
+            self.skipTest("initgroups not available on this platform")
+        with mock.patch.object(os, "initgroups") as mocked:
+            initgroups("root", 0)
+        mocked.assert_called_once_with("root", 0)
+
+    def test_initgroups_type_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            initgroups(123, 0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            initgroups("root", True)
+
+    def test_initgroups_value_error(self) -> None:
+        with self.assertRaises(ValueError):
+            initgroups("root", -1)
+
+    def test_initgroups_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                initgroups("root", 0)
 
 
 class TestGetpgid(unittest.TestCase):
