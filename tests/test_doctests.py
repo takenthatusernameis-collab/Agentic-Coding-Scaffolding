@@ -222,14 +222,50 @@ def global_state_mutation_violations(docstring: str) -> list[str]:
     the mutated state leaks into every later example (and, for ``chdir``,
     can strand the process in a deleted directory).
     """
-    lines = [
-        line.strip()
-        for line in docstring.splitlines()
-        if line.strip().startswith((">>>", "..."))
-    ]
-    if any(_FINALLY_RE.search(line) for line in lines):
+    examples: list[tuple[int, str, str]] = []
+    for raw in docstring.splitlines():
+        stripped = raw.strip()
+        if stripped.startswith((">>>", "...")):
+            content = stripped[3:]
+            if content.startswith(" "):
+                content = content[1:]
+            examples.append((len(content) - len(content.lstrip()), content, stripped))
+    if not examples:
         return []
-    return [line for line in lines if _PROCESS_STATE_MUTATION_RE.search(line)]
+    exempt: set[int] = set()
+    i = 0
+    n = len(examples)
+    while i < n:
+        indent, content, _ = examples[i]
+        if content.startswith("try:"):
+            j = i + 1
+            finally_idx = None
+            while j < n:
+                jndent, jcontent, _ = examples[j]
+                if jndent < indent:
+                    break
+                if jndent == indent and jcontent.startswith("finally:"):
+                    finally_idx = j
+                    break
+                j += 1
+            if finally_idx is not None:
+                for k in range(i + 1, finally_idx):
+                    kndent, _, _ = examples[k]
+                    if kndent > indent:
+                        exempt.add(k)
+                for k in range(finally_idx + 1, n):
+                    kndent, _, _ = examples[k]
+                    if kndent <= indent:
+                        break
+                    exempt.add(k)
+        i += 1
+    violations: list[str] = []
+    for idx, (_, content, original) in enumerate(examples):
+        if idx in exempt:
+            continue
+        if _PROCESS_STATE_MUTATION_RE.search(content):
+            violations.append(original)
+    return violations
 
 
 def _docstring_violations(
