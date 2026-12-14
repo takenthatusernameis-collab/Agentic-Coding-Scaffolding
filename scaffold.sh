@@ -53255,8 +53255,9 @@ def get_env(key: str, default: Optional[str] = None) -> Optional[str]:
 
     Example:
         >>> import os
-        >>> os.environ.pop("MISSING_VAR", None)
-        >>> get_env("MISSING_VAR", "fallback")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {}, clear=True):
+        ...     get_env("MISSING_VAR", "fallback")
         'fallback'
     """
     if not isinstance(key, str):
@@ -53279,8 +53280,9 @@ def get_env_required(key: str) -> str:
 
     Example:
         >>> import os
-        >>> os.environ["MY_VAR"] = "hello"
-        >>> get_env_required("MY_VAR")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"MY_VAR": "hello"}):
+        ...     get_env_required("MY_VAR")
         'hello'
     """
     if not isinstance(key, str):
@@ -53307,8 +53309,9 @@ def get_env_int(key: str, default: Optional[int] = None) -> Optional[int]:
 
     Example:
         >>> import os
-        >>> os.environ["PORT"] = "8080"
-        >>> get_env_int("PORT")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"PORT": "8080"}):
+        ...     get_env_int("PORT")
         8080
     """
     if not isinstance(key, str):
@@ -53340,8 +53343,9 @@ def get_env_float(key: str, default: Optional[float] = None) -> Optional[float]:
 
     Example:
         >>> import os
-        >>> os.environ["RATIO"] = "3.14"
-        >>> get_env_float("RATIO")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"RATIO": "3.14"}):
+        ...     get_env_float("RATIO")
         3.14
     """
     if not isinstance(key, str):
@@ -53377,8 +53381,9 @@ def get_env_bool(key: str, default: Optional[bool] = None) -> Optional[bool]:
 
     Example:
         >>> import os
-        >>> os.environ["DEBUG"] = "true"
-        >>> get_env_bool("DEBUG")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"DEBUG": "true"}):
+        ...     get_env_bool("DEBUG")
         True
     """
     if not isinstance(key, str):
@@ -53433,8 +53438,9 @@ def ensure_env(key: str, default: str) -> str:
 
     Example:
         >>> import os
-        >>> os.environ.pop("NEW_VAR", None)
-        >>> ensure_env("NEW_VAR", "default")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {}, clear=True):
+        ...     ensure_env("NEW_VAR", "default")
         'default'
     """
     if not isinstance(key, str):
@@ -53479,8 +53485,9 @@ def prefix_env(prefix: str) -> Dict[str, str]:
 
     Example:
         >>> import os
-        >>> os.environ["APP_DEBUG"] = "1"
-        >>> prefix_env("APP_")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"APP_DEBUG": "1"}, clear=True):
+        ...     prefix_env("APP_")
         {'APP_DEBUG': '1'}
     """
     if not isinstance(prefix, str):
@@ -96189,6 +96196,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Maintenance — doctest environ hermeticity (`env_utils.py`, `os_utils.py`, `tests/test_doctests.py`).** Eliminated the residual non-hermetic doctest class the temp-path guard did not cover: examples that mutate `os.environ` without restoring it. Seven `env_utils` examples (`get_env`, `get_env_required`, `get_env_int`, `get_env_float`, `get_env_bool`, `ensure_env`, `prefix_env`) assigned generic names (`MY_VAR`, `PORT`, `DEBUG`, ...) or `pop`ped variables outright — leaking into standalone `python -m doctest` runs and destroying pre-existing host values — and `prefix_env`'s exact-dict expectation assumed no other `APP_*` variables existed. Three `os_utils` examples (`get_env_var`, `set_env_var`, `unset_env_var`) cleaned up with a success-path `del os.environ[...]` that leaks when an example fails and does not restore a pre-existing value. All 10 now wrap their mutations in `unittest.mock.patch.dict(os.environ, ...)` (restores on exit even on failure; `clear=True` where absence or an exact match matters, notably `prefix_env`); a repo-wide sweep confirmed no other module's examples mutate the environment. Added a regression guard: `environ_mutation_violations()` in `tests/test_doctests.py` flags unrestored `environ[...]` assignments, `environ.pop`/`clear`/`update`/`setdefault`, and unrestored `set_env`/`ensure_env`/`set_env_var`/`putenv` calls (same-variable `del`/`pop`/`unset_env*` restoration and `patch.dict(os.environ, ...)` stay allowed), asserted clean repo-wide. Verified with a polluted host environment (`MY_VAR=orig`, `APP_OUTSIDE=leaked` preset) that standalone doctests pass and leave `os.environ` unchanged. No behavior change to any caller (docstring examples and one test module only).
+- **Functions added:** none (doctest examples + test guard only).
+- **Tests:** `tests/test_doctests.py` — added `environ_mutation_violations()` (and generalized `_docstring_violations()` to take a checker) plus 7 `TestDoctestHermeticity` cases (flags unrestored assignment/pop/helper-call; allows `del`/`unset_env*` restoration and `patch.dict(os.environ, ...)`; repo-wide clean assertion) — 18 tests in the file total.
+- **Documentation:** `PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** maintenance (doctest environ hermeticity; standalone-run state pollution and host-value destruction).
+- **Validation:** `python -m doctest env_utils.py os_utils.py` — OK (401 examples); polluted-environment standalone run — `os.environ` unchanged after all `env_utils` examples; `python -m unittest tests.test_doctests tests.test_env_utils tests.test_os_utils` — 752 passed (1 skipped); `python -m unittest discover tests/` — 15057 passed (5 skipped); `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Maintenance — doctest hermeticity (`file_utils.py`, `shutil_utils.py`, `json_utils.py`, `logging_handlers_utils.py`, `calendar_utils.py`, `asyncio_streams_utils.py`, `tests/test_doctests.py`).** Audited every doctest example for tempfile/network/time/random dependence and eliminated the non-hermetic filesystem patterns: 14 `file_utils` and 3 `shutil_utils` examples built paths from `tempfile.gettempdir()` joined with fixed `kilo_*` filenames (parallel runs collide, and a stale leftover makes absence/append examples observe prior state); 4 `json_utils` examples used literal `/tmp/kilo_*_doctest.*` paths and left the files behind (also non-portable off POSIX); `json_utils.read_json_safe` and the three `logging_handlers_utils` factory examples leaked a bare `tempfile.mkdtemp()` directory that was never removed. All of these now use a per-example `tempfile.TemporaryDirectory` (handlers are closed before the directory is removed). `calendar_utils.timegm` compared two separate `time.gmtime()` calls, which flips at a second boundary; it now captures one `now` value and compares against it. `asyncio_streams_utils.connect_unix` illustrated a fixed `/tmp/socket` path; its example now builds the socket path inside a `TemporaryDirectory`. Seeded/shape-only random checks (`random_utils`), `socketpair` round-trips, and the `+SKIP` timing examples were verified hermetic and left unchanged. Added a regression guard in `tests/test_doctests.py`: a `TestDoctestHermeticity` suite (7 tests) whose scanner flags `gettempdir()` paths, literal `"/tmp/..."` paths, and `mkdtemp()` without `rmtree` cleanup in any doctest example (prose mentions and cleaned-up `mkdtemp` stay allowed), and asserts the whole repository is clean — it caught the `connect_unix` fixed socket path on first run. No behavior change to any caller (docstring examples and one test module only).
 - **Functions added:** none (doctest examples + test guard only).
 - **Tests:** `tests/test_doctests.py` — added `hermeticity_violations()`/`_docstring_violations()` helpers and `TestDoctestHermeticity` (7 tests: scanner flags fixed-temp/literal-tmp/leaking-mkdtemp, allows cleaned `mkdtemp`/`TemporaryDirectory`/prose, and a repo-wide no-violations assertion).
@@ -136784,12 +136800,13 @@ def get_env_var(name: str, default: Optional[str] = None) -> Optional[str]:
 
     Examples:
         >>> import os
-        >>> os.environ["TEST_OS_UTILS_VAR"] = "hello"
-        >>> get_env_var("TEST_OS_UTILS_VAR")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"TEST_OS_UTILS_VAR": "hello"}, clear=True):
+        ...     get_env_var("TEST_OS_UTILS_VAR")
         'hello'
-        >>> get_env_var("NONEXISTENT_OS_UTILS_VAR", "default")
+        >>> with patch.dict(os.environ, {}, clear=True):
+        ...     get_env_var("NONEXISTENT_OS_UTILS_VAR", "default")
         'default'
-        >>> del os.environ["TEST_OS_UTILS_VAR"]
     """
     if not isinstance(name, str):
         raise TypeError("name must be a string")
@@ -136807,10 +136824,12 @@ def set_env_var(name: str, value: str) -> None:
         TypeError: If ``name`` or ``value`` is not a string.
 
     Examples:
-        >>> set_env_var("TEST_OS_UTILS_SET", "value")
-        >>> get_env_var("TEST_OS_UTILS_SET")
+        >>> import os
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {}, clear=True):
+        ...     set_env_var("TEST_OS_UTILS_SET", "value")
+        ...     get_env_var("TEST_OS_UTILS_SET")
         'value'
-        >>> del os.environ["TEST_OS_UTILS_SET"]
     """
     if not isinstance(name, str):
         raise TypeError("name must be a string")
@@ -136829,9 +136848,11 @@ def unset_env_var(name: str) -> None:
         TypeError: If ``name`` is not a string.
 
     Examples:
-        >>> os.environ["TEST_OS_UTILS_UNSET"] = "value"
-        >>> unset_env_var("TEST_OS_UTILS_UNSET")
-        >>> get_env_var("TEST_OS_UTILS_UNSET") is None
+        >>> import os
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"TEST_OS_UTILS_UNSET": "value"}):
+        ...     unset_env_var("TEST_OS_UTILS_UNSET")
+        ...     get_env_var("TEST_OS_UTILS_UNSET") is None
         True
     """
     if not isinstance(name, str):

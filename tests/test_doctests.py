@@ -22,6 +22,17 @@ that expects absence fail, and append/read examples observe prior contents).
 A bare ``tempfile.mkdtemp()`` leaks its directory unless the same example
 removes it (for example with :func:`shutil.rmtree`). The
 ``TestDoctestHermeticity`` suite below enforces those rules.
+
+Examples must likewise be hermetic with respect to ``os.environ``: setting,
+deleting, or mutating a variable through a helper (``set_env``,
+``ensure_env``, ``set_env_var``, ``unset_env_var``, ``os.putenv``, ...) leaks
+into standalone ``python -m doctest`` runs even though the runner above
+snapshots and restores the environment. Such an example must either wrap its
+mutations in ``unittest.mock.patch.dict(os.environ, ...)`` (which restores the
+previous environment on exit, even when the example fails; ``clear=True``
+also makes exact-match examples such as ``prefix_env`` independent of the
+variables the host already defines) or remove/restore every variable it sets
+before the example ends. The same suite enforces this rule.
 """
 
 import ast
@@ -31,6 +42,7 @@ import io
 import os
 import re
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
@@ -74,7 +86,83 @@ def hermeticity_violations(docstring: str) -> list[str]:
     return violations
 
 
-def _docstring_violations(path: Path) -> list[str]:
+_ENVIRON_ASSIGN_RE = re.compile(r"""\benviron\s*\[\s*["']([^"']+)["']\s*\]\s*(?::=|\|=|=(?!=))""")
+_ENVIRON_ANY_ASSIGN_RE = re.compile(r"\benviron\s*\[[^\]]+\]\s*(?::=|\|=|=(?!=))")
+_ENVIRON_DELETE_RE = re.compile(
+    r"""\bdel\b.*?\benviron\s*\[\s*["']([^"']+)["']\s*\]"""
+    r"""|\benviron\.pop\s*\(\s*["']([^"']+)["']"""
+    r"""|\b(?:unset_env|unset_env_var|unsetenv)\s*\(\s*["']([^"']+)["']"""
+)
+_ENVIRON_SET_RE = re.compile(
+    r"""\benviron\.setdefault\s*\(\s*["']([^"']+)["']"""
+    r"""|\b(?:set_env_var|ensure_env|set_env|putenv)\s*\(\s*["']([^"']+)["']"""
+)
+_ENVIRON_UPDATE_RE = re.compile(r"\benviron\.update\s*\((.*)")
+_ENVIRON_KEY_RE = re.compile(r"""["']([^"']+)["']\s*:""")
+
+
+def environ_mutation_violations(docstring: str) -> list[str]:
+    """Return doctest example lines that mutate ``os.environ`` without restoring it.
+
+    Only lines that are part of a doctest example (``>>>``/``...`` prompts)
+    are inspected. A docstring that patches ``os.environ`` with
+    ``unittest.mock.patch.dict`` is always safe: the context manager restores
+    the previous environment on exit, even if the example fails. Otherwise a
+    line that sets a named variable (an ``environ[...]`` assignment,
+    ``environ.update``/``setdefault``, or a mutating helper such as
+    ``set_env``/``ensure_env``/``set_env_var``) is a violation unless a later
+    line removes that same variable (``del os.environ[...]``,
+    ``os.environ.pop(...)``, or ``unset_env``/``unset_env_var``). Deleting a
+    variable that the example did not set is itself a violation, because it
+    destroys a value the host process may have defined.
+    """
+    lines = [
+        line.strip()
+        for line in docstring.splitlines()
+        if line.strip().startswith((">>>", "..."))
+    ]
+    if any("patch.dict(os.environ" in line for line in lines):
+        return []
+    violations: list[str] = []
+    pending: dict[str, str] = {}
+    for line in lines:
+        if "environ.clear()" in line:
+            violations.append(line)
+            continue
+        delete = _ENVIRON_DELETE_RE.search(line)
+        if delete is not None:
+            var = next(group for group in delete.groups() if group is not None)
+            if var in pending:
+                del pending[var]
+            else:
+                violations.append(line)
+            continue
+        assign = _ENVIRON_ASSIGN_RE.search(line)
+        if assign is not None:
+            pending.setdefault(assign.group(1), line)
+            continue
+        setter = _ENVIRON_SET_RE.search(line)
+        if setter is not None:
+            var = next(group for group in setter.groups() if group is not None)
+            pending.setdefault(var, line)
+            continue
+        update = _ENVIRON_UPDATE_RE.search(line)
+        if update is not None:
+            keys = _ENVIRON_KEY_RE.findall(update.group(1))
+            if not keys:
+                violations.append(line)
+            for key in keys:
+                pending.setdefault(key, line)
+            continue
+        if _ENVIRON_ANY_ASSIGN_RE.search(line) is not None:
+            violations.append(line)
+    violations.extend(line for line in pending.values() if line not in violations)
+    return violations
+
+
+def _docstring_violations(
+    path: Path, checker: Callable[[str], list[str]] = hermeticity_violations
+) -> list[str]:
     """Return ``path:name: line`` entries for every non-hermetic doctest."""
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -92,7 +180,7 @@ def _docstring_violations(path: Path) -> list[str]:
         if not docstring or ">>>" not in docstring:
             continue
         name = getattr(node, "name", "<module>")
-        for line in hermeticity_violations(docstring):
+        for line in checker(docstring):
             findings.append(f"{path.name}:{name}: {line}")
     return findings
 
@@ -144,7 +232,8 @@ class TestDoctests(unittest.TestCase):
 
 
 class TestDoctestHermeticity(unittest.TestCase):
-    """Doctest examples must not use shared or leaking temp locations."""
+    """Doctest examples must not use shared/leaking temp locations or mutate
+    ``os.environ`` without restoring it."""
 
     def test_flags_gettempdir_fixed_path(self) -> None:
         docstring = '>>> path = os.path.join(tempfile.gettempdir(), "x.txt")\n'
@@ -182,6 +271,47 @@ class TestDoctestHermeticity(unittest.TestCase):
             if path.name.startswith("_"):
                 continue
             findings.extend(_docstring_violations(path))
+        self.assertEqual(findings, [], "\n".join(findings))
+
+    def test_flags_environ_assignment_without_restore(self) -> None:
+        docstring = '>>> os.environ["MY_VAR"] = "hello"\n'
+        self.assertEqual(len(environ_mutation_violations(docstring)), 1)
+
+    def test_flags_environ_pop_without_restore(self) -> None:
+        docstring = '>>> os.environ.pop("MY_VAR", None)\n'
+        self.assertEqual(len(environ_mutation_violations(docstring)), 1)
+
+    def test_flags_mutating_helper_call_without_restore(self) -> None:
+        docstring = '>>> set_env_var("MY_VAR", "hello")\n'
+        self.assertEqual(len(environ_mutation_violations(docstring)), 1)
+
+    def test_allows_environ_assignment_restored_by_del(self) -> None:
+        docstring = (
+            '>>> os.environ["MY_VAR"] = "hello"\n'
+            '>>> del os.environ["MY_VAR"]\n'
+        )
+        self.assertEqual(environ_mutation_violations(docstring), [])
+
+    def test_allows_environ_assignment_restored_by_unset_helper(self) -> None:
+        docstring = (
+            '>>> os.environ["MY_VAR"] = "hello"\n'
+            '>>> unset_env_var("MY_VAR")\n'
+        )
+        self.assertEqual(environ_mutation_violations(docstring), [])
+
+    def test_allows_patch_dict_environ(self) -> None:
+        docstring = (
+            ">>> with patch.dict(os.environ, {\"APP_DEBUG\": \"1\"}, clear=True):\n"
+            '...     prefix_env("APP_")\n'
+        )
+        self.assertEqual(environ_mutation_violations(docstring), [])
+
+    def test_no_repository_doctest_mutates_environ_without_restore(self) -> None:
+        findings: list[str] = []
+        for path in sorted(REPOSITORY_ROOT.glob("*.py")):
+            if path.name.startswith("_"):
+                continue
+            findings.extend(_docstring_violations(path, environ_mutation_violations))
         self.assertEqual(findings, [], "\n".join(findings))
 
 

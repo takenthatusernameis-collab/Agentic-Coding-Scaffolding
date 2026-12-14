@@ -1509,12 +1509,13 @@ def get_env_var(name: str, default: Optional[str] = None) -> Optional[str]:
 
     Examples:
         >>> import os
-        >>> os.environ["TEST_OS_UTILS_VAR"] = "hello"
-        >>> get_env_var("TEST_OS_UTILS_VAR")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"TEST_OS_UTILS_VAR": "hello"}, clear=True):
+        ...     get_env_var("TEST_OS_UTILS_VAR")
         'hello'
-        >>> get_env_var("NONEXISTENT_OS_UTILS_VAR", "default")
+        >>> with patch.dict(os.environ, {}, clear=True):
+        ...     get_env_var("NONEXISTENT_OS_UTILS_VAR", "default")
         'default'
-        >>> del os.environ["TEST_OS_UTILS_VAR"]
     """
     if not isinstance(name, str):
         raise TypeError("name must be a string")
@@ -1532,10 +1533,12 @@ def set_env_var(name: str, value: str) -> None:
         TypeError: If ``name`` or ``value`` is not a string.
 
     Examples:
-        >>> set_env_var("TEST_OS_UTILS_SET", "value")
-        >>> get_env_var("TEST_OS_UTILS_SET")
+        >>> import os
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {}, clear=True):
+        ...     set_env_var("TEST_OS_UTILS_SET", "value")
+        ...     get_env_var("TEST_OS_UTILS_SET")
         'value'
-        >>> del os.environ["TEST_OS_UTILS_SET"]
     """
     if not isinstance(name, str):
         raise TypeError("name must be a string")
@@ -1554,9 +1557,11 @@ def unset_env_var(name: str) -> None:
         TypeError: If ``name`` is not a string.
 
     Examples:
-        >>> os.environ["TEST_OS_UTILS_UNSET"] = "value"
-        >>> unset_env_var("TEST_OS_UTILS_UNSET")
-        >>> get_env_var("TEST_OS_UTILS_UNSET") is None
+        >>> import os
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"TEST_OS_UTILS_UNSET": "value"}):
+        ...     unset_env_var("TEST_OS_UTILS_UNSET")
+        ...     get_env_var("TEST_OS_UTILS_UNSET") is None
         True
     """
     if not isinstance(name, str):

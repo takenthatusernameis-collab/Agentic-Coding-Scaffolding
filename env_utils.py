@@ -39,8 +39,9 @@ def get_env(key: str, default: Optional[str] = None) -> Optional[str]:
 
     Example:
         >>> import os
-        >>> os.environ.pop("MISSING_VAR", None)
-        >>> get_env("MISSING_VAR", "fallback")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {}, clear=True):
+        ...     get_env("MISSING_VAR", "fallback")
         'fallback'
     """
     if not isinstance(key, str):
@@ -63,8 +64,9 @@ def get_env_required(key: str) -> str:
 
     Example:
         >>> import os
-        >>> os.environ["MY_VAR"] = "hello"
-        >>> get_env_required("MY_VAR")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"MY_VAR": "hello"}):
+        ...     get_env_required("MY_VAR")
         'hello'
     """
     if not isinstance(key, str):
@@ -91,8 +93,9 @@ def get_env_int(key: str, default: Optional[int] = None) -> Optional[int]:
 
     Example:
         >>> import os
-        >>> os.environ["PORT"] = "8080"
-        >>> get_env_int("PORT")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"PORT": "8080"}):
+        ...     get_env_int("PORT")
         8080
     """
     if not isinstance(key, str):
@@ -124,8 +127,9 @@ def get_env_float(key: str, default: Optional[float] = None) -> Optional[float]:
 
     Example:
         >>> import os
-        >>> os.environ["RATIO"] = "3.14"
-        >>> get_env_float("RATIO")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"RATIO": "3.14"}):
+        ...     get_env_float("RATIO")
         3.14
     """
     if not isinstance(key, str):
@@ -161,8 +165,9 @@ def get_env_bool(key: str, default: Optional[bool] = None) -> Optional[bool]:
 
     Example:
         >>> import os
-        >>> os.environ["DEBUG"] = "true"
-        >>> get_env_bool("DEBUG")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"DEBUG": "true"}):
+        ...     get_env_bool("DEBUG")
         True
     """
     if not isinstance(key, str):
@@ -217,8 +222,9 @@ def ensure_env(key: str, default: str) -> str:
 
     Example:
         >>> import os
-        >>> os.environ.pop("NEW_VAR", None)
-        >>> ensure_env("NEW_VAR", "default")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {}, clear=True):
+        ...     ensure_env("NEW_VAR", "default")
         'default'
     """
     if not isinstance(key, str):
@@ -263,8 +269,9 @@ def prefix_env(prefix: str) -> Dict[str, str]:
 
     Example:
         >>> import os
-        >>> os.environ["APP_DEBUG"] = "1"
-        >>> prefix_env("APP_")
+        >>> from unittest.mock import patch
+        >>> with patch.dict(os.environ, {"APP_DEBUG": "1"}, clear=True):
+        ...     prefix_env("APP_")
         {'APP_DEBUG': '1'}
     """
     if not isinstance(prefix, str):
