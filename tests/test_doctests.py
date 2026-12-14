@@ -20,8 +20,17 @@ or a literal ``"/tmp/..."`` path. Fixed names collide when examples run in
 parallel and leak stale state between runs (a leftover file makes an example
 that expects absence fail, and append/read examples observe prior contents).
 A bare ``tempfile.mkdtemp()`` leaks its directory unless the same example
-removes it (for example with :func:`shutil.rmtree`). The
-``TestDoctestHermeticity`` suite below enforces those rules.
+removes it (for example with :func:`shutil.rmtree`). Creating a tempfile
+with ``delete=False``, or a file with ``tempfile.mkstemp()``, likewise leaks
+unless the same example removes it from a ``finally`` clause (which runs even
+when the example fails) -- manual removal on the success path alone is not
+enough, because a failed example never reaches it. The preferred pattern is
+a per-example :class:`tempfile.TemporaryDirectory`, or a
+``NamedTemporaryFile`` left at its default ``delete=True`` so the context
+manager removes it on close; an example that truly needs a raw descriptor
+opens one explicitly inside a ``TemporaryDirectory`` (``os.open``) and
+closes it in a ``finally`` clause. The ``TestDoctestHermeticity`` suite
+below enforces those rules.
 
 Examples must likewise be hermetic with respect to ``os.environ``: setting,
 deleting, or mutating a variable through a helper (``set_env``,
@@ -61,15 +70,23 @@ def _iter_module_names():
     ]
 
 
+_DELETE_FALSE_RE = re.compile(r"\bdelete\s*=\s*False\b")
+_MKSTEMP_RE = re.compile(r"\bmkstemp\s*\(")
+_FINALLY_RE = re.compile(r"\bfinally\s*:")
+
+
 def hermeticity_violations(docstring: str) -> list[str]:
     """Return doctest example lines that use a shared or leaking temp path.
 
     Only lines that are part of a doctest example (``>>>``/``...`` prompts)
     are inspected; prose mentioning a temp helper is not a violation. A line
     is a violation when it builds a path from ``tempfile.gettempdir()``,
-    assigns a literal ``"/tmp/..."`` path, or calls ``tempfile.mkdtemp()``
+    assigns a literal ``"/tmp/..."`` path, calls ``tempfile.mkdtemp()``
     when no example line in the same docstring removes the directory tree
-    (``shutil.rmtree``).
+    (``shutil.rmtree``), or creates a tempfile with ``delete=False`` / a
+    file with ``mkstemp()`` when no example line in the same docstring
+    cleans up from a ``finally`` clause (success-path-only removal leaks
+    when the example fails before reaching it).
     """
     lines = [
         line.strip()
@@ -77,11 +94,16 @@ def hermeticity_violations(docstring: str) -> list[str]:
         if line.strip().startswith((">>>", "..."))
     ]
     cleaned = any("rmtree" in line for line in lines)
+    cleaned_in_finally = any(_FINALLY_RE.search(line) for line in lines)
     violations: list[str] = []
     for line in lines:
         if "gettempdir()" in line or re.search(r'["\']/tmp/', line):
             violations.append(line)
         elif "mkdtemp()" in line and not cleaned:
+            violations.append(line)
+        elif _DELETE_FALSE_RE.search(line) and not cleaned_in_finally:
+            violations.append(line)
+        elif _MKSTEMP_RE.search(line) and not cleaned_in_finally:
             violations.append(line)
     return violations
 
@@ -258,6 +280,44 @@ class TestDoctestHermeticity(unittest.TestCase):
         docstring = (
             ">>> with tempfile.TemporaryDirectory() as tmp:\n"
             '...     path = os.path.join(tmp, "x.txt")\n'
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_delete_false_without_finally_cleanup(self) -> None:
+        docstring = (
+            '>>> with tempfile.NamedTemporaryFile(delete=False) as fh:\n'
+            "...     path = fh.name\n"
+            ">>> os.unlink(path)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_delete_false_with_spaces(self) -> None:
+        docstring = '>>> tempfile.NamedTemporaryFile(delete = False)\n'
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_delete_false_with_finally_cleanup(self) -> None:
+        docstring = (
+            '>>> with tempfile.NamedTemporaryFile(delete=False) as fh:\n'
+            "...     path = fh.name\n"
+            ">>> try:\n"
+            "...     pass\n"
+            "... finally:\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_without_finally_cleanup(self) -> None:
+        docstring = ">>> fd, path = tempfile.mkstemp()\n>>> os.close(fd)\n"
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup(self) -> None:
+        docstring = (
+            ">>> fd, path = tempfile.mkstemp()\n"
+            ">>> try:\n"
+            "...     pass\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(path)\n"
         )
         self.assertEqual(hermeticity_violations(docstring), [])
 

@@ -66,13 +66,13 @@ def parse(path: Union[str, os.PathLike[str]]) -> Document:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
-        ...     path = fh.name
-        ...     _ = fh.write(b"<root><child>text</child></root>")
-        >>> doc = parse(path)
-        >>> doc.documentElement.tagName
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.xml")
+        ...     with open(path, "wb") as fh:
+        ...         _ = fh.write(b"<root><child>text</child></root>")
+        ...     doc = parse(path)
+        ...     doc.documentElement.tagName
         'root'
-        >>> os.remove(path)
     """
     if not isinstance(path, (str, os.PathLike)):
         raise TypeError("path must be a string or path-like object")

@@ -49,14 +49,16 @@ def read_csv(
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as fh:
-        ...     path = fh.name
-        ...     _ = fh.write(b"name,age\\nAlice,30\\n")
-        >>> read_csv(path, delimiter=",")
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.csv")
+        ...     with open(path, "w", newline="") as fh:
+        ...         _ = fh.write("name,age\\nAlice,30\\n")
+        ...     by_delimiter = read_csv(path, delimiter=",")
+        ...     by_dialect = read_csv(path, dialect="excel")
+        >>> by_delimiter
         [{'name': 'Alice', 'age': '30'}]
-        >>> read_csv(path, dialect="excel")
+        >>> by_dialect
         [{'name': 'Alice', 'age': '30'}]
-        >>> os.remove(path)
     """
     if dialect is not None:
         if isinstance(dialect, str):
@@ -101,14 +103,16 @@ def read_csv_as_lists(
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as fh:
-        ...     path = fh.name
-        ...     _ = fh.write(b"name,age\\nAlice,30\\n")
-        >>> read_csv_as_lists(path, delimiter=",")
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.csv")
+        ...     with open(path, "w", newline="") as fh:
+        ...         _ = fh.write("name,age\\nAlice,30\\n")
+        ...     by_delimiter = read_csv_as_lists(path, delimiter=",")
+        ...     by_dialect = read_csv_as_lists(path, dialect="excel")
+        >>> by_delimiter
         [['name', 'age'], ['Alice', '30']]
-        >>> read_csv_as_lists(path, dialect="excel")
+        >>> by_dialect
         [['name', 'age'], ['Alice', '30']]
-        >>> os.remove(path)
     """
     if dialect is not None:
         if isinstance(dialect, str):

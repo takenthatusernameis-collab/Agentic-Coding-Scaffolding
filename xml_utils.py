@@ -56,13 +56,13 @@ def parse_xml(path: Union[str, os.PathLike[str]]) -> ET.ElementTree[ET.Element]:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
-        ...     path = fh.name
-        ...     _ = fh.write(b"<root><child>text</child></root>")
-        >>> tree = parse_xml(path)
-        >>> tree.getroot().tag
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.xml")
+        ...     with open(path, "wb") as fh:
+        ...         _ = fh.write(b"<root><child>text</child></root>")
+        ...     tree = parse_xml(path)
+        ...     tree.getroot().tag
         'root'
-        >>> os.remove(path)
     """
     if not isinstance(path, (str, os.PathLike)):
         raise TypeError("path must be a string or path-like object")
@@ -122,19 +122,19 @@ def iterparse(
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
-        ...     path = fh.name
-        ...     _ = fh.write(b"<root><child>text</child></root>")
-        >>> pairs = [(event, elem.tag) for event, elem in iterparse(path)]
-        >>> pairs
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.xml")
+        ...     with open(path, "wb") as fh:
+        ...         _ = fh.write(b"<root><child>text</child></root>")
+        ...     first = [(event, elem.tag) for event, elem in iterparse(path)]
+        ...     pairs = [
+        ...         (event, elem.tag)
+        ...         for event, elem in iterparse(path, events=("start", "end"))
+        ...     ]
+        >>> first
         [('end', 'child'), ('end', 'root')]
-        >>> pairs = [
-        ...     (event, elem.tag)
-        ...     for event, elem in iterparse(path, events=("start", "end"))
-        ... ]
         >>> pairs
         [('start', 'root'), ('start', 'child'), ('end', 'child'), ('end', 'root')]
-        >>> os.remove(path)
     """
     if not isinstance(source, (str, os.PathLike)) and not hasattr(source, "read"):
         raise TypeError("source must be a string, path-like, or file-like object")

@@ -84,13 +84,13 @@ def append_bytes(path: Union[str, Path], data: bytes) -> None:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
-        ...     _ = f.write(b"first\\n")
-        ...     p = f.name
-        >>> append_bytes(p, b"second\\n")
-        >>> read_bytes(p)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = os.path.join(tmp, "data.bin")
+        ...     with open(p, "wb") as f:
+        ...         _ = f.write(b"first\\n")
+        ...     append_bytes(p, b"second\\n")
+        ...     read_bytes(p)
         b'first\\nsecond\\n'
-        >>> os.unlink(p)
     """
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a string or path-like object")
@@ -226,17 +226,19 @@ def has_lines(path: Union[str, Path]) -> bool:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
-        ...     _ = f.write("hello\\nworld\\n")
-        ...     p = f.name
-        >>> has_lines(p)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = os.path.join(tmp, "lines.txt")
+        ...     e = os.path.join(tmp, "empty.txt")
+        ...     with open(p, "w") as f:
+        ...         _ = f.write("hello\\nworld\\n")
+        ...     with open(e, "w") as f:
+        ...         _ = f.write("")
+        ...     nonempty = has_lines(p)
+        ...     empty = has_lines(e)
+        >>> nonempty
         True
-        >>> with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
-        ...     _ = f.write("")
-        ...     e = f.name
-        >>> has_lines(e)
+        >>> empty
         False
-        >>> os.unlink(p); os.unlink(e)
     """
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a string or path-like object")
@@ -259,12 +261,12 @@ def read_bytes(path: Union[str, Path]) -> bytes:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
-        ...     _ = f.write(b"binary data")
-        ...     p = f.name
-        >>> read_bytes(p)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = os.path.join(tmp, "data.bin")
+        ...     with open(p, "wb") as f:
+        ...         _ = f.write(b"binary data")
+        ...     read_bytes(p)
         b'binary data'
-        >>> os.unlink(p)
     """
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a string or path-like object")
@@ -289,12 +291,12 @@ def read_text(path: Union[str, Path], encoding: str = "utf-8") -> str:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
-        ...     _ = f.write("text data")
-        ...     p = f.name
-        >>> read_text(p)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = os.path.join(tmp, "data.txt")
+        ...     with open(p, "w") as f:
+        ...         _ = f.write("text data")
+        ...     read_text(p)
         'text data'
-        >>> os.unlink(p)
     """
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a string or path-like object")
@@ -316,12 +318,11 @@ def write_bytes(path: Union[str, Path], data: bytes) -> None:
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
-        ...     p = f.name
-        >>> write_bytes(p, b"binary data")
-        >>> read_bytes(p)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = os.path.join(tmp, "data.bin")
+        ...     write_bytes(p, b"binary data")
+        ...     read_bytes(p)
         b'binary data'
-        >>> os.unlink(p)
     """
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a string or path-like object")
@@ -349,12 +350,11 @@ def write_text(path: Union[str, Path], content: str, encoding: str = "utf-8") ->
 
     Examples:
         >>> import tempfile, os
-        >>> with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
-        ...     p = f.name
-        >>> write_text(p, "text data")
-        >>> read_text(p)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = os.path.join(tmp, "data.txt")
+        ...     write_text(p, "text data")
+        ...     read_text(p)
         'text data'
-        >>> os.unlink(p)
     """
     if not isinstance(path, (str, Path)):
         raise TypeError("path must be a string or path-like object")

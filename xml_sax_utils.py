@@ -101,10 +101,11 @@ def parse_xml_sax(source: object, handler: ContentHandler) -> None:
 
     >>> import tempfile, os
     >>> handler = _RecordingHandler()
-    >>> with tempfile.NamedTemporaryFile(suffix=".xml", delete=False) as fh:
-    ...     path = fh.name
-    ...     _ = fh.write(b'<root><child a="1">text</child></root>')
-    >>> parse_xml_sax(path, handler)
+    >>> with tempfile.TemporaryDirectory() as tmp:
+    ...     path = os.path.join(tmp, "data.xml")
+    ...     with open(path, "wb") as fh:
+    ...         _ = fh.write(b'<root><child a="1">text</child></root>')
+    ...     parse_xml_sax(path, handler)
     >>> handler.events[0]
     ('start', 'root', {})
     >>> handler.events[1]
@@ -115,7 +116,6 @@ def parse_xml_sax(source: object, handler: ContentHandler) -> None:
     ('end', 'child')
     >>> handler.events[4]
     ('end', 'root')
-    >>> os.remove(path)
 
     Raises:
         TypeError: If *source* is not a string, path-like object, or

@@ -2448,15 +2448,16 @@ def fstat(fd: int) -> os.stat_result:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp()
-        >>> try:
-        ...     with open(path, "w") as fp:
-        ...         _ = fp.write("hello")
-        ...     st = fstat(fd)
-        ...     st.st_size == 5
-        ... finally:
-        ...     os.close(fd)
-        ...     os.unlink(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        ...     try:
+        ...         with open(path, "w") as fp:
+        ...             _ = fp.write("hello")
+        ...         st = fstat(fd)
+        ...         st.st_size == 5
+        ...     finally:
+        ...         os.close(fd)
         True
     """
     if isinstance(fd, bool) or not isinstance(fd, int):
@@ -5188,13 +5189,14 @@ def fchmod(fd: int, mode: int) -> None:
 
     Examples:
         >>> import os, stat, tempfile
-        >>> fd, path = tempfile.mkstemp()
-        >>> try:
-        ...     fchmod(fd, 0o600)
-        ...     stat.S_IMODE(os.fstat(fd).st_mode) == 0o600
-        ... finally:
-        ...     os.close(fd)
-        ...     os.unlink(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        ...     try:
+        ...         fchmod(fd, 0o600)
+        ...         stat.S_IMODE(os.fstat(fd).st_mode) == 0o600
+        ...     finally:
+        ...         os.close(fd)
         True
     """
     if not isinstance(fd, int) or isinstance(fd, bool):
@@ -5234,14 +5236,15 @@ def fchown(fd: int, uid: int, gid: int) -> None:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp()
-        >>> try:
-        ...     fchown(fd, -1, -1)  # leave ownership unchanged
-        ...     st = os.fstat(fd)
-        ...     st.st_uid == os.geteuid()
-        ... finally:
-        ...     os.close(fd)
-        ...     os.unlink(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        ...     try:
+        ...         fchown(fd, -1, -1)  # leave ownership unchanged
+        ...         st = os.fstat(fd)
+        ...         st.st_uid == os.geteuid()
+        ...     finally:
+        ...         os.close(fd)
         True
     """
     if not isinstance(fd, int) or isinstance(fd, bool):
@@ -5315,15 +5318,16 @@ def fstatvfs(fd: int) -> os.statvfs_result:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp()
-        >>> try:
-        ...     if hasattr(os, "fstatvfs"):
-        ...         isinstance(fstatvfs(fd), os.statvfs_result)
-        ...     else:
-        ...         True
-        ... finally:
-        ...     os.close(fd)
-        ...     os.unlink(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        ...     try:
+        ...         if hasattr(os, "fstatvfs"):
+        ...             isinstance(fstatvfs(fd), os.statvfs_result)
+        ...         else:
+        ...             True
+        ...     finally:
+        ...         os.close(fd)
         True
     """
     if not isinstance(fd, int) or isinstance(fd, bool):
@@ -5854,13 +5858,14 @@ def posix_fallocate(fd: int, offset: int, length: int) -> None:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp()
-        >>> try:
-        ...     posix_fallocate(fd, 0, 10)
-        ...     os.fstat(fd).st_size >= 10
-        ... finally:
-        ...     os.close(fd)
-        ...     os.unlink(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        ...     try:
+        ...         posix_fallocate(fd, 0, 10)
+        ...         os.fstat(fd).st_size >= 10
+        ...     finally:
+        ...         os.close(fd)
         True
     """
     if not isinstance(fd, int) or isinstance(fd, bool):
@@ -5913,12 +5918,13 @@ def posix_fadvise(fd: int, offset: int, length: int, advice: int) -> None:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp()
-        >>> try:
-        ...     posix_fadvise(fd, 0, 0, os.POSIX_FADV_NORMAL)
-        ... finally:
-        ...     os.close(fd)
-        ...     os.unlink(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data")
+        ...     fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        ...     try:
+        ...         posix_fadvise(fd, 0, 0, os.POSIX_FADV_NORMAL)
+        ...     finally:
+        ...         os.close(fd)
     """
     if not isinstance(fd, int) or isinstance(fd, bool):
         raise TypeError("fd must be an integer")

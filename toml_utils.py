@@ -171,13 +171,12 @@ def write_toml(path: str, data: dict) -> None:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp(suffix=".toml")
-        >>> os.close(fd)
-        >>> write_toml(path, {"title": "example", "count": 2})
-        >>> from tomllib_utils import read_toml
-        >>> read_toml(path)
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.toml")
+        ...     write_toml(path, {"title": "example", "count": 2})
+        ...     from tomllib_utils import read_toml
+        ...     read_toml(path)
         {'title': 'example', 'count': 2}
-        >>> os.unlink(path)
     """
     if not isinstance(path, str):
         raise TypeError(f"path must be a string, got {type(path).__name__}")
@@ -367,12 +366,11 @@ def update_toml_file(path: str, updates: dict) -> dict:
 
     Examples:
         >>> import os, tempfile
-        >>> fd, path = tempfile.mkstemp(suffix=".toml")
-        >>> os.close(fd)
-        >>> write_toml(path, {"a": 1, "b": {"c": 2}})
-        >>> update_toml_file(path, {"b": {"d": 3}})
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     path = os.path.join(tmp, "data.toml")
+        ...     write_toml(path, {"a": 1, "b": {"c": 2}})
+        ...     update_toml_file(path, {"b": {"d": 3}})
         {'a': 1, 'b': {'c': 2, 'd': 3}}
-        >>> os.unlink(path)
     """
     if not isinstance(path, str):
         raise TypeError(f"path must be a string, got {type(path).__name__}")
