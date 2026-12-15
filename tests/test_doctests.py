@@ -28,9 +28,12 @@ removes the created file or closes its descriptor -- matched by the created
 resource's own variable (its assignment target -- plain, attribute such as
 ``self.tmpdir``, or walrus-bound -- its ``.name`` form, or name assigned from
 either; for ``mkstemp()`` the fd and path targets are distinct, including
-``pair[0]``/``pair[1]`` for a single variable holding the ``(fd, path)`` pair,
-with the equivalent negative literals ``pair[-2]``/``pair[-1]`` normalized to
-the positive forms)
+``pair[0]``/``pair[1]`` for a single variable holding the ``(fd, path)`` pair
+(with the equivalent negative literals ``pair[-2]``/``pair[-1]``) and
+``rest[0]``/``rest[-1]`` for a starred unpacking target (``fd, *rest =
+tempfile.mkstemp()`` binds ``path`` as ``rest[0]``; note ``rest[0]`` here is
+the path, not the fd -- the subscript semantics follow the starred list's
+own length))
 -- the restoration must enclose the creation, not merely exist somewhere in
 the docstring, and a ``finally`` cleaning up some other variable does not
 count. An anonymous creation (no assignment, walrus, or ``as`` binding, so
@@ -114,28 +117,43 @@ _SUBSCRIPTED_NAME_RE = re.compile(
 _SUBSCRIPTED_NAME_SEARCH_RE = re.compile(
     r"([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*\[\s*(-?\s*[012])\s*\]"
 )
-# Canonical ``mkstemp()`` pair indices: ``pair[-2]`` is the fd (``pair[0]``)
-# and ``pair[-1]`` the path (``pair[1]``); ``pair[-0]`` is ``pair[0]``.
-_MKSTEMP_SUBSCRIPT_INDEX = {"-2": "0", "-1": "1", "-0": "0", "0": "0", "1": "1"}
+# Subscript indices are kept in their written (whitespace-stripped) form --
+# ``pair[-1]`` stays ``pair[-1]`` -- because the equivalent positive index
+# depends on the length of the subscripted sequence, which only the binding
+# form knows: for a two-element pair ``pair[-1]`` is index ``1``, but for a
+# one-element starred list (``fd, *rest = ...``) ``rest[-1]`` is index ``0``
+# while ``rest[1]`` is out of range. Normalizing negatives onto positives at
+# parse time would collide those cases, so equivalence is expanded at seed
+# time instead (see :func:`_subscript_forms`).
 
 
-def _normalized_subscript_index(raw: str) -> str | None:
-    """Return the canonical ``0``/``1`` index for a literal pair subscript.
+def _subscript_index_text(raw: str) -> str:
+    """Return the whitespace-stripped literal subscript index (``- 1`` -> ``-1``)."""
+    return re.sub(r"\s+", "", raw)
 
-    Negative literals normalize onto the positive fd/path indices
-    (``-2`` -> ``0``, ``-1`` -> ``1``, ``-0`` -> ``0``), ignoring whitespace
-    (``- 1``). Out-of-range literals (``2``, ``-3``) return ``None`` so they
-    satisfy neither the fd nor the path target.
+
+def _subscript_forms(name: str, index: int, length: int) -> list[str]:
+    """Return the written subscript forms naming element *index* of *name*.
+
+    *name* holds *length* elements and element *index* (0-based) is named by
+    the positive literal ``name[index]``, by the negative literal
+    ``name[index-length]`` (``pair[-1]`` for element 1 of a pair), and -- for
+    element 0 -- by ``name[-0]``, which is ``name[0]`` in Python. Forms for
+    other elements (out-of-range or negative-overflow literals) are not
+    produced, so they satisfy no fd/path target.
     """
-    return _MKSTEMP_SUBSCRIPT_INDEX.get(re.sub(r"\s+", "", raw))
+    forms = [f"{name}[{index}]", f"{name}[{index - length}]"]
+    if index == 0:
+        forms.append(f"{name}[-0]")
+    return forms
 _UNLINK_CALL_RE = re.compile(r"\b(?:os\.unlink|os\.remove)\s*\(\s*([^,)]*)")
 _CLOSE_CALL_RE = re.compile(r"\bos\.close\s*\(\s*([^,)]*)")
 _RMTREE_CALL_RE = re.compile(r"\brmtree\s*\(\s*([^,)]*)")
 _UNLINK_METHOD_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_.]*)\.unlink\s*\(")
 _ASSIGNED_NAMES_RE = re.compile(
-    r"\(?\s*([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*"
-    r"(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)*)"
-    r"\s*,?\s*\)?\s*(?::[^=]+)?=(?!=)"
+    r"[\[(]?\s*(\*?\s*[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*"
+    r"(?:\s*,\s*\*?\s*[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)*)"
+    r"\s*,?\s*[\])]?\s*(?::[^=]+)?=(?!=)"
 )
 _WITH_AS_RE = re.compile(r"\bwith\b.*\bas\s+([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)")
 _WALRUS_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*:=(?!=)")
@@ -144,16 +162,17 @@ _WALRUS_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*
 def _target_names(expr: str) -> set[str]:
     """Return the identifiers (and dotted names) referenced by *expr*.
 
-    Subscripted names with a literal ``0``/``1`` subscript (``pair[0]``) are
-    included in normalized form, so a compound expression such as
-    ``int(pair[0])`` still names the fd target; the equivalent negative
-    literals (``pair[-2]``, ``pair[-1]``) normalize to the positive forms.
+    Subscripted names with a literal ``0``/``1``/``2`` subscript (``pair[0]``,
+    ``pair[-1]``) are included in their written form (whitespace stripped),
+    so a compound expression such as ``int(pair[0])`` still names the fd
+    target. Whether a written form names the fd or the path depends on the
+    length of the subscripted sequence, which the binding form decides at
+    seed time (see :func:`_subscript_forms`); an out-of-range form simply
+    matches no seed.
     """
     names = set(_IDENTIFIER_RE.findall(expr)) | set(_DOTTED_RE.findall(expr))
     for match in _SUBSCRIPTED_NAME_SEARCH_RE.finditer(expr):
-        digit = _normalized_subscript_index(match.group(2))
-        if digit is not None:
-            names.add(f"{match.group(1)}[{digit}]")
+        names.add(f"{match.group(1)}[{_subscript_index_text(match.group(2))}]")
     return names
 
 
@@ -174,10 +193,90 @@ def _expr_target_names(expr: str) -> set[str]:
         return {stripped}
     subscript_match = _SUBSCRIPTED_NAME_RE.match(stripped)
     if subscript_match is not None:
-        digit = _normalized_subscript_index(subscript_match.group(2))
-        if digit is not None:
-            return {f"{subscript_match.group(1)}[{digit}]"}
+        return {f"{subscript_match.group(1)}[{_subscript_index_text(subscript_match.group(2))}]"}
     return _target_names(expr)
+
+
+def _parse_target_list(text: str) -> list[tuple[str, bool]]:
+    """Parse an assignment target list into ``(name, starred)`` pairs.
+
+    *text* is the target-list group captured by ``_ASSIGNED_NAMES_RE``
+    (plain, dotted, or starred targets separated by commas, e.g.
+    ``fd, *rest``); a leading ``*`` (spaced or not) marks a starred target.
+    """
+    targets: list[tuple[str, bool]] = []
+    for part in text.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        starred = part.startswith("*")
+        if starred:
+            part = part[1:].strip()
+        name_match = _ASSIGNED_LHS_RE.match(part)
+        if name_match is not None:
+            targets.append((name_match.group(0), starred))
+    return targets
+
+
+def _assignment_levels(content: str) -> list[list[tuple[str, bool]]]:
+    """Return the target list of each assignment level in a chained assignment.
+
+    ``fd, *rest = x = tempfile.mkstemp()`` yields ``[[(fd, False), (rest,
+    True)], [(x, False)]]``. The chain stops at a comparison (``==``) or an
+    augmented assignment, mirroring :func:`_assigned_names`.
+    """
+    levels: list[list[tuple[str, bool]]] = []
+    remaining = content.lstrip()
+    while True:
+        match = _ASSIGNED_NAMES_RE.match(remaining)
+        if match is None:
+            break
+        levels.append(_parse_target_list(match.group(1)))
+        remaining = remaining[match.end() :]
+        if remaining.lstrip().startswith("="):
+            break
+    return levels
+
+
+def _element_seeds_for_level(
+    targets: list[tuple[str, bool]], element: int, total: int = 2
+) -> list[str]:
+    """Return the cleanup seeds of a target list for one unpacked element.
+
+    The unpacked value has *total* elements (the ``mkstemp()`` pair). A plain
+    target in position *element* is its own seed; a single plain target holds
+    the whole value, so its subscript forms (``pair[0]``/``pair[-2]`` for the
+    fd, ``pair[1]``/``pair[-1]`` for the path) are the seeds. A starred target
+    collects the elements left over by the plain targets around it: with
+    ``total`` elements its list length is ``total - (plain targets)``, so
+    ``fd, *rest`` makes ``rest[0]``/``rest[-1]``/``rest[-0]`` the path seeds,
+    ``*rest, path`` makes them the fd seeds, ``*rest,`` makes the pair
+    subscripts the seeds, and a starred target with no elements left
+    (``a, *rest, path``) seeds nothing. A level with more plain/starred
+    targets than elements cannot unpack a *total*-element value and seeds
+    nothing.
+    """
+    if not targets:
+        return []
+    starred_positions = [i for i, (_, starred) in enumerate(targets) if starred]
+    if not starred_positions:
+        if len(targets) == 1:
+            return _subscript_forms(targets[0][0], element, total)
+        return [targets[element][0]] if element < len(targets) else []
+    star = starred_positions[0]
+    plain_count = len(targets) - 1
+    star_length = total - plain_count
+    if star_length < 0:
+        return []
+    before = star
+    after = len(targets) - 1 - star
+    if element < before:
+        return [targets[element][0]]
+    if element >= total - after:
+        return [targets[star + 1 + (element - (total - after))][0]]
+    if star_length == 0:
+        return []
+    return _subscript_forms(targets[star][0], element - before, star_length)
 
 
 def _assigned_names(content: str) -> list[str]:
@@ -188,39 +287,12 @@ def _assigned_names(content: str) -> list[str]:
     ``x`` and ``tmpdir``) is appended when not already present.
 
     Chained assignments (``x = y = tempfile.mkstemp()``) bind every target
-    in the chain to the same value; all targets are returned.
+    in the chain to the same value; all targets are returned. A starred
+    unpacking target (``fd, *rest = ...``) contributes its plain name.
     """
-    names: list[str] = []
-    stripped = content.lstrip()
-
-    # Handle chained assignments: find all targets before the final expression.
-    # Split by '=' that are not part of '==', '+=', '-=', '*=', '/=', '%=',
-    # '//=', '**=', '&=', '|=', '^=', '>>=', '<<=', '@='.
-    chain_targets: list[str] = []
-    remaining = stripped
-    while True:
-        match = _ASSIGNED_NAMES_RE.match(remaining)
-        if match is None:
-            break
-        # Extract targets from this assignment level
-        chain_targets.extend(_ASSIGNED_LHS_RE.findall(match.group(1)))
-        # Move past this '=' to check for another chained assignment
-        end_pos = match.end()
-        # Skip the '=' we just matched
-        remaining = remaining[end_pos:]
-        # If the next non-whitespace starts with '=', it was '==' (comparison),
-        # not a chained assignment; stop.
-        if remaining.lstrip().startswith("="):
-            break
-
-    if chain_targets:
-        names = chain_targets
-    else:
-        # Fallback to original single-assignment logic
-        match = _ASSIGNED_NAMES_RE.match(stripped)
-        if match is not None:
-            names = _ASSIGNED_LHS_RE.findall(match.group(1))
-
+    names = [
+        name for level in _assignment_levels(content) for name, _ in level
+    ]
     walrus_match = _WALRUS_RE.search(content)
     if walrus_match is not None and walrus_match.group(1) not in names:
         names.append(walrus_match.group(1))
@@ -238,22 +310,26 @@ def _expand_creation_targets(
     its ``.name`` form and any later assignment whose right-hand side
     references a known target contributes its left-hand names (transitively).
 
-    A subscripted seed (``pair[0]`` from a single-variable ``mkstemp()``)
-    also carries its subscript through later whole-pair aliases
-    (``alias = pair`` contributes ``alias[0]``) and through a later unpacking
-    of the pair (``fd, path = pair`` contributes only ``fd`` to the ``[0]``
-    targets).
+    A subscripted seed (``pair[0]``/``pair[-2]`` from a single-variable
+    ``mkstemp()``, or ``rest[0]``/``rest[-1]`` from a starred unpacking)
+    also carries its written subscript through later whole-value aliases
+    (``alias = pair`` contributes ``alias[0]`` and ``alias[-2]``) and through
+    a later unpacking of the value (``fd, path = pair`` contributes only
+    ``fd`` to the fd targets; ``fd, *rest = pair`` contributes ``fd`` there
+    and the ``rest[...]`` path forms to the path targets). A later unpacking
+    maps a written subscript onto the pair element it names for a
+    two-element whole (``-2``/``-0``/``0`` -> fd, ``-1``/``1`` -> path);
+    unpacking a shorter starred list again is left to flag safely.
     """
     targets: set[str] = set()
-    subscript_by_whole: dict[str, str] = {}
+    subscript_by_whole: dict[str, set[str]] = {}
     for name in seeds:
         targets.add(name)
         targets.add(f"{name}.name")
         subscript_match = _SUBSCRIPTED_NAME_RE.match(name)
         if subscript_match is not None:
-            digit = _normalized_subscript_index(subscript_match.group(2))
-            if digit is not None:
-                subscript_by_whole[subscript_match.group(1)] = digit
+            digit = _subscript_index_text(subscript_match.group(2))
+            subscript_by_whole.setdefault(subscript_match.group(1), set()).add(digit)
     changed = True
     while changed:
         changed = False
@@ -269,25 +345,26 @@ def _expand_creation_targets(
                     additions.update((name, f"{name}.name"))
             whole_matches = [
                 (whole, digit)
-                for whole, digit in subscript_by_whole.items()
+                for whole, digits in subscript_by_whole.items()
                 if whole in rhs_names
+                for digit in digits
             ]
             if whole_matches:
-                assign_match = _ASSIGNED_NAMES_RE.match(content.lstrip())
-                assign_names = (
-                    _ASSIGNED_LHS_RE.findall(assign_match.group(1))
-                    if assign_match is not None
-                    else []
+                levels = _assignment_levels(content)
+                first_level = levels[0] if levels else []
+                is_unpacking = len(first_level) >= 2 or any(
+                    starred for _, starred in first_level
                 )
-                for whole, digit in whole_matches:
-                    alias_names = list(lhs)
-                    if len(assign_names) >= 2:
-                        chosen = lhs[int(digit)]
-                        additions.update((chosen, f"{chosen}.name"))
+                for _whole, digit in whole_matches:
+                    if is_unpacking:
+                        element = int(digit) % 2
+                        for seed in _element_seeds_for_level(first_level, element):
+                            additions.update((seed, f"{seed}.name"))
                     else:
-                        for name in alias_names:
-                            if subscript_by_whole.get(name) != digit:
-                                subscript_by_whole[name] = digit
+                        for name in lhs:
+                            known = subscript_by_whole.setdefault(name, set())
+                            if digit not in known:
+                                known.add(digit)
                                 changed = True
                             additions.update(
                                 (f"{name}[{digit}]", f"{name}[{digit}].name")
@@ -320,9 +397,16 @@ def _creation_targets(
     carried through whole-pair aliases and a later unpacking -- are kept
     distinct from each other and from the bare name ``pair``, which cleans
     neither. The equivalent negative literals ``pair[-2]`` (fd) and
-    ``pair[-1]`` (path), including spaced forms, normalize to the positive
-    forms; a non-literal subscript (``pair[i]``) or an out-of-range literal
-    (``pair[2]``, ``pair[-3]``) satisfies neither target.
+    ``pair[-1]`` (path), including spaced forms, are seeded alongside the
+    positive forms; a non-literal subscript (``pair[i]``) or an out-of-range
+    literal (``pair[2]``, ``pair[-3]``) satisfies neither target. A starred
+    unpacking target collects the elements the plain targets leave over:
+    ``fd, *rest = ...`` makes ``rest[0]``/``rest[-1]``/``rest[-0]`` the path
+    (and ``rest[1]``/``rest[-2]`` satisfy neither), ``*rest, path = ...``
+    makes them the fd, ``*rest, = ...`` holds the whole pair, and a starred
+    target left with no elements (``a, *rest, path = ...``) seeds nothing.
+    Every level of a chained assignment is classified the same way, and a
+    walrus name that is not itself an unpacking target binds the whole pair.
     """
     content = lines[idx][1]
     lhs = _assigned_names(content)
@@ -334,31 +418,26 @@ def _creation_targets(
             with_match = _WITH_AS_RE.search(content.lstrip())
             lhs = [with_match.group(1)] if with_match is not None else []
     targets = _expand_creation_targets(lines, idx, lhs)
-    assign_match = _ASSIGNED_NAMES_RE.match(content.lstrip())
-    assign_names = (
-        _ASSIGNED_LHS_RE.findall(assign_match.group(1))
-        if assign_match is not None
-        else []
-    )
-    walrus_names = _WALRUS_RE.findall(content)
-    if len(assign_names) >= 2:
-        fd_seeds = [assign_names[0]] + [f"{name}[0]" for name in walrus_names]
-        path_seeds = [assign_names[1]] + [f"{name}[1]" for name in walrus_names]
-        # If there are chained targets beyond the tuple unpacking (e.g., fd, path = x = y = ...),
-        # they bind the full pair, so their subscripted forms are also valid fd/path targets.
-        chained_targets = lhs[2:] if len(lhs) > 2 else []
-        for name in chained_targets:
-            fd_seeds.append(f"{name}[0]")
-            path_seeds.append(f"{name}[1]")
+    levels = _assignment_levels(content)
+    fd_seeds: list[str] = []
+    path_seeds: list[str] = []
+    level_names = {name for level in levels for name, _ in level}
+    for level in levels:
+        fd_seeds.extend(_element_seeds_for_level(level, 0))
+        path_seeds.extend(_element_seeds_for_level(level, 1))
+    for walrus_name in _WALRUS_RE.findall(content):
+        if walrus_name not in level_names:
+            fd_seeds.extend(_subscript_forms(walrus_name, 0, 2))
+            path_seeds.extend(_subscript_forms(walrus_name, 1, 2))
+    if not levels and lhs:
+        # Walrus-only or ``with ... as`` binding: the name holds the whole
+        # value, as a single-target assignment would.
+        for name in lhs:
+            fd_seeds.extend(_subscript_forms(name, 0, 2))
+            path_seeds.extend(_subscript_forms(name, 1, 2))
+    if levels or lhs:
         fd_targets = _expand_creation_targets(lines, idx, fd_seeds)
         path_targets = _expand_creation_targets(lines, idx, path_seeds)
-    elif lhs:
-        fd_targets = _expand_creation_targets(
-            lines, idx, [f"{name}[0]" for name in lhs]
-        )
-        path_targets = _expand_creation_targets(
-            lines, idx, [f"{name}[1]" for name in lhs]
-        )
     else:
         fd_targets = targets
         path_targets = targets
@@ -474,9 +553,13 @@ def hermeticity_violations(docstring: str) -> list[str]:
     of its path variable in the ``finally`` (the tuple targets are kept
     distinct, and for a single variable holding the pair ``pair[0]`` is the
     fd target and ``pair[1]`` the path target -- carried through whole-pair
-    aliases and a later unpacking, with ``pair[-2]``/``pair[-1]`` normalized
-    to ``pair[0]``/``pair[1]`` -- while bare ``pair`` cleans neither, so
-    swapped ones do not count). A
+    aliases and a later unpacking, with the equivalent negative literals
+    ``pair[-2]``/``pair[-1]``/``pair[-0]`` seeded alongside -- while bare
+    ``pair`` cleans neither, so swapped ones do not count; a starred
+    unpacking target is seeded by the elements it collects, e.g.
+    ``fd, *rest = ...`` makes ``rest[0]``/``rest[-1]`` the path target and
+    ``*rest, path = ...`` makes them the fd target, with ``rest[1]``/
+    ``rest[-2]`` out of range for a one-element starred list). A
     ``finally`` that cleans up some *other* variable does not exempt the
     line. A creation with no statically determinable variable (an anonymous
     call, whose path/fd was discarded) is always flagged: no ``finally``
@@ -1614,6 +1697,304 @@ class TestDoctestHermeticity(unittest.TestCase):
             "...     os.unlink(pair[-3])\n"
         )
         self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_unpacking(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[0])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_negative(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[-1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_negative_zero(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[-0])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_swapped_starred_unpacking_cleanup(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(rest[0])\n"
+            "...     os.unlink(fd)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_out_of_range_starred_subscript(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[1])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_negative_out_of_range_starred_subscript(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[-2])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_bare_starred_cleanup(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_alias(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "...     path_var = rest[0]\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(path_var)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_whole_alias(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "...     rest_alias = rest\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest_alias[0])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_whole_alias_negative(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "...     rest_alias = rest\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest_alias[-1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_out_of_range_starred_whole_alias(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "...     rest_alias = rest\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest_alias[1])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_spaced(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, * rest = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[ 0 ])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_parenthesized(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     (fd, *rest) = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[0])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_list(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     [fd, *rest] = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[0])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_attribute(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *self.rest = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(self.rest[0])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_compound(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(str(rest[0]))\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_leading_starred(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     *rest, path = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(rest[0])\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_leading_starred_negative(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     *rest, path = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(rest[-1])\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_swapped_leading_starred_cleanup(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     *rest, path = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(path)\n"
+            "...     os.unlink(rest[0])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_out_of_range_leading_starred_subscript(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     *rest, path = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(rest[1])\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_sole_starred(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     *rest, = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(rest[0])\n"
+            "...     os.unlink(rest[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_sole_starred_negative(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     *rest, = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(rest[-2])\n"
+            "...     os.unlink(rest[-1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_swapped_sole_starred_cleanup(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     *rest, = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(rest[1])\n"
+            "...     os.unlink(rest[0])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_empty_middle(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     a, *rest, path = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(a)\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_cleanup_of_empty_starred_target(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     a, *rest, path = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(a)\n"
+            "...     os.unlink(rest[0])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_later_starred_unpacking(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, *rest = pair\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[0])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_swapped_later_starred_unpacking(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, *rest = pair\n"
+            "... finally:\n"
+            "...     os.close(rest[0])\n"
+            "...     os.unlink(fd)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_then_chain(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = x = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[0])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_walrus_pair(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = (pair := tempfile.mkstemp())\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(pair[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
 
     def test_flags_anonymous_mkdtemp_with_finally_rmtree(self) -> None:
         docstring = (
