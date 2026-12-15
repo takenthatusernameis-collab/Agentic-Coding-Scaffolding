@@ -31,7 +31,9 @@ resource's own variable (its assignment target -- plain, attribute such as
 assigned from either; for ``mkstemp()`` the fd and path targets are distinct, including
 ``pair[0]``/``pair[1]`` for a single variable holding the ``(fd, path)`` pair
 (with the equivalent negative literals ``pair[-2]``/``pair[-1]`` and
-integer-value spellings such as ``pair[+0]``/``pair[00]``/``pair[01]``) and
+integer-value spellings such as ``pair[+0]``/``pair[00]``/``pair[01]``),
+every level of a chained later assignment (``fd, path = alias = pair``
+seeds ``alias[0]``/``alias[1]`` alongside ``fd``/``path``), and
 ``rest[0]``/``rest[-1]`` for a starred unpacking target (``fd, *rest =
 tempfile.mkstemp()`` binds ``path`` as ``rest[0]``; note ``rest[0]`` here is
 the path, not the fd -- the subscript semantics follow the starred list's
@@ -262,6 +264,30 @@ def _assignment_levels(content: str) -> list[list[tuple[str, bool]]]:
     return levels
 
 
+def _assignment_rhs(content: str) -> str:
+    """Return the right-hand-side text of an assignment line.
+
+    For a chained assignment the text after the final level's ``=`` is
+    returned (``fd, path = x, y = pair`` -> ``pair``), so later chain
+    targets are not mistaken for operands of the assignment. A line with
+    no recognisable assignment level falls back to the text after the
+    first ``=`` (or ``""`` when there is none).
+    """
+    remaining = content.lstrip()
+    matched = False
+    while True:
+        match = _ASSIGNED_NAMES_RE.match(remaining)
+        if match is None:
+            break
+        matched = True
+        remaining = remaining[match.end() :]
+        if remaining.lstrip().startswith("="):
+            break
+    if matched:
+        return remaining
+    return content.split("=", 1)[1] if "=" in content else ""
+
+
 def _for_target_list(content: str) -> list[tuple[str, bool]]:
     """Parse a ``for`` statement's target list into ``(name, starred)`` pairs.
 
@@ -367,7 +393,13 @@ def _expand_creation_targets(
     a later unpacking of the value (``fd, path = pair`` contributes only
     ``fd`` to the fd targets; ``fd, *rest = pair`` contributes ``fd`` there
     and the ``rest[...]`` path forms to the path targets; a later ``for``
-    unpacking, ``for fd, path in [pair]:``, contributes the same way). A later unpacking
+    unpacking, ``for fd, path in [pair]:``, contributes the same way). Every
+    level of a later chained assignment is classified the same way
+    (``fd, path = alias = pair`` contributes ``fd``/``path`` and the
+    ``alias[...]`` subscript forms; ``alias = fd, path = pair`` and
+    ``fd, path = x, y = pair`` likewise seed every level, and a whole-pair
+    alias level is registered so a still later ``alias2 = alias`` carries
+    its subscripts through). A later unpacking
     maps a canonical subscript onto the pair element it names for a
     two-element whole (``-2``/``0`` -> fd, ``-1``/``1`` -> path; ``-0``/``+0``/
     ``00`` canonicalise to ``0``);
@@ -402,7 +434,7 @@ def _expand_creation_targets(
                 levels = [for_targets]
                 rhs = _for_iterable_text(content)
             else:
-                rhs = content.split("=", 1)[1] if "=" in content else ""
+                rhs = _assignment_rhs(content)
             rhs_names = _expr_target_names(rhs)
             additions: set[str] = set()
             if rhs_names & targets:
@@ -415,24 +447,37 @@ def _expand_creation_targets(
                 for digit in digits
             ]
             if whole_matches:
-                first_level = levels[0] if levels else []
-                is_unpacking = len(first_level) >= 2 or any(
-                    starred for _, starred in first_level
-                )
                 for _whole, digit in whole_matches:
-                    if is_unpacking:
-                        element = int(digit) % 2
-                        for seed in _element_seeds_for_level(first_level, element):
-                            additions.update((seed, f"{seed}.name"))
-                    else:
-                        for name in lhs:
-                            known = subscript_by_whole.setdefault(name, set())
-                            if digit not in known:
-                                known.add(digit)
-                                changed = True
-                            additions.update(
-                                (f"{name}[{digit}]", f"{name}[{digit}].name")
+                    element = int(digit) % 2
+                    # Classify every level of a chained assignment the way
+                    # a (creation-line) assignment level is classified: an
+                    # unpacking level seeds its element names, and a single
+                    # plain level holds the whole pair, so its subscript
+                    # forms are seeds (``fd, path = alias = pair`` seeds
+                    # ``alias[0]``/``alias[1]`` alongside ``fd``/``path``;
+                    # ``alias = fd, path = pair`` seeds ``alias[...]``
+                    # alongside ``fd``/``path``, never ``fd[...]``).
+                    for level in levels or [[]]:
+                        is_unpacking = len(level) >= 2 or any(
+                            starred for _, starred in level
+                        )
+                        if is_unpacking:
+                            for seed in _element_seeds_for_level(level, element):
+                                additions.update((seed, f"{seed}.name"))
+                        else:
+                            whole_names = (
+                                [name for name, _ in level]
+                                if level
+                                else lhs
                             )
+                            for name in whole_names:
+                                known = subscript_by_whole.setdefault(name, set())
+                                if digit not in known:
+                                    known.add(digit)
+                                    changed = True
+                                additions.update(
+                                    (f"{name}[{digit}]", f"{name}[{digit}].name")
+                                )
             for candidate in additions:
                 if candidate not in targets:
                     targets.add(candidate)
@@ -1493,6 +1538,211 @@ class TestDoctestHermeticity(unittest.TestCase):
             "...     os.unlink(fd)\n"
         )
         self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_later_chained_unpacking_alias_subscripts(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, path = alias = pair\n"
+            "... finally:\n"
+            "...     os.close(alias[0])\n"
+            "...     os.unlink(alias[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_later_chained_unpacking_alias_negatives(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, path = alias = pair\n"
+            "... finally:\n"
+            "...     os.close(alias[-2])\n"
+            "...     os.unlink(alias[-1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_later_chained_unpacking_mixed(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, path = alias = pair\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(alias[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_swapped_later_chained_unpacking_alias(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, path = alias = pair\n"
+            "... finally:\n"
+            "...     os.close(alias[1])\n"
+            "...     os.unlink(alias[0])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_bare_later_chained_unpacking_alias(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, path = alias = pair\n"
+            "... finally:\n"
+            "...     os.close(alias)\n"
+            "...     os.unlink(alias)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_out_of_range_later_chained_unpacking_alias(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, path = alias = pair\n"
+            "... finally:\n"
+            "...     os.close(alias[0])\n"
+            "...     os.unlink(alias[2])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_later_chained_starred_unpacking_alias_and_rest(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, *rest = alias = pair\n"
+            "... finally:\n"
+            "...     os.close(alias[0])\n"
+            "...     os.unlink(rest[0])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_later_chained_starred_unpacking_fd_and_alias(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, *rest = alias = pair\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(alias[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_later_chained_unpacking_alias_first_fd_path(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     alias = fd, path = pair\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_later_chained_unpacking_alias_first_subscripts(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     alias = fd, path = pair\n"
+            "... finally:\n"
+            "...     os.close(alias[0])\n"
+            "...     os.unlink(alias[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_bare_later_chained_unpacking_alias_first(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     alias = fd, path = pair\n"
+            "... finally:\n"
+            "...     os.close(alias)\n"
+            "...     os.unlink(alias)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_later_chained_unpacking_second_unpacking(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, path = x, y = pair\n"
+            "... finally:\n"
+            "...     os.close(x)\n"
+            "...     os.unlink(y)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_swapped_later_chained_second_unpacking(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, path = x, y = pair\n"
+            "... finally:\n"
+            "...     os.close(y)\n"
+            "...     os.unlink(x)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_later_chained_unpacking_two_whole_aliases(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, path = x = y = pair\n"
+            "... finally:\n"
+            "...     os.close(y[0])\n"
+            "...     os.unlink(y[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_later_chained_unpacking_transitive_alias(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, path = alias = pair\n"
+            "...     alias2 = alias\n"
+            "... finally:\n"
+            "...     os.close(alias2[0])\n"
+            "...     os.unlink(alias2[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_later_chained_unpacking_attribute_alias(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd, path = self.alias = pair\n"
+            "... finally:\n"
+            "...     os.close(self.alias[0])\n"
+            "...     os.unlink(self.alias[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
 
     def test_allows_mkstemp_with_finally_cleanup_single_variable_spaced_subscript(
         self,
