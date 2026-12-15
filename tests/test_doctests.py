@@ -25,12 +25,13 @@ example with :func:`shutil.rmtree`). Creating a tempfile with
 ``delete=False``, or a file with ``tempfile.mkstemp()``, likewise leaks
 unless the creation sits inside the ``try`` whose ``finally`` body actually
 removes the created file or closes its descriptor -- matched by the created
-resource's own variable (its assignment target, ``.name`` form, or name
-assigned from either; for ``mkstemp()`` the fd and path targets are distinct)
+resource's own variable (its assignment target -- plain, attribute such as
+``self.tmpdir``, or walrus-bound -- its ``.name`` form, or name assigned from
+either; for ``mkstemp()`` the fd and path targets are distinct)
 -- the restoration must enclose the creation, not merely exist somewhere in
 the docstring, and a ``finally`` cleaning up some other variable does not
-count. An anonymous creation (no assignment or ``as`` binding, so the
-created path/fd was discarded) can never be named by a ``finally`` and is
+count. An anonymous creation (no assignment, walrus, or ``as`` binding, so
+the created path/fd was discarded) can never be named by a ``finally`` and is
 always flagged. Manual
 removal on the success path alone is not enough, because a failed example
 never reaches it. The preferred pattern is a per-example
@@ -109,9 +110,12 @@ _CLOSE_CALL_RE = re.compile(r"\bos\.close\s*\(\s*([^,)]*)")
 _RMTREE_CALL_RE = re.compile(r"\brmtree\s*\(\s*([^,)]*)")
 _UNLINK_METHOD_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_.]*)\.unlink\s*\(")
 _ASSIGNED_NAMES_RE = re.compile(
-    r"\(?([A-Za-z_][A-Za-z0-9_\s,]*?)\)?\s*(?::[^=]+)?=(?!=)"
+    r"\(?\s*([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*"
+    r"(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)*)"
+    r"\s*,?\s*\)?\s*(?::[^=]+)?=(?!=)"
 )
 _WITH_AS_RE = re.compile(r"\bwith\b.*\bas\s+([A-Za-z_][A-Za-z0-9_]*)")
+_WALRUS_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*:=(?!=)")
 
 
 def _target_names(expr: str) -> set[str]:
