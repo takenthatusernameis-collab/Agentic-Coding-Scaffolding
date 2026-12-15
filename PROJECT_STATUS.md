@@ -1,4 +1,22 @@
-## This session (2026-12-15, HEAD ef461d11)
+## This session (2026-12-15, HEAD a94fdb59)
+
+Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned the doctest hermeticity guards which are already closed, so this session followed the additive-work guidance instead). Baseline delta at HEAD (`a94fdb59`): clean working tree; `scan_untested` clean and scaffold sync in sync; `.kilo/last_verified.checkpoint` recorded `f21278d1` (full_suite_head not yet advanced for the test-only `tests/test_doctests.py` change). Probing before fixing confirmed the gap: `os.unlink()` (remove a file/link) was missing from `os_utils.__all__` while `os.remove()`/`os.rmdir()` were already wrapped.
+
+This session's work (additive `os.unlink()` wrapper; no behavior change to any caller):
+
+- `os_utils.py`: added `unlink(path)`, a validated wrapper around :func:`os.unlink` that removes the file (or link) at *path*. It validates *path* (``TypeError`` for a non-str including ``bool``), delegates to :func:`os.unlink`, is listed in ``__all__``, and has a hermetic ``tempfile.TemporaryDirectory`` doctest.
+- `tests/test_os_utils.py`: added `TestUnlink` (3 tests: unlinks a file, ``TypeError`` for non-str, ``FileNotFoundError`` for a missing path); imported the new helper.
+- Prepended a CHANGELOG.md `Unreleased` entry describing the extension.
+
+Verification: `python -m unittest tests.test_os_utils.TestUnlink` — 3 passed; `python -m doctest os_utils.py` — 401 passed; full suite `python -m unittest discover tests/` — 16004 passed, 6 skipped; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync (`tests/test_os_utils.py` and `os_utils.py` are embedded copies; `CHANGELOG.md`/`PROJECT_STATUS.md` are templated). No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `scaffold.sh` (re-embedded after `make refresh-scaffold`), `PROJECT_STATUS.md`, `CHANGELOG.md`.
+
+## Next task (for following agent)
+
+Repository green on all gates including the full suite: lint clean, typecheck clean, contract audit **0 issues**, scan_untested clean, scaffold sync in sync, and `python -m unittest discover tests/` exits 0 (16004 ran, 6 skipped). Advance `full_suite_head` via `tools/verify_state_delta.py --full --record-full-suite` since `tests/test_doctests.py` changed since the last recorded full-suite run. The doctest hermeticity guards are feature-complete; remaining probed safe false positives (chained-unpacking second level, underscore-separated integer literals, loop-body `finally`, starred-list re-unpacking) are low value. Consider the next genuinely additive os wrapper — `os.forkpty` exists in stdlib but is unwrapped (Unix-only, awkward to doctest genuinely) — or another missing stdlib helper following the `unlink`/`remove` pattern. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; run the full `python -m unittest discover tests/` before advancing `full_suite_head`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`). Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module. Do not modify `.github/workflows/**`.
+
+---
 
 Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned the creation-bound-by-a-`for`-target false positive, so that handover was followed). Baseline delta at HEAD (`ef461d11`): clean working tree; `scan_untested` clean and scaffold sync in sync on re-check; `.kilo/last_verified.checkpoint` recorded `f21278d1` (the prior plus/zero-padded session's full-suite advance). Probing before fixing confirmed the handed-over hole: `for fd, path in [tempfile.mkstemp()]:`, single-pair `for pair in [...]` cleaned via `pair[0]`/`pair[1]`, trailing/leading/sole-starred forms, `for tmpdir in [tempfile.mkdtemp()]`, and `for fh in [tempfile.NamedTemporaryFile(delete=False)]` cleaned via `fh.name` were all flagged anonymous even with matching `finally` cleanup of the loop variables (clean trees are required: the creation must still sit inside the enclosing `try`). A repo-wide sweep of doctest example lines confirmed none binds a creation via a `for` target (the sole `>>>` temp creation is still the assigned `tmpdir` in `importlib_resources_utils.as_file`; the only `for` comprehensions in examples are unrelated), so no example conversions were needed.
 

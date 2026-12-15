@@ -96200,6 +96200,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `os.unlink()` wrapper added to `os_utils.py` (`os_utils.py`, `tests/test_os_utils.py`).** Closed a real gap in the os wrapper coverage: `os.unlink()` (remove a file or link) was the only common `os` path-removal function missing from `os_utils.__all__` alongside the already-wrapped `os.remove()`/`os.rmdir()`. Added `unlink(path)` with string validation (`TypeError` for a non-str including `bool`), delegation to `os.unlink`, a hermetic `tempfile.TemporaryDirectory` doctest, and `TestUnlink` (unlinks a file, `TypeError` for non-str, `FileNotFoundError` for a missing path). Listed in `__all__` and covered by tests so `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `os_utils.unlink`.
+- **Tests:** `tests/test_os_utils.py` — added `TestUnlink` (3 tests); imported `unlink`.
+- **Documentation:** `PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive os wrapper; no behavior change to any caller).
+- **Validation:** `python -m unittest tests.test_os_utils.TestUnlink` — 3 passed; `python -m doctest os_utils.py` — 401 passed; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+---
+## Unreleased
+
 - **Maintenance — doctest temp-path hermeticity explicit-plus/zero-padded `mkstemp()` subscripts (`tests/test_doctests.py`).** Closed the integer-literal hole handed over last session: `pair[+0]`/`pair[+1]` and `pair[00]`/`pair[01]` cleanups were flagged because `_SUBSCRIPTED_NAME_RE`/`_SUBSCRIPTED_NAME_SEARCH_RE` captured only `-?\s*[012]` and written forms were compared verbatim. Both regexes now capture `[+-]?\s*\d+` (any magnitude, spaced sign included) and `_subscript_index_text()` canonicalises by integer value — `+0`/`00`/`-0` → `0`, `+1`/`01` → `1`, `-01` → `-1`, `002` → `2`, `010` → `10` — by stripping sign and leading zeros directly (equivalent to `str(int(...))` for digit literals, and safe on a contrived multi-thousand-digit literal instead of hitting the int-string digit limit; probed: a 5000-digit subscript flags rather than crashing). Canonicalisation is by value only, not length-dependent equivalence (`-1` is never folded onto `1`/`0`), so starred semantics are preserved: `rest[+0]`/`rest[00]`/`rest[-0]`/`rest[-01]` name the one-element starred path for `fd, *rest`, while `rest[01]`/`rest[+1]`/`rest[10]` satisfy neither target; multi-digit magnitudes flag by value (`pair[10]`, `pair[+2]`, `pair[-03]`). `_subscript_forms()` no longer emits a separate `-0` form (canonical `0` covers it) and `_expand_creation_targets()` canonicalises subscript seeds. Added 21 tests (single-variable plus/padded/padded-negative/spaced-plus allowed, plus compound/whole-alias/variable-alias allowed, swapped plus/padded and multi-digit/plus out-of-range flagged; trailing-starred plus/padded/padded-negative allowed and plus/padded/multi-digit out-of-range flagged; leading-starred padded allowed/out-of-range flagged; sole-starred padded allowed; later-starred padded allowed/out-of-range flagged); `TestDoctestHermeticity` grows from 168 to 189 tests (191 in the module). A repo-wide sweep confirmed no doctest example uses a plus/zero-padded subscript, so no example conversions were needed. No behavior change to any caller (test guard + docstrings only).
 - **Functions added:** none (test guard only).
 - **Tests:** `tests/test_doctests.py` — 21 new tests for explicit-plus/zero-padded `mkstemp()` subscripts; all 189 hermeticity tests pass (191 in the module); full suite 15238 ran (6 skipped).
@@ -135612,6 +135622,7 @@ __all__: list[str] = [
     "ttyname",
     "truncate",
     "uname",
+    "unlink",
     "unset_env_var",
     "urandom",
     "utime",
@@ -137678,6 +137689,37 @@ def remove(path: str) -> None:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     os.remove(path)
+
+
+def unlink(path: str) -> None:
+    """Remove (delete) the file at *path*.
+
+    Delegates to :func:`os.unlink`, which removes the file (or link) at
+    *path*. On POSIX this is an alias for :func:`os.remove`; on Windows it
+    removes the name from the directory.
+
+    Args:
+        path: Path of the file or link to remove.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        FileNotFoundError: If *path* does not exist.  # audit-ignore: FileNotFoundError
+        NotADirectoryError: If ``path`` is not a directory.  # audit-ignore: NotADirectoryError
+        PermissionError: If permission is denied.  # audit-ignore: PermissionError
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     with open(f, "w") as fp:
+        ...         _ = fp.write("data")
+        ...     unlink(f)
+        ...     os.path.exists(f)
+        False
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    os.unlink(path)
 
 
 def rename(src: str, dst: str) -> None:
@@ -142126,6 +142168,7 @@ from os_utils import (
     truncate,
     ttyname,
     uname,
+    unlink,
     unset_env_var,
     urandom,
     utime,
@@ -142990,6 +143033,25 @@ class TestRemove(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(IsADirectoryError):
                 remove(tmp)
+
+
+class TestUnlink(unittest.TestCase):
+    def test_unlink(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                fp.write("data")
+            unlink(f)
+            self.assertFalse(os.path.exists(f))
+
+    def test_unlink_type_error(self):
+        with self.assertRaises(TypeError):
+            unlink(123)  # type: ignore[arg-type]
+
+    def test_unlink_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            unlink("/nonexistent/os_utils/path/xyz")
 
 
 class TestRename(unittest.TestCase):

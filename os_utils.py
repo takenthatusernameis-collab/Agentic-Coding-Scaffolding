@@ -164,6 +164,7 @@ __all__: list[str] = [
     "ttyname",
     "truncate",
     "uname",
+    "unlink",
     "unset_env_var",
     "urandom",
     "utime",
@@ -2230,6 +2231,37 @@ def remove(path: str) -> None:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     os.remove(path)
+
+
+def unlink(path: str) -> None:
+    """Remove (delete) the file at *path*.
+
+    Delegates to :func:`os.unlink`, which removes the file (or link) at
+    *path*. On POSIX this is an alias for :func:`os.remove`; on Windows it
+    removes the name from the directory.
+
+    Args:
+        path: Path of the file or link to remove.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        FileNotFoundError: If *path* does not exist.  # audit-ignore: FileNotFoundError
+        NotADirectoryError: If ``path`` is not a directory.  # audit-ignore: NotADirectoryError
+        PermissionError: If permission is denied.  # audit-ignore: PermissionError
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     with open(f, "w") as fp:
+        ...         _ = fp.write("data")
+        ...     unlink(f)
+        ...     os.path.exists(f)
+        False
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    os.unlink(path)
 
 
 def rename(src: str, dst: str) -> None:

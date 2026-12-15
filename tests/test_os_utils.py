@@ -166,6 +166,7 @@ from os_utils import (
     truncate,
     ttyname,
     uname,
+    unlink,
     unset_env_var,
     urandom,
     utime,
@@ -1030,6 +1031,25 @@ class TestRemove(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(IsADirectoryError):
                 remove(tmp)
+
+
+class TestUnlink(unittest.TestCase):
+    def test_unlink(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                fp.write("data")
+            unlink(f)
+            self.assertFalse(os.path.exists(f))
+
+    def test_unlink_type_error(self):
+        with self.assertRaises(TypeError):
+            unlink(123)  # type: ignore[arg-type]
+
+    def test_unlink_not_found(self):
+        with self.assertRaises(FileNotFoundError):
+            unlink("/nonexistent/os_utils/path/xyz")
 
 
 class TestRename(unittest.TestCase):
