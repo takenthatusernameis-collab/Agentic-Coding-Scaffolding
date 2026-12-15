@@ -5763,10 +5763,19 @@ class TestWait3(unittest.TestCase):
         if not hasattr(os, "wait3"):
             self.skipTest("wait3 not available on this platform")
         proc = subprocess.Popen([sys.executable, "-c", "pass"])
-        pid, status, rusage = wait3(0)
+        # wait3(0) reaps *any* child, so in a full-process run it may
+        # return an earlier test's unreaped zombie before this child.
+        # Discard strays (their Popen objects tolerate an externally
+        # reaped child) and keep waiting, bounded, for our own pid.
+        pid, status, rusage = 0, -1, None
+        for _ in range(100):
+            pid, status, rusage = wait3(0)
+            if pid == proc.pid:
+                break
         self.assertEqual(pid, proc.pid)
         self.assertEqual(status, 0)
         self.assertTrue(hasattr(rusage, "ru_utime"))
+        proc.poll()
 
     def test_wait3_delegates_to_stdlib(self) -> None:
         sentinel = (11, 22, "rusage")
