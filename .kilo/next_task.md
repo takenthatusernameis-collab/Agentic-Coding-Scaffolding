@@ -1,1 +1,1 @@
-Extend `_creation_targets()` attribute/walrus recognition is complete (tests pass). Next: sweep doctest examples for attribute/walrus temp creations (none expected), then verify full suite green and advance checkpoint. Run make test, lint, typecheck, audit-contracts, refresh_scaffold --check. Do not modify .github/workflows/**.
+Extend _creation_targets() attribute/walrus binding recognition is complete. Next: run full verification gates and confirm scaffold sync; no further functional task identified.

@@ -114,8 +114,8 @@ _ASSIGNED_NAMES_RE = re.compile(
     r"(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)*)"
     r"\s*,?\s*\)?\s*(?::[^=]+)?=(?!=)"
 )
-_WITH_AS_RE = re.compile(r"\bwith\b.*\bas\s+([A-Za-z_][A-Za-z0-9_]*)")
-_WALRUS_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*:=(?!=)")
+_WITH_AS_RE = re.compile(r"\bwith\b.*\bas\s+([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)")
+_WALRUS_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*:=(?!=)")
 
 
 def _target_names(expr: str) -> set[str]:
