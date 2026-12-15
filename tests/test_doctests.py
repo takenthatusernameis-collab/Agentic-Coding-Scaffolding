@@ -28,7 +28,9 @@ removes the created file or closes its descriptor -- matched by the created
 resource's own variable (its assignment target -- plain, attribute such as
 ``self.tmpdir``, or walrus-bound -- its ``.name`` form, or name assigned from
 either; for ``mkstemp()`` the fd and path targets are distinct, including
-``pair[0]``/``pair[1]`` for a single variable holding the ``(fd, path)`` pair)
+``pair[0]``/``pair[1]`` for a single variable holding the ``(fd, path)`` pair,
+with the equivalent negative literals ``pair[-2]``/``pair[-1]`` normalized to
+the positive forms)
 -- the restoration must enclose the creation, not merely exist somewhere in
 the docstring, and a ``finally`` cleaning up some other variable does not
 count. An anonymous creation (no assignment, walrus, or ``as`` binding, so
@@ -107,11 +109,25 @@ _TRY_RE = re.compile(r"\btry\s*:")
 _IDENTIFIER_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _DOTTED_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
 _SUBSCRIPTED_NAME_RE = re.compile(
-    r"^([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*\[\s*([01])\s*\]$"
+    r"^([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*\[\s*(-?\s*[012])\s*\]$"
 )
 _SUBSCRIPTED_NAME_SEARCH_RE = re.compile(
-    r"([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*\[\s*([01])\s*\]"
+    r"([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*\[\s*(-?\s*[012])\s*\]"
 )
+# Canonical ``mkstemp()`` pair indices: ``pair[-2]`` is the fd (``pair[0]``)
+# and ``pair[-1]`` the path (``pair[1]``); ``pair[-0]`` is ``pair[0]``.
+_MKSTEMP_SUBSCRIPT_INDEX = {"-2": "0", "-1": "1", "-0": "0", "0": "0", "1": "1"}
+
+
+def _normalized_subscript_index(raw: str) -> str | None:
+    """Return the canonical ``0``/``1`` index for a literal pair subscript.
+
+    Negative literals normalize onto the positive fd/path indices
+    (``-2`` -> ``0``, ``-1`` -> ``1``, ``-0`` -> ``0``), ignoring whitespace
+    (``- 1``). Out-of-range literals (``2``, ``-3``) return ``None`` so they
+    satisfy neither the fd nor the path target.
+    """
+    return _MKSTEMP_SUBSCRIPT_INDEX.get(re.sub(r"\s+", "", raw))
 _UNLINK_CALL_RE = re.compile(r"\b(?:os\.unlink|os\.remove)\s*\(\s*([^,)]*)")
 _CLOSE_CALL_RE = re.compile(r"\bos\.close\s*\(\s*([^,)]*)")
 _RMTREE_CALL_RE = re.compile(r"\brmtree\s*\(\s*([^,)]*)")
@@ -130,13 +146,14 @@ def _target_names(expr: str) -> set[str]:
 
     Subscripted names with a literal ``0``/``1`` subscript (``pair[0]``) are
     included in normalized form, so a compound expression such as
-    ``int(pair[0])`` still names the fd target.
+    ``int(pair[0])`` still names the fd target; the equivalent negative
+    literals (``pair[-2]``, ``pair[-1]``) normalize to the positive forms.
     """
     names = set(_IDENTIFIER_RE.findall(expr)) | set(_DOTTED_RE.findall(expr))
-    names.update(
-        f"{match.group(1)}[{match.group(2)}]"
-        for match in _SUBSCRIPTED_NAME_SEARCH_RE.finditer(expr)
-    )
+    for match in _SUBSCRIPTED_NAME_SEARCH_RE.finditer(expr):
+        digit = _normalized_subscript_index(match.group(2))
+        if digit is not None:
+            names.add(f"{match.group(1)}[{digit}]")
     return names
 
 
@@ -157,7 +174,9 @@ def _expr_target_names(expr: str) -> set[str]:
         return {stripped}
     subscript_match = _SUBSCRIPTED_NAME_RE.match(stripped)
     if subscript_match is not None:
-        return {f"{subscript_match.group(1)}[{subscript_match.group(2)}]"}
+        digit = _normalized_subscript_index(subscript_match.group(2))
+        if digit is not None:
+            return {f"{subscript_match.group(1)}[{digit}]"}
     return _target_names(expr)
 
 
@@ -232,7 +251,9 @@ def _expand_creation_targets(
         targets.add(f"{name}.name")
         subscript_match = _SUBSCRIPTED_NAME_RE.match(name)
         if subscript_match is not None:
-            subscript_by_whole[subscript_match.group(1)] = subscript_match.group(2)
+            digit = _normalized_subscript_index(subscript_match.group(2))
+            if digit is not None:
+                subscript_by_whole[subscript_match.group(1)] = digit
     changed = True
     while changed:
         changed = False
@@ -298,7 +319,10 @@ def _creation_targets(
     subscripted forms ``pair[0]`` (the fd) and ``pair[1]`` (the path) --
     carried through whole-pair aliases and a later unpacking -- are kept
     distinct from each other and from the bare name ``pair``, which cleans
-    neither.
+    neither. The equivalent negative literals ``pair[-2]`` (fd) and
+    ``pair[-1]`` (path), including spaced forms, normalize to the positive
+    forms; a non-literal subscript (``pair[i]``) or an out-of-range literal
+    (``pair[2]``, ``pair[-3]``) satisfies neither target.
     """
     content = lines[idx][1]
     lhs = _assigned_names(content)
@@ -450,7 +474,8 @@ def hermeticity_violations(docstring: str) -> list[str]:
     of its path variable in the ``finally`` (the tuple targets are kept
     distinct, and for a single variable holding the pair ``pair[0]`` is the
     fd target and ``pair[1]`` the path target -- carried through whole-pair
-    aliases and a later unpacking -- while bare ``pair`` cleans neither, so
+    aliases and a later unpacking, with ``pair[-2]``/``pair[-1]`` normalized
+    to ``pair[0]``/``pair[1]`` -- while bare ``pair`` cleans neither, so
     swapped ones do not count). A
     ``finally`` that cleans up some *other* variable does not exempt the
     line. A creation with no statically determinable variable (an anonymous
@@ -1452,6 +1477,143 @@ class TestDoctestHermeticity(unittest.TestCase):
             "...     os.unlink(y[1])\n"
         )
         self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_negative(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[-2])\n"
+            "...     os.unlink(pair[-1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_swapped_negative_single_variable(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[-1])\n"
+            "...     os.unlink(pair[-2])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_mixed(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[0])\n"
+            "...     os.unlink(pair[-1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_negative_zero(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[-0])\n"
+            "...     os.unlink(pair[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_spaced_negative(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[ -2 ])\n"
+            "...     os.unlink(pair[- 1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_negative_compound(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(int(pair[-2]))\n"
+            "...     os.unlink(pair[-1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_negative_alias(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd_var = pair[-2]\n"
+            "...     path_var = pair[-1]\n"
+            "... finally:\n"
+            "...     os.close(fd_var)\n"
+            "...     os.unlink(path_var)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_negative_whole_alias(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     alias = pair\n"
+            "... finally:\n"
+            "...     os.close(alias[-2])\n"
+            "...     os.unlink(alias[-1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_negative_walrus(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     (pair := tempfile.mkstemp())\n"
+            "... finally:\n"
+            "...     os.close(pair[-2])\n"
+            "...     os.unlink(pair[-1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_negative_attribute(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     self.pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(self.pair[-2])\n"
+            "...     os.unlink(self.pair[-1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_variable_subscript_single_variable(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[i])\n"
+            "...     os.unlink(pair[j])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_out_of_range_subscript_single_variable(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[2])\n"
+            "...     os.unlink(pair[-3])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
 
     def test_flags_anonymous_mkdtemp_with_finally_rmtree(self) -> None:
         docstring = (
