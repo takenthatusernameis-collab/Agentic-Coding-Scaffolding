@@ -123,12 +123,18 @@ def _target_names(expr: str) -> set[str]:
     return set(_IDENTIFIER_RE.findall(expr)) | set(_DOTTED_RE.findall(expr))
 
 
+_ASSIGNED_LHS_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*")
+
+
 def _assigned_names(content: str) -> list[str]:
-    """Return the names assigned by a simple assignment line, if any."""
+    """Return the names assigned by a simple assignment (or walrus) line."""
     match = _ASSIGNED_NAMES_RE.match(content.lstrip())
-    if match is None:
-        return []
-    return _IDENTIFIER_RE.findall(match.group(1))
+    if match is not None:
+        return _ASSIGNED_LHS_RE.findall(match.group(1))
+    walrus_match = _WALRUS_RE.search(content)
+    if walrus_match is not None:
+        return [walrus_match.group(1)]
+    return []
 
 
 def _expand_creation_targets(
@@ -178,8 +184,12 @@ def _creation_targets(
     content = lines[idx][1]
     lhs = _assigned_names(content)
     if not lhs:
-        with_match = _WITH_AS_RE.search(content.lstrip())
-        lhs = [with_match.group(1)] if with_match is not None else []
+        walrus_match = _WALRUS_RE.search(content)
+        if walrus_match is not None:
+            lhs = [walrus_match.group(1)]
+        else:
+            with_match = _WITH_AS_RE.search(content.lstrip())
+            lhs = [with_match.group(1)] if with_match is not None else []
     targets = _expand_creation_targets(lines, idx, lhs)
     if len(lhs) >= 2:
         fd_targets = _expand_creation_targets(lines, idx, [lhs[0]])
