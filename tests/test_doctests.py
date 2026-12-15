@@ -29,7 +29,9 @@ resource's own variable (its assignment target, ``.name`` form, or name
 assigned from either; for ``mkstemp()`` the fd and path targets are distinct)
 -- the restoration must enclose the creation, not merely exist somewhere in
 the docstring, and a ``finally`` cleaning up some other variable does not
-count. Manual
+count. An anonymous creation (no assignment or ``as`` binding, so the
+created path/fd was discarded) can never be named by a ``finally`` and is
+always flagged. Manual
 removal on the success path alone is not enough, because a failed example
 never reaches it. The preferred pattern is a per-example
 :class:`tempfile.TemporaryDirectory`, or a ``NamedTemporaryFile`` left at its
@@ -261,15 +263,14 @@ def _kind_cleans_target(
 ) -> bool:
     """Return whether *kind* cleanup in the ``finally`` cleans *targets*.
 
-    A creation whose variable cannot be determined statically (an anonymous
-    call with no assignment or ``as`` binding) falls back to kind-only
-    matching; a named creation requires the cleanup to name that very
-    variable (or an alias / ``.name`` form of it).
+    The cleanup must name the created resource's own variable (or an alias /
+    ``.name`` form of it). An anonymous creation has no targets -- its
+    path/fd was discarded, so no ``finally`` variable can actually clean it
+    up -- and is never counted as cleaned, even when the ``finally`` performs
+    a cleanup of the right kind on some other variable.
     """
     if kind not in cleanup_for_line:
         return False
-    if not targets:
-        return True
     return bool(cleanup_for_line[kind] & targets)
 
 
@@ -294,7 +295,9 @@ def hermeticity_violations(docstring: str) -> list[str]:
     (the tuple targets are kept distinct, so swapped ones do not count). A
     ``finally`` that cleans up some *other* variable does not exempt the
     line. A creation with no statically determinable variable (an anonymous
-    call) falls back to kind-only matching. Success-path-only removal leaks
+    call, whose path/fd was discarded) is always flagged: no ``finally``
+    cleanup can name the discarded resource, so a kind-matching cleanup of
+    some other variable cannot rescue it. Success-path-only removal leaks
     when the example fails before reaching it, so cleanup must be in a
     ``finally`` clause that encloses the creation. A ``finally`` that exists
     but does not clean up the specific resource does not exempt the line.
@@ -958,6 +961,44 @@ class TestDoctestHermeticity(unittest.TestCase):
             "... finally:\n"
             "...     os.close(path)\n"
             "...     os.unlink(fd)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_anonymous_mkdtemp_with_finally_rmtree(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     tempfile.mkdtemp()\n"
+            "... finally:\n"
+            "...     shutil.rmtree(other_dir, ignore_errors=True)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_anonymous_delete_false_with_finally_unlink(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     tempfile.NamedTemporaryFile(delete=False)\n"
+            "... finally:\n"
+            "...     os.unlink(other_path)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_anonymous_mkstemp_with_finally_cleanup(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(other_fd)\n"
+            "...     os.unlink(other_path)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_delete_false_with_without_as_binding(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     with tempfile.NamedTemporaryFile(delete=False):\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.unlink(other_path)\n"
         )
         self.assertEqual(len(hermeticity_violations(docstring)), 1)
 
