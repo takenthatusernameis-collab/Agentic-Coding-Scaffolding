@@ -26,8 +26,9 @@ example with :func:`shutil.rmtree`). Creating a tempfile with
 unless the creation sits inside the ``try`` whose ``finally`` body actually
 removes the created file or closes its descriptor -- matched by the created
 resource's own variable (its assignment target -- plain, attribute such as
-``self.tmpdir``, or walrus-bound -- its ``.name`` form, or name assigned from
-either; for ``mkstemp()`` the fd and path targets are distinct, including
+``self.tmpdir``, walrus-bound, or bound by a ``for`` target such as
+``for fd, path in [tempfile.mkstemp()]:`` -- its ``.name`` form, or name
+assigned from either; for ``mkstemp()`` the fd and path targets are distinct, including
 ``pair[0]``/``pair[1]`` for a single variable holding the ``(fd, path)`` pair
 (with the equivalent negative literals ``pair[-2]``/``pair[-1]`` and
 integer-value spellings such as ``pair[+0]``/``pair[00]``/``pair[01]``) and
@@ -37,8 +38,8 @@ the path, not the fd -- the subscript semantics follow the starred list's
 own length))
 -- the restoration must enclose the creation, not merely exist somewhere in
 the docstring, and a ``finally`` cleaning up some other variable does not
-count. An anonymous creation (no assignment, walrus, or ``as`` binding, so
-the created path/fd was discarded) can never be named by a ``finally`` and is
+count. An anonymous creation (no assignment, walrus, ``for``-target, or
+``as`` binding, so the created path/fd was discarded) can never be named by a ``finally`` and is
 always flagged. Manual
 removal on the success path alone is not enough, because a failed example
 never reaches it. The preferred pattern is a per-example
@@ -174,6 +175,11 @@ _ASSIGNED_NAMES_RE = re.compile(
 )
 _WITH_AS_RE = re.compile(r"\bwith\b.*\bas\s+([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)")
 _WALRUS_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*:=(?!=)")
+_FOR_TARGET_RE = re.compile(
+    r"(?:async\s+)?for\s+[\[(]?\s*(\*?\s*[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*"
+    r"(?:\s*,\s*\*?\s*[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)*)"
+    r"\s*,?\s*[\])]?\s+in\s+"
+)
 
 
 def _target_names(expr: str) -> set[str]:
@@ -256,6 +262,27 @@ def _assignment_levels(content: str) -> list[list[tuple[str, bool]]]:
     return levels
 
 
+def _for_target_list(content: str) -> list[tuple[str, bool]]:
+    """Parse a ``for`` statement's target list into ``(name, starred)`` pairs.
+
+    ``for fd, *rest in [tempfile.mkstemp()]:`` yields ``[(fd, False), (rest,
+    True)]``; parenthesised and list-bracket targets are included. Returns
+    ``[]`` when *content* does not start with a ``for`` statement (a
+    comprehension target is not a statement binding and is not matched).
+    """
+    match = _FOR_TARGET_RE.match(content.lstrip())
+    if match is None:
+        return []
+    return _parse_target_list(match.group(1))
+
+
+def _for_iterable_text(content: str) -> str:
+    """Return the iterable text of a ``for`` statement (after ``in``)."""
+    stripped = content.lstrip()
+    match = _FOR_TARGET_RE.match(stripped)
+    return stripped[match.end() :] if match is not None else ""
+
+
 def _element_seeds_for_level(
     targets: list[tuple[str, bool]], element: int, total: int = 2
 ) -> list[str]:
@@ -307,11 +334,15 @@ def _assigned_names(content: str) -> list[str]:
 
     Chained assignments (``x = y = tempfile.mkstemp()``) bind every target
     in the chain to the same value; all targets are returned. A starred
-    unpacking target (``fd, *rest = ...``) contributes its plain name.
+    unpacking target (``fd, *rest = ...``) contributes its plain name. A
+    ``for`` statement target (``for fd, path in ...``) likewise contributes
+    its names when the line is not an assignment.
     """
     names = [
         name for level in _assignment_levels(content) for name, _ in level
     ]
+    if not names:
+        names = [name for name, _ in _for_target_list(content)]
     walrus_match = _WALRUS_RE.search(content)
     if walrus_match is not None and walrus_match.group(1) not in names:
         names.append(walrus_match.group(1))
@@ -335,7 +366,8 @@ def _expand_creation_targets(
     (``alias = pair`` contributes ``alias[0]`` and ``alias[-2]``) and through
     a later unpacking of the value (``fd, path = pair`` contributes only
     ``fd`` to the fd targets; ``fd, *rest = pair`` contributes ``fd`` there
-    and the ``rest[...]`` path forms to the path targets). A later unpacking
+    and the ``rest[...]`` path forms to the path targets; a later ``for``
+    unpacking, ``for fd, path in [pair]:``, contributes the same way). A later unpacking
     maps a canonical subscript onto the pair element it names for a
     two-element whole (``-2``/``0`` -> fd, ``-1``/``1`` -> path; ``-0``/``+0``/
     ``00`` canonicalise to ``0``);
@@ -364,7 +396,13 @@ def _expand_creation_targets(
             lhs = _assigned_names(content)
             if not lhs:
                 continue
-            rhs = content.split("=", 1)[1] if "=" in content else ""
+            levels = _assignment_levels(content)
+            for_targets = _for_target_list(content) if not levels else []
+            if for_targets:
+                levels = [for_targets]
+                rhs = _for_iterable_text(content)
+            else:
+                rhs = content.split("=", 1)[1] if "=" in content else ""
             rhs_names = _expr_target_names(rhs)
             additions: set[str] = set()
             if rhs_names & targets:
@@ -377,7 +415,6 @@ def _expand_creation_targets(
                 for digit in digits
             ]
             if whole_matches:
-                levels = _assignment_levels(content)
                 first_level = levels[0] if levels else []
                 is_unpacking = len(first_level) >= 2 or any(
                     starred for _, starred in first_level
@@ -411,7 +448,9 @@ def _creation_targets(
     Targets come from the assignment (``tmpdir = ...``, ``fd, path = ...``,
     an attribute target such as ``self.tmpdir = ...``, or a walrus binding
     such as ``(tmpdir := ...)`` -- including a walrus inside an assignment,
-    ``x = (tmpdir := ...)``, which binds both names) or the
+    ``x = (tmpdir := ...)``, which binds both names), a ``for`` target
+    (``for fd, path in [tempfile.mkstemp()]:``, classified exactly like the
+    assignment target list it is), or the
     ``with ... as fh`` binding on the creation line (an attribute binding
     such as ``as self.fh`` included), expanded with ``.name`` forms and
     later aliases. For a ``mkstemp()`` tuple unpacking the fd and path
@@ -451,6 +490,9 @@ def _creation_targets(
             lhs = [with_match.group(1)] if with_match is not None else []
     targets = _expand_creation_targets(lines, idx, lhs)
     levels = _assignment_levels(content)
+    if not levels:
+        for_targets = _for_target_list(content)
+        levels = [for_targets] if for_targets else []
     fd_seeds: list[str] = []
     path_seeds: list[str] = []
     level_names = {name for level in levels for name, _ in level}
@@ -579,7 +621,8 @@ def hermeticity_violations(docstring: str) -> list[str]:
     cleanup of the assigned directory variable in the ``finally``,
     ``delete=False`` needs an ``os.unlink``/``os.remove``/``.unlink()``
     cleanup of the created file's name -- the assignment target (plain, an
-    attribute target, or walrus-bound), its ``.name`` attribute, or a
+    attribute target, walrus-bound, or a ``for`` target), its ``.name``
+    attribute, or a
     variable assigned from either -- in the ``finally``, and ``mkstemp()``
     needs both ``os.close`` of its fd variable and ``os.unlink``/``os.remove``
     of its path variable in the ``finally`` (the tuple targets are kept
@@ -2268,6 +2311,221 @@ class TestDoctestHermeticity(unittest.TestCase):
             "...     os.unlink(pair[1])\n"
         )
         self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_for_tuple_target(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for fd, path in [tempfile.mkstemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_for_single_pair(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for pair in [tempfile.mkstemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(pair[0])\n"
+            "...     os.unlink(pair[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_for_pair_padded(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for pair in [tempfile.mkstemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(pair[+0])\n"
+            "...     os.unlink(pair[01])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_swapped_for_tuple_cleanup(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for fd, path in [tempfile.mkstemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(path)\n"
+            "...     os.unlink(fd)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_bare_for_pair_cleanup(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for pair in [tempfile.mkstemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(pair)\n"
+            "...     os.unlink(pair)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_for_trailing_star(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for fd, *rest in [tempfile.mkstemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[0])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_for_leading_star(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for *rest, path in [tempfile.mkstemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(rest[0])\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_for_sole_star(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for *rest, in [tempfile.mkstemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(rest[0])\n"
+            "...     os.unlink(rest[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_out_of_range_for_star_subscript(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for fd, *rest in [tempfile.mkstemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[1])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_for_parenthesised(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for (fd, path) in [tempfile.mkstemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_for_list_target(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for [fd, path] in [tempfile.mkstemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_for_attribute(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for self.fd, self.path in [tempfile.mkstemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(self.fd)\n"
+            "...     os.unlink(self.path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_of_for_target_alias(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for fd, path in [tempfile.mkstemp()]:\n"
+            "...         alias = fd\n"
+            "... finally:\n"
+            "...     os.close(alias)\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkdtemp_with_finally_rmtree_of_for_target(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for tmpdir in [tempfile.mkdtemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     shutil.rmtree(tmpdir, ignore_errors=True)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkdtemp_with_finally_rmtree_of_other_for_target(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for tmpdir in [tempfile.mkdtemp()]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     shutil.rmtree(other_dir, ignore_errors=True)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_delete_false_with_finally_unlink_of_for_file(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for fh in [tempfile.NamedTemporaryFile(delete=False)]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.unlink(fh.name)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_later_for_unpacking(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     for fd, path in [pair]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_later_for_star(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     for fd, *rest in [pair]:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[0])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_for_target_without_finally_cleanup(self) -> None:
+        docstring = (
+            ">>> for fd, path in [tempfile.mkstemp()]:\n"
+            "...     pass\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_for_target_finally_inside_loop(self) -> None:
+        docstring = (
+            ">>> for fd, path in [tempfile.mkstemp()]:\n"
+            "...     try:\n"
+            "...         pass\n"
+            "...     finally:\n"
+            "...         os.close(fd)\n"
+            "...         os.unlink(path)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
 
     def test_flags_anonymous_mkdtemp_with_finally_rmtree(self) -> None:
         docstring = (
