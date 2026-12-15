@@ -105,6 +105,9 @@ _FINALLY_RE = re.compile(r"\bfinally\s*:")
 _TRY_RE = re.compile(r"\btry\s*:")
 _IDENTIFIER_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _DOTTED_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
+_SUBSCRIPTED_NAME_RE = re.compile(
+    r"^([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\[([01])\]$"
+)
 _UNLINK_CALL_RE = re.compile(r"\b(?:os\.unlink|os\.remove)\s*\(\s*([^,)]*)")
 _CLOSE_CALL_RE = re.compile(r"\bos\.close\s*\(\s*([^,)]*)")
 _RMTREE_CALL_RE = re.compile(r"\brmtree\s*\(\s*([^,)]*)")
@@ -137,6 +140,8 @@ def _expr_target_names(expr: str) -> set[str]:
     """
     stripped = expr.strip()
     if _ASSIGNED_LHS_RE.fullmatch(stripped):
+        return {stripped}
+    if _SUBSCRIPTED_NAME_RE.match(stripped):
         return {stripped}
     return _target_names(expr)
 
@@ -202,9 +207,12 @@ def _creation_targets(
     ``x = (tmpdir := ...)``, which binds both names) or the
     ``with ... as fh`` binding on the creation line (an attribute binding
     such as ``as self.fh`` included), expanded with ``.name`` forms and
-    later aliases. For a ``mkstemp()`` tuple unpacking the fd and path
-    targets are kept distinct, so a swapped
-    ``os.close(path)``/``os.unlink(fd)`` pair does not count as cleanup.
+    later aliases.     For a ``mkstemp()`` tuple unpacking the fd and path targets are kept
+    distinct, so a swapped ``os.close(path)``/``os.unlink(fd)`` pair does not
+    count as cleanup. For a single-target ``mkstemp()`` (``pair =
+    tempfile.mkstemp()`` or ``(pair := tempfile.mkstemp())``) the subscripted
+    forms ``pair[0]`` (the fd) and ``pair[1]`` (the path) are kept distinct
+    from each other and from the bare name ``pair``, which cleans neither.
     """
     content = lines[idx][1]
     lhs = _assigned_names(content)
@@ -220,8 +228,18 @@ def _creation_targets(
         fd_targets = _expand_creation_targets(lines, idx, [lhs[0]])
         path_targets = _expand_creation_targets(lines, idx, [lhs[1]])
     else:
-        fd_targets = targets
-        path_targets = targets
+        # Single-target creation. For mkstemp() the result is (fd, path), so
+        # subscript [0] targets the fd and [1] targets the path; a bare name
+        # cleans neither. mkdtemp() and delete=False consume only the combined
+        # targets, so distinguishing here is harmless for them. An anonymous
+        # creation (empty lhs) keeps the previous behavior of empty fd/path
+        # targets, so it stays flagged.
+        if lhs:
+            fd_targets = _expand_creation_targets(lines, idx, [f"{lhs[0]}[0]"])
+            path_targets = _expand_creation_targets(lines, idx, [f"{lhs[0]}[1]"])
+        else:
+            fd_targets = targets
+            path_targets = targets
     return targets, fd_targets, path_targets
 
 
@@ -1003,6 +1021,78 @@ class TestDoctestHermeticity(unittest.TestCase):
             "...     os.unlink(fd)\n"
         )
         self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[0])\n"
+            "...     os.unlink(pair[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_swapped_finally_cleanup_targets_single_variable(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[1])\n"
+            "...     os.unlink(pair[0])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_bare_single_variable_cleanup(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair)\n"
+            "...     os.unlink(pair)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_walrus_single_variable(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     (pair := tempfile.mkstemp())\n"
+            "... finally:\n"
+            "...     os.close(pair[0])\n"
+            "...     os.unlink(pair[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_swapped_walrus_single_variable(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     (pair := tempfile.mkstemp())\n"
+            "... finally:\n"
+            "...     os.close(pair[1])\n"
+            "...     os.unlink(pair[0])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_bare_walrus_single_variable_cleanup(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     (pair := tempfile.mkstemp())\n"
+            "... finally:\n"
+            "...     os.close(pair)\n"
+            "...     os.unlink(pair)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_alias(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd_var = pair[0]\n"
+            "...     path_var = pair[1]\n"
+            "... finally:\n"
+            "...     os.close(fd_var)\n"
+            "...     os.unlink(path_var)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
 
     def test_flags_anonymous_mkdtemp_with_finally_rmtree(self) -> None:
         docstring = (
