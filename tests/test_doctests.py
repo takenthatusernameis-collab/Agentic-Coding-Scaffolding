@@ -126,15 +126,36 @@ def _target_names(expr: str) -> set[str]:
 _ASSIGNED_LHS_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*")
 
 
+def _expr_target_names(expr: str) -> set[str]:
+    """Return the target names referenced by a cleanup/alias expression.
+
+    A bare identifier or dotted name (``tmpdir``, ``self.tmpdir``,
+    ``fh.name``) contributes only itself: splitting a dotted name into its
+    components would let ``other.tmpdir`` clean up a plain ``tmpdir``
+    creation (and vice versa). A compound expression contributes every
+    identifier and dotted name it contains, as :func:`_target_names` does.
+    """
+    stripped = expr.strip()
+    if _ASSIGNED_LHS_RE.fullmatch(stripped):
+        return {stripped}
+    return _target_names(expr)
+
+
 def _assigned_names(content: str) -> list[str]:
-    """Return the names assigned by a simple assignment (or walrus) line."""
+    """Return the names assigned by a simple assignment (or walrus) line.
+
+    Assignment targets (plain, dotted, or tuple-unpacked) come first; a
+    walrus target anywhere on the line (``x = (tmpdir := ...)`` binds both
+    ``x`` and ``tmpdir``) is appended when not already present.
+    """
+    names: list[str] = []
     match = _ASSIGNED_NAMES_RE.match(content.lstrip())
     if match is not None:
-        return _ASSIGNED_LHS_RE.findall(match.group(1))
+        names = _ASSIGNED_LHS_RE.findall(match.group(1))
     walrus_match = _WALRUS_RE.search(content)
-    if walrus_match is not None:
-        return [walrus_match.group(1)]
-    return []
+    if walrus_match is not None and walrus_match.group(1) not in names:
+        names.append(walrus_match.group(1))
+    return names
 
 
 def _expand_creation_targets(
@@ -160,7 +181,7 @@ def _expand_creation_targets(
             if not lhs:
                 continue
             rhs = content.split("=", 1)[1] if "=" in content else ""
-            if not _target_names(rhs) & targets:
+            if not _expr_target_names(rhs) & targets:
                 continue
             for name in lhs:
                 for candidate in (name, f"{name}.name"):
@@ -175,10 +196,14 @@ def _creation_targets(
 ) -> tuple[set[str], set[str], set[str]]:
     """Return cleanup targets for a creation line: all, fd, and path targets.
 
-    Targets come from the assignment (``tmpdir = ...``, ``fd, path = ...``) or
-    the ``with ... as fh`` binding on the creation line, expanded with
-    ``.name`` forms and later aliases. For a ``mkstemp()`` tuple unpacking the
-    fd and path targets are kept distinct, so a swapped
+    Targets come from the assignment (``tmpdir = ...``, ``fd, path = ...``,
+    an attribute target such as ``self.tmpdir = ...``, or a walrus binding
+    such as ``(tmpdir := ...)`` -- including a walrus inside an assignment,
+    ``x = (tmpdir := ...)``, which binds both names) or the
+    ``with ... as fh`` binding on the creation line (an attribute binding
+    such as ``as self.fh`` included), expanded with ``.name`` forms and
+    later aliases. For a ``mkstemp()`` tuple unpacking the fd and path
+    targets are kept distinct, so a swapped
     ``os.close(path)``/``os.unlink(fd)`` pair does not count as cleanup.
     """
     content = lines[idx][1]
@@ -210,7 +235,7 @@ def _cleanup_targets_in_line(content: str) -> dict[str, set[str]]:
     """
     kinds: dict[str, set[str]] = {}
     for match in _UNLINK_CALL_RE.finditer(content):
-        kinds.setdefault("unlink", set()).update(_target_names(match.group(1)))
+        kinds.setdefault("unlink", set()).update(_expr_target_names(match.group(1)))
     method_match = _UNLINK_METHOD_RE.search(content)
     if method_match is not None and method_match.group(1) != "os":
         receiver = method_match.group(1)
@@ -222,9 +247,9 @@ def _cleanup_targets_in_line(content: str) -> dict[str, set[str]]:
         if targets:
             kinds.setdefault("unlink", set()).update(targets)
     for match in _CLOSE_CALL_RE.finditer(content):
-        kinds.setdefault("close", set()).update(_target_names(match.group(1)))
+        kinds.setdefault("close", set()).update(_expr_target_names(match.group(1)))
     for match in _RMTREE_CALL_RE.finditer(content):
-        kinds.setdefault("rmtree", set()).update(_target_names(match.group(1)))
+        kinds.setdefault("rmtree", set()).update(_expr_target_names(match.group(1)))
     return kinds
 
 
@@ -302,10 +327,11 @@ def hermeticity_violations(docstring: str) -> list[str]:
     created resource *by its own variable*: ``mkdtemp()`` needs a ``rmtree``
     cleanup of the assigned directory variable in the ``finally``,
     ``delete=False`` needs an ``os.unlink``/``os.remove``/``.unlink()``
-    cleanup of the created file's name -- the assignment target, its
-    ``.name`` attribute, or a variable assigned from either -- in the
-    ``finally``, and ``mkstemp()`` needs both ``os.close`` of its fd variable
-    and ``os.unlink``/``os.remove`` of its path variable in the ``finally``
+    cleanup of the created file's name -- the assignment target (plain, an
+    attribute target, or walrus-bound), its ``.name`` attribute, or a
+    variable assigned from either -- in the ``finally``, and ``mkstemp()``
+    needs both ``os.close`` of its fd variable and ``os.unlink``/``os.remove``
+    of its path variable in the ``finally``
     (the tuple targets are kept distinct, so swapped ones do not count). A
     ``finally`` that cleans up some *other* variable does not exempt the
     line. A creation with no statically determinable variable (an anonymous
@@ -1015,6 +1041,164 @@ class TestDoctestHermeticity(unittest.TestCase):
             "...     os.unlink(other_path)\n"
         )
         self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkdtemp_with_finally_rmtree_of_attribute_variable(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     self.tmpdir = tempfile.mkdtemp()\n"
+            "... finally:\n"
+            "...     shutil.rmtree(self.tmpdir, ignore_errors=True)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkdtemp_with_finally_rmtree_of_other_attribute(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     self.tmpdir = tempfile.mkdtemp()\n"
+            "... finally:\n"
+            "...     shutil.rmtree(other.tmpdir, ignore_errors=True)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkdtemp_with_finally_rmtree_of_bare_name_for_attribute(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     self.tmpdir = tempfile.mkdtemp()\n"
+            "... finally:\n"
+            "...     shutil.rmtree(tmpdir, ignore_errors=True)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkdtemp_with_finally_rmtree_of_attribute_alias(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     self.tmpdir = tempfile.mkdtemp()\n"
+            "...     alias = self.tmpdir\n"
+            "... finally:\n"
+            "...     shutil.rmtree(alias, ignore_errors=True)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkdtemp_with_finally_rmtree_of_alias_of_other_attribute(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     tmpdir = tempfile.mkdtemp()\n"
+            "...     alias = self.tmpdir\n"
+            "... finally:\n"
+            "...     shutil.rmtree(alias, ignore_errors=True)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkdtemp_with_finally_rmtree_of_dotted_other_for_plain(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     tmpdir = tempfile.mkdtemp()\n"
+            "... finally:\n"
+            "...     shutil.rmtree(other.tmpdir, ignore_errors=True)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_attribute_mkdtemp_without_finally_cleanup(self) -> None:
+        docstring = ">>> self.tmpdir = tempfile.mkdtemp()\n"
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_delete_false_with_finally_unlink_of_attribute_file_name(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     self.fh = tempfile.NamedTemporaryFile(delete=False)\n"
+            "... finally:\n"
+            "...     os.unlink(self.fh.name)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_delete_false_with_finally_unlink_of_other_attribute_name(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     self.fh = tempfile.NamedTemporaryFile(delete=False)\n"
+            "... finally:\n"
+            "...     os.unlink(other.fh.name)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_delete_false_with_finally_unlink_of_with_as_attribute(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     with tempfile.NamedTemporaryFile(delete=False) as self.fh:\n"
+            "...         pass\n"
+            "... finally:\n"
+            "...     os.unlink(self.fh.name)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_of_attribute_targets(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     self.fd, self.path = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(self.fd)\n"
+            "...     os.unlink(self.path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_swapped_attribute_cleanup_targets(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     self.fd, self.path = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(self.path)\n"
+            "...     os.unlink(self.fd)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkdtemp_with_finally_rmtree_of_walrus_variable(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     (tmpdir := tempfile.mkdtemp())\n"
+            "... finally:\n"
+            "...     shutil.rmtree(tmpdir, ignore_errors=True)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkdtemp_with_finally_rmtree_of_other_after_walrus(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     (tmpdir := tempfile.mkdtemp())\n"
+            "... finally:\n"
+            "...     shutil.rmtree(other_dir, ignore_errors=True)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_walrus_mkdtemp_without_finally_cleanup(self) -> None:
+        docstring = ">>> (tmpdir := tempfile.mkdtemp())\n"
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkdtemp_with_finally_rmtree_of_walrus_alias(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     (tmpdir := tempfile.mkdtemp())\n"
+            "...     alias = tmpdir\n"
+            "... finally:\n"
+            "...     shutil.rmtree(alias, ignore_errors=True)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkdtemp_with_finally_rmtree_of_walrus_in_assignment(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     x = (tmpdir := tempfile.mkdtemp())\n"
+            "... finally:\n"
+            "...     shutil.rmtree(tmpdir, ignore_errors=True)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkdtemp_with_finally_rmtree_of_assignment_name_of_walrus(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     x = (tmpdir := tempfile.mkdtemp())\n"
+            "... finally:\n"
+            "...     shutil.rmtree(x, ignore_errors=True)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
 
     def test_ignores_prose_mentions(self) -> None:
         docstring = "This example uses tempfile.gettempdir() internally.\n"
