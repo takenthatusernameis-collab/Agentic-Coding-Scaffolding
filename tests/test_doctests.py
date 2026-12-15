@@ -167,11 +167,41 @@ def _assigned_names(content: str) -> list[str]:
     Assignment targets (plain, dotted, or tuple-unpacked) come first; a
     walrus target anywhere on the line (``x = (tmpdir := ...)`` binds both
     ``x`` and ``tmpdir``) is appended when not already present.
+
+    Chained assignments (``x = y = tempfile.mkstemp()``) bind every target
+    in the chain to the same value; all targets are returned.
     """
     names: list[str] = []
-    match = _ASSIGNED_NAMES_RE.match(content.lstrip())
-    if match is not None:
-        names = _ASSIGNED_LHS_RE.findall(match.group(1))
+    stripped = content.lstrip()
+
+    # Handle chained assignments: find all targets before the final expression.
+    # Split by '=' that are not part of '==', '+=', '-=', '*=', '/=', '%=',
+    # '//=', '**=', '&=', '|=', '^=', '>>=', '<<=', '@='.
+    chain_targets: list[str] = []
+    remaining = stripped
+    while True:
+        match = _ASSIGNED_NAMES_RE.match(remaining)
+        if match is None:
+            break
+        # Extract targets from this assignment level
+        chain_targets.extend(_ASSIGNED_LHS_RE.findall(match.group(1)))
+        # Move past this '=' to check for another chained assignment
+        end_pos = match.end()
+        # Skip the '=' we just matched
+        remaining = remaining[end_pos:]
+        # If the next non-whitespace starts with '=', it was '==' (comparison),
+        # not a chained assignment; stop.
+        if remaining.lstrip().startswith("="):
+            break
+
+    if chain_targets:
+        names = chain_targets
+    else:
+        # Fallback to original single-assignment logic
+        match = _ASSIGNED_NAMES_RE.match(stripped)
+        if match is not None:
+            names = _ASSIGNED_LHS_RE.findall(match.group(1))
+
     walrus_match = _WALRUS_RE.search(content)
     if walrus_match is not None and walrus_match.group(1) not in names:
         names.append(walrus_match.group(1))
@@ -290,6 +320,12 @@ def _creation_targets(
     if len(assign_names) >= 2:
         fd_seeds = [assign_names[0]] + [f"{name}[0]" for name in walrus_names]
         path_seeds = [assign_names[1]] + [f"{name}[1]" for name in walrus_names]
+        # If there are chained targets beyond the tuple unpacking (e.g., fd, path = x = y = ...),
+        # they bind the full pair, so their subscripted forms are also valid fd/path targets.
+        chained_targets = lhs[2:] if len(lhs) > 2 else []
+        for name in chained_targets:
+            fd_seeds.append(f"{name}[0]")
+            path_seeds.append(f"{name}[1]")
         fd_targets = _expand_creation_targets(lines, idx, fd_seeds)
         path_targets = _expand_creation_targets(lines, idx, path_seeds)
     elif lhs:
@@ -1294,6 +1330,126 @@ class TestDoctestHermeticity(unittest.TestCase):
             "... finally:\n"
             "...     os.close(int(pair[0]))\n"
             "...     os.unlink(pair[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_chained_assignment_first(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     x = y = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(x[0])\n"
+            "...     os.unlink(x[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_chained_assignment_second(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     x = y = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(y[0])\n"
+            "...     os.unlink(y[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_swapped_chained_assignment(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     x = y = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(x[1])\n"
+            "...     os.unlink(x[0])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_bare_chained_assignment(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     x = y = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(x)\n"
+            "...     os.unlink(y)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_three_way_chained(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     a = b = c = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(a[0])\n"
+            "...     os.unlink(a[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_three_way_chained_last(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     a = b = c = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(c[0])\n"
+            "...     os.unlink(c[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_tuple_then_chain_fd_path(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, path = x = y = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_tuple_then_chain_subscript(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, path = x = y = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(x[0])\n"
+            "...     os.unlink(x[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_tuple_then_chain_y_subscript(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, path = x = y = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(y[0])\n"
+            "...     os.unlink(y[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_chained_attribute(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     self.x = self.y = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(self.x[0])\n"
+            "...     os.unlink(self.x[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_chained_walrus(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     x = (y := tempfile.mkstemp())\n"
+            "... finally:\n"
+            "...     os.close(x[0])\n"
+            "...     os.unlink(x[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_chained_walrus_name(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     x = (y := tempfile.mkstemp())\n"
+            "... finally:\n"
+            "...     os.close(y[0])\n"
+            "...     os.unlink(y[1])\n"
         )
         self.assertEqual(hermeticity_violations(docstring), [])
 
