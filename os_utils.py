@@ -1704,10 +1704,11 @@ def execl(file: str, *args: str) -> None:
 
     Examples:
         >>> from unittest.mock import patch
-        >>> sentinel = object()
-        >>> with patch("os.execl", return_value=sentinel):
-        ...     execl("/bin/true", "/bin/true", "arg") is sentinel
-        True
+        >>> calls = []
+        >>> with patch("os.execl", side_effect=lambda *args: calls.append(args)):
+        ...     execl("/bin/true", "/bin/true", "arg")
+        >>> calls
+        [('/bin/true', '/bin/true', 'arg')]
         >>> execl(123)
         Traceback (most recent call last):
             ...
@@ -1746,10 +1747,13 @@ def execv(path: str, args: Sequence[str]) -> None:
 
     Examples:
         >>> from unittest.mock import patch
-        >>> sentinel = object()
-        >>> with patch("os.execv", return_value=sentinel):
-        ...     execv("/bin/true", ["/bin/true", "arg"]) is sentinel
-        True
+        >>> calls = []
+        >>> with patch(
+        ...     "os.execv", side_effect=lambda path, args: calls.append((path, args))
+        ... ):
+        ...     execv("/bin/true", ["/bin/true", "arg"])
+        >>> calls
+        [('/bin/true', ['/bin/true', 'arg'])]
         >>> execv("/bin/true", "not-a-list")
         Traceback (most recent call last):
             ...
@@ -1803,7 +1807,7 @@ def execve(path: str, args: Sequence[str], env: Mapping[str, str]) -> None:
     _require_str_mapping(env)
     if not hasattr(os, "execve"):
         raise NotImplementedError("execve is not available on this platform")
-    os.execve(path, args, env)
+    os.execve(path, list(args), env)
 
 
 def execlp(file: str, *args: str) -> None:
@@ -1828,10 +1832,11 @@ def execlp(file: str, *args: str) -> None:
 
     Examples:
         >>> from unittest.mock import patch
-        >>> sentinel = object()
-        >>> with patch("os.execlp", return_value=sentinel):
-        ...     execlp("true", "true", "arg") is sentinel
-        True
+        >>> calls = []
+        >>> with patch("os.execlp", side_effect=lambda *args: calls.append(args)):
+        ...     execlp("true", "true", "arg")
+        >>> calls
+        [('true', 'true', 'arg')]
         >>> execlp(123)
         Traceback (most recent call last):
             ...
@@ -1885,7 +1890,7 @@ def execvp(file: str, args: Sequence[str]) -> None:
     _require_str_sequence(args, "args")
     if not hasattr(os, "execvp"):
         raise NotImplementedError("execvp is not available on this platform")
-    os.execvp(file, args)
+    os.execvp(file, list(args))
 
 
 def execvpe(
@@ -1933,7 +1938,7 @@ def execvpe(
     _require_str_mapping(env)
     if not hasattr(os, "execvpe"):
         raise NotImplementedError("execvpe is not available on this platform")
-    os.execvpe(path, args, env)
+    os.execvpe(path, list(args), env)
 
 
 def fork() -> int:
