@@ -21,6 +21,7 @@ __all__: list[str] = [
     "chown",
     "close",
     "closerange",
+    "commonprefix",
     "confstr",
     "copy_file_range",
     "ctermid",
@@ -2196,6 +2197,42 @@ def lexists(path: str) -> bool:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.lexists(path)
+
+
+def commonprefix(paths: Sequence[str]) -> str:
+    """Return the longest common path prefix of *paths*.
+
+    Delegates to :func:`os.path.commonprefix`, which compares the strings
+    character by character (unlike :func:`get_common_path`, which operates on
+    path components) and returns the longest common leading substring. An
+    empty sequence returns ``""``.
+
+    Args:
+        paths: A sequence of path strings.
+
+    Returns:
+        The longest common prefix shared by all paths, as a string.
+
+    Raises:
+        TypeError: If *paths* is a bare ``str``/``bytes``, is not a sequence,
+            or contains a non-``str`` element.
+
+    Examples:
+        >>> commonprefix(["/usr/local/bin", "/usr/local/lib", "/usr/local/share"])
+        '/usr/local/'
+        >>> commonprefix([])
+        ''
+        >>> commonprefix(["a/b/c", "a/b/d"])
+        'a/b/'
+    """
+    if isinstance(paths, (str, bytes)):
+        raise TypeError("paths must be a sequence of strings")
+    if not isinstance(paths, Sequence):
+        raise TypeError("paths must be a sequence of strings")
+    for path in paths:
+        if not isinstance(path, str):
+            raise TypeError("paths must be a sequence of strings")
+    return os.path.commonprefix(paths)
 
 
 def normpath(path: str) -> str:

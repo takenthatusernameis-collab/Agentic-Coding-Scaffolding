@@ -1,5 +1,15 @@
 ## Unreleased
 
+- **Feature — `os.path.commonprefix()` helper added to `os_utils.py` (`os_utils.py`, `tests/test_os_utils.py`).** Extended os path coverage with a longest-common-prefix wrapper: `commonprefix(paths)` returns the longest common character-wise leading substring shared by a sequence of paths (unlike `get_common_path`, which operates on path components), delegating to :func:`os.path.commonprefix` after validating *paths* is a non-``str``/``bytes`` sequence of strings (``TypeError`` otherwise); an empty sequence returns ``""``. A hermetic doctest uses only fixed literal paths. Added `TestCommonprefix` (9 tests: shared prefix, two paths, no shared prefix, empty sequence, single path, bare-string/bytes/non-sequence/non-str-element ``TypeError`` paths) to `tests/test_os_utils.py` and imported `commonprefix`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `os_utils.commonprefix`.
+- **Tests:** `tests/test_os_utils.py` — added `TestCommonprefix` (9 tests); full suite 15334 ran (6 skipped).
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive os helper; no behavior change to any caller).
+- **Validation:** `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — 730 ran (2 skipped); `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0 (15334 ran, 6 skipped). No `.github/workflows/**` changes.
+
+---
+## Unreleased
+
 - **Feature — `os.path.expandvars()` helper added to `os_utils.py` (`os_utils.py`, `tests/test_os_utils.py`).** Extended os path coverage with an environment-variable expansion wrapper: `expandvars(path)` replaces ``$var``/``${var}`` references with their values from the process environment (unknown variables left unchanged), delegating to :func:`os.path.expandvars` after validating *path* is a string (``TypeError`` otherwise). Unlike `expand_path`, it does not expand ``~`` or make the path absolute. A hermetic doctest uses only a plain path, an unknown variable name, and a comparison against the stdlib result (no ``os.environ`` mutation). Added `TestExpandvars` (5 tests: ``$var`` expansion, ``${var}`` expansion, unknown variable left unchanged, plain/empty path, ``TypeError`` for invalid types) to `tests/test_os_utils.py` and imported `expandvars`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `os_utils.expandvars`.
 - **Tests:** `tests/test_os_utils.py` — added `TestExpandvars` (5 tests); full suite 15322 ran (6 skipped).

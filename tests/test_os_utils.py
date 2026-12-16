@@ -16,13 +16,14 @@ from os_utils import (
     WIFSTOPPED,
     WSTOPSIG,
     WTERMSIG,
-    access,
     abspath,
+    access,
     chdir,
     chmod,
     chown,
     close,
     closerange,
+    commonprefix,
     confstr,
     copy_file_range,
     ctermid,
@@ -444,6 +445,42 @@ class TestLexists(unittest.TestCase):
     def test_lexists_type_error(self):
         with self.assertRaises(TypeError):
             lexists(123)  # type: ignore[arg-type]
+
+
+class TestCommonprefix(unittest.TestCase):
+    def test_commonprefix_shared_prefix(self):
+        self.assertEqual(
+            commonprefix(["/usr/local/bin", "/usr/local/lib", "/usr/local/share"]),
+            "/usr/local/",
+        )
+
+    def test_commonprefix_two_paths(self):
+        self.assertEqual(commonprefix(["a/b/c", "a/b/d"]), "a/b/")
+
+    def test_commonprefix_no_shared_prefix(self):
+        self.assertEqual(commonprefix(["/usr/bin", "/opt/bin"]), "/")
+
+    def test_commonprefix_empty_sequence(self):
+        self.assertEqual(commonprefix([]), "")
+
+    def test_commonprefix_single_path(self):
+        self.assertEqual(commonprefix(["/usr/local/bin"]), "/usr/local/bin")
+
+    def test_commonprefix_type_error_bare_string(self):
+        with self.assertRaises(TypeError):
+            commonprefix("/usr/local/bin")  # type: ignore[arg-type]
+
+    def test_commonprefix_type_error_bytes(self):
+        with self.assertRaises(TypeError):
+            commonprefix(b"/usr/local/bin")  # type: ignore[arg-type]
+
+    def test_commonprefix_type_error_non_sequence(self):
+        with self.assertRaises(TypeError):
+            commonprefix(123)  # type: ignore[arg-type]
+
+    def test_commonprefix_type_error_non_str_element(self):
+        with self.assertRaises(TypeError):
+            commonprefix(["/usr/bin", 123])  # type: ignore[list-item]
 
 
 class TestNormpath(unittest.TestCase):
