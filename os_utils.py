@@ -88,6 +88,7 @@ __all__: list[str] = [
     "isdir",
     "isfile",
     "islink",
+    "ismount",
     "relpath",
     "is_linux",
     "is_macos",
@@ -706,6 +707,36 @@ def islink(path: str) -> bool:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.islink(path)
+
+
+def ismount(path: str) -> bool:
+    """Return ``True`` if *path* is a mount point.
+
+    Delegates to :func:`os.path.ismount`, which returns ``True`` if *path*
+    is the root of a mounted filesystem and ``False`` otherwise.
+
+    Args:
+        path: Path to check.
+
+    Returns:
+        ``True`` if *path* is a mount point, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     ismount(tmp) == os.path.ismount(tmp)
+        True
+        >>> ismount("/") == os.path.ismount("/")
+        True
+        >>> ismount("no/such/path") == os.path.ismount("no/such/path")
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.ismount(path)
 
 
 def relpath(path: str, start: Optional[str] = None) -> str:

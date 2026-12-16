@@ -1,5 +1,12 @@
 ## Unreleased
 
+- **Feature — `os_utils.ismount()` helper added (`os_utils.py`, `tests/test_os_utils.py`).** Extended os path coverage with a mount-point check: `ismount(path)` returns ``True`` if *path* is the root of a mounted filesystem and ``False`` otherwise. It validates *path* is a str (``TypeError`` otherwise, including ``bool``/``bytes``) and delegates to :func:`os.path.ismount`. Listed in `__all__` with a hermetic doctest and covered by a new `TestIsmount` class (stdlib comparison for a temp directory, ``"/"``, and a missing path; type errors) in `tests/test_os_utils.py`. Updated `README.md` os_utils prose to list `ismount`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `os_utils.ismount`.
+- **Tests:** `tests/test_os_utils.py` — added `TestIsmount` (stdlib comparison for a temp directory, root, and missing path; type errors); full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive os helper; no behavior change to any caller).
+- **Validation:** `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — green; `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
 - **Feature — `os_utils.relpath()` helper added (`os_utils.py`, `tests/test_os_utils.py`).** Extended os path coverage with a relative-path computation: `relpath(path, start=None)` returns *path* relative to *start* (defaulting to the current directory). It validates *path* is a str and *start* is a str or ``None`` (``TypeError`` otherwise, including ``bool``/``bytes``) and delegates to :func:`os.path.relpath`. Listed in `__all__` with a hermetic doctest and covered by a new `TestRelpath` class (same directory, beneath start, default current directory, absolute start, type errors) in `tests/test_os_utils.py`. Updated `README.md` os_utils prose to list `relpath`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `os_utils.relpath`.
 - **Tests:** `tests/test_os_utils.py` — added `TestRelpath` (same directory, beneath start via stdlib comparison, default current directory, absolute start via stdlib comparison, type errors); full suite ran green.

@@ -94,7 +94,7 @@ from os_utils import (
     isdir,
     isfile,
     islink,
-    relpath,
+    ismount,
     kill,
     killpg,
     lchown,
@@ -130,6 +130,7 @@ from os_utils import (
     readlink,
     readv,
     realpath,
+    relpath,
     remove,
     removedirs,
     removexattr,
@@ -1036,6 +1037,24 @@ class TestIslink(unittest.TestCase):
             islink(b"x")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             islink(True)  # type: ignore[arg-type]
+
+
+class TestIsmount(unittest.TestCase):
+    def test_ismount_matches_stdlib(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(ismount(tmp), os.path.ismount(tmp))
+        self.assertEqual(ismount("/"), os.path.ismount("/"))
+        self.assertEqual(ismount("no/such/path"), os.path.ismount("no/such/path"))
+
+    def test_ismount_type_error(self):
+        with self.assertRaises(TypeError):
+            ismount(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            ismount(b"x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            ismount(True)  # type: ignore[arg-type]
 
 
 class TestRelpath(unittest.TestCase):
