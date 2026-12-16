@@ -93,6 +93,7 @@ from os_utils import (
     isatty,
     isdir,
     isfile,
+    islink,
     kill,
     killpg,
     lchown,
@@ -989,6 +990,51 @@ class TestIsdir(unittest.TestCase):
             isdir(b"x")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             isdir(True)  # type: ignore[arg-type]
+
+
+class TestIslink(unittest.TestCase):
+    def test_islink_false_for_missing(self):
+        self.assertFalse(islink("/nonexistent/os_utils/path/xyz"))
+
+    def test_islink_true_for_symlink(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                fp.write("data")
+            link = os.path.join(tmp, "link.txt")
+            os.symlink(f, link)
+            self.assertTrue(islink(link))
+
+    def test_islink_true_for_broken_symlink(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            link = os.path.join(tmp, "broken")
+            os.symlink(os.path.join(tmp, "missing"), link)
+            self.assertTrue(islink(link))
+
+    def test_islink_false_for_regular_path(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                fp.write("data")
+            d = os.path.join(tmp, "subdir")
+            os.mkdir(d)
+            self.assertFalse(islink(f))
+            self.assertFalse(islink(d))
+            self.assertFalse(islink(tmp))
+
+    def test_islink_type_error(self):
+        with self.assertRaises(TypeError):
+            islink(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            islink(b"x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            islink(True)  # type: ignore[arg-type]
 
 
 class TestIsWindows(unittest.TestCase):

@@ -87,6 +87,7 @@ __all__: list[str] = [
     "is_executable",
     "isdir",
     "isfile",
+    "islink",
     "is_linux",
     "is_macos",
     "is_windows",
@@ -659,6 +660,51 @@ def isdir(path: str) -> bool:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.isdir(path)
+
+
+def islink(path: str) -> bool:
+    """Return ``True`` if *path* is a symbolic link.
+
+    Delegates to :func:`os.path.islink`, which returns ``True`` if *path*
+    refers to a symbolic link (including a broken one whose target is
+    missing) and ``False`` for regular paths, directories, files, and
+    missing paths. Unlike :func:`readlink`, it does not require the link
+    target to exist.
+
+    Args:
+        path: Path to check.
+
+    Returns:
+        ``True`` if *path* is a symbolic link, ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     d = os.path.join(tmp, "subdir")
+        ...     os.mkdir(d)
+        ...     islink(d)
+        False
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "target.txt")
+        ...     _ = open(f, "w").write("data")
+        ...     link = os.path.join(tmp, "link.txt")
+        ...     os.symlink(f, link)
+        ...     islink(link)
+        True
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     link = os.path.join(tmp, "broken")
+        ...     os.symlink(os.path.join(tmp, "missing"), link)
+        ...     islink(link)
+        True
+        >>> islink("/nonexistent/os_utils/path/xyz")
+        False
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.islink(path)
 
 
 def is_windows() -> bool:
