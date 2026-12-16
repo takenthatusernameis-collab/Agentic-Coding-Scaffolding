@@ -26,10 +26,12 @@ from shutil_utils import (
     make_archive,
     move,
     register_archive_format,
+    register_unpack_format,
     remove_tree,
     samefile,
     unpack_archive,
     unregister_archive_format,
+    unregister_unpack_format,
     which,
 )
 
@@ -376,3 +378,86 @@ class TestArchiveFormatRegistration(unittest.TestCase):
     def test_unregister_unknown_raises_key_error(self):
         with self.assertRaises(KeyError):
             unregister_archive_format("definitely-not-a-kilo-format")
+
+
+class TestUnpackFormatRegistration(unittest.TestCase):
+    def tearDown(self) -> None:
+        # Leave the unpack registry clean even if a test fails mid-registration.
+        for name in ("kilo_test_unpack", "kilo_test_unpack2"):
+            try:
+                unregister_unpack_format(name)
+            except KeyError:
+                pass
+
+    def test_register_and_unregister_round_trip(self):
+        def unpack_kilo_archive(filename, extract_dir, **kwargs):
+            path = Path(extract_dir) / "unpacked.txt"
+            _ = path.write_text("kilo unpacked")
+
+        register_unpack_format("kilo_test_unpack", [".kilo"], unpack_kilo_archive,
+                               description="Kilo test unpack")
+        try:
+            self.assertTrue(
+                any(name == "kilo_test_unpack" for name, _, _ in get_unpack_formats())
+            )
+            unregister_unpack_format("kilo_test_unpack")
+        finally:
+            try:
+                unregister_unpack_format("kilo_test_unpack")
+            except KeyError:
+                pass
+        self.assertFalse(
+            any(name == "kilo_test_unpack" for name, _, _ in get_unpack_formats())
+        )
+
+    def test_register_type_errors(self):
+        def unpack_kilo_archive(filename, extract_dir, **kwargs):
+            return None
+
+        with self.assertRaises(TypeError):
+            register_unpack_format(123, [".kilo"], unpack_kilo_archive)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            register_unpack_format("", [".kilo"], unpack_kilo_archive)
+        with self.assertRaises(TypeError):
+            register_unpack_format("kilo_test_unpack", "not-a-sequence", unpack_kilo_archive)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            register_unpack_format("kilo_test_unpack", [123], unpack_kilo_archive)
+        with self.assertRaises(TypeError):
+            register_unpack_format("kilo_test_unpack", [".kilo"], 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            register_unpack_format("kilo_test_unpack", [".kilo"], unpack_kilo_archive,
+                                   extra_args="not-a-sequence")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            register_unpack_format("kilo_test_unpack", [".kilo"], unpack_kilo_archive,
+                                   extra_args=[("a", 1), "not-a-pair"])
+        with self.assertRaises(TypeError):
+            register_unpack_format("kilo_test_unpack", [".kilo"], unpack_kilo_archive,
+                                   description=123)  # type: ignore[arg-type]
+
+    def test_register_extra_args_validation(self):
+        def unpack_kilo_archive(filename, extract_dir, **kwargs):
+            return None
+
+        # Valid extra_args forms are accepted.
+        register_unpack_format("kilo_test_unpack", [".kilo"], unpack_kilo_archive,
+                               extra_args=[("compression", 9)])
+        try:
+            self.assertTrue(
+                any(name == "kilo_test_unpack" for name, _, _ in get_unpack_formats())
+            )
+        finally:
+            try:
+                unregister_unpack_format("kilo_test_unpack")
+            except KeyError:
+                pass
+        self.assertFalse(
+            any(name == "kilo_test_unpack" for name, _, _ in get_unpack_formats())
+        )
+
+    def test_unregister_type_error(self):
+        with self.assertRaises(TypeError):
+            unregister_unpack_format(123)  # type: ignore[arg-type]
+
+    def test_unregister_unknown_raises_key_error(self):
+        with self.assertRaises(KeyError):
+            unregister_unpack_format("definitely-not-a-kilo-unpack-format")

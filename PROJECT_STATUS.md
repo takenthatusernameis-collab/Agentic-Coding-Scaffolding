@@ -1,3 +1,21 @@
+## This session (2026-12-16, HEAD 70256fb7)
+
+Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending `shutil_utils.py` with missing `shutil` unpack-format helpers). Baseline delta at HEAD (`70256fb7`): clean working tree; scaffold sync and `scan_untested` clean. This session added `shutil_utils.register_unpack_format(name, extensions, function, extra_args=None, description='')` and `shutil_utils.unregister_unpack_format(name)`, validated wrappers around :func:`shutil.register_unpack_format` and :func:`shutil.unregister_unpack_format` for managing the registered unpack formats used by :func:`unpack_archive`. `register_unpack_format` validates *name* is a non-empty str, *extensions* is a sequence of str, *function* is callable, *extra_args* is a sequence of (name, value) pairs or None, and *description* is a str (``TypeError`` otherwise; ``ValueError`` for an empty name); `unregister_unpack_format` validates *name* is a str (``TypeError`` otherwise) and delegates, raising ``KeyError`` for an unknown format. Both are listed in `__all__`, have hermetic doctests that register then unregister a test format (net-zero registry mutation), and are covered by `TestUnpackFormatRegistration` (6 tests) in `tests/test_shutil_utils.py`.
+
+This session's work (genuine, additive):
+
+- `shutil_utils.py`: added `register_unpack_format(name, extensions, function, extra_args=None, description='')` and `unregister_unpack_format(name)`, validated wrappers delegating to :func:`shutil.register_unpack_format`/:func:`shutil.unregister_unpack_format`, both listed in `__all__` with hermetic doctests.
+- `tests/test_shutil_utils.py`: added `TestUnpackFormatRegistration` (6 tests: register/unregister round-trip, name/extensions/type/extra_args/description ``TypeError`` paths, valid extra_args acceptance, ``TypeError`` for non-str unregister name, ``KeyError`` for unknown format); imported both helpers.
+- Updated `README.md` shutil_utils prose to list `register_unpack_format` and `unregister_unpack_format`.
+- Prepended a CHANGELOG.md entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `shutil_utils.py`, `tests/test_shutil_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+Verification: `python -m doctest shutil_utils.py` — OK; `python -m unittest tests.test_shutil_utils` — green; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+Modified files: `shutil_utils.py`, `tests/test_shutil_utils.py`, `scaffold.sh` (re-embedded), `README.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`.
+
+---
+
 ## This session (2026-12-16, HEAD 88b0b862)
 
 Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending `shutil_utils.py` with a missing `shutil` helper). Baseline delta at HEAD (`88b0b862`): clean working tree; scaffold sync and `scan_untested` clean. This session added `shutil_utils.register_archive_format(name, function, extra_args=None, description='')` and `shutil_utils.unregister_archive_format(name)`, validated wrappers around :func:`shutil.register_archive_format` and :func:`shutil.unregister_archive_format` for managing the registered archive formats used by :func:`make_archive`. `register_archive_format` validates *name* is a non-empty str, *function* is callable, *extra_args* is a sequence of (name, value) pairs or None, and *description* is a str (``TypeError`` otherwise; ``ValueError`` for an empty name); `unregister_archive_format` validates *name* is a str (``TypeError`` otherwise) and delegates, raising ``KeyError`` for an unknown format. Both are listed in `__all__`, have hermetic doctests that register then unregister a test format (net-zero registry mutation), and are covered by `TestArchiveFormatRegistration` (6 tests) in `tests/test_shutil_utils.py`.

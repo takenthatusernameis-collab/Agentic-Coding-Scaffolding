@@ -173,7 +173,7 @@ glob_utils.py              # Utilities for pathname pattern expansion wrapping t
 keyword_utils.py            # Python keyword classification utilities wrapping the standard library keyword module
 version_utils.py           # Version utility functions (parse, compare, count_components, normalize, sort_versions, bump_version, decrement_version, is_version_at_least, is_version_at_most, is_version_between, is_dev_version, is_beta, has_prerelease, has_build_metadata, count_build_metadata_identifiers, has_build_metadata_identifiers, has_metadata, is_greater_equal, is_less_equal)
 semver_utils.py            # Semantic versioning utilities
-shutil_utils.py            # High-level file operations (copy, move, remove, archive, disk usage)
+shutil_utils.py            # High-level file operations (copy, move, remove, archive, disk usage, unpack format registration)
 socketserver_utils.py           # Socketserver utilities wrapping the standard library socketserver module
 sqlite3_utils.py           # SQLite database utilities wrapping stdlib sqlite3
 ssl_utils.py              # SSL/TLS utilities wrapping stdlib ssl
@@ -1551,7 +1551,7 @@ The project includes semantic versioning utilities in `semver_utils.py`: the `Se
 
 ## Shutil Utilities Module
 
-The project includes high-level file operation utilities in `shutil_utils.py` wrapping the standard library `shutil` module: `copy_file` and `copy_tree` copy files and directories, `move` moves a path, `remove_tree` deletes a directory tree, `disk_usage` reports disk usage for a path, `make_archive` and `unpack_archive` build and expand archives, `register_archive_format` and `unregister_archive_format` manage the registered archive formats, `which` locates an executable on `PATH`, and `get_terminal_size` returns the terminal dimensions. The module is tested in `tests/test_shutil_utils.py`.
+The project includes high-level file operation utilities in `shutil_utils.py` wrapping the standard library `shutil` module: `copy_file` and `copy_tree` copy files and directories, `move` moves a path, `remove_tree` deletes a directory tree, `disk_usage` reports disk usage for a path, `make_archive` and `unpack_archive` build and expand archives, `register_archive_format` and `unregister_archive_format` manage the registered archive formats, `register_unpack_format` and `unregister_unpack_format` manage the registered unpack formats, `which` locates an executable on `PATH`, and `get_terminal_size` returns the terminal dimensions. The module is tested in `tests/test_shutil_utils.py`.
 
 ## Subprocess Utilities Module
 

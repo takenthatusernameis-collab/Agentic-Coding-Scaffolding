@@ -32,6 +32,8 @@ __all__: list[str] = [
     "get_unpack_formats",
     "register_archive_format",
     "unregister_archive_format",
+    "register_unpack_format",
+    "unregister_unpack_format",
     "copyfileobj",
     "chown",
     "get_terminal_size",
@@ -419,6 +421,102 @@ def unregister_archive_format(name: str) -> None:
     if not isinstance(name, str):
         raise TypeError("name must be a str")
     shutil.unregister_archive_format(name)
+
+
+def register_unpack_format(
+    name: str,
+    extensions: list[str],
+    function: Callable[..., None],
+    extra_args: Optional[list[tuple[str, Any]]] = None,
+    description: str = "",
+) -> None:
+    """Register an unpack format for :func:`unpack_archive`.
+
+    A thin, validated wrapper around :func:`shutil.register_unpack_format`.
+    *name* names the format; *extensions* is a list of file extensions
+    (e.g. ``[".kilo"]``) that :func:`unpack_archive` uses to select it;
+    *function* is the callable ``function(file, extract_dir, **extra_args)``
+    that performs the unpacking; *extra_args* (optional) is a sequence of
+    ``(name, value)`` pairs forwarded to *function*; *description* is returned
+    by :func:`get_unpack_formats`.
+
+    Args:
+        name: Name of the unpack format to register.
+        extensions: List of file extensions associated with the format.
+        function: Callable ``function(file, extract_dir, **extra_args) ->
+            None`` that unpacks *file* into *extract_dir*.
+        extra_args: Optional sequence of ``(name, value)`` pairs passed to
+            *function* when an archive is unpacked.
+        description: Human-readable description of the format.
+
+    Raises:
+        TypeError: If *name* is not a str, *extensions* is not a sequence of
+            str, *function* is not callable, *extra_args* is not a sequence of
+            pairs or None, or *description* is not a str.
+        ValueError: If *name* is empty.
+
+    Examples:
+        >>> def unpack_kilo_archive(filename, extract_dir, **kwargs):
+        ...     path = Path(extract_dir) / "unpacked.txt"
+        ...     _ = path.write_text("kilo unpacked")
+        >>> register_unpack_format("kilo_test", [".kilo"], unpack_kilo_archive,
+        ...                        description="Kilo test unpack")
+        >>> any(name == "kilo_test" for name, _, _ in get_unpack_formats())
+        True
+        >>> unregister_unpack_format("kilo_test")
+        >>> any(name == "kilo_test" for name, _, _ in get_unpack_formats())
+        False
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    if not name:
+        raise ValueError("name must not be empty")
+    if not isinstance(extensions, (list, tuple)):
+        raise TypeError("extensions must be a sequence of strings")
+    for extension in extensions:
+        if not isinstance(extension, str):
+            raise TypeError("extensions must be strings")
+    if not callable(function):
+        raise TypeError("function must be callable")
+    if extra_args is not None:
+        if not isinstance(extra_args, (list, tuple)):
+            raise TypeError("extra_args must be a sequence of (name, value) pairs or None")
+        for item in extra_args:
+            if not isinstance(item, tuple) or len(item) != 2:
+                raise TypeError("extra_args must be a sequence of (name, value) pairs")
+            if not isinstance(item[0], str):
+                raise TypeError("extra_args names must be strings")
+    if not isinstance(description, str):
+        raise TypeError("description must be a str")
+    shutil.register_unpack_format(name, extensions, function,
+                                  extra_args=extra_args, description=description)
+
+
+def unregister_unpack_format(name: str) -> None:
+    """Unregister an unpack format for :func:`unpack_archive`.
+
+    A thin, validated wrapper around :func:`shutil.unregister_unpack_format`.
+    After this call, :func:`get_unpack_formats` no longer lists *name*.
+
+    Args:
+        name: Name of the registered unpack format to remove.
+
+    Raises:
+        TypeError: If *name* is not a str.
+        KeyError: If *name* is not a registered unpack format.  # audit-ignore: KeyError
+
+    Examples:
+        >>> def unpack_kilo_archive(filename, extract_dir, **kwargs):
+        ...     path = Path(extract_dir) / "unpacked.txt"
+        ...     _ = path.write_text("kilo unpacked")
+        >>> register_unpack_format("kilo_test2", [".kilo"], unpack_kilo_archive)
+        >>> unregister_unpack_format("kilo_test2")
+        >>> any(name == "kilo_test2" for name, _, _ in get_unpack_formats())
+        False
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    shutil.unregister_unpack_format(name)
 
 
 def copyfileobj(src: BinaryIO, dst: BinaryIO, length: int = 0) -> None:
