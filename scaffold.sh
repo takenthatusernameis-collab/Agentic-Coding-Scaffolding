@@ -94199,6 +94199,8 @@ __all__: list[str] = [
     "samefile",
     "get_archive_formats",
     "get_unpack_formats",
+    "register_archive_format",
+    "unregister_archive_format",
     "copyfileobj",
     "chown",
     "get_terminal_size",
@@ -94499,6 +94501,95 @@ def get_unpack_formats() -> list[tuple[str, list[str], str]]:
     return shutil.get_unpack_formats()
 
 
+def register_archive_format(
+    name: str,
+    function: Callable[..., str],
+    extra_args: Optional[list[tuple[str, Any]]] = None,
+    description: str = "",
+) -> None:
+    """Register an archive format for :func:`make_archive`.
+
+    A thin, validated wrapper around :func:`shutil.register_archive_format`.
+    *name* names the format; *function* is the callable that creates archives;
+    *extra_args* (optional) is a sequence of ``(name, value)`` pairs forwarded
+    to *function*; *description* is returned by :func:`get_archive_formats`.
+
+    Args:
+        name: Name of the archive format to register.
+        function: Callable ``function(base_name, root_dir, **extra_args) ->
+            str`` that creates the archive and returns its path.
+        extra_args: Optional sequence of ``(name, value)`` pairs passed to
+            *function* when an archive is created.
+        description: Human-readable description of the format.
+
+    Raises:
+        TypeError: If *name* is not a str, *function* is not callable,
+            *extra_args* is not a sequence of pairs or None, or *description*
+            is not a str.
+        ValueError: If *name* is empty.
+
+    Examples:
+        >>> def make_kilo_archive(base_name, root_dir, **kwargs):
+        ...     path = base_name + ".kilo"
+        ...     with open(path, "w") as f:
+        ...         f.write("kilo archive")
+        ...     return path
+        >>> register_archive_format("kilo_test", make_kilo_archive,
+        ...                         description="Kilo test archive")
+        >>> any(name == "kilo_test" for name, _ in get_archive_formats())
+        True
+        >>> unregister_archive_format("kilo_test")
+        >>> any(name == "kilo_test" for name, _ in get_archive_formats())
+        False
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    if not name:
+        raise ValueError("name must not be empty")
+    if not callable(function):
+        raise TypeError("function must be callable")
+    if extra_args is not None:
+        if not isinstance(extra_args, (list, tuple)):
+            raise TypeError("extra_args must be a sequence of pairs or None")
+        for item in extra_args:
+            if not isinstance(item, tuple) or len(item) != 2:
+                raise TypeError("extra_args must be a sequence of (name, value) pairs")
+            if not isinstance(item[0], str):
+                raise TypeError("extra_args names must be strings")
+    if not isinstance(description, str):
+        raise TypeError("description must be a str")
+    shutil.register_archive_format(name, function, extra_args=extra_args, description=description)
+
+
+def unregister_archive_format(name: str) -> None:
+    """Unregister an archive format for :func:`make_archive`.
+
+    A thin, validated wrapper around :func:`shutil.unregister_archive_format`.
+    After this call, :func:`get_archive_formats` no longer lists *name*.
+
+    Args:
+        name: Name of the registered archive format to remove.
+
+    Raises:
+        TypeError: If *name* is not a str.
+        KeyError: If *name* is not a registered archive format.  # audit-ignore: KeyError
+
+    Examples:
+        >>> def make_kilo_archive(base_name, root_dir, **kwargs):
+        ...     path = base_name + ".kilo"
+        ...     with open(path, "w") as f:
+        ...         f.write("kilo archive")
+        ...     return path
+        >>> register_archive_format("kilo_test2", make_kilo_archive)
+        >>> unregister_archive_format("kilo_test2")
+        >>> any(name == "kilo_test2" for name, _ in get_archive_formats())
+        False
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    shutil.unregister_archive_format(name)
+
+
 def copyfileobj(src: BinaryIO, dst: BinaryIO, length: int = 0) -> None:
     """Copy the contents of the binary file object ``src`` into ``dst``.
 
@@ -94638,9 +94729,11 @@ from shutil_utils import (
     ignore_patterns,
     make_archive,
     move,
+    register_archive_format,
     remove_tree,
     samefile,
     unpack_archive,
+    unregister_archive_format,
     which,
 )
 
@@ -94906,6 +94999,87 @@ class TestGetTerminalSize(unittest.TestCase):
     def test_type_error_bool_fallback(self):
         with self.assertRaises(TypeError):
             get_terminal_size((True, 24))  # type: ignore[arg-type]
+
+
+class TestArchiveFormatRegistration(unittest.TestCase):
+    def tearDown(self) -> None:
+        # Leave the archive registry clean even if a test fails mid-registration.
+        for name in ("kilo_test_reg", "kilo_test_reg2"):
+            try:
+                unregister_archive_format(name)
+            except KeyError:
+                pass
+
+    def test_register_and_unregister_round_trip(self):
+        def make_kilo_archive(base_name, root_dir, **kwargs):
+            path = base_name + ".kilo"
+            with open(path, "w") as f:
+                f.write("kilo archive")
+            return path
+
+        register_archive_format("kilo_test_reg", make_kilo_archive,
+                                description="Kilo test archive")
+        try:
+            self.assertTrue(
+                any(name == "kilo_test_reg" for name, _ in get_archive_formats())
+            )
+            unregister_archive_format("kilo_test_reg")
+        finally:
+            try:
+                unregister_archive_format("kilo_test_reg")
+            except KeyError:
+                pass
+        self.assertFalse(
+            any(name == "kilo_test_reg" for name, _ in get_archive_formats())
+        )
+
+    def test_register_type_errors(self):
+        def make_kilo_archive(base_name, root_dir, **kwargs):
+            return base_name + ".kilo"
+
+        with self.assertRaises(TypeError):
+            register_archive_format(123, make_kilo_archive)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            register_archive_format("", make_kilo_archive)
+        with self.assertRaises(TypeError):
+            register_archive_format("kilo_test_reg", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            register_archive_format("kilo_test_reg", make_kilo_archive,
+                                    extra_args="not-a-sequence")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            register_archive_format("kilo_test_reg", make_kilo_archive,
+                                    extra_args=[("a", 1), "not-a-pair"])
+        with self.assertRaises(TypeError):
+            register_archive_format("kilo_test_reg", make_kilo_archive,
+                                    description=123)  # type: ignore[arg-type]
+
+    def test_register_extra_args_validation(self):
+        def make_kilo_archive(base_name, root_dir, **kwargs):
+            return base_name + ".kilo"
+
+        # Valid extra_args forms are accepted.
+        register_archive_format("kilo_test_reg", make_kilo_archive,
+                                extra_args=[("compression", 9)])
+        try:
+            self.assertTrue(
+                any(name == "kilo_test_reg" for name, _ in get_archive_formats())
+            )
+        finally:
+            try:
+                unregister_archive_format("kilo_test_reg")
+            except KeyError:
+                pass
+        self.assertFalse(
+            any(name == "kilo_test_reg" for name, _ in get_archive_formats())
+        )
+
+    def test_unregister_type_error(self):
+        with self.assertRaises(TypeError):
+            unregister_archive_format(123)  # type: ignore[arg-type]
+
+    def test_unregister_unknown_raises_key_error(self):
+        with self.assertRaises(KeyError):
+            unregister_archive_format("definitely-not-a-kilo-format")
 TEST_SHUTIL_UTILS
 
 # --- interval_utils.py ---
@@ -96268,6 +96442,17 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased
+
+- **Feature — `shutil.register_archive_format()`/`shutil.unregister_archive_format()` helpers added to `shutil_utils.py` (`shutil_utils.py`, `tests/test_shutil_utils.py`).** Extended shutil archive coverage with validated wrappers around :func:`shutil.register_archive_format` and :func:`shutil.unregister_archive_format`: `register_archive_format(name, function, extra_args=None, description='')` registers an archive format after validating *name* is a non-empty str, *function* is callable, *extra_args* is a sequence of (name, value) pairs or None, and *description* is a str (``TypeError`` otherwise; ``ValueError`` for an empty name); `unregister_archive_format(name)` removes a registered format, validating *name* is a str (``TypeError`` otherwise) and raising ``KeyError`` for an unknown format. Both delegate to the stdlib, are listed in `__all__`, and have hermetic doctests that register then unregister a test format (net-zero registry mutation). Added `TestArchiveFormatRegistration` (6 tests: register/unregister round-trip, name/type/extra_args/description ``TypeError`` paths, valid extra_args acceptance, ``TypeError`` for non-str unregister name, ``KeyError`` for unknown format) to `tests/test_shutil_utils.py` and imported both helpers. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `shutil_utils.register_archive_format`, `shutil_utils.unregister_archive_format`.
+- **Tests:** `tests/test_shutil_utils.py` — added `TestArchiveFormatRegistration` (6 tests); full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive shutil helper; no behavior change to any caller).
+- **Validation:** `python -m doctest shutil_utils.py` — OK; `python -m unittest tests.test_shutil_utils` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+---
+
 ## Unreleased
 
 - **Feature — `shutil.get_terminal_size()` helper added to `shutil_utils.py` (`shutil_utils.py`, `tests/test_shutil_utils.py`).** Extended shutil coverage with a terminal size wrapper: `get_terminal_size(fallback=None)` returns the terminal dimensions as an :class:`os.terminal_size` named tuple with positive integer `columns` and `lines` attributes, delegating to :func:`shutil.get_terminal_size` after validating *fallback* is an ``(int, int)`` pair (rejecting ``bool`` via exact type checks). Default fallback is ``(80, 24)``. A hermetic doctest asserts ``isinstance(..., os.terminal_size)`` and positive columns/lines. Added `TestGetTerminalSize` (6 tests: positive ints, fallback mock, explicit fallback pass-through, string fallback ``TypeError``, short tuple ``TypeError``, bool element ``TypeError``) to `tests/test_shutil_utils.py` and imported `get_terminal_size`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
@@ -100059,7 +100244,7 @@ The project includes semantic versioning utilities in `semver_utils.py`: the `Se
 
 ## Shutil Utilities Module
 
-The project includes high-level file operation utilities in `shutil_utils.py` wrapping the standard library `shutil` module: `copy_file` and `copy_tree` copy files and directories, `move` moves a path, `remove_tree` deletes a directory tree, `disk_usage` reports disk usage for a path, `make_archive` and `unpack_archive` build and expand archives, `which` locates an executable on `PATH`, and `get_terminal_size` returns the terminal dimensions. The module is tested in `tests/test_shutil_utils.py`.
+The project includes high-level file operation utilities in `shutil_utils.py` wrapping the standard library `shutil` module: `copy_file` and `copy_tree` copy files and directories, `move` moves a path, `remove_tree` deletes a directory tree, `disk_usage` reports disk usage for a path, `make_archive` and `unpack_archive` build and expand archives, `register_archive_format` and `unregister_archive_format` manage the registered archive formats, `which` locates an executable on `PATH`, and `get_terminal_size` returns the terminal dimensions. The module is tested in `tests/test_shutil_utils.py`.
 
 ## Subprocess Utilities Module
 

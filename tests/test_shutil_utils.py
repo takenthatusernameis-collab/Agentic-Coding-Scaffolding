@@ -25,9 +25,11 @@ from shutil_utils import (
     ignore_patterns,
     make_archive,
     move,
+    register_archive_format,
     remove_tree,
     samefile,
     unpack_archive,
+    unregister_archive_format,
     which,
 )
 
@@ -293,3 +295,84 @@ class TestGetTerminalSize(unittest.TestCase):
     def test_type_error_bool_fallback(self):
         with self.assertRaises(TypeError):
             get_terminal_size((True, 24))  # type: ignore[arg-type]
+
+
+class TestArchiveFormatRegistration(unittest.TestCase):
+    def tearDown(self) -> None:
+        # Leave the archive registry clean even if a test fails mid-registration.
+        for name in ("kilo_test_reg", "kilo_test_reg2"):
+            try:
+                unregister_archive_format(name)
+            except KeyError:
+                pass
+
+    def test_register_and_unregister_round_trip(self):
+        def make_kilo_archive(base_name, root_dir, **kwargs):
+            path = base_name + ".kilo"
+            with open(path, "w") as f:
+                f.write("kilo archive")
+            return path
+
+        register_archive_format("kilo_test_reg", make_kilo_archive,
+                                description="Kilo test archive")
+        try:
+            self.assertTrue(
+                any(name == "kilo_test_reg" for name, _ in get_archive_formats())
+            )
+            unregister_archive_format("kilo_test_reg")
+        finally:
+            try:
+                unregister_archive_format("kilo_test_reg")
+            except KeyError:
+                pass
+        self.assertFalse(
+            any(name == "kilo_test_reg" for name, _ in get_archive_formats())
+        )
+
+    def test_register_type_errors(self):
+        def make_kilo_archive(base_name, root_dir, **kwargs):
+            return base_name + ".kilo"
+
+        with self.assertRaises(TypeError):
+            register_archive_format(123, make_kilo_archive)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            register_archive_format("", make_kilo_archive)
+        with self.assertRaises(TypeError):
+            register_archive_format("kilo_test_reg", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            register_archive_format("kilo_test_reg", make_kilo_archive,
+                                    extra_args="not-a-sequence")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            register_archive_format("kilo_test_reg", make_kilo_archive,
+                                    extra_args=[("a", 1), "not-a-pair"])
+        with self.assertRaises(TypeError):
+            register_archive_format("kilo_test_reg", make_kilo_archive,
+                                    description=123)  # type: ignore[arg-type]
+
+    def test_register_extra_args_validation(self):
+        def make_kilo_archive(base_name, root_dir, **kwargs):
+            return base_name + ".kilo"
+
+        # Valid extra_args forms are accepted.
+        register_archive_format("kilo_test_reg", make_kilo_archive,
+                                extra_args=[("compression", 9)])
+        try:
+            self.assertTrue(
+                any(name == "kilo_test_reg" for name, _ in get_archive_formats())
+            )
+        finally:
+            try:
+                unregister_archive_format("kilo_test_reg")
+            except KeyError:
+                pass
+        self.assertFalse(
+            any(name == "kilo_test_reg" for name, _ in get_archive_formats())
+        )
+
+    def test_unregister_type_error(self):
+        with self.assertRaises(TypeError):
+            unregister_archive_format(123)  # type: ignore[arg-type]
+
+    def test_unregister_unknown_raises_key_error(self):
+        with self.assertRaises(KeyError):
+            unregister_archive_format("definitely-not-a-kilo-format")

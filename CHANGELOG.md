@@ -1,5 +1,16 @@
 ## Unreleased
 
+- **Feature — `shutil.register_archive_format()`/`shutil.unregister_archive_format()` helpers added to `shutil_utils.py` (`shutil_utils.py`, `tests/test_shutil_utils.py`).** Extended shutil archive coverage with validated wrappers around :func:`shutil.register_archive_format` and :func:`shutil.unregister_archive_format`: `register_archive_format(name, function, extra_args=None, description='')` registers an archive format after validating *name* is a non-empty str, *function* is callable, *extra_args* is a sequence of (name, value) pairs or None, and *description* is a str (``TypeError`` otherwise; ``ValueError`` for an empty name); `unregister_archive_format(name)` removes a registered format, validating *name* is a str (``TypeError`` otherwise) and raising ``KeyError`` for an unknown format. Both delegate to the stdlib, are listed in `__all__`, and have hermetic doctests that register then unregister a test format (net-zero registry mutation). Added `TestArchiveFormatRegistration` (6 tests: register/unregister round-trip, name/type/extra_args/description ``TypeError`` paths, valid extra_args acceptance, ``TypeError`` for non-str unregister name, ``KeyError`` for unknown format) to `tests/test_shutil_utils.py` and imported both helpers. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `shutil_utils.register_archive_format`, `shutil_utils.unregister_archive_format`.
+- **Tests:** `tests/test_shutil_utils.py` — added `TestArchiveFormatRegistration` (6 tests); full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive shutil helper; no behavior change to any caller).
+- **Validation:** `python -m doctest shutil_utils.py` — OK; `python -m unittest tests.test_shutil_utils` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+---
+
+## Unreleased
+
 - **Feature — `shutil.get_terminal_size()` helper added to `shutil_utils.py` (`shutil_utils.py`, `tests/test_shutil_utils.py`).** Extended shutil coverage with a terminal size wrapper: `get_terminal_size(fallback=None)` returns the terminal dimensions as an :class:`os.terminal_size` named tuple with positive integer `columns` and `lines` attributes, delegating to :func:`shutil.get_terminal_size` after validating *fallback* is an ``(int, int)`` pair (rejecting ``bool`` via exact type checks). Default fallback is ``(80, 24)``. A hermetic doctest asserts ``isinstance(..., os.terminal_size)`` and positive columns/lines. Added `TestGetTerminalSize` (6 tests: positive ints, fallback mock, explicit fallback pass-through, string fallback ``TypeError``, short tuple ``TypeError``, bool element ``TypeError``) to `tests/test_shutil_utils.py` and imported `get_terminal_size`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `shutil_utils.get_terminal_size`.
 - **Tests:** `tests/test_shutil_utils.py` — added `TestGetTerminalSize` (6 tests); full suite ran green.

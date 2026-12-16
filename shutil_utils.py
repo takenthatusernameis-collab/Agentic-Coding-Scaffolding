@@ -30,6 +30,8 @@ __all__: list[str] = [
     "samefile",
     "get_archive_formats",
     "get_unpack_formats",
+    "register_archive_format",
+    "unregister_archive_format",
     "copyfileobj",
     "chown",
     "get_terminal_size",
@@ -328,6 +330,95 @@ def get_unpack_formats() -> list[tuple[str, list[str], str]]:
         True
     """
     return shutil.get_unpack_formats()
+
+
+def register_archive_format(
+    name: str,
+    function: Callable[..., str],
+    extra_args: Optional[list[tuple[str, Any]]] = None,
+    description: str = "",
+) -> None:
+    """Register an archive format for :func:`make_archive`.
+
+    A thin, validated wrapper around :func:`shutil.register_archive_format`.
+    *name* names the format; *function* is the callable that creates archives;
+    *extra_args* (optional) is a sequence of ``(name, value)`` pairs forwarded
+    to *function*; *description* is returned by :func:`get_archive_formats`.
+
+    Args:
+        name: Name of the archive format to register.
+        function: Callable ``function(base_name, root_dir, **extra_args) ->
+            str`` that creates the archive and returns its path.
+        extra_args: Optional sequence of ``(name, value)`` pairs passed to
+            *function* when an archive is created.
+        description: Human-readable description of the format.
+
+    Raises:
+        TypeError: If *name* is not a str, *function* is not callable,
+            *extra_args* is not a sequence of pairs or None, or *description*
+            is not a str.
+        ValueError: If *name* is empty.
+
+    Examples:
+        >>> def make_kilo_archive(base_name, root_dir, **kwargs):
+        ...     path = base_name + ".kilo"
+        ...     with open(path, "w") as f:
+        ...         f.write("kilo archive")
+        ...     return path
+        >>> register_archive_format("kilo_test", make_kilo_archive,
+        ...                         description="Kilo test archive")
+        >>> any(name == "kilo_test" for name, _ in get_archive_formats())
+        True
+        >>> unregister_archive_format("kilo_test")
+        >>> any(name == "kilo_test" for name, _ in get_archive_formats())
+        False
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    if not name:
+        raise ValueError("name must not be empty")
+    if not callable(function):
+        raise TypeError("function must be callable")
+    if extra_args is not None:
+        if not isinstance(extra_args, (list, tuple)):
+            raise TypeError("extra_args must be a sequence of pairs or None")
+        for item in extra_args:
+            if not isinstance(item, tuple) or len(item) != 2:
+                raise TypeError("extra_args must be a sequence of (name, value) pairs")
+            if not isinstance(item[0], str):
+                raise TypeError("extra_args names must be strings")
+    if not isinstance(description, str):
+        raise TypeError("description must be a str")
+    shutil.register_archive_format(name, function, extra_args=extra_args, description=description)
+
+
+def unregister_archive_format(name: str) -> None:
+    """Unregister an archive format for :func:`make_archive`.
+
+    A thin, validated wrapper around :func:`shutil.unregister_archive_format`.
+    After this call, :func:`get_archive_formats` no longer lists *name*.
+
+    Args:
+        name: Name of the registered archive format to remove.
+
+    Raises:
+        TypeError: If *name* is not a str.
+        KeyError: If *name* is not a registered archive format.  # audit-ignore: KeyError
+
+    Examples:
+        >>> def make_kilo_archive(base_name, root_dir, **kwargs):
+        ...     path = base_name + ".kilo"
+        ...     with open(path, "w") as f:
+        ...         f.write("kilo archive")
+        ...     return path
+        >>> register_archive_format("kilo_test2", make_kilo_archive)
+        >>> unregister_archive_format("kilo_test2")
+        >>> any(name == "kilo_test2" for name, _ in get_archive_formats())
+        False
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    shutil.unregister_archive_format(name)
 
 
 def copyfileobj(src: BinaryIO, dst: BinaryIO, length: int = 0) -> None:
