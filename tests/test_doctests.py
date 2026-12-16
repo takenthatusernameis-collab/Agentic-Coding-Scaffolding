@@ -320,6 +320,37 @@ def _for_iterable_text(content: str) -> str:
     return stripped[match.end() :] if match is not None else ""
 
 
+def _compute_starred_lengths(
+    targets: list[tuple[str, bool]], total: int = 2
+) -> dict[str, int]:
+    """Return a dict mapping starred target names to their list lengths.
+
+    The unpacked value has *total* elements. A starred target collects the
+    elements left over by the plain targets around it.
+    """
+    starred_positions = [i for i, (_, starred) in enumerate(targets) if starred]
+    if not starred_positions:
+        return {}
+    star = starred_positions[0]
+    plain_count = len(targets) - 1
+    star_length = total - plain_count
+    if star_length < 0:
+        return {}
+    star_name = targets[star][0]
+    return {star_name: star_length}
+
+
+def _is_tuple_unpacking(content: str) -> bool:
+    """Return True if *content* uses tuple unpacking syntax (trailing comma)."""
+    # Match assignment target with trailing comma: ``p, = ...`` or ``(p,) = ...``
+    if re.match(r"^[\s\(]*\*?\s*[A-Za-z_][A-Za-z0-9_]*\s*,\s*[\)\s]", content.lstrip()):
+        return True
+    # Match for-loop target with trailing comma: ``for p, in ...``
+    if re.match(r"for\s+[\s\(]*\*?\s*[A-Za-z_][A-Za-z0-9_]*\s*,\s*[\)\s]", content.lstrip()):
+        return True
+    return False
+
+
 def _element_seeds_for_level(
     targets: list[tuple[str, bool]], element: int, total: int = 2
 ) -> list[str]:
@@ -387,7 +418,8 @@ def _assigned_names(content: str) -> list[str]:
 
 
 def _expand_creation_targets(
-    lines: list[tuple[int, str, str]], idx: int, seeds: list[str]
+    lines: list[tuple[int, str, str]], idx: int, seeds: list[str],
+    starred_lengths: dict[str, int] | None = None
 ) -> set[str]:
     """Expand *seeds* with ``.name`` forms and later aliases of the seeded names.
 
@@ -416,6 +448,8 @@ def _expand_creation_targets(
     ``00``/``0_0`` canonicalise to ``0``);
     unpacking a shorter starred list again is left to flag safely.
     """
+    if starred_lengths is None:
+        starred_lengths = {}
     targets: set[str] = set()
     subscript_by_whole: dict[str, set[str]] = {}
     for name in seeds:
@@ -458,8 +492,14 @@ def _expand_creation_targets(
                 for digit in digits
             ]
             if whole_matches:
-                for _whole, digit in whole_matches:
-                    element = int(digit) % 2
+                for whole, digit in whole_matches:
+                    # Determine the length of the value being unpacked.
+                    # For a starred target, use its known length; for a whole-pair
+                    # alias, default to 2 (the mkstemp pair).
+                    whole_length = starred_lengths.get(whole, 2)
+                    # The digit represents an element index in the whole value.
+                    # Convert to a 0-based element index within [0, whole_length).
+                    element = int(digit) % whole_length
                     # Classify every level of a chained assignment the way
                     # a (creation-line) assignment level is classified: an
                     # unpacking level seeds its element names, and a single
@@ -472,9 +512,24 @@ def _expand_creation_targets(
                         is_unpacking = len(level) >= 2 or any(
                             starred for _, starred in level
                         )
+                        # Also treat single-target tuple unpacking (``p, = rest``)
+                        # as an unpacking when the RHS is a starred target.
+                        if not is_unpacking and len(level) == 1 and not any(
+                            starred for _, starred in level
+                        ):
+                            if whole in starred_lengths and _is_tuple_unpacking(content):
+                                is_unpacking = True
                         if is_unpacking:
-                            for seed in _element_seeds_for_level(level, element):
+                            for seed in _element_seeds_for_level(level, element, whole_length):
                                 additions.update((seed, f"{seed}.name"))
+                                # If this is a single-element unpacking of a length-1
+                                # starred target, the target receives the element
+                                # directly (not as a subscript). Track its length as 1.
+                                if whole_length == 1 and len(level) == 1 and not any(
+                                    starred for _, starred in level
+                                ):
+                                    target_name = level[0][0]
+                                    starred_lengths[target_name] = 1
                         else:
                             whole_names = (
                                 [name for name, _ in level]
@@ -489,6 +544,11 @@ def _expand_creation_targets(
                                 additions.update(
                                     (f"{name}[{digit}]", f"{name}[{digit}].name")
                                 )
+            # Update starred_lengths for new starred targets created in this level.
+            for level in levels:
+                new_starred = _compute_starred_lengths(level, whole_length if whole_matches else 2)
+                for name, length in new_starred.items():
+                    starred_lengths[name] = length
             for candidate in additions:
                 if candidate not in targets:
                     targets.add(candidate)
@@ -551,6 +611,10 @@ def _creation_targets(
     if not levels:
         for_targets = _for_target_list(content)
         levels = [for_targets] if for_targets else []
+    # Compute starred target lengths from the creation line's levels.
+    starred_lengths: dict[str, int] = {}
+    for level in levels:
+        starred_lengths.update(_compute_starred_lengths(level))
     fd_seeds: list[str] = []
     path_seeds: list[str] = []
     level_names = {name for level in levels for name, _ in level}
@@ -568,8 +632,8 @@ def _creation_targets(
             fd_seeds.extend(_subscript_forms(name, 0, 2))
             path_seeds.extend(_subscript_forms(name, 1, 2))
     if levels or lhs:
-        fd_targets = _expand_creation_targets(lines, idx, fd_seeds)
-        path_targets = _expand_creation_targets(lines, idx, path_seeds)
+        fd_targets = _expand_creation_targets(lines, idx, fd_seeds, starred_lengths)
+        path_targets = _expand_creation_targets(lines, idx, path_seeds, starred_lengths)
     else:
         fd_targets = targets
         path_targets = targets
