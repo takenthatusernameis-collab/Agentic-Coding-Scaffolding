@@ -1,3 +1,20 @@
+## This session (2026-12-16, HEAD 9ed8d5eb)
+
+Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper). Baseline delta at HEAD (`9ed8d5eb`): clean working tree; scaffold sync and `scan_untested` clean. This session added `os_utils.normpath(path)`, a validated wrapper around :func:`os.path.normpath` that collapses redundant separators and up-level references without resolving symlinks (``TypeError`` for non-str), listed in `__all__`, with a hermetic doctest.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `normpath(path)`, a validated wrapper around :func:`os.path.normpath` that collapses redundant separators and ``.``/``..`` references (``TypeError`` for a non-str including ``bool``), delegates to :func:`os.path.normpath`, is listed in `__all__`, and has a hermetic doctest.
+- `tests/test_os_utils.py`: added `TestNormpath` (5 tests: separator collapsing, dot/dotdot resolution, absolute path, empty string, ``TypeError`` for invalid types); imported `normpath`.
+- Updated `README.md` os_utils prose to list `normpath`.
+- Prepended a CHANGELOG.md entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+Verification: `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — green; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `scaffold.sh` (re-embedded), `README.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`.
+
+---
 ## This session (2026-12-16, HEAD 83a1c15e)
 
 Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper). Baseline delta at HEAD (`83a1c15e`): clean working tree; scaffold sync and `scan_untested` clean. This session added `os_utils.lexists(path)`, a validated wrapper around :func:`os.path.lexists` returning ``True`` when *path* exists including broken symlinks (``TypeError`` for non-str), listed in `__all__`, with a hermetic doctest using only fixed paths under `tempfile.TemporaryDirectory`.

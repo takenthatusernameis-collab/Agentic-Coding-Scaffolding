@@ -99,6 +99,7 @@ __all__: list[str] = [
     "mkfifo",
     "mknod",
     "makedirs",
+    "normpath",
     "nice",
     "openpty",
     "pathconf",
@@ -2132,6 +2133,37 @@ def lexists(path: str) -> bool:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.lexists(path)
+
+
+def normpath(path: str) -> str:
+    """Return the normalized version of *path*.
+
+    Delegates to :func:`os.path.normpath`, which collapses redundant
+    separators and up-level references (``.`` and ``..``) in *path*,
+    returning the canonical form without resolving symlinks or making the
+    path absolute.
+
+    Args:
+        path: The path to normalize.
+
+    Returns:
+        The normalized path as a string.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os
+        >>> normpath("a//b/../c")
+        'a/c'
+        >>> normpath("/usr/./local//bin")
+        '/usr/local/bin'
+        >>> normpath("") == os.path.normpath("")
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.normpath(path)
 
 
 def listdir(path: str = ".") -> list[str]:

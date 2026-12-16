@@ -102,6 +102,7 @@ from os_utils import (
     mkfifo,
     mknod,
     nice,
+    normpath,
     openpty,
     pathconf,
     pidfd_open,
@@ -420,6 +421,28 @@ class TestLexists(unittest.TestCase):
     def test_lexists_type_error(self):
         with self.assertRaises(TypeError):
             lexists(123)  # type: ignore[arg-type]
+
+
+class TestNormpath(unittest.TestCase):
+    def test_normpath_collapses_redundant_separators(self):
+        self.assertEqual(normpath("a//b///c"), "a/b/c")
+
+    def test_normpath_resolves_dot_and_dotdot(self):
+        self.assertEqual(normpath("a/./b/../c"), "a/c")
+
+    def test_normpath_absolute_path(self):
+        self.assertEqual(normpath("/usr/./local//bin"), "/usr/local/bin")
+
+    def test_normpath_empty_string(self):
+        import os
+
+        self.assertEqual(normpath(""), os.path.normpath(""))
+
+    def test_normpath_type_error(self):
+        with self.assertRaises(TypeError):
+            normpath(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            normpath(True)  # type: ignore[arg-type]
 
 
 class TestScandir(unittest.TestCase):
