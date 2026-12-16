@@ -88,6 +88,7 @@ __all__: list[str] = [
     "isdir",
     "isfile",
     "islink",
+    "relpath",
     "is_linux",
     "is_macos",
     "is_windows",
@@ -705,6 +706,48 @@ def islink(path: str) -> bool:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.islink(path)
+
+
+def relpath(path: str, start: Optional[str] = None) -> str:
+    """Return a relative version of *path*.
+
+    Delegates to :func:`os.path.relpath`, which computes a relative path
+    from *start* to *path*, using the current directory when *start* is
+    ``None``. Unlike :func:`abspath`, this does not make *path* absolute;
+    the result may contain ``..`` components when *path* is not beneath
+    *start*.
+
+    Args:
+        path: The path to make relative.
+        start: The directory to start from (defaults to the current
+            directory).
+
+    Returns:
+        A relative path from *start* to *path* as a string.
+
+    Raises:
+        TypeError: If ``path`` is not a string, or ``start`` is not a
+            string or ``None``.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     relpath(tmp, tmp)
+        '.'
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = os.path.join(tmp, "a", "b")
+        ...     relpath(target, tmp) == os.path.relpath(target, tmp)
+        True
+        >>> relpath("/usr/local/bin", "/usr") == os.path.relpath("/usr/local/bin", "/usr")
+        True
+        >>> relpath("no/such/path") == os.path.relpath("no/such/path")
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if start is not None and not isinstance(start, str):
+        raise TypeError("start must be a string or None")
+    return os.path.relpath(path, start)
 
 
 def is_windows() -> bool:

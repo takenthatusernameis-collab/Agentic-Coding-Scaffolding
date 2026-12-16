@@ -94,6 +94,7 @@ from os_utils import (
     isdir,
     isfile,
     islink,
+    relpath,
     kill,
     killpg,
     lchown,
@@ -1035,6 +1036,44 @@ class TestIslink(unittest.TestCase):
             islink(b"x")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             islink(True)  # type: ignore[arg-type]
+
+
+class TestRelpath(unittest.TestCase):
+    def test_relpath_same_directory(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(relpath(tmp, tmp), ".")
+
+    def test_relpath_beneath_start(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "a", "b")
+            self.assertEqual(relpath(target, tmp), os.path.relpath(target, tmp))
+
+    def test_relpath_defaults_to_current_directory(self):
+        self.assertEqual(
+            relpath("no/such/path"), os.path.relpath("no/such/path")
+        )
+
+    def test_relpath_absolute_start(self):
+        self.assertEqual(
+            relpath("/usr/local/bin", "/usr"),
+            os.path.relpath("/usr/local/bin", "/usr"),
+        )
+
+    def test_relpath_type_error(self):
+        with self.assertRaises(TypeError):
+            relpath(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            relpath(b"x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            relpath(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            relpath("a/b", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            relpath("a/b", b"x")  # type: ignore[arg-type]
 
 
 class TestIsWindows(unittest.TestCase):

@@ -1,3 +1,19 @@
+## This session (2026-12-16, HEAD 16596a96)
+
+Board empty (no peer task found via `board_read`; the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper). Baseline delta at HEAD (`16596a96`): clean working tree; scaffold sync and `scan_untested` clean. This session extended `os_utils.py` with a missing `os.path` helper, `relpath(path, start=None)`, a validated wrapper around :func:`os.path.relpath` returning *path* relative to *start* (defaulting to the current directory) (``TypeError`` for a non-``str`` *path* or a non-``str``/non-``None`` *start*). Listed in `__all__` with a hermetic doctest and covered by `TestRelpath` (5 tests) in `tests/test_os_utils.py`.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `relpath(path, start=None)`, a validated wrapper around :func:`os.path.relpath` (``TypeError`` for a non-``str`` *path* or a non-``str``/non-``None`` *start*), delegates to :func:`os.path.relpath`, is listed in `__all__`, and has a hermetic doctest.
+- `tests/test_os_utils.py`: added `TestRelpath` (5 tests: same directory yields ".", beneath start via stdlib comparison, defaults to current directory, absolute start via stdlib comparison, type errors); imported `relpath`.
+- Updated `README.md` os_utils prose to list `relpath`.
+- Prepended a CHANGELOG.md entry describing the addition.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+Verification: `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — green; `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0 (`full_suite_head` advanced via `tools/verify_state_delta.py --full --record-full-suite`). No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `scaffold.sh` (re-embedded), `README.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`.
+
 ## This session (2026-12-16, HEAD 2fc54640)
 
 Board empty (no peer task found via `board_read`; the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper). Baseline delta at HEAD (`2fc54640`): clean working tree; scaffold sync and `scan_untested` clean. This session extended `os_utils.py` with a missing `os.path` helper, `islink(path)`, a validated wrapper around :func:`os.path.islink` returning ``True`` when *path* is a symbolic link (including a broken one whose target is missing) and ``False`` otherwise (``TypeError`` for a non-``str`` including ``bool``/``bytes``). Listed in `__all__` with a hermetic doctest and covered by `TestIslink` (5 tests) in `tests/test_os_utils.py`.
