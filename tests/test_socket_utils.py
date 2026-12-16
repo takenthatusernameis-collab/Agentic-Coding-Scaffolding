@@ -540,5 +540,75 @@ class TestReExportedConstants(unittest.TestCase):
         self.assertIs(socket_utils.SHUT_RDWR, socket.SHUT_RDWR)
 
 
+class TestByteOrder(unittest.TestCase):
+    """Verify the byte-order conversion helpers."""
+
+    def test_htons_round_trip(self):
+        self.assertEqual(socket_utils.ntohs(socket_utils.htons(80)), 80)
+        self.assertEqual(socket_utils.ntohs(socket_utils.htons(0)), 0)
+        self.assertEqual(socket_utils.ntohs(socket_utils.htons(65535)), 65535)
+
+    def test_htons_matches_stdlib(self):
+        for value in (0, 1, 80, 443, 65535):
+            self.assertEqual(socket_utils.htons(value), socket.htons(value))
+
+    def test_htons_rejects_invalid_types(self):
+        for bad in (True, False, 1.5, "80", None, [80]):
+            with self.assertRaises(TypeError):
+                socket_utils.htons(bad)  # type: ignore[arg-type]
+
+    def test_htons_rejects_out_of_range(self):
+        for bad in (-1, 65536, 100000):
+            with self.assertRaises(ValueError):
+                socket_utils.htons(bad)
+
+    def test_ntohs_matches_stdlib(self):
+        for value in (0, 1, 80, 443, 65535):
+            self.assertEqual(socket_utils.ntohs(value), socket.ntohs(value))
+
+    def test_ntohs_rejects_invalid_types(self):
+        for bad in (True, 1.5, "80", None):
+            with self.assertRaises(TypeError):
+                socket_utils.ntohs(bad)  # type: ignore[arg-type]
+
+    def test_ntohs_rejects_out_of_range(self):
+        for bad in (-1, 65536):
+            with self.assertRaises(ValueError):
+                socket_utils.ntohs(bad)
+
+    def test_htonl_round_trip(self):
+        self.assertEqual(socket_utils.ntohl(socket_utils.htonl(0x12345678)), 0x12345678)
+        self.assertEqual(socket_utils.ntohl(socket_utils.htonl(0)), 0)
+        self.assertEqual(socket_utils.ntohl(socket_utils.htonl(0xFFFFFFFF)), 0xFFFFFFFF)
+
+    def test_htonl_matches_stdlib(self):
+        for value in (0, 1, 0x12345678, 0xFFFFFFFF):
+            self.assertEqual(socket_utils.htonl(value), socket.htonl(value))
+
+    def test_htonl_rejects_invalid_types(self):
+        for bad in (True, 1.5, "1", None):
+            with self.assertRaises(TypeError):
+                socket_utils.htonl(bad)  # type: ignore[arg-type]
+
+    def test_htonl_rejects_out_of_range(self):
+        for bad in (-1, 0x1_0000_0000):
+            with self.assertRaises(ValueError):
+                socket_utils.htonl(bad)
+
+    def test_ntohl_matches_stdlib(self):
+        for value in (0, 1, 0x12345678, 0xFFFFFFFF):
+            self.assertEqual(socket_utils.ntohl(value), socket.ntohl(value))
+
+    def test_ntohl_rejects_invalid_types(self):
+        for bad in (True, 1.5, "1", None):
+            with self.assertRaises(TypeError):
+                socket_utils.ntohl(bad)  # type: ignore[arg-type]
+
+    def test_ntohl_rejects_out_of_range(self):
+        for bad in (-1, 0x1_0000_0000):
+            with self.assertRaises(ValueError):
+                socket_utils.ntohl(bad)
+
+
 if __name__ == "__main__":
     unittest.main()

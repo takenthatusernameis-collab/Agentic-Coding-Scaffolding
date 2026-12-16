@@ -55,6 +55,10 @@ __all__ = [
     "has_ipv6",
     "is_ipv6_address",
     "is_ipv4_address",
+    "htonl",
+    "htons",
+    "ntohl",
+    "ntohs",
 ]
 
 # Address families re-exported for convenience.
@@ -838,3 +842,127 @@ def is_ipv4_address(host: str) -> bool:
     except (OSError, ValueError):
         return False
     return True
+
+
+def htonl(host_long: int) -> int:
+    """Convert a 32-bit integer from host to network byte order.
+
+    A thin, validated wrapper around :func:`socket.htonl`. *host_long* must be
+    a plain integer in ``[0, 2**32 - 1]``; the result is the
+    network-byte-order (big-endian) equivalent.
+
+    Args:
+        host_long: A 32-bit host-order integer.
+
+    Returns:
+        The network-byte-order equivalent of *host_long*.
+
+    Raises:
+        TypeError: If *host_long* is not a plain ``int`` (including ``bool``).
+        ValueError: If *host_long* is outside the 32-bit range.
+
+    Examples:
+        >>> htonl(0x12345678) == socket.htonl(0x12345678)
+        True
+        >>> ntohl(htonl(0x12345678))
+        305419896
+        >>> htonl(0) == 0
+        True
+    """
+    if isinstance(host_long, bool) or not isinstance(host_long, int):
+        raise TypeError("host_long must be an int")
+    if not 0 <= host_long <= 0xFFFFFFFF:
+        raise ValueError("host_long must be in the range 0..4294967295")
+    return socket.htonl(host_long)
+
+
+def htons(port: int) -> int:
+    """Convert a 16-bit integer from host to network byte order.
+
+    A thin, validated wrapper around :func:`socket.htons`. *port* must be a
+    plain integer in ``[0, 65535]``; the result is the network-byte-order
+    (big-endian) equivalent (e.g. for a TCP/UDP port number).
+
+    Args:
+        port: A 16-bit host-order integer.
+
+    Returns:
+        The network-byte-order equivalent of *port*.
+
+    Raises:
+        TypeError: If *port* is not a plain ``int`` (including ``bool``).
+        ValueError: If *port* is outside the 16-bit range.
+
+    Examples:
+        >>> htons(80) == socket.htons(80)
+        True
+        >>> ntohs(htons(80))
+        80
+        >>> htons(0) == 0
+        True
+    """
+    if isinstance(port, bool) or not isinstance(port, int):
+        raise TypeError("port must be an int")
+    if not 0 <= port <= 0xFFFF:
+        raise ValueError("port must be in the range 0..65535")
+    return socket.htons(port)
+
+
+def ntohl(net_long: int) -> int:
+    """Convert a 32-bit integer from network to host byte order.
+
+    A thin, validated wrapper around :func:`socket.ntohl`. *net_long* must be a
+    plain integer in ``[0, 2**32 - 1]``; the result is the host-byte-order
+    equivalent.
+
+    Args:
+        net_long: A 32-bit network-order integer.
+
+    Returns:
+        The host-byte-order equivalent of *net_long*.
+
+    Raises:
+        TypeError: If *net_long* is not a plain ``int`` (including ``bool``).
+        ValueError: If *net_long* is outside the 32-bit range.
+
+    Examples:
+        >>> ntohl(htonl(0x12345678))
+        305419896
+        >>> ntohl(0) == 0
+        True
+    """
+    if isinstance(net_long, bool) or not isinstance(net_long, int):
+        raise TypeError("net_long must be an int")
+    if not 0 <= net_long <= 0xFFFFFFFF:
+        raise ValueError("net_long must be in the range 0..4294967295")
+    return socket.ntohl(net_long)
+
+
+def ntohs(net_port: int) -> int:
+    """Convert a 16-bit integer from network to host byte order.
+
+    A thin, validated wrapper around :func:`socket.ntohs`. *net_port* must be a
+    plain integer in ``[0, 65535]``; the result is the host-byte-order
+    equivalent (e.g. for a TCP/UDP port number received over the wire).
+
+    Args:
+        net_port: A 16-bit network-order integer.
+
+    Returns:
+        The host-byte-order equivalent of *net_port*.
+
+    Raises:
+        TypeError: If *net_port* is not a plain ``int`` (including ``bool``).
+        ValueError: If *net_port* is outside the 16-bit range.
+
+    Examples:
+        >>> ntohs(htons(80))
+        80
+        >>> ntohs(0) == 0
+        True
+    """
+    if isinstance(net_port, bool) or not isinstance(net_port, int):
+        raise TypeError("net_port must be an int")
+    if not 0 <= net_port <= 0xFFFF:
+        raise ValueError("net_port must be in the range 0..65535")
+    return socket.ntohs(net_port)

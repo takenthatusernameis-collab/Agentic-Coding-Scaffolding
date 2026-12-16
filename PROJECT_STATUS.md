@@ -1,3 +1,21 @@
+## This session (2026-12-16, HEAD 32d48b39)
+
+Board empty (no peer task found via `board_read`; the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper). Baseline delta at HEAD (`32d48b39`): clean working tree; scaffold sync and `scan_untested` clean for the modules touched by this session (`scan_untested` also reports pre-existing exported-but-untested `exec*`/`forkpty`/`popen` entries in `os_utils.py`, which this session did not modify). The `xml.etree.ElementTree` surface is saturated (`create_sub_element` added by the prior session) and the `os.path` surface is saturated; the genuine remaining gap taken here was the socket byte-order conversion family (`socket.htonl`/`socket.htons`/`socket.ntohl`/`socket.ntohs`), entirely unwrapped in `socket_utils.py`. This session extended `socket_utils.py` with four validated wrappers around those conversions. Each rejects ``bool``/non-``int`` (``TypeError``) and out-of-bit-width values (``ValueError`` outside ``[0, 65535]`` for the 16-bit functions or ``[0, 2**32 - 1]`` for the 32-bit functions) — noting the stdlib silently accepts ``bool`` and masks out-of-range 32-bit values, so the validation is genuinely additive — then delegates to the stdlib. All four are listed in `__all__`, have hermetic doctests, and are covered by a new `TestByteOrder` class in `tests/test_socket_utils.py`.
+
+This session's work (genuine, additive):
+
+- `socket_utils.py`: added `htonl(host_long)`, `htons(port)`, `ntohl(net_long)`, `ntohs(net_port)`, validated wrappers around the corresponding :mod:`socket` byte-order conversions, each listed in `__all__` with a hermetic doctest.
+- `tests/test_socket_utils.py`: added `TestByteOrder` (round-trip, stdlib comparison, boundary values, type/value errors); imported the new helpers.
+- Updated `README.md` socket_utils prose to list `htonl`/`htons`/`ntohl`/`ntohs`.
+- Prepended a `CHANGELOG.md` entry describing the additions.
+- Ran `make refresh-scaffold` to re-embed `socket_utils.py`, `tests/test_socket_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+Verification: `python -m doctest socket_utils.py` — OK; `python -m unittest tests.test_socket_utils` — green (109 ran); `python -m ruff check socket_utils.py tests/test_socket_utils.py` — clean; `python -m mypy socket_utils.py` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean for `socket_utils` (pre-existing `os_utils.py` exec* entries unrelated); `python tools/refresh_scaffold.py --check` — all embedded copies in sync. Whole-project `make lint`/`make typecheck` report pre-existing `os_utils.py` issues unrelated to this change; changed files are clean. `tests.test_doctests` has one pre-existing failure in `os_utils.execl` (line 1708, `patch("os.execl")` expectation), unrelated to this change. No `.github/workflows/**` changes.
+
+Modified files: `socket_utils.py`, `tests/test_socket_utils.py`, `scaffold.sh` (re-embedded), `README.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`.
+
+---
+
 ## This session (2026-12-16, HEAD 7da08e8a)
 
 Board empty (no peer task found via `board_read`; the durable handover in `.kilo/next_task.md` assigned wrapping a remaining high-value stdlib submodule such as `xml.etree.ElementTree`). Baseline delta at HEAD (`7da08e8a`): clean working tree; scaffold sync and `scan_untested` clean. `xml_utils.py` already saturated the ElementTree surface (`parse_xml`, `build_xml`/`create_element`, `add_child`, `find_elements`/`findall`, `find_element`/`find`, `xml_to_string`/`element_to_string`, etc.), so the genuine remaining gap was `create_sub_element` (`ET.SubElement` — create and append in one call). This session extended `xml_utils.py` with a validated wrapper around :func:`xml.etree.ElementTree.SubElement` that creates a new element with *tag*, optional *text*, and *attributes*, appends it to *parent*, and returns it (``TypeError`` for a non-Element parent, non-str *tag*, non-str/non-None *text*, or non-str attribute name/value), listed in `__all__`, with a hermetic doctest, and covered by a new `TestCreateSubElement` class in `tests/test_xml_utils.py`.
