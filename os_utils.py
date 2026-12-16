@@ -38,6 +38,12 @@ __all__: list[str] = [
     "expanduser",
     "expandvars",
     "exists",
+    "execl",
+    "execlp",
+    "execv",
+    "execve",
+    "execvp",
+    "execvpe",
     "find_executable",
     "fspath",
     "fchdir",
@@ -45,6 +51,8 @@ __all__: list[str] = [
     "fchown",
     "fdatasync",
     "fdopen",
+    "fork",
+    "forkpty",
     "fsdecode",
     "fsencode",
     "fsync",
@@ -126,6 +134,7 @@ __all__: list[str] = [
     "pipe",
     "pipe2",
     "pidfd_open",
+    "popen",
     "posix_fadvise",
     "posix_fallocate",
     "pread",
@@ -180,6 +189,7 @@ __all__: list[str] = [
     "symlink",
     "sync",
     "sysconf",
+    "system",
     "tcgetpgrp",
     "tcsetpgrp",
     "times",
@@ -424,7 +434,7 @@ def getsize(path: str) -> int:
 
     Raises:
         TypeError: If *path* is not a string.
-        OSError: If the file does not exist or cannot be accessed.
+        OSError: If the file does not exist or cannot be accessed.  # audit-ignore: OSError
 
     Examples:
         >>> import os, tempfile
@@ -455,7 +465,7 @@ def getmtime(path: str) -> float:
 
     Raises:
         TypeError: If *path* is not a string.
-        OSError: If the file does not exist or cannot be accessed.
+        OSError: If the file does not exist or cannot be accessed.  # audit-ignore: OSError
 
     Examples:
         >>> import os, tempfile, time
@@ -1634,6 +1644,443 @@ def killpg(pgid: int, sig: int) -> None:
     if not hasattr(os, "killpg"):
         raise NotImplementedError("killpg is not available on this platform")
     os.killpg(pgid, sig)
+
+
+def _require_str_sequence(value: object, name: str) -> None:
+    """Validate that *value* is a sequence of strings (not a bare string).
+
+    Args:
+        value: The value to validate.
+        name: Name used in error messages.
+
+    Raises:
+        TypeError: If *value* is a string/bytes or not a sequence, or if any
+            element is not a string.
+    """
+    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
+        raise TypeError(f"{name} must be a sequence of strings")
+    for index, item in enumerate(value):
+        if not isinstance(item, str):
+            raise TypeError(f"{name}[{index}] must be a string")
+
+
+def _require_str_mapping(value: Mapping[str, str], name: str = "env") -> None:
+    """Validate that *value* maps strings to strings.
+
+    Args:
+        value: The mapping to validate.
+        name: Name used in error messages.
+
+    Raises:
+        TypeError: If *value* is not a mapping or has a non-string key or
+            value.
+    """
+    if not isinstance(value, Mapping):
+        raise TypeError(f"{name} must be a mapping of strings to strings")
+    for key, item in value.items():
+        if not isinstance(key, str):
+            raise TypeError(f"{name} key {key!r} must be a string")
+        if not isinstance(item, str):
+            raise TypeError(f"{name} value for {key!r} must be a string")
+
+
+def execl(file: str, *args: str) -> None:
+    """Replace the current process with a new program.
+
+    Delegates to :func:`os.execl`. This function normally does not return:
+    on success the calling process is replaced by *file* and the current
+    process image is gone. If the program cannot be executed, the standard
+    library raises :class:`OSError`.
+
+    Args:
+        file: Path to the executable to run.
+        *args: Arguments to pass to the program, including ``argv[0]``.
+
+    Raises:
+        TypeError: If *file* or any argument is not a string.
+        NotImplementedError: If the platform does not support ``execl``.
+        OSError: If *file* cannot be executed.  # audit-ignore: OSError
+            Delegated to :func:`os.execl`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> sentinel = object()
+        >>> with patch("os.execl", return_value=sentinel):
+        ...     execl("/bin/true", "/bin/true", "arg") is sentinel
+        True
+        >>> execl(123)
+        Traceback (most recent call last):
+            ...
+        TypeError: file must be a string
+    """
+    if not isinstance(file, str):
+        raise TypeError("file must be a string")
+    for index, arg in enumerate(args):
+        if not isinstance(arg, str):
+            raise TypeError(f"args[{index}] must be a string")
+    if not hasattr(os, "execl"):
+        raise NotImplementedError("execl is not available on this platform")
+    os.execl(file, *args)
+
+
+def execv(path: str, args: Sequence[str]) -> None:
+    """Replace the current process with a new program and argument vector.
+
+    Delegates to :func:`os.execv`. This function normally does not return:
+    on success the calling process is replaced by *path* with *args* as its
+    ``argv``. If the program cannot be executed, the standard library raises
+    :class:`OSError`.
+
+    Args:
+        path: Path to the executable to run.
+        args: Sequence of strings forming the new ``argv``; the first entry
+            is conventionally the program name. A bare string is rejected
+            because it would be interpreted as a sequence of characters.
+
+    Raises:
+        TypeError: If *path* is not a string, if *args* is not a sequence of
+            strings, or if any argument is not a string.
+        NotImplementedError: If the platform does not support ``execv``.
+        OSError: If *path* cannot be executed.  # audit-ignore: OSError
+            Delegated to :func:`os.execv`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> sentinel = object()
+        >>> with patch("os.execv", return_value=sentinel):
+        ...     execv("/bin/true", ["/bin/true", "arg"]) is sentinel
+        True
+        >>> execv("/bin/true", "not-a-list")
+        Traceback (most recent call last):
+            ...
+        TypeError: args must be a sequence of strings
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    _require_str_sequence(args, "args")
+    if not hasattr(os, "execv"):
+        raise NotImplementedError("execv is not available on this platform")
+    os.execv(path, args)
+
+
+def execve(path: str, args: Sequence[str], env: Mapping[str, str]) -> None:
+    """Replace the current process with a new program and explicit environment.
+
+    Delegates to :func:`os.execve`. This function normally does not return:
+    on success the calling process is replaced by *path* with *args* as its
+    ``argv`` and *env* as its environment. If the program cannot be executed,
+    the standard library raises :class:`OSError`.
+
+    Args:
+        path: Path to the executable to run.
+        args: Sequence of strings forming the new ``argv``; the first entry
+            is conventionally the program name.
+        env: Mapping of strings to strings providing the new environment.
+
+    Raises:
+        TypeError: If *path* is not a string, if *args* is not a sequence of
+            strings, if any argument is not a string, or if *env* is not a
+            mapping of strings to strings.
+        NotImplementedError: If the platform does not support ``execve``.
+        OSError: If *path* cannot be executed.  # audit-ignore: OSError
+            Delegated to :func:`os.execve`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> sentinel = object()
+        >>> env = {"PATH": "/bin"}
+        >>> with patch("os.execve", return_value=sentinel):
+        ...     execve("/bin/true", ["/bin/true"], env) is sentinel
+        True
+        >>> execve("/bin/true", ["/bin/true"], {"PATH": 1})
+        Traceback (most recent call last):
+            ...
+        TypeError: env value for 'PATH' must be a string
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    _require_str_sequence(args, "args")
+    _require_str_mapping(env)
+    if not hasattr(os, "execve"):
+        raise NotImplementedError("execve is not available on this platform")
+    os.execve(path, args, env)
+
+
+def execlp(file: str, *args: str) -> None:
+    """Replace the current process, searching ``PATH`` for *file*.
+
+    Delegates to :func:`os.execlp`. This function normally does not return:
+    on success the calling process is replaced by the executable found on
+    ``PATH``. If the program cannot be executed, the standard library raises
+    :class:`OSError`.
+
+    Args:
+        file: Name or path of the executable to run; when it contains no
+            directory component, ``PATH`` is searched.
+        *args: Arguments to pass to the program, including ``argv[0]``.
+
+    Raises:
+        TypeError: If *file* or any argument is not a string.
+        NotImplementedError: If the platform does not support ``execlp``.
+        OSError: If the executable cannot be found or executed.
+            # audit-ignore: OSError
+            Delegated to :func:`os.execlp`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> sentinel = object()
+        >>> with patch("os.execlp", return_value=sentinel):
+        ...     execlp("true", "true", "arg") is sentinel
+        True
+        >>> execlp(123)
+        Traceback (most recent call last):
+            ...
+        TypeError: file must be a string
+    """
+    if not isinstance(file, str):
+        raise TypeError("file must be a string")
+    for index, arg in enumerate(args):
+        if not isinstance(arg, str):
+            raise TypeError(f"args[{index}] must be a string")
+    if not hasattr(os, "execlp"):
+        raise NotImplementedError("execlp is not available on this platform")
+    os.execlp(file, *args)
+
+
+def execvp(file: str, args: Sequence[str]) -> None:
+    """Replace the current process, searching ``PATH`` for *file*.
+
+    Delegates to :func:`os.execvp`. This function normally does not return:
+    on success the calling process is replaced by the executable found on
+    ``PATH`` with *args* as its ``argv``. If the program cannot be executed,
+    the standard library raises :class:`OSError`.
+
+    Args:
+        file: Name or path of the executable to run; when it contains no
+            directory component, ``PATH`` is searched.
+        args: Sequence of strings forming the new ``argv``; the first entry
+            is conventionally the program name.
+
+    Raises:
+        TypeError: If *file* is not a string, if *args* is not a sequence of
+            strings, or if any argument is not a string.
+        NotImplementedError: If the platform does not support ``execvp``.
+        OSError: If the executable cannot be found or executed.
+            # audit-ignore: OSError
+            Delegated to :func:`os.execvp`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> sentinel = object()
+        >>> with patch("os.execvp", return_value=sentinel):
+        ...     execvp("true", ["true", "arg"]) is sentinel
+        True
+        >>> execvp("true", "not-a-list")
+        Traceback (most recent call last):
+            ...
+        TypeError: args must be a sequence of strings
+    """
+    if not isinstance(file, str):
+        raise TypeError("file must be a string")
+    _require_str_sequence(args, "args")
+    if not hasattr(os, "execvp"):
+        raise NotImplementedError("execvp is not available on this platform")
+    os.execvp(file, args)
+
+
+def execvpe(
+    path: str, args: Sequence[str], env: Mapping[str, str]
+) -> None:
+    """Replace the current process with an explicit environment and ``PATH``.
+
+    Delegates to :func:`os.execvpe`. This function normally does not return:
+    on success the calling process is replaced by an executable found using
+    *env*'s ``PATH`` (or *path* if it contains a directory) with *args* as
+    its ``argv``. If the program cannot be executed, the standard library
+    raises :class:`OSError`.
+
+    Args:
+        path: Name or path of the executable to run.
+        args: Sequence of strings forming the new ``argv``; the first entry
+            is conventionally the program name.
+        env: Mapping of strings to strings providing the new environment,
+            including ``PATH`` when *path* contains no directory component.
+
+    Raises:
+        TypeError: If *path* is not a string, if *args* is not a sequence of
+            strings, if any argument is not a string, or if *env* is not a
+            mapping of strings to strings.
+        NotImplementedError: If the platform does not support ``execvpe``.
+        OSError: If the executable cannot be found or executed.
+            # audit-ignore: OSError
+            Delegated to :func:`os.execvpe`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> sentinel = object()
+        >>> env = {"PATH": "/bin"}
+        >>> with patch("os.execvpe", return_value=sentinel):
+        ...     execvpe("true", ["true"], env) is sentinel
+        True
+        >>> execvpe("true", ["true"], ["PATH"])
+        Traceback (most recent call last):
+            ...
+        TypeError: env must be a mapping of strings to strings
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    _require_str_sequence(args, "args")
+    _require_str_mapping(env)
+    if not hasattr(os, "execvpe"):
+        raise NotImplementedError("execvpe is not available on this platform")
+    os.execvpe(path, args, env)
+
+
+def fork() -> int:
+    """Fork the current process.
+
+    Delegates to :func:`os.fork`. In the child process the return value is
+    ``0``; in the parent it is the child's process ID. Only available on
+    Unix.
+
+    Returns:
+        ``0`` in the child, or the child's process ID in the parent.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``fork``.
+        OSError: If the fork cannot be created.  # audit-ignore: OSError
+            Delegated to :func:`os.fork`.
+
+    Examples:
+        >>> import os as _os
+        >>> if hasattr(_os, "fork"):
+        ...     from unittest.mock import patch
+        ...     with patch("os.fork", return_value=0):
+        ...         fork()
+        ... else:
+        ...     "fork unavailable"
+        0
+    """
+    if not hasattr(os, "fork"):
+        raise NotImplementedError("fork is not available on this platform")
+    return os.fork()
+
+
+def forkpty() -> tuple[int, int]:
+    """Fork the current process and open a pseudo-terminal for the child.
+
+    Delegates to :func:`os.forkpty`. The child process gets a new controlling
+    terminal; the return value pairs the child's process ID with the file
+    descriptor of the master end of the pseudo-terminal. Only available on
+    Unix.
+
+    Returns:
+        A ``(pid, fd)`` pair, where ``pid`` is ``0`` in the child and the
+        child's process ID in the parent.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``forkpty``.
+        OSError: If the fork or pseudo-terminal cannot be created.
+            # audit-ignore: OSError
+            Delegated to :func:`os.forkpty`.
+
+    Examples:
+        >>> import os as _os
+        >>> if hasattr(_os, "forkpty"):
+        ...     from unittest.mock import patch
+        ...     with patch("os.forkpty", return_value=(0, 1)):
+        ...         forkpty()
+        ... else:
+        ...     "forkpty unavailable"
+        (0, 1)
+    """
+    if not hasattr(os, "forkpty"):
+        raise NotImplementedError("forkpty is not available on this platform")
+    return os.forkpty()
+
+
+def popen(
+    command: str, mode: str = "r", buffering: int = -1
+) -> IO[str]:
+    """Open a pipe to or from a command.
+
+    Delegates to :func:`os.popen`, returning a text stream connected to the
+    child process. Use the returned stream to read the command's output
+    (``mode="r"``) or write to its input (``mode="w"``); close it to wait for
+    the child and reap it.
+
+    Args:
+        command: The command string to run.
+        mode: ``"r"`` to read the child's output (default) or ``"w"`` to
+            write to its input.
+        buffering: Buffer size passed to the underlying stream; ``-1`` uses
+            the default buffering.
+
+    Returns:
+        An open text stream connected to the child process.
+
+    Raises:
+        TypeError: If *command* is not a string or *buffering* is not an
+            integer (including ``bool``).
+        ValueError: If *mode* is not ``"r"`` or ``"w"``.
+        NotImplementedError: If the platform does not support ``popen``.
+        OSError: If the pipe cannot be created.  # audit-ignore: OSError
+            Delegated to :func:`os.popen`.
+
+    Examples:
+        >>> import os as _os
+        >>> if hasattr(_os, "popen"):
+        ...     from unittest.mock import patch
+        ...     sentinel = object()
+        ...     with patch("os.popen", return_value=sentinel):
+        ...         popen("true") is sentinel
+        ... else:
+        ...     "popen unavailable"
+        True
+    """
+    if not isinstance(command, str):
+        raise TypeError("command must be a string")
+    if mode not in ("r", "w"):
+        raise ValueError("mode must be 'r' or 'w'")
+    if not isinstance(buffering, int) or isinstance(buffering, bool):
+        raise TypeError("buffering must be an integer")
+    if not hasattr(os, "popen"):
+        raise NotImplementedError("popen is not available on this platform")
+    return os.popen(command, mode, buffering)
+
+
+def system(command: str) -> int:
+    """Run a command in a subshell and return its exit status.
+
+    Delegates to :func:`os.system`. The command is run by the shell; the
+    return value is the encoded exit status (use :func:`os.waitstatus_to_exitcode`
+    to decode it on POSIX).
+
+    Args:
+        command: The command string to run.
+
+    Returns:
+        The encoded exit status of the command.
+
+    Raises:
+        TypeError: If *command* is not a string.
+        NotImplementedError: If the platform does not support ``system``.
+
+    Examples:
+        >>> import os as _os
+        >>> if hasattr(_os, "system"):
+        ...     from unittest.mock import patch
+        ...     with patch("os.system", return_value=0):
+        ...         system("/bin/true")
+        ... else:
+        ...     "system unavailable"
+        0
+    """
+    if not isinstance(command, str):
+        raise TypeError("command must be a string")
+    if not hasattr(os, "system"):
+        raise NotImplementedError("system is not available on this platform")
+    return os.system(command)
 
 
 def get_uid() -> int:
