@@ -93,6 +93,7 @@ fnmatch_utils
 fractions_utils
 ftplib_utils
 functools_utils
+future_utils
 gc_utils
 genericpath_utils
 getopt_utils

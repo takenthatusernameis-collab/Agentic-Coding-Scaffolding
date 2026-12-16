@@ -83,6 +83,7 @@ __all__: list[str] = [
     "getpgrp",
     "getsid",
     "getxattr",
+    "isabs",
     "is_executable",
     "isdir",
     "isfile",
@@ -544,6 +545,36 @@ def expanduser(path: str) -> str:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.expanduser(path)
+
+
+def isabs(path: str) -> bool:
+    """Return ``True`` if *path* is an absolute path.
+
+    Delegates to :func:`os.path.isabs`, which returns ``True`` if *path*
+    refers to an absolute path (beginning with a separator on POSIX, or
+    with a drive letter or UNC share on Windows) and ``False`` otherwise.
+
+    Args:
+        path: Path to check.
+
+    Returns:
+        ``True`` if *path* is an absolute path, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os
+        >>> isabs("/usr/local/bin") == os.path.isabs("/usr/local/bin")
+        True
+        >>> isabs("usr/local/bin") == os.path.isabs("usr/local/bin")
+        True
+        >>> isabs("") == os.path.isabs("")
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.isabs(path)
 
 
 def is_executable(path: str) -> bool:

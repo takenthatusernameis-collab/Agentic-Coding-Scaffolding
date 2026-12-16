@@ -89,6 +89,7 @@ from os_utils import (
     is_linux,
     is_macos,
     is_windows,
+    isabs,
     isatty,
     isdir,
     isfile,
@@ -887,6 +888,31 @@ class TestExpandPath(unittest.TestCase):
     def test_expand_path_type_error(self):
         with self.assertRaises(TypeError):
             expand_path(123)  # type: ignore[arg-type]
+
+
+class TestIsabs(unittest.TestCase):
+    def test_isabs_true_for_absolute(self):
+        self.assertTrue(isabs("/usr/local/bin"))
+        self.assertTrue(isabs("/"))
+
+    def test_isabs_false_for_relative(self):
+        self.assertFalse(isabs("usr/local/bin"))
+        self.assertFalse(isabs("."))
+        self.assertFalse(isabs(""))
+
+    def test_isabs_stdlib_comparison(self):
+        import os
+
+        self.assertEqual(isabs("/tmp/x"), os.path.isabs("/tmp/x"))
+        self.assertEqual(isabs("tmp/x"), os.path.isabs("tmp/x"))
+
+    def test_isabs_type_error(self):
+        with self.assertRaises(TypeError):
+            isabs(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isabs(b"x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isabs(True)  # type: ignore[arg-type]
 
 
 class TestIsExecutable(unittest.TestCase):

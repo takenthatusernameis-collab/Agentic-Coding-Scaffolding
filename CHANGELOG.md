@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **Feature — `os_utils.isabs()` helper added (`os_utils.py`, `tests/test_os_utils.py`).** Extended os path coverage with an absolute-path check: `isabs(path)` returns ``True`` if *path* is an absolute path and ``False`` otherwise. It validates *path* is a str (``TypeError`` otherwise, including ``bool``/``bytes``) and delegates to :func:`os.path.isabs`. Listed in `__all__` with a hermetic doctest and covered by a new `TestIsabs` class (absolute/relative paths, stdlib comparison, type errors) in `tests/test_os_utils.py`. Updated `README.md` os_utils prose to list `isabs`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `os_utils.isabs`.
+- **Tests:** `tests/test_os_utils.py` — added `TestIsabs` (true for absolute paths, false for relative paths, stdlib comparison, type errors); full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive os helper; no behavior change to any caller).
+- **Validation:** `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — green; `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Feature — `os_utils.isdir()` helper added (`os_utils.py`, `tests/test_os_utils.py`).** Extended os path coverage with a single-directory check: `isdir(path)` returns ``True`` if *path* is an existing directory (or a symlink to one) and ``False`` otherwise. It validates *path* is a str (``TypeError`` otherwise, including ``bool``/``bytes``) and delegates to :func:`os.path.isdir`. Listed in `__all__` with a hermetic doctest and covered by a new `TestIsdir` class (missing path, existing directory, file, type errors) in `tests/test_os_utils.py`. Updated `README.md` os_utils prose to list `isdir`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `os_utils.isdir`.
 - **Tests:** `tests/test_os_utils.py` — added `TestIsdir` (false for missing path, true for existing directory, false for file, type errors); full suite ran green.

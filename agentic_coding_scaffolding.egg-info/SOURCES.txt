@@ -95,6 +95,7 @@ fnmatch_utils.py
 fractions_utils.py
 ftplib_utils.py
 functools_utils.py
+future_utils.py
 gc_utils.py
 genericpath_utils.py
 getopt_utils.py
@@ -402,6 +403,7 @@ tests/test_fnmatch_utils.py
 tests/test_fractions_utils.py
 tests/test_ftplib_utils.py
 tests/test_functools_utils.py
+tests/test_future_utils.py
 tests/test_gc_utils.py
 tests/test_genericpath_utils.py
 tests/test_getopt_utils.py
