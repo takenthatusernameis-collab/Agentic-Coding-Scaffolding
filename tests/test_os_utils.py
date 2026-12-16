@@ -90,6 +90,7 @@ from os_utils import (
     is_macos,
     is_windows,
     isatty,
+    isfile,
     kill,
     killpg,
     lchown,
@@ -899,6 +900,37 @@ class TestIsExecutable(unittest.TestCase):
     def test_is_executable_type_error(self):
         with self.assertRaises(TypeError):
             is_executable(123)  # type: ignore[arg-type]
+
+
+class TestIsfile(unittest.TestCase):
+    def test_isfile_false_for_missing(self):
+        self.assertFalse(isfile("/nonexistent/os_utils/path/xyz"))
+
+    def test_isfile_true_for_file(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            self.assertFalse(isfile(f))
+            with open(f, "w") as fp:
+                fp.write("data")
+            self.assertTrue(isfile(f))
+
+    def test_isfile_false_for_directory(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = os.path.join(tmp, "subdir")
+            os.mkdir(d)
+            self.assertFalse(isfile(d))
+
+    def test_isfile_type_error(self):
+        with self.assertRaises(TypeError):
+            isfile(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isfile(b"x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isfile(True)  # type: ignore[arg-type]
 
 
 class TestIsWindows(unittest.TestCase):

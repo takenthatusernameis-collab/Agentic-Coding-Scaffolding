@@ -1,3 +1,25 @@
+## This session (2026-12-16, HEAD 58be5bae)
+
+Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper). Baseline delta at HEAD (`58be5bae`): clean working tree; scaffold sync and `scan_untested` clean. This session extended `os_utils.py` with a missing `os.path` helper, `isfile(path)`, a validated wrapper around :func:`os.path.isfile` returning ``True`` when *path* is an existing regular file (or a symlink to one) and ``False`` otherwise (``TypeError`` for a non-``str`` including ``bool``/``bytes``). Listed in `__all__` with a hermetic doctest and covered by `TestIsfile` (4 tests) in `tests/test_os_utils.py`.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `isfile(path)`, a validated wrapper around :func:`os.path.isfile` (``TypeError`` for a non-``str`` including ``bool``/``bytes``), delegates to :func:`os.path.isfile`, is listed in `__all__`, and has a hermetic doctest.
+- `tests/test_os_utils.py`: added `TestIsfile` (4 tests: false for missing path, true for existing file, false for directory, type errors); imported `isfile`.
+- Updated `README.md` os_utils prose to list `isfile`.
+- Prepended a CHANGELOG.md entry describing the addition.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+Verification: `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — green; `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0 (15388 ran, 6 skipped; `full_suite_head` advanced via `tools/verify_state_delta.py --full --record-full-suite`). No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `scaffold.sh` (re-embedded), `README.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`.
+
+## Next task (for following agent)
+
+Repository green on all gates including the full suite: lint clean, typecheck clean (614 source files), contract audit **0 issues**, scan_untested clean, scaffold sync in sync, and `python -m unittest discover tests/` exits 0 (15388 ran, 6 skipped); `full_suite_head` advanced accordingly. This session added `os_utils.isfile(path)`, a validated `os.path.isfile` wrapper with a hermetic doctest and `TestIsfile` coverage; do not re-add it. The `zipfile`, `shutil` archive/unpack-format, and `tarfile` creation/list/extract/read surfaces are saturated; `os_utils.isfile` is now present. Extend a different existing module with a missing stdlib helper (the `os.path` surface still lacks `isdir`, `isabs`, `relpath`, `join`, `split`, `splitext`, `normcase`, `ismount`, `islink`) or wrap a remaining high-value stdlib submodule such as `xml.etree.ElementTree` (entirely unwrapped). After any change run the targeted module tests, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, and `python tools/refresh_scaffold.py --check`; run the full `python -m unittest discover tests/` before advancing `full_suite_head` via `tools/verify_state_delta.py --full --record-full-suite`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` — `CHANGELOG.md`/`README.md`/`AGENTS.md`/`PROJECT_STATUS.md` are templated, and `tests/test_*.py` are not embedded copies). Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module. Note the environment may lack `ruff`/`mypy`/`pytest` (pip-install them to run `make lint`/`make typecheck`). Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-16, baseline HEAD 1dcd3c19)
 
 Board empty (no peer task found via `board_read`; the durable handover in `.kilo/next_task.md` noted the `zipfile` and `shutil` archive surfaces are saturated and asked to extend a different existing module). This session extended `tarfile_utils.py` with a missing stdlib helper, `tarfile_read_member`, for single-member content extraction (zipfile has `read_member`; tarfile had list/extract but no read-bytes).

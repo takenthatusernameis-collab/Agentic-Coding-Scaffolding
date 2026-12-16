@@ -1,5 +1,16 @@
 ## Unreleased
 
+- **Feature — `os_utils.isfile()` helper added (`os_utils.py`, `tests/test_os_utils.py`).** Extended os path coverage with a single-file check: `isfile(path)` returns ``True`` if *path* is an existing regular file (or a symlink to one) and ``False`` otherwise. It validates *path* is a str (``TypeError`` otherwise, including ``bool``/``bytes``) and delegates to :func:`os.path.isfile`. Listed in `__all__` with a hermetic doctest and covered by a new `TestIsfile` class (missing path, existing file, directory, type errors) in `tests/test_os_utils.py`. Updated `README.md` os_utils prose to list `isfile`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `os_utils.isfile`.
+- **Tests:** `tests/test_os_utils.py` — added `TestIsfile` (false for missing path, true for existing file, false for directory, type errors); full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive os helper; no behavior change to any caller).
+- **Validation:** `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — green; `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+---
+
+## Unreleased
+
 - **Feature — `sqlite3_utils.complete_statement()` helper added (`sqlite3_utils.py`, `tests/test_sqlite3_utils.py`).** Extended SQLite coverage with a validated wrapper around :func:`sqlite3.complete_statement` that reports whether SQL text is a complete statement: `complete_statement(sql)` validates *sql* is a str (``TypeError`` otherwise) and delegates to :func:`sqlite3.complete_statement` without opening a database connection, returning ``True`` for complete, semicolon-terminated statements and ``False`` for incomplete or empty text. Listed in `__all__` with a hermetic doctest and covered by a new `TestCompleteStatement` class (complete statements, incomplete statements, type errors) in `tests/test_sqlite3_utils.py`. Updated `README.md` sqlite3_utils prose to list `complete_statement`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `sqlite3_utils.complete_statement`.
 - **Tests:** `tests/test_sqlite3_utils.py` — added `TestCompleteStatement` (complete statements, incomplete statements, type errors); full suite ran green.

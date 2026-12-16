@@ -96755,6 +96755,28 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `os_utils.isfile()` helper added (`os_utils.py`, `tests/test_os_utils.py`).** Extended os path coverage with a single-file check: `isfile(path)` returns ``True`` if *path* is an existing regular file (or a symlink to one) and ``False`` otherwise. It validates *path* is a str (``TypeError`` otherwise, including ``bool``/``bytes``) and delegates to :func:`os.path.isfile`. Listed in `__all__` with a hermetic doctest and covered by a new `TestIsfile` class (missing path, existing file, directory, type errors) in `tests/test_os_utils.py`. Updated `README.md` os_utils prose to list `isfile`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `os_utils.isfile`.
+- **Tests:** `tests/test_os_utils.py` — added `TestIsfile` (false for missing path, true for existing file, false for directory, type errors); full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive os helper; no behavior change to any caller).
+- **Validation:** `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — green; `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+---
+
+## Unreleased
+
+- **Feature — `sqlite3_utils.complete_statement()` helper added (`sqlite3_utils.py`, `tests/test_sqlite3_utils.py`).** Extended SQLite coverage with a validated wrapper around :func:`sqlite3.complete_statement` that reports whether SQL text is a complete statement: `complete_statement(sql)` validates *sql* is a str (``TypeError`` otherwise) and delegates to :func:`sqlite3.complete_statement` without opening a database connection, returning ``True`` for complete, semicolon-terminated statements and ``False`` for incomplete or empty text. Listed in `__all__` with a hermetic doctest and covered by a new `TestCompleteStatement` class (complete statements, incomplete statements, type errors) in `tests/test_sqlite3_utils.py`. Updated `README.md` sqlite3_utils prose to list `complete_statement`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `sqlite3_utils.complete_statement`.
+- **Tests:** `tests/test_sqlite3_utils.py` — added `TestCompleteStatement` (complete statements, incomplete statements, type errors); full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive sqlite3 helper; no behavior change to any caller).
+- **Validation:** `python -m doctest sqlite3_utils.py` — OK; `python -m unittest tests.test_sqlite3_utils` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+---
+
+## Unreleased
+
 - **Feature — `tarfile_utils.tarfile_read_member()` helper added (`tarfile_utils.py`, `tests/test_tarfile_utils.py`).** Extended tar archive coverage with a single-member content reader: `tarfile_read_member(archive, member)` reads the contents of *member* from the tar archive at *archive* and returns them as ``bytes``. It validates *archive* is a str or Path and *member* is a non-empty str (``TypeError`` otherwise; ``ValueError`` for an empty value), opens the archive with ``r:*``, and delegates to :meth:`tarfile.TarFile.extractfile`; a missing member raises ``KeyError`` and a non-tar archive raises ``tarfile.TarError`` (``# audit-ignore:`` on the delegating call). A hermetic doctest builds a one-member archive in a ``TemporaryDirectory`` and reads it back as ``b'hello'``. Added four `TestTarfileUtilsBoundary` tests (content round-trip, missing-member ``KeyError``, non-archive ``TarError``, and type/value ``TypeError``/``ValueError`` paths) to `tests/test_tarfile_utils.py` and imported `tarfile_read_member`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `tarfile_utils.tarfile_read_member`.
 - **Tests:** `tests/test_tarfile_utils.py` — added 4 tests; full suite ran green.
@@ -100205,7 +100227,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `expandvars` expands only environment variables (``$var``/``${var}``, unknown variables left unchanged) without expanding ``~`` or making the path absolute, `expanduser` expands only a leading ``~``/``~user`` to the home directory without expanding environment variables or making the path absolute, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `normpath` normalizes a path by collapsing redundant separators and up-level references, `basename` returns the final component of a path, `dirname` returns the directory component of a path, `commonpath` returns the longest common sub-path of a sequence of paths (component-wise, unlike `commonprefix` which compares character by character), `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `commonprefix` returns the longest common character-wise prefix of a sequence of paths, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `fchmod` changes the permission bits of an open file descriptor (the fd companion to `chmod`), `chown` changes a file's owner and group, `fchown` changes the owner and group of an open file descriptor (the fd companion to `chown`), `lchown` changes the owner and group of a symbolic link itself without following it (the symlink-safe companion to `chown`), `statvfs` returns filesystem statistics for the filesystem containing a path, `fstatvfs` returns filesystem statistics for the filesystem containing an open file descriptor, `fdopen` wraps an open file descriptor in a text or binary file object, `getrandom` returns random bytes from the operating system's generator (the system-call companion to `urandom`, exposing the request flags), `memfd_create` creates an anonymous in-memory file and returns its file descriptor, `fwalk` generates ``(dirpath, dirnames, filenames, dirfd)`` quadruples for a directory tree (the fd-aware companion to `walk`), `pidfd_open` returns a file descriptor referring to a process, `eventfd` creates an event notification descriptor with `eventfd_read`/`eventfd_write` reading and adding to its counter, `sendfile` copies bytes between file descriptors, `posix_fallocate` preallocates a file range on disk, `posix_fadvise` advises the kernel about the expected access pattern for a file range, `copy_file_range` copies bytes between file descriptors with optional explicit offsets, `splice` transfers bytes between a pipe and a file descriptor, `mknod` creates filesystem nodes (regular files, FIFOs, or device specials), `lockf` applies, tests, or removes POSIX locks on an open file, `wait3`/`wait4` return a child's ID, status, and resource usage and `waitid` returns a `waitid_result` (the companions to `waitpid`), `get_exec_path` returns the directories searched for an executable, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, the setter companions `setuid`/`seteuid`/`setreuid`/`setresuid` and `setgid`/`setegid`/`setregid`/`setresgid` set the current process's user and group IDs (the `setre*`/`setres*` forms accept `-1` to leave the corresponding ID unchanged; Unix-only, raising `NotImplementedError` where unavailable), `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `expandvars` expands only environment variables (``$var``/``${var}``, unknown variables left unchanged) without expanding ``~`` or making the path absolute, `expanduser` expands only a leading ``~``/``~user`` to the home directory without expanding environment variables or making the path absolute, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `normpath` normalizes a path by collapsing redundant separators and up-level references, `basename` returns the final component of a path, `dirname` returns the directory component of a path, `commonpath` returns the longest common sub-path of a sequence of paths (component-wise, unlike `commonprefix` which compares character by character), `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `commonprefix` returns the longest common character-wise prefix of a sequence of paths, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `fchmod` changes the permission bits of an open file descriptor (the fd companion to `chmod`), `chown` changes a file's owner and group, `fchown` changes the owner and group of an open file descriptor (the fd companion to `chown`), `lchown` changes the owner and group of a symbolic link itself without following it (the symlink-safe companion to `chown`), `statvfs` returns filesystem statistics for the filesystem containing a path, `fstatvfs` returns filesystem statistics for the filesystem containing an open file descriptor, `fdopen` wraps an open file descriptor in a text or binary file object, `getrandom` returns random bytes from the operating system's generator (the system-call companion to `urandom`, exposing the request flags), `memfd_create` creates an anonymous in-memory file and returns its file descriptor, `fwalk` generates ``(dirpath, dirnames, filenames, dirfd)`` quadruples for a directory tree (the fd-aware companion to `walk`), `pidfd_open` returns a file descriptor referring to a process, `eventfd` creates an event notification descriptor with `eventfd_read`/`eventfd_write` reading and adding to its counter, `sendfile` copies bytes between file descriptors, `posix_fallocate` preallocates a file range on disk, `posix_fadvise` advises the kernel about the expected access pattern for a file range, `copy_file_range` copies bytes between file descriptors with optional explicit offsets, `splice` transfers bytes between a pipe and a file descriptor, `mknod` creates filesystem nodes (regular files, FIFOs, or device specials), `lockf` applies, tests, or removes POSIX locks on an open file, `wait3`/`wait4` return a child's ID, status, and resource usage and `waitid` returns a `waitid_result` (the companions to `waitpid`), `get_exec_path` returns the directories searched for an executable, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `isfile` returns ``True`` if *path* is an existing regular file, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, the setter companions `setuid`/`seteuid`/`setreuid`/`setresuid` and `setgid`/`setegid`/`setregid`/`setresgid` set the current process's user and group IDs (the `setre*`/`setres*` forms accept `-1` to leave the corresponding ID unchanged; Unix-only, raising `NotImplementedError` where unavailable), `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -100370,7 +100392,7 @@ The project includes terminal control utilities in `tty_utils.py` wrapping the s
 
 ## SQLite Utilities Module
 
-The project includes SQLite database utilities in `sqlite3_utils.py` wrapping the standard library `sqlite3` module: `connect` opens a connection (defaulting to an in-memory database), `execute` and `executemany` run SQL statements with optional parameters, `fetch_all`, `fetch_one`, and `fetch_many` return query results, `create_table` creates a table if it does not exist, `insert_row` inserts a row and returns its id, `query` returns rows as dictionaries keyed by column name, and `table_exists` checks whether a table exists. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_sqlite3_utils.py`.
+The project includes SQLite database utilities in `sqlite3_utils.py` wrapping the standard library `sqlite3` module: `connect` opens a connection (defaulting to an in-memory database), `execute` and `executemany` run SQL statements with optional parameters, `fetch_all`, `fetch_one`, and `fetch_many` return query results, `create_table` creates a table if it does not exist, `insert_row` inserts a row and returns its id, `query` returns rows as dictionaries keyed by column name, `table_exists` checks whether a table exists, and `complete_statement` reports whether SQL text is a complete statement. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_sqlite3_utils.py`.
 
 ## Plistlib Utilities Module
 
@@ -136253,6 +136275,7 @@ __all__: list[str] = [
     "getsid",
     "getxattr",
     "is_executable",
+    "isfile",
     "is_linux",
     "is_macos",
     "is_windows",
@@ -136728,6 +136751,40 @@ def is_executable(path: str) -> bool:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.isfile(path) and os.access(path, os.X_OK)
+
+
+def isfile(path: str) -> bool:
+    """Return ``True`` if *path* is an existing regular file.
+
+    Delegates to :func:`os.path.isfile`, which returns ``True`` if *path*
+    refers to an existing regular file or to a symlink pointing to one,
+    and ``False`` for directories, missing paths, and special file types.
+
+    Args:
+        path: Path to check.
+
+    Returns:
+        ``True`` if *path* is an existing regular file, ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     isfile(f)
+        False
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     with open(f, "w") as fp:
+        ...         _ = fp.write("data")
+        ...     isfile(f)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.isfile(path)
 
 
 def is_windows() -> bool:
@@ -143119,6 +143176,7 @@ from os_utils import (
     is_macos,
     is_windows,
     isatty,
+    isfile,
     kill,
     killpg,
     lchown,
@@ -143928,6 +143986,37 @@ class TestIsExecutable(unittest.TestCase):
     def test_is_executable_type_error(self):
         with self.assertRaises(TypeError):
             is_executable(123)  # type: ignore[arg-type]
+
+
+class TestIsfile(unittest.TestCase):
+    def test_isfile_false_for_missing(self):
+        self.assertFalse(isfile("/nonexistent/os_utils/path/xyz"))
+
+    def test_isfile_true_for_file(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            self.assertFalse(isfile(f))
+            with open(f, "w") as fp:
+                fp.write("data")
+            self.assertTrue(isfile(f))
+
+    def test_isfile_false_for_directory(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = os.path.join(tmp, "subdir")
+            os.mkdir(d)
+            self.assertFalse(isfile(d))
+
+    def test_isfile_type_error(self):
+        with self.assertRaises(TypeError):
+            isfile(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isfile(b"x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isfile(True)  # type: ignore[arg-type]
 
 
 class TestIsWindows(unittest.TestCase):
@@ -170051,6 +170140,7 @@ from typing import Any, Optional, Sequence
 
 __all__ = [
     "connect",
+    "complete_statement",
     "create_table",
     "execute",
     "executemany",
@@ -170092,6 +170182,43 @@ def connect(database: str = ":memory:", *, timeout: float = 5.0) -> _sqlite3.Con
     except OverflowError as exc:
         raise ValueError("timeout is too large to represent as a float") from exc
     return _sqlite3.connect(database, timeout=_timeout)
+
+
+def complete_statement(sql: str) -> bool:
+    """Return ``True`` if *sql* is a complete SQLite statement.
+
+    A thin, validated wrapper around :func:`sqlite3.complete_statement`. It
+    reports whether the string forms one or more complete SQL statements
+    terminated by a semicolon, so callers can decide whether to send the text
+    to :func:`sqlite3.Connection.execute` without risking a partial-statement
+    error. No database connection is opened.
+
+    Args:
+        sql: SQL text to inspect.
+
+    Returns:
+        ``True`` when *sql* is a complete statement (or empty/incomplete text
+        that :func:`sqlite3.complete_statement` accepts as complete), ``False``
+        otherwise.
+
+    Raises:
+        TypeError: If *sql* is not a str.
+
+    Examples:
+        >>> complete_statement("SELECT 1;")
+        True
+        >>> complete_statement("CREATE TABLE t (a INTEGER);")
+        True
+        >>> complete_statement("SELECT ")
+        False
+        >>> complete_statement("")
+        False
+        >>> complete_statement("SELECT 1; SELECT 2")
+        False
+    """
+    if not isinstance(sql, str):
+        raise TypeError(f"sql must be a str, got {type(sql).__name__}")
+    return _sqlite3.complete_statement(sql)
 
 
 def execute(conn: _sqlite3.Connection, sql: str, params: Sequence[Any] = ()) -> _sqlite3.Cursor:
@@ -170333,6 +170460,7 @@ import sqlite3
 import unittest
 
 from sqlite3_utils import (
+    complete_statement,
     connect,
     create_table,
     execute,
@@ -170466,6 +170594,25 @@ class TestSqlite3Utils(unittest.TestCase):
             execute(self.conn, 1)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             execute(self.conn, "SELECT 1", "params")  # type: ignore[arg-type]
+
+
+class TestCompleteStatement(unittest.TestCase):
+    def test_complete_statements(self):
+        self.assertTrue(complete_statement("SELECT 1;"))
+        self.assertTrue(complete_statement("CREATE TABLE t (a INTEGER);"))
+        self.assertTrue(complete_statement("BEGIN;"))
+
+    def test_incomplete_statements(self):
+        self.assertFalse(complete_statement("SELECT "))
+        self.assertFalse(complete_statement(""))
+        self.assertFalse(complete_statement("SELECT 1; SELECT 2"))
+        self.assertFalse(complete_statement("SELECT 1 /* comment"))
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            complete_statement(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            complete_statement(b"SELECT 1;")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
