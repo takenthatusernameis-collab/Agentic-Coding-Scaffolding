@@ -86,6 +86,7 @@ from os_utils import (
     kill,
     killpg,
     lchown,
+    lexists,
     link,
     listdir,
     listxattr,
@@ -394,6 +395,31 @@ class TestLchown(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 lchown(str(self.link), -1, -1)
+
+
+class TestLexists(unittest.TestCase):
+    def test_lexists_existing_file(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                fp.write("data")
+            self.assertTrue(lexists(f))
+
+    def test_lexists_broken_symlink(self):
+        import os as _os
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            link = os.path.join(tmp, "broken_link.txt")
+            _os.symlink("/nonexistent/target", link)
+            self.assertTrue(lexists(link))
+
+    def test_lexists_nonexistent(self):
+        self.assertFalse(lexists("/nonexistent/os_utils/path/xyz"))
+
+    def test_lexists_type_error(self):
+        with self.assertRaises(TypeError):
+            lexists(123)  # type: ignore[arg-type]
 
 
 class TestScandir(unittest.TestCase):

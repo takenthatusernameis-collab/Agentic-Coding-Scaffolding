@@ -96200,6 +96200,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `os.path.lexists()` helper added to `os_utils.py` (`os_utils.py`, `tests/test_os_utils.py`).** Extended os coverage with a symlink-aware existence check: `lexists(path)` returns ``True`` when *path* exists, including broken symbolic links (unlike `os.path.exists` which returns ``False`` for a dangling symlink). Delegates to :func:`os.path.lexists` after validating *path* is a string (``TypeError`` otherwise). A hermetic doctest uses only fixed paths under ``tempfile.TemporaryDirectory``. Added `TestLexists` (existing file, broken symlink, nonexistent path, ``TypeError`` for invalid types) to `tests/test_os_utils.py` and imported `lexists`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `os_utils.lexists`.
+- **Tests:** `tests/test_os_utils.py` — added `TestLexists` (4 tests); full suite 15312 ran (6 skipped).
+- **Documentation:** `PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive os helper; no behavior change to any caller).
+- **Validation:** `python -m doctest os_utils.py` — OK (406 tests); `python -m pytest tests/test_os_utils.py` — 706 passed (2 skipped); `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0 (15312 ran, 6 skipped). No `.github/workflows/**` changes.
+
+---
+## Unreleased
+
 - **Feature — `pathlib.is_within()` helper added to `pathlib_utils.py` (`pathlib_utils.py`, `tests/test_pathlib_utils.py`).** Extended pathlib coverage with a directory-containment check: `is_within(parent, child)` returns ``True`` when *child* is *parent* or any descendant beneath it, delegating to :meth:`pathlib.Path.is_relative_to` after validating both arguments are ``str`` or :class:`Path` (``TypeError`` otherwise). A hermetic doctest uses only fixed absolute paths, so it does not touch ``os.environ`` or process-global state. Added `test_is_within` to `tests/test_pathlib_utils.py` (child beneath parent, child equals parent, child outside parent, string paths accepted, ``TypeError`` for invalid types) and imported `is_within`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `pathlib_utils.is_within`.
 - **Tests:** `tests/test_pathlib_utils.py` — added `test_is_within`; `python -m pytest tests/test_pathlib_utils.py` — 90 passed.
@@ -135582,6 +135592,7 @@ __all__: list[str] = [
     "kill",
     "killpg",
     "lchown",
+    "lexists",
     "link",
     "listdir",
     "listxattr",
@@ -137590,6 +137601,45 @@ def lchown(path: str, uid: int, gid: int) -> None:
     if not hasattr(os, "lchown"):
         raise NotImplementedError("lchown is not available on this platform")
     os.lchown(path, uid, gid)
+
+
+def lexists(path: str) -> bool:
+    """Return ``True`` if *path* exists, including broken symbolic links.
+
+    Delegates to :func:`os.path.lexists`, which returns ``True`` if *path*
+    exists (following symlinks for the existence check, unlike :func:`os.path.exists`
+    which returns ``False`` for a dangling symlink).
+
+    Args:
+        path: Path to check.
+
+    Returns:
+        ``True`` if *path* exists (including broken symlinks), ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = os.path.join(tmp, "target.txt")
+        ...     _ = open(target, "w").write("x")
+        ...     link = os.path.join(tmp, "link.txt")
+        ...     os.symlink(target, link)
+        ...     lexists(link)
+        True
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     link = os.path.join(tmp, "broken_link.txt")
+        ...     os.symlink("/nonexistent/target", link)
+        ...     lexists(link)
+        True
+        >>> lexists("/nonexistent/os_utils/path/xyz")
+        False
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.lexists(path)
 
 
 def listdir(path: str = ".") -> list[str]:
@@ -142128,6 +142178,7 @@ from os_utils import (
     kill,
     killpg,
     lchown,
+    lexists,
     link,
     listdir,
     listxattr,
@@ -142436,6 +142487,31 @@ class TestLchown(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 lchown(str(self.link), -1, -1)
+
+
+class TestLexists(unittest.TestCase):
+    def test_lexists_existing_file(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                fp.write("data")
+            self.assertTrue(lexists(f))
+
+    def test_lexists_broken_symlink(self):
+        import os as _os
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            link = os.path.join(tmp, "broken_link.txt")
+            _os.symlink("/nonexistent/target", link)
+            self.assertTrue(lexists(link))
+
+    def test_lexists_nonexistent(self):
+        self.assertFalse(lexists("/nonexistent/os_utils/path/xyz"))
+
+    def test_lexists_type_error(self):
+        with self.assertRaises(TypeError):
+            lexists(123)  # type: ignore[arg-type]
 
 
 class TestScandir(unittest.TestCase):

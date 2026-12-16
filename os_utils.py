@@ -84,6 +84,7 @@ __all__: list[str] = [
     "kill",
     "killpg",
     "lchown",
+    "lexists",
     "link",
     "listdir",
     "listxattr",
@@ -2092,6 +2093,45 @@ def lchown(path: str, uid: int, gid: int) -> None:
     if not hasattr(os, "lchown"):
         raise NotImplementedError("lchown is not available on this platform")
     os.lchown(path, uid, gid)
+
+
+def lexists(path: str) -> bool:
+    """Return ``True`` if *path* exists, including broken symbolic links.
+
+    Delegates to :func:`os.path.lexists`, which returns ``True`` if *path*
+    exists (following symlinks for the existence check, unlike :func:`os.path.exists`
+    which returns ``False`` for a dangling symlink).
+
+    Args:
+        path: Path to check.
+
+    Returns:
+        ``True`` if *path* exists (including broken symlinks), ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     target = os.path.join(tmp, "target.txt")
+        ...     _ = open(target, "w").write("x")
+        ...     link = os.path.join(tmp, "link.txt")
+        ...     os.symlink(target, link)
+        ...     lexists(link)
+        True
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     link = os.path.join(tmp, "broken_link.txt")
+        ...     os.symlink("/nonexistent/target", link)
+        ...     lexists(link)
+        True
+        >>> lexists("/nonexistent/os_utils/path/xyz")
+        False
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.lexists(path)
 
 
 def listdir(path: str = ".") -> list[str]:

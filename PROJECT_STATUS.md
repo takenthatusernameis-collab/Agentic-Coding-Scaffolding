@@ -1,3 +1,19 @@
+## This session (2026-12-16, HEAD 83a1c15e)
+
+Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper). Baseline delta at HEAD (`83a1c15e`): clean working tree; scaffold sync and `scan_untested` clean. This session added `os_utils.lexists(path)`, a validated wrapper around :func:`os.path.lexists` returning ``True`` when *path* exists including broken symlinks (``TypeError`` for non-str), listed in `__all__`, with a hermetic doctest using only fixed paths under `tempfile.TemporaryDirectory`.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `lexists(path)`, a validated wrapper around :func:`os.path.lexists` that returns ``True`` if *path* exists (including broken symlinks) and ``False`` otherwise. Validates *path* (``TypeError`` for a non-str including ``bool``), delegates to :func:`os.path.lexists`, is listed in `__all__`, and has a hermetic doctest.
+- `tests/test_os_utils.py`: added `TestLexists` (4 tests: existing file, broken symlink, nonexistent path, ``TypeError`` for non-str); imported `lexists`.
+- Updated `PROJECT_STATUS.md` and prepended a `CHANGELOG.md` entry describing the addition.
+
+Verification: `python -m doctest os_utils.py` — OK (406 tests); `python -m pytest tests/test_os_utils.py` — 706 passed (2 skipped); `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0 (15312 ran, 6 skipped). No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `scaffold.sh` (re-embedded), `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`.
+
+---
+
 ## This session (2026-12-16, HEAD 2ca0f1e2)
 
 Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper). Baseline delta at HEAD (`2ca0f1e2`): clean working tree; scaffold sync and `scan_untested` clean. The `os` extension task is exhausted (`os_utils.unlink` was the last addition; `os.forkpty` is Unix-only and awkward to doctest genuinely), so this session added a pathlib-adjacent helper following the established validation+delegate+doctest pattern instead.
