@@ -29,6 +29,7 @@ from pathlib_utils import (
     is_reserved,
     is_socket,
     is_symlink,
+    is_within,
     iterdir,
     join,
     joinpath,
@@ -425,6 +426,32 @@ def test_is_relative_to(tmp_path):
         pass
     try:
         is_relative_to(p, 123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_is_within(tmp_path):
+    parent = tmp_path / "docs"
+    parent.mkdir()
+    child = parent / "file.txt"
+    child.write_text("content")
+    # True when child is beneath parent
+    assert is_within(parent, child) is True
+    # True when child is parent itself
+    assert is_within(parent, parent) is True
+    # False when outside parent
+    assert is_within(parent, tmp_path / "other") is False
+    # Accepts string paths
+    assert is_within(str(parent), str(child)) is True
+    # TypeError for invalid types
+    try:
+        is_within(123, child)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        is_within(parent, 123)
         assert False, "Expected TypeError"
     except TypeError:
         pass

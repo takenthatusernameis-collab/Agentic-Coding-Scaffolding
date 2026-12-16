@@ -48,6 +48,7 @@ __all__ = [
     "is_char_device",
     "is_mount",
     "is_reserved",
+    "is_within",
     "readlink",
     "symlink_to",
     "owner",
@@ -711,6 +712,41 @@ def is_reserved(path: Union[str, Path]) -> bool:
         raise TypeError("path must be a str or Path")
     return Path(path).is_reserved()
 
+
+
+def is_within(parent: Union[str, Path], child: Union[str, Path]) -> bool:
+    """Return ``True`` if *child* is located inside *parent* (or is *parent* itself).
+
+    A thin, validated wrapper around :meth:`pathlib.Path.is_relative_to`. Unlike
+    :func:`is_relative_to`, which computes a relative path, this answers the
+    directory-containment question: is *child* the directory *parent* or any of
+    its descendants?
+
+    Args:
+        parent: The directory to test containment against.
+        child: The path to test.
+
+    Returns:
+        ``True`` if *child* is *parent* or lives beneath it, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *parent* or *child* is not a ``str`` or :class:`Path`.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> parent = Path("/home/user")
+        >>> is_within(parent, Path("/home/user/docs/file.txt"))
+        True
+        >>> is_within(parent, Path("/home/user"))
+        True
+        >>> is_within(parent, Path("/home/other"))
+        False
+    """
+    if not isinstance(parent, (str, Path)):
+        raise TypeError("parent must be a str or Path")
+    if not isinstance(child, (str, Path)):
+        raise TypeError("child must be a str or Path")
+    return Path(child).is_relative_to(Path(parent))
 
 
 def readlink(path: Union[str, Path]) -> Path:

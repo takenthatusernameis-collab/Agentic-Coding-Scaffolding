@@ -96200,6 +96200,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `pathlib.is_within()` helper added to `pathlib_utils.py` (`pathlib_utils.py`, `tests/test_pathlib_utils.py`).** Extended pathlib coverage with a directory-containment check: `is_within(parent, child)` returns ``True`` when *child* is *parent* or any descendant beneath it, delegating to :meth:`pathlib.Path.is_relative_to` after validating both arguments are ``str`` or :class:`Path` (``TypeError`` otherwise). A hermetic doctest uses only fixed absolute paths, so it does not touch ``os.environ`` or process-global state. Added `test_is_within` to `tests/test_pathlib_utils.py` (child beneath parent, child equals parent, child outside parent, string paths accepted, ``TypeError`` for invalid types) and imported `is_within`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `pathlib_utils.is_within`.
+- **Tests:** `tests/test_pathlib_utils.py` — added `test_is_within`; `python -m pytest tests/test_pathlib_utils.py` — 90 passed.
+- **Documentation:** `PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive pathlib helper; no behavior change to any caller).
+- **Validation:** `python -m doctest pathlib_utils.py` — OK (90 tests); `python -m pytest tests/test_pathlib_utils.py` — 90 passed; `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0 (15308 ran, 6 skipped). No `.github/workflows/**` changes.
+
+---
+## Unreleased
+
 - **Maintenance — doctest temp-path hermeticity `for`-line creation with loop-body `finally` (`tests/test_doctests.py`).** Closed the highest-value remaining probed false positive handed over last session: a creation on the `for` line itself (`for fd, path in [tempfile.mkstemp()]:`, `for tmpdir in [tempfile.mkdtemp()]:`, `for fh in [tempfile.NamedTemporaryFile(delete=False)]:`) whose cleanup `try`/`finally` is nested as the first statement of the loop body was flagged because the creation line sits outside that `try` and `_finally_cleanup_targets()` only credited lines strictly inside a `try`. It now also credits the governing `for` line when the `try` opens the loop body — the nearest preceding non-blank/non-comment example line is a `for` target line at a smaller indent holding exactly one guarded creation (counted by the new `_creation_call_count()` helper) — unioning that `finally`'s cleanup kinds onto the `for` line so the existing per-kind target checks (distinct fd/path targets, aliases, `.name` forms) decide exemption unchanged. The credit is withheld when a statement precedes the `try` in the body (the resource sits unprotected until the `try` is entered), when the `try` is nested under another body statement (conditional or inner `for`), when the `try` has no `finally`, or when the `for` line creates more than one resource (later ones are created eagerly, before earlier iterations clean up, so an abort leaks them). Flipped the pinned `test_flags_mkstemp_for_target_finally_inside_loop` to an allows-test and added 13 tests (`mkdtemp`/`delete=False`/single-pair/starred/alias/outer-`try` inside-loop forms allowed; other-variable, swapped, partial, preceding-statement, conditional-`try`, and two-creations forms flagged); `TestDoctestHermeticity` grows from 243 to 256 tests (258 in the module). A repo-wide sweep confirmed no doctest example uses a `for`-line creation, so no example conversions were needed. No behavior change to any caller (test guard + docstrings only).
 - **Functions added:** none (test guard only).
 - **Tests:** `tests/test_doctests.py` — flipped 1 pinned test and added 13 new tests for `for`-line creations cleaned by a loop-body `finally`; all 256 hermeticity tests pass (258 in the module); full suite 15308 ran (6 skipped).
@@ -148045,6 +148055,7 @@ __all__ = [
     "is_char_device",
     "is_mount",
     "is_reserved",
+    "is_within",
     "readlink",
     "symlink_to",
     "owner",
@@ -148710,6 +148721,41 @@ def is_reserved(path: Union[str, Path]) -> bool:
 
 
 
+def is_within(parent: Union[str, Path], child: Union[str, Path]) -> bool:
+    """Return ``True`` if *child* is located inside *parent* (or is *parent* itself).
+
+    A thin, validated wrapper around :meth:`pathlib.Path.is_relative_to`. Unlike
+    :func:`is_relative_to`, which computes a relative path, this answers the
+    directory-containment question: is *child* the directory *parent* or any of
+    its descendants?
+
+    Args:
+        parent: The directory to test containment against.
+        child: The path to test.
+
+    Returns:
+        ``True`` if *child* is *parent* or lives beneath it, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *parent* or *child* is not a ``str`` or :class:`Path`.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> parent = Path("/home/user")
+        >>> is_within(parent, Path("/home/user/docs/file.txt"))
+        True
+        >>> is_within(parent, Path("/home/user"))
+        True
+        >>> is_within(parent, Path("/home/other"))
+        False
+    """
+    if not isinstance(parent, (str, Path)):
+        raise TypeError("parent must be a str or Path")
+    if not isinstance(child, (str, Path)):
+        raise TypeError("child must be a str or Path")
+    return Path(child).is_relative_to(Path(parent))
+
+
 def readlink(path: Union[str, Path]) -> Path:
     """Return the target of the symbolic link *path*.
 
@@ -149129,6 +149175,7 @@ from pathlib_utils import (
     is_reserved,
     is_socket,
     is_symlink,
+    is_within,
     iterdir,
     join,
     joinpath,
@@ -149525,6 +149572,32 @@ def test_is_relative_to(tmp_path):
         pass
     try:
         is_relative_to(p, 123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_is_within(tmp_path):
+    parent = tmp_path / "docs"
+    parent.mkdir()
+    child = parent / "file.txt"
+    child.write_text("content")
+    # True when child is beneath parent
+    assert is_within(parent, child) is True
+    # True when child is parent itself
+    assert is_within(parent, parent) is True
+    # False when outside parent
+    assert is_within(parent, tmp_path / "other") is False
+    # Accepts string paths
+    assert is_within(str(parent), str(child)) is True
+    # TypeError for invalid types
+    try:
+        is_within(123, child)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        is_within(parent, 123)
         assert False, "Expected TypeError"
     except TypeError:
         pass
