@@ -1,3 +1,20 @@
+## This session (2026-12-16, HEAD 53018d3c)
+
+Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper; its first two listed candidates, `os.path.abspath` and `os.path.commonprefix`, were already present in `os_utils.py`, so this session took the next genuine gap, `os.path.expanduser`). Baseline delta at HEAD (`53018d3c`): clean working tree; scaffold sync and `scan_untested` clean. This session added `os_utils.expanduser(path)`, a validated wrapper around :func:`os.path.expanduser` replacing an initial ``~``/``~user`` component with the named user's home directory (unknown user names left unchanged; no environment-variable expansion and no absolutization — ``TypeError`` for a non-``str`` including ``bool``/``bytes``), listed in `__all__`, with a hermetic doctest (plain/absolute literals plus stdlib comparisons for ``~``; no ``os.environ`` mutation).
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `expanduser(path)`, a validated wrapper around :func:`os.path.expanduser` (``TypeError`` for a non-``str``), delegates to :func:`os.path.expanduser`, is listed in `__all__`, and has a hermetic doctest.
+- `tests/test_os_utils.py`: added `TestExpanduser` (5 tests: ``~`` and ``~/``-prefixed expansion under a patched ``HOME``, named-user stdlib comparison, plain/absolute/empty paths, ``TypeError`` for invalid types); imported `expanduser`.
+- Updated `README.md` os_utils prose to list `expanduser`.
+- Prepended a CHANGELOG.md entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+Verification: `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — 735 ran (2 skipped); `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python -m unittest discover tests/` — exit 0 (15339 ran, 6 skipped); `full_suite_head` advanced via `tools/verify_state_delta.py --full --record-full-suite` after the green full suite. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `scaffold.sh` (re-embedded), `README.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`, `.kilo/last_verified.checkpoint`.
+
+---
 ## This session (2026-12-16, HEAD 815b7078)
 
 Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper). Baseline delta at HEAD (`815b7078`): clean working tree; scaffold sync and `scan_untested` clean. This session added `os_utils.commonprefix(paths)`, a validated wrapper around :func:`os.path.commonprefix` returning the longest common character-wise leading substring of a sequence of paths (an empty sequence returns ``""``; bare ``str``/``bytes``, non-sequences, and non-``str`` elements raise ``TypeError``), listed in `__all__`, with a hermetic doctest.

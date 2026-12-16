@@ -34,6 +34,7 @@ from os_utils import (
     eventfd_read,
     eventfd_write,
     expand_path,
+    expanduser,
     expandvars,
     fchdir,
     fchmod,
@@ -535,6 +536,37 @@ class TestExpandvars(unittest.TestCase):
             expandvars(None)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             expandvars(b"$HOME")  # type: ignore[arg-type]
+
+
+class TestExpanduser(unittest.TestCase):
+    def test_expanduser_expands_tilde_home(self):
+        with mock.patch.dict(os.environ, {"HOME": "/home/testuser"}):
+            self.assertEqual(expanduser("~"), "/home/testuser")
+
+    def test_expanduser_expands_tilde_prefixed_path(self):
+        with mock.patch.dict(os.environ, {"HOME": "/home/testuser"}):
+            self.assertEqual(expanduser("~/data/report.txt"), "/home/testuser/data/report.txt")
+
+    def test_expanduser_matches_stdlib_for_named_user(self):
+        self.assertEqual(
+            expanduser("~os_utils_missing_user_xyz/data"),
+            os.path.expanduser("~os_utils_missing_user_xyz/data"),
+        )
+
+    def test_expanduser_plain_absolute_and_empty(self):
+        self.assertEqual(expanduser("plain/path"), "plain/path")
+        self.assertEqual(expanduser("/usr/local/bin"), "/usr/local/bin")
+        self.assertEqual(expanduser(""), "")
+
+    def test_expanduser_type_error(self):
+        with self.assertRaises(TypeError):
+            expanduser(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            expanduser(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            expanduser(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            expanduser(b"~")  # type: ignore[arg-type]
 
 
 class TestScandir(unittest.TestCase):

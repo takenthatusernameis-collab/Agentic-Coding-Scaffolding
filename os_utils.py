@@ -32,6 +32,7 @@ __all__: list[str] = [
     "eventfd_read",
     "eventfd_write",
     "expand_path",
+    "expanduser",
     "expandvars",
     "find_executable",
     "fspath",
@@ -439,6 +440,41 @@ def expandvars(path: str) -> str:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.expandvars(path)
+
+
+def expanduser(path: str) -> str:
+    """Return *path* with the leading ``~`` replaced by the user's home.
+
+    Delegates to :func:`os.path.expanduser`, which replaces an initial
+    ``~`` or ``~user`` component with the named user's home directory,
+    leaving paths that do not start with ``~`` (and unknown user names)
+    unchanged. Unlike :func:`expand_path`, it does not expand environment
+    variables or make the path absolute, and unlike :func:`expandvars` it
+    does not touch ``$var`` references.
+
+    Args:
+        path: The path to expand.
+
+    Returns:
+        The path with the leading ``~`` expanded, as a string.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os
+        >>> expanduser("plain/path")
+        'plain/path'
+        >>> expanduser("/usr/local/bin")
+        '/usr/local/bin'
+        >>> expanduser("~") == os.path.expanduser("~")
+        True
+        >>> expanduser("~/test") == os.path.expanduser("~/test")
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.expanduser(path)
 
 
 def is_executable(path: str) -> bool:
