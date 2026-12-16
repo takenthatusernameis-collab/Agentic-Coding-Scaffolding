@@ -90,6 +90,7 @@ from os_utils import (
     is_macos,
     is_windows,
     isatty,
+    isdir,
     isfile,
     kill,
     killpg,
@@ -931,6 +932,37 @@ class TestIsfile(unittest.TestCase):
             isfile(b"x")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             isfile(True)  # type: ignore[arg-type]
+
+
+class TestIsdir(unittest.TestCase):
+    def test_isdir_false_for_missing(self):
+        self.assertFalse(isdir("/nonexistent/os_utils/path/xyz"))
+
+    def test_isdir_true_for_dir(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = os.path.join(tmp, "subdir")
+            self.assertFalse(isdir(d))
+            os.mkdir(d)
+            self.assertTrue(isdir(d))
+
+    def test_isdir_false_for_file(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                fp.write("data")
+            self.assertFalse(isdir(f))
+
+    def test_isdir_type_error(self):
+        with self.assertRaises(TypeError):
+            isdir(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isdir(b"x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            isdir(True)  # type: ignore[arg-type]
 
 
 class TestIsWindows(unittest.TestCase):

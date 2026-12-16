@@ -84,6 +84,7 @@ __all__: list[str] = [
     "getsid",
     "getxattr",
     "is_executable",
+    "isdir",
     "isfile",
     "is_linux",
     "is_macos",
@@ -594,6 +595,39 @@ def isfile(path: str) -> bool:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.isfile(path)
+
+
+def isdir(path: str) -> bool:
+    """Return ``True`` if *path* is an existing directory.
+
+    Delegates to :func:`os.path.isdir`, which returns ``True`` if *path*
+    refers to an existing directory or to a symlink pointing to one,
+    and ``False`` for files, missing paths, and special file types.
+
+    Args:
+        path: Path to check.
+
+    Returns:
+        ``True`` if *path* is an existing directory, ``False`` otherwise.
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     d = os.path.join(tmp, "subdir")
+        ...     isdir(d)
+        False
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     d = os.path.join(tmp, "subdir")
+        ...     os.mkdir(d)
+        ...     isdir(d)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.isdir(path)
 
 
 def is_windows() -> bool:
