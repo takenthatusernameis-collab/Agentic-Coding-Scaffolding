@@ -19,6 +19,7 @@ __all__: list[str] = [
     "iterparse",
     "build_xml",
     "add_child",
+    "create_sub_element",
     "set_attribute",
     "get_attribute",
     "element_to_dict",
@@ -203,6 +204,60 @@ def add_child(parent: ET.Element, child: ET.Element) -> None:
     if not isinstance(child, ET.Element):
         raise TypeError("child must be an Element")
     parent.append(child)
+
+
+def create_sub_element(
+    parent: ET.Element,
+    tag: str,
+    text: Optional[str] = None,
+    **attributes: str,
+) -> ET.Element:
+    """Create and append a sub-element to ``parent``.
+
+    A thin, validated wrapper around :func:`xml.etree.ElementTree.SubElement`
+    that creates a new element with *tag*, optional *text*, and *attributes*,
+    appends it to *parent*, and returns the new element.
+
+    Args:
+        parent: The element to append the new sub-element to.
+        tag: The sub-element's tag name.
+        text: Optional text content of the sub-element.
+        attributes: Sub-element attributes as keyword arguments.
+
+    Returns:
+        The newly created :class:`~xml.etree.ElementTree.Element`.
+
+    Raises:
+        TypeError: If ``parent`` is not an Element, ``tag`` or ``text`` is not
+            a string, or any attribute name or value is not a string.
+
+    Examples:
+        >>> root = build_xml("root")
+        >>> child = create_sub_element(root, "child", text="hello", attr="value")
+        >>> child.tag
+        'child'
+        >>> child.text
+        'hello'
+        >>> child.get("attr")
+        'value'
+        >>> len(root)
+        1
+        >>> root[0] is child
+        True
+    """
+    if not isinstance(parent, ET.Element):
+        raise TypeError("parent must be an Element")
+    if not isinstance(tag, str):
+        raise TypeError("tag must be a string")
+    if text is not None and not isinstance(text, str):
+        raise TypeError("text must be a string or None")
+    for key, value in attributes.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            raise TypeError("attribute names and values must be strings")
+    element = ET.SubElement(parent, tag, attrib=attributes)
+    if text is not None:
+        element.text = text
+    return element
 
 
 def set_attribute(element: ET.Element, key: str, value: str) -> None:

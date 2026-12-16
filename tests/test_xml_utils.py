@@ -9,6 +9,7 @@ from xml_utils import (
     add_child,
     build_xml,
     canonicalize,
+    create_sub_element,
     dict_to_element,
     element_to_dict,
     find_element,
@@ -104,6 +105,37 @@ class TestAddChild(unittest.TestCase):
             add_child(parent, "not an element")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             add_child("not an element", build_xml("child"))  # type: ignore[arg-type]
+
+
+class TestCreateSubElement(unittest.TestCase):
+    def test_creates_and_appends_sub_element(self):
+        parent = build_xml("parent")
+        child = create_sub_element(parent, "child", text="hi", id="42")
+        self.assertIsInstance(child, ET.Element)
+        self.assertEqual(child.tag, "child")
+        self.assertEqual(child.text, "hi")
+        self.assertEqual(child.get("id"), "42")
+        self.assertEqual(len(parent), 1)
+        self.assertIs(parent[0], child)
+
+    def test_creates_sub_element_without_text_or_attributes(self):
+        parent = build_xml("parent")
+        child = create_sub_element(parent, "leaf")
+        self.assertEqual(child.tag, "leaf")
+        self.assertIsNone(child.text)
+        self.assertEqual(child.attrib, {})
+        self.assertEqual(len(parent), 1)
+
+    def test_type_errors(self):
+        parent = build_xml("parent")
+        with self.assertRaises(TypeError):
+            create_sub_element("not an element", "child")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_sub_element(parent, 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_sub_element(parent, "child", text=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_sub_element(parent, "child", id=123)  # type: ignore[arg-type]
 
 
 class TestSetGetAttribute(unittest.TestCase):

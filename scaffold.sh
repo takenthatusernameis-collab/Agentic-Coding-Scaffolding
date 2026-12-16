@@ -96755,6 +96755,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `xml_utils.create_sub_element()` helper added (`xml_utils.py`, `tests/test_xml_utils.py`).** Extended ElementTree coverage with a validated wrapper around :func:`xml.etree.ElementTree.SubElement` that creates a new element with *tag*, optional *text*, and *attributes*, appends it to *parent*, and returns it: `create_sub_element(parent, tag, text=None, **attributes)` validates *parent* is an Element, *tag* is a str, *text* is a str or None, and each attribute name/value is a str (``TypeError`` otherwise), then delegates to :func:`xml.etree.ElementTree.SubElement` and sets *text* when provided. Listed in `__all__` with a hermetic doctest and covered by a new `TestCreateSubElement` class (create-and-append round-trip, tag/text/attribute checks, parent identity, no-text/no-attribute case, type errors) in `tests/test_xml_utils.py`. Updated `README.md` xml_utils prose to list `create_sub_element`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `xml_utils.create_sub_element`.
+- **Tests:** `tests/test_xml_utils.py` — added `TestCreateSubElement` (create-and-append round-trip, tag/text/attribute checks, parent identity, no-text/no-attribute case, type errors); imported `create_sub_element`.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive ElementTree helper; no behavior change to any caller).
+- **Validation:** `python -m doctest xml_utils.py` — OK; `python -m unittest tests.test_xml_utils` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Feature — `os_utils.join()`, `os_utils.split()`, `os_utils.splitext()`, `os_utils.normcase()` helpers added (`os_utils.py`, `tests/test_os_utils.py`).** Extended os path coverage with four validated wrappers around :func:`os.path.join`, :func:`os.path.split`, :func:`os.path.splitext`, and :func:`os.path.normcase`. `join(*paths)` joins path components after validating each is a str (``TypeError`` otherwise); `split(path)` divides a path into a ``(head, tail)`` pair; `splitext(path)` separates a path into ``(root, ext)``; `normcase(path)` normalizes path case. Each delegates to its stdlib counterpart, is listed in `__all__`, and has a hermetic doctest. Covered by new `TestJoin`, `TestSplit`, `TestSplitext`, and `TestNormcase` classes (stdlib comparison, edge cases, type errors) in `tests/test_os_utils.py`. Updated `README.md` os_utils prose to list the new helpers. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `os_utils.join`, `os_utils.split`, `os_utils.splitext`, `os_utils.normcase`.
 - **Tests:** `tests/test_os_utils.py` — added `TestJoin`, `TestSplit`, `TestSplitext`, `TestNormcase` (stdlib comparison, edge cases, type errors); imported the new helpers.
@@ -100255,7 +100264,7 @@ The project includes temporary file and directory utilities in `tempfile_utils.p
 
 ## XML Parsing and Generation Utilities Module
 
-The project includes XML parsing and generation utilities in `xml_utils.py` for parsing XML documents and strings, building XML elements, converting between elements and dictionaries, querying with XPath, and serializing elements back to strings using the standard library `xml.etree.ElementTree` module: `parse_xml`, `parse_xml_string`, `build_xml`, `add_child`, `set_attribute`, `get_attribute`, `element_to_dict`, `dict_to_element`, `find_elements`, `find_element`, `get_element_text`, `set_element_text`, `xml_to_string`, and `validate_well_formed`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_xml_utils.py`.
+The project includes XML parsing and generation utilities in `xml_utils.py` for parsing XML documents and strings, building XML elements, converting between elements and dictionaries, querying with XPath, and serializing elements back to strings using the standard library `xml.etree.ElementTree` module: `parse_xml`, `parse_xml_string`, `build_xml`, `add_child`, `create_sub_element`, `set_attribute`, `get_attribute`, `element_to_dict`, `dict_to_element`, `find_elements`, `find_element`, `get_element_text`, `set_element_text`, `xml_to_string`, and `validate_well_formed`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_xml_utils.py`.
 
 The project includes XML DOM utilities in `xml_dom_utils.py` wrapping the standard library `xml.dom.minidom` module: `parse`, `parse_string`, `get_dom_implementation`, `create_document`, `create_element`, `create_text_node`, `create_comment`, `create_cdata_section`, `get_element_by_id`, `get_elements_by_tag_name`, `get_elements_by_tag_name_ns`, `get_attribute`, `set_attribute`, `remove_attribute`, `has_attribute`, `node_to_string`, `pretty_print`, and `normalize_document`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_xml_dom_utils.py`.
 
@@ -136272,6 +136281,7 @@ __all__: list[str] = [
     "expand_path",
     "expanduser",
     "expandvars",
+    "exists",
     "find_executable",
     "fspath",
     "fchdir",
@@ -136290,6 +136300,8 @@ __all__: list[str] = [
     "get_cpu_count",
     "get_cwd",
     "get_disk_usage",
+    "getmtime",
+    "getsize",
     "get_blocking",
     "get_env_var",
     "get_egid",
@@ -136642,6 +136654,68 @@ def get_disk_usage(path: str = "/") -> Dict[str, int]:
     }
 
 
+def getsize(path: str) -> int:
+    """Return the size of *path* in bytes.
+
+    Delegates to :func:`os.path.getsize`, which returns the size of the file
+    at *path* in bytes.
+
+    Args:
+        path: Path to the file.
+
+    Returns:
+        The size of the file in bytes as an int.
+
+    Raises:
+        TypeError: If *path* is not a string.
+        OSError: If the file does not exist or cannot be accessed.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     with open(f, "w") as fp:
+        ...         _ = fp.write("hello")
+        ...     getsize(f)
+        5
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.getsize(path)
+
+
+def getmtime(path: str) -> float:
+    """Return the last modification time of *path*.
+
+    Delegates to :func:`os.path.getmtime`, which returns the time of last
+    modification of *path* as a floating-point number of seconds since the
+    epoch.
+
+    Args:
+        path: Path to the file.
+
+    Returns:
+        The last modification time as a float.
+
+    Raises:
+        TypeError: If *path* is not a string.
+        OSError: If the file does not exist or cannot be accessed.
+
+    Examples:
+        >>> import os, tempfile, time
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     with open(f, "w") as fp:
+        ...         _ = fp.write("data")
+        ...     mtime = getmtime(f)
+        ...     isinstance(mtime, float) and mtime > 0
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.getmtime(path)
+
+
 def get_terminal_size(fallback: Optional[tuple[int, int]] = None) -> Dict[str, int]:
     """Return the terminal size as a ``{"columns", "lines"}`` dictionary.
 
@@ -136787,6 +136861,42 @@ def expanduser(path: str) -> str:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.expanduser(path)
+
+
+def exists(path: str) -> bool:
+    """Return ``True`` if *path* exists.
+
+    Delegates to :func:`os.path.exists`, which returns ``True`` if *path*
+    refers to an existing path (file, directory, or symbolic link) and
+    ``False`` otherwise. Unlike :func:`isfile` and :func:`isdir`, it does not
+    distinguish between files and directories; unlike :func:`lexists`, it
+    returns ``False`` for a broken symbolic link whose target is missing.
+
+    Args:
+        path: Path to check.
+
+    Returns:
+        ``True`` if *path* exists, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     exists(f)
+        False
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     with open(f, "w") as fp:
+        ...         _ = fp.write("data")
+        ...     exists(f)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.exists(path)
 
 
 def isabs(path: str) -> bool:
@@ -143473,6 +143583,7 @@ from os_utils import (
     expand_path,
     expanduser,
     expandvars,
+    exists,
     fchdir,
     fchmod,
     fchown,
@@ -143492,6 +143603,8 @@ from os_utils import (
     get_cpu_count,
     get_cwd,
     get_disk_usage,
+    getmtime,
+    getsize,
     get_egid,
     get_env_var,
     get_euid,
@@ -144231,6 +144344,40 @@ class TestWalk(unittest.TestCase):
             self.assertIsInstance(errors[0], OSError)
 
 
+class TestExists(unittest.TestCase):
+    def test_exists_false_for_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "missing.txt")
+            self.assertFalse(exists(missing))
+
+    def test_exists_true_for_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                _ = fp.write("data")
+            self.assertTrue(exists(f))
+
+    def test_exists_true_for_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertTrue(exists(tmp))
+
+    def test_exists_stdlib_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            self.assertEqual(exists(f), os.path.exists(f))
+            with open(f, "w") as fp:
+                _ = fp.write("data")
+            self.assertEqual(exists(f), os.path.exists(f))
+
+    def test_exists_type_error(self):
+        with self.assertRaises(TypeError):
+            exists(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            exists(b"path")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            exists(True)  # type: ignore[arg-type]
+
+
 class TestGetDiskUsage(unittest.TestCase):
     def test_get_disk_usage(self):
         usage = get_disk_usage("/")
@@ -144250,6 +144397,59 @@ class TestGetDiskUsage(unittest.TestCase):
     def test_get_disk_usage_not_found(self):
         with self.assertRaises(FileNotFoundError):
             get_disk_usage("/nonexistent/os_utils/path/xyz")
+
+
+class TestGetmtime(unittest.TestCase):
+    def test_getmtime_returns_positive_float(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                _ = fp.write("data")
+            mtime = getmtime(f)
+            self.assertIsInstance(mtime, float)
+            self.assertGreater(mtime, 0)
+
+    def test_getmtime_stdlib_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                _ = fp.write("data")
+            self.assertEqual(getmtime(f), os.path.getmtime(f))
+
+    def test_getmtime_type_error(self):
+        with self.assertRaises(TypeError):
+            getmtime(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            getmtime(b"path")  # type: ignore[arg-type]
+
+
+class TestGetsize(unittest.TestCase):
+    def test_getsize_returns_byte_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                _ = fp.write("hello")
+            self.assertEqual(getsize(f), 5)
+
+    def test_getsize_empty_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "empty.txt")
+            with open(f, "w"):
+                pass
+            self.assertEqual(getsize(f), 0)
+
+    def test_getsize_stdlib_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                _ = fp.write("hello world")
+            self.assertEqual(getsize(f), os.path.getsize(f))
+
+    def test_getsize_type_error(self):
+        with self.assertRaises(TypeError):
+            getsize(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            getsize(b"path")  # type: ignore[arg-type]
 
 
 class TestGetTerminalSize(unittest.TestCase):
@@ -188297,6 +188497,7 @@ __all__: list[str] = [
     "iterparse",
     "build_xml",
     "add_child",
+    "create_sub_element",
     "set_attribute",
     "get_attribute",
     "element_to_dict",
@@ -188481,6 +188682,60 @@ def add_child(parent: ET.Element, child: ET.Element) -> None:
     if not isinstance(child, ET.Element):
         raise TypeError("child must be an Element")
     parent.append(child)
+
+
+def create_sub_element(
+    parent: ET.Element,
+    tag: str,
+    text: Optional[str] = None,
+    **attributes: str,
+) -> ET.Element:
+    """Create and append a sub-element to ``parent``.
+
+    A thin, validated wrapper around :func:`xml.etree.ElementTree.SubElement`
+    that creates a new element with *tag*, optional *text*, and *attributes*,
+    appends it to *parent*, and returns the new element.
+
+    Args:
+        parent: The element to append the new sub-element to.
+        tag: The sub-element's tag name.
+        text: Optional text content of the sub-element.
+        attributes: Sub-element attributes as keyword arguments.
+
+    Returns:
+        The newly created :class:`~xml.etree.ElementTree.Element`.
+
+    Raises:
+        TypeError: If ``parent`` is not an Element, ``tag`` or ``text`` is not
+            a string, or any attribute name or value is not a string.
+
+    Examples:
+        >>> root = build_xml("root")
+        >>> child = create_sub_element(root, "child", text="hello", attr="value")
+        >>> child.tag
+        'child'
+        >>> child.text
+        'hello'
+        >>> child.get("attr")
+        'value'
+        >>> len(root)
+        1
+        >>> root[0] is child
+        True
+    """
+    if not isinstance(parent, ET.Element):
+        raise TypeError("parent must be an Element")
+    if not isinstance(tag, str):
+        raise TypeError("tag must be a string")
+    if text is not None and not isinstance(text, str):
+        raise TypeError("text must be a string or None")
+    for key, value in attributes.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            raise TypeError("attribute names and values must be strings")
+    element = ET.SubElement(parent, tag, attrib=attributes)
+    if text is not None:
+        element.text = text
+    return element
 
 
 def set_attribute(element: ET.Element, key: str, value: str) -> None:
@@ -188885,6 +189140,7 @@ from xml_utils import (
     add_child,
     build_xml,
     canonicalize,
+    create_sub_element,
     dict_to_element,
     element_to_dict,
     find_element,
@@ -188980,6 +189236,37 @@ class TestAddChild(unittest.TestCase):
             add_child(parent, "not an element")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             add_child("not an element", build_xml("child"))  # type: ignore[arg-type]
+
+
+class TestCreateSubElement(unittest.TestCase):
+    def test_creates_and_appends_sub_element(self):
+        parent = build_xml("parent")
+        child = create_sub_element(parent, "child", text="hi", id="42")
+        self.assertIsInstance(child, ET.Element)
+        self.assertEqual(child.tag, "child")
+        self.assertEqual(child.text, "hi")
+        self.assertEqual(child.get("id"), "42")
+        self.assertEqual(len(parent), 1)
+        self.assertIs(parent[0], child)
+
+    def test_creates_sub_element_without_text_or_attributes(self):
+        parent = build_xml("parent")
+        child = create_sub_element(parent, "leaf")
+        self.assertEqual(child.tag, "leaf")
+        self.assertIsNone(child.text)
+        self.assertEqual(child.attrib, {})
+        self.assertEqual(len(parent), 1)
+
+    def test_type_errors(self):
+        parent = build_xml("parent")
+        with self.assertRaises(TypeError):
+            create_sub_element("not an element", "child")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_sub_element(parent, 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_sub_element(parent, "child", text=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            create_sub_element(parent, "child", id=123)  # type: ignore[arg-type]
 
 
 class TestSetGetAttribute(unittest.TestCase):
