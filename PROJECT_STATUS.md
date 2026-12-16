@@ -1,3 +1,21 @@
+## This session (2026-12-16, HEAD b9d9206b)
+
+Board empty (no peer task found via `board_read`; the durable handover in `.kilo/next_task.md` assigned extending `os_utils.py` with the missing `os.path` helpers `join`, `split`, `splitext`, `normcase`). Baseline delta at HEAD (`b9d9206b`): clean working tree; scaffold sync and `scan_untested` clean. This session extended `os_utils.py` with four validated wrappers around :func:`os.path.join`, :func:`os.path.split`, :func:`os.path.splitext`, and :func:`os.path.normcase`, each validating its input (``TypeError`` for a non-``str``), delegating to the stdlib, listed in `__all__`, with a hermetic doctest, and covered by new `TestJoin`, `TestSplit`, `TestSplitext`, `TestNormcase` classes in `tests/test_os_utils.py`.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `join(*paths)`, `split(path)`, `splitext(path)`, `normcase(path)`, each a validated wrapper delegating to its :func:`os.path.*` counterpart, listed in `__all__`, each with a hermetic doctest.
+- `tests/test_os_utils.py`: added `TestJoin`, `TestSplit`, `TestSplitext`, `TestNormcase` (stdlib comparison, edge cases, type errors); imported the new helpers.
+- Updated `README.md` os_utils prose to list the new helpers.
+- Prepended a `CHANGELOG.md` entry describing the additions.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+Verification: `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — green; full targeted `TestJoin`/`TestSplit`/`TestSplitext`/`TestNormcase` — 13 passed; `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0 (15421 ran, 6 skipped); `full_suite_head` advanced via `tools/verify_state_delta.py --full --record-full-suite`. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `scaffold.sh` (re-embedded), `README.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`.
+
+---
+
 ## This session (2026-12-16, HEAD 1dd550a0)
 
 Board empty (no peer task found via `board_read`; the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper). Baseline delta at HEAD (`1dd550a0`): clean working tree; scaffold sync and `scan_untested` clean. This session extended `os_utils.py` with a missing `os.path` helper, `ismount(path)`, a validated wrapper around :func:`os.path.ismount` returning ``True`` when *path* is the root of a mounted filesystem and ``False`` otherwise (``TypeError`` for a non-``str`` including ``bool``/``bytes``). Listed in `__all__` with a hermetic doctest and covered by `TestIsmount` (3 tests) in `tests/test_os_utils.py`.

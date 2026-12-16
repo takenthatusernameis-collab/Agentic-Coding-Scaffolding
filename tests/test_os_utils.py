@@ -95,6 +95,7 @@ from os_utils import (
     isfile,
     islink,
     ismount,
+    join,
     kill,
     killpg,
     lchown,
@@ -114,6 +115,7 @@ from os_utils import (
     mkfifo,
     mknod,
     nice,
+    normcase,
     normpath,
     openpty,
     pathconf,
@@ -169,6 +171,8 @@ from os_utils import (
     setuid,
     setxattr,
     splice,
+    split,
+    splitext,
     stat,
     statvfs,
     strerror,
@@ -1093,6 +1097,90 @@ class TestRelpath(unittest.TestCase):
             relpath("a/b", 123)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             relpath("a/b", b"x")  # type: ignore[arg-type]
+
+
+class TestJoin(unittest.TestCase):
+    def test_join_multiple_components(self):
+        import os
+
+        self.assertEqual(
+            join("usr", "local", "bin"), os.path.join("usr", "local", "bin")
+        )
+
+    def test_join_absolute_component(self):
+        import os
+
+        self.assertEqual(
+            join("/usr", "local", "bin"), os.path.join("/usr", "local", "bin")
+        )
+
+    def test_join_empty(self):
+        import os
+
+        self.assertEqual(join(""), os.path.join(""))
+
+    def test_join_type_error(self):
+        with self.assertRaises(TypeError):
+            join("usr", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            join(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            join(None)  # type: ignore[arg-type]
+
+
+class TestSplit(unittest.TestCase):
+    def test_split_absolute_path(self):
+        import os
+
+        self.assertEqual(
+            split("/usr/local/bin/python"), os.path.split("/usr/local/bin/python")
+        )
+
+    def test_split_relative_path(self):
+        self.assertEqual(split("python"), ("", "python"))
+
+    def test_split_type_error(self):
+        with self.assertRaises(TypeError):
+            split(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            split(True)  # type: ignore[arg-type]
+
+
+class TestSplitext(unittest.TestCase):
+    def test_splitext_with_extension(self):
+        import os
+
+        self.assertEqual(
+            splitext("/usr/local/bin/python.py"),
+            os.path.splitext("/usr/local/bin/python.py"),
+        )
+
+    def test_splitext_without_extension(self):
+        self.assertEqual(splitext("script"), ("script", ""))
+
+    def test_splitext_type_error(self):
+        with self.assertRaises(TypeError):
+            splitext(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            splitext(True)  # type: ignore[arg-type]
+
+
+class TestNormcase(unittest.TestCase):
+    def test_normcase_mixed_case(self):
+        import os
+
+        self.assertEqual(
+            normcase("Usr/Local/Bin"), os.path.normcase("Usr/Local/Bin")
+        )
+
+    def test_normcase_empty(self):
+        self.assertEqual(normcase(""), "")
+
+    def test_normcase_type_error(self):
+        with self.assertRaises(TypeError):
+            normcase(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            normcase(True)  # type: ignore[arg-type]
 
 
 class TestIsWindows(unittest.TestCase):

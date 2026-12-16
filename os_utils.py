@@ -90,6 +90,10 @@ __all__: list[str] = [
     "islink",
     "ismount",
     "relpath",
+    "join",
+    "split",
+    "splitext",
+    "normcase",
     "is_linux",
     "is_macos",
     "is_windows",
@@ -779,6 +783,121 @@ def relpath(path: str, start: Optional[str] = None) -> str:
     if start is not None and not isinstance(start, str):
         raise TypeError("start must be a string or None")
     return os.path.relpath(path, start)
+
+
+def join(*paths: str) -> str:
+    """Join one or more path components intelligently.
+
+    Delegates to :func:`os.path.join`, which joins *paths* with exactly one
+    directory separator following each non-empty part except the last, and
+    produces an absolute result if any component is absolute.
+
+    Args:
+        *paths: Path components to join.
+
+    Returns:
+        The joined path as a string.
+
+    Raises:
+        TypeError: If any component is not a string.
+
+    Examples:
+        >>> import os
+        >>> join("usr", "local", "bin") == os.path.join("usr", "local", "bin")
+        True
+        >>> join("/usr", "local", "bin") == os.path.join("/usr", "local", "bin")
+        True
+        >>> join("") == os.path.join("")
+        True
+    """
+    for path in paths:
+        if not isinstance(path, str):
+            raise TypeError("path components must be strings")
+    return os.path.join(*paths)
+
+
+def split(path: str) -> tuple[str, str]:
+    """Split *path* into a ``(head, tail)`` pair.
+
+    Delegates to :func:`os.path.split`, which splits *path* at the final
+    separator, returning the directory portion as *head* and the final
+    component as *tail*.
+
+    Args:
+        path: The path to split.
+
+    Returns:
+        A ``(head, tail)`` tuple of strings.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os
+        >>> split("/usr/local/bin/python") == os.path.split("/usr/local/bin/python")
+        True
+        >>> split("python") == ("", "python")
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.split(path)
+
+
+def splitext(path: str) -> tuple[str, str]:
+    """Split *path* into a ``(root, ext)`` pair.
+
+    Delegates to :func:`os.path.splitext`, which splits *path* at the final
+    extension separator, returning the root and the extension (including the
+    leading dot). If there is no extension, *ext* is empty.
+
+    Args:
+        path: The path to split.
+
+    Returns:
+        A ``(root, ext)`` tuple of strings.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os
+        >>> splitext("/usr/local/bin/python.py") == os.path.splitext("/usr/local/bin/python.py")
+        True
+        >>> splitext("script") == ("script", "")
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.splitext(path)
+
+
+def normcase(path: str) -> str:
+    """Normalize the case of *path*.
+
+    Delegates to :func:`os.path.normcase`, which normalizes the case of a
+    pathname. On POSIX this returns *path* unchanged; on Windows it converts
+    forward slashes to backslashes and lowercases the drive letter.
+
+    Args:
+        path: The path to normalize.
+
+    Returns:
+        The case-normalized path as a string.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os
+        >>> normcase("Usr/Local/Bin") == os.path.normcase("Usr/Local/Bin")
+        True
+        >>> normcase("") == ""
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.normcase(path)
 
 
 def is_windows() -> bool:
