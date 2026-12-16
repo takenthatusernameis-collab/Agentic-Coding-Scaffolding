@@ -1,5 +1,16 @@
 ## Unreleased
 
+- **Feature — `os.path.basename()` and `os.path.dirname()` helpers added to `os_utils.py` (`os_utils.py`, `tests/test_os_utils.py`).** Extended os path coverage with a final-component and directory-component wrapper: `basename(path)` returns the portion of *path* after the final separator (a trailing separator yields ``""`` and the root returns itself), and `dirname(path)` returns the portion before the final separator (the root returns itself and a bare relative path returns ``""``). Both delegate to :func:`os.path.basename`/:func:`os.path.dirname` after validating *path* is a string (``TypeError`` for a non-``str`` including ``bool``/``bytes``). Hermetic doctests use only fixed literal paths. Added `TestBasename` and `TestDirname` (trailing-separator/root cases, stdlib comparison across several path shapes, ``TypeError`` for invalid types) to `tests/test_os_utils.py` and imported both helpers. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `os_utils.basename`, `os_utils.dirname`.
+- **Tests:** `tests/test_os_utils.py` — added `TestBasename` and `TestDirname`; full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive os helper; no behavior change to any caller).
+- **Validation:** `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+---
+
+## Unreleased
+
 - **Feature — `os.path.expanduser()` helper added to `os_utils.py` (`os_utils.py`, `tests/test_os_utils.py`).** Extended os path coverage with a tilde-expansion wrapper: `expanduser(path)` replaces an initial ``~``/``~user`` component with the named user's home directory (unknown user names left unchanged), delegating to :func:`os.path.expanduser` after validating *path* is a string (``TypeError`` otherwise). Unlike `expand_path`, it does not expand environment variables or make the path absolute; unlike `expandvars`, it does not touch ``$var`` references. A hermetic doctest uses plain/absolute literal paths plus comparisons against the stdlib result for ``~`` (no ``os.environ`` mutation). Added `TestExpanduser` (5 tests: ``~`` expansion and ``~/``-prefixed expansion under a patched ``HOME``, named-user stdlib comparison, plain/absolute/empty paths, ``TypeError`` for invalid types) to `tests/test_os_utils.py` and imported `expanduser`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `os_utils.expanduser`.
 - **Tests:** `tests/test_os_utils.py` — added `TestExpanduser` (5 tests); full suite 15339 ran (6 skipped).

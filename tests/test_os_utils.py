@@ -18,6 +18,7 @@ from os_utils import (
     WTERMSIG,
     abspath,
     access,
+    basename,
     chdir,
     chmod,
     chown,
@@ -28,6 +29,7 @@ from os_utils import (
     copy_file_range,
     ctermid,
     device_encoding,
+    dirname,
     dup,
     dup2,
     eventfd,
@@ -252,6 +254,79 @@ class TestAbspath(unittest.TestCase):
             abspath(None)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             abspath(b"path")  # type: ignore[arg-type]
+
+
+class TestBasename(unittest.TestCase):
+    def test_basename_final_component(self) -> None:
+        import os
+        path = "/usr/local/bin/python"
+        self.assertEqual(basename(path), os.path.basename(path))
+        self.assertEqual(basename("python"), "python")
+        self.assertEqual(basename("dir/file.txt"), "file.txt")
+
+    def test_basename_trailing_separator(self) -> None:
+        import os
+        self.assertEqual(basename("/usr/local/bin/"), os.path.basename("/usr/local/bin/"))
+        self.assertEqual(basename("/"), os.path.basename("/"))
+
+    def test_basename_matches_stdlib(self) -> None:
+        import os
+        cases = [
+            "/usr/local/bin/python",
+            "python",
+            "dir/subdir/file.txt",
+            "/",
+            "/usr/local/bin/",
+            "",
+        ]
+        for case in cases:
+            self.assertEqual(basename(case), os.path.basename(case))
+
+    def test_basename_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            basename(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            basename(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            basename(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            basename(b"path")  # type: ignore[arg-type]
+
+
+class TestDirname(unittest.TestCase):
+    def test_dirname_directory_component(self) -> None:
+        import os
+        path = "/usr/local/bin/python"
+        self.assertEqual(dirname(path), os.path.dirname(path))
+        self.assertEqual(dirname("dir/file.txt"), "dir")
+
+    def test_dirname_root_and_relative(self) -> None:
+        import os
+        self.assertEqual(dirname("/"), os.path.dirname("/"))
+        self.assertEqual(dirname("python"), os.path.dirname("python"))
+
+    def test_dirname_matches_stdlib(self) -> None:
+        import os
+        cases = [
+            "/usr/local/bin/python",
+            "python",
+            "dir/subdir/file.txt",
+            "/",
+            "/usr/local/bin/",
+            "",
+        ]
+        for case in cases:
+            self.assertEqual(dirname(case), os.path.dirname(case))
+
+    def test_dirname_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            dirname(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            dirname(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            dirname(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            dirname(b"path")  # type: ignore[arg-type]
 
 
 class TestGetPlatformInfo(unittest.TestCase):

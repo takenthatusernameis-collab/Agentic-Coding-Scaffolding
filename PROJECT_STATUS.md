@@ -1,3 +1,21 @@
+## This session (2026-12-16, HEAD 871075a6)
+
+Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending `os_utils.py` with a missing `os.path` helper; the previous session's candidates `os.path.abspath` and `os.path.commonprefix` were already present, so this session took the next genuine gaps, `os.path.basename` and `os.path.dirname`). Baseline delta at HEAD (`871075a6`): clean working tree; scaffold sync and `scan_untested` clean; `full_suite_head` at `53018d3c`. This session added two genuinely additive os path helpers to `os_utils.py`: `basename(path)`, a validated wrapper around :func:`os.path.basename` returning the final component (trailing separator yields ``""``; root returns itself), and `dirname(path)`, a validated wrapper around :func:`os.path.dirname` returning the directory component (root returns itself; bare relative path returns ``""``) — both raise ``TypeError`` for a non-``str`` including ``bool``/``bytes``, delegate to the stdlib, are listed in `__all__`, and have hermetic doctests using fixed literal paths plus stdlib comparisons.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `basename(path)` and `dirname(path)`, validated str-in delegates to :func:`os.path.basename`/:func:`os.path.dirname`, both listed in `__all__` with hermetic doctests.
+- `tests/test_os_utils.py`: added `TestBasename` and `TestDirname` (final-component/directory-component cases, trailing-separator and root cases, stdlib comparison across several path shapes, ``TypeError`` for invalid types); imported `basename` and `dirname`.
+- Updated `README.md` os_utils prose to list `basename` and `dirname`.
+- Prepended a CHANGELOG.md entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+Verification: `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — green; `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `scaffold.sh` (re-embedded), `README.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`.
+
+---
+
 ## This session (2026-12-16, HEAD 53018d3c)
 
 Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper; its first two listed candidates, `os.path.abspath` and `os.path.commonprefix`, were already present in `os_utils.py`, so this session took the next genuine gap, `os.path.expanduser`). Baseline delta at HEAD (`53018d3c`): clean working tree; scaffold sync and `scan_untested` clean. This session added `os_utils.expanduser(path)`, a validated wrapper around :func:`os.path.expanduser` replacing an initial ``~``/``~user`` component with the named user's home directory (unknown user names left unchanged; no environment-variable expansion and no absolutization — ``TypeError`` for a non-``str`` including ``bool``/``bytes``), listed in `__all__`, with a hermetic doctest (plain/absolute literals plus stdlib comparisons for ``~``; no ``os.environ`` mutation).

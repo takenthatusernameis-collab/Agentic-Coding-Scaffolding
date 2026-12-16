@@ -15,6 +15,8 @@ from typing import IO, Any, Callable, Dict, Iterator, Optional, Sequence
 
 __all__: list[str] = [
     "abspath",
+    "basename",
+    "dirname",
     "access",
     "chdir",
     "chmod",
@@ -269,6 +271,70 @@ def abspath(path: str) -> str:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.abspath(path)
+
+
+def basename(path: str) -> str:
+    """Return the final component of *path*.
+
+    Delegates to :func:`os.path.basename`, which returns the portion of *path*
+    after the final separator. A trailing separator yields an empty string
+    (for example ``basename("/usr/local/bin/") == ""``), and the root
+    directory returns itself (``basename("/") == "/"``).
+
+    Args:
+        path: The path whose final component to return.
+
+    Returns:
+        The final path component as a string.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os
+        >>> basename("/usr/local/bin/python") == os.path.basename("/usr/local/bin/python")
+        True
+        >>> basename("python")
+        'python'
+        >>> basename("/usr/local/bin/") == ""
+        True
+        >>> basename("/") == ""
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.basename(path)
+
+
+def dirname(path: str) -> str:
+    """Return the directory component of *path*.
+
+    Delegates to :func:`os.path.dirname`, which returns the portion of *path*
+    before the final separator. The root directory returns itself
+    (``dirname("/") == "/"``), and a relative path without a separator returns
+    the current directory (``dirname("python") == ""``).
+
+    Args:
+        path: The path whose directory component to return.
+
+    Returns:
+        The directory component of *path* as a string.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os
+        >>> dirname("/usr/local/bin/python") == os.path.dirname("/usr/local/bin/python")
+        True
+        >>> dirname("python") == ""
+        True
+        >>> dirname("/") == "/"
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.dirname(path)
 
 
 def get_platform_info() -> Dict[str, Any]:
