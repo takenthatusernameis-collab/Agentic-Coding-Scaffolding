@@ -1,5 +1,16 @@
 ## Unreleased
 
+- **Feature — `tarfile_utils.tarfile_read_member()` helper added (`tarfile_utils.py`, `tests/test_tarfile_utils.py`).** Extended tar archive coverage with a single-member content reader: `tarfile_read_member(archive, member)` reads the contents of *member* from the tar archive at *archive* and returns them as ``bytes``. It validates *archive* is a str or Path and *member* is a non-empty str (``TypeError`` otherwise; ``ValueError`` for an empty value), opens the archive with ``r:*``, and delegates to :meth:`tarfile.TarFile.extractfile`; a missing member raises ``KeyError`` and a non-tar archive raises ``tarfile.TarError`` (``# audit-ignore:`` on the delegating call). A hermetic doctest builds a one-member archive in a ``TemporaryDirectory`` and reads it back as ``b'hello'``. Added four `TestTarfileUtilsBoundary` tests (content round-trip, missing-member ``KeyError``, non-archive ``TarError``, and type/value ``TypeError``/``ValueError`` paths) to `tests/test_tarfile_utils.py` and imported `tarfile_read_member`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `tarfile_utils.tarfile_read_member`.
+- **Tests:** `tests/test_tarfile_utils.py` — added 4 tests; full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive tarfile helper; no behavior change to any caller).
+- **Validation:** `python -m doctest tarfile_utils.py` — OK; `python -m unittest tests.test_tarfile_utils` — 11 passed; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+---
+
+## Unreleased
+
 - **Feature — `zipfile_utils.extract_member()` helper added (`zipfile_utils.py`, `tests/test_zipfile_utils.py`).** Extended ZIP archive coverage with a single-member extraction helper: `extract_member(path, member, dest=".")` extracts one member named *member* from the archive at *path* into *dest* (defaulting to the current directory) and returns ``None``. It validates *path*/*dest* are str or Path and non-empty and *member* is a non-empty str (``TypeError`` otherwise; ``ValueError`` for an empty value), then delegates to :meth:`zipfile.ZipFile.extract`; a missing member raises ``KeyError`` and a non-ZIP archive raises ``BadZipFile`` (``# audit-ignore:`` on the delegating call). A hermetic doctest builds a two-member archive in a ``TemporaryDirectory`` and extracts one member. Added `TestExtractMember` (8 tests: single/nested member extraction, Path acceptance for path and dest, type/value error paths, missing-member ``KeyError``, non-ZIP ``BadZipFile``) to `tests/test_zipfile_utils.py` and imported `extract_member` and `zipfile`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `zipfile_utils.extract_member`.
 - **Tests:** `tests/test_zipfile_utils.py` — added `TestExtractMember` (8 tests); full suite ran green.

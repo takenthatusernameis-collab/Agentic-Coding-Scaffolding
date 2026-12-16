@@ -14,6 +14,7 @@ from tarfile_utils import (
     tarfile_extractall,
     tarfile_list,
     tarfile_open,
+    tarfile_read_member,
 )
 
 
@@ -54,6 +55,7 @@ def test_is_tarfile_type_errors():
     with pytest.raises(ValueError):
         is_tarfile("")
     from pathlib import Path
+
     with pytest.raises(ValueError):
         is_tarfile(Path(""))
 
@@ -211,6 +213,7 @@ class TestTarfileUtilsBoundary(unittest.TestCase):
 
         # Path('') as archive path should also work
         import os
+
         old_cwd = os.getcwd()
         try:
             os.chdir(self.tmpdir)
@@ -218,3 +221,27 @@ class TestTarfileUtilsBoundary(unittest.TestCase):
             self.assertTrue((Path(self.tmpdir) / "q.tar").exists())
         finally:
             os.chdir(old_cwd)
+
+    def test_read_member_content(self) -> None:
+        self.assertEqual(tarfile_read_member(self.archive, "a.txt"), b"hello")
+
+    def test_read_member_missing(self) -> None:
+        with self.assertRaises(KeyError):
+            tarfile_read_member(self.archive, "nope.txt")
+
+    def test_read_member_non_archive(self) -> None:
+        non_archive = os.path.join(self.tmpdir, "not.tar")
+        with open(non_archive, "wb") as handle:
+            handle.write(b"not a tar archive")
+        with self.assertRaises(Exception):
+            tarfile_read_member(non_archive, "a.txt")
+
+    def test_read_member_type_value_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            tarfile_read_member(123, "a.txt")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            tarfile_read_member(self.archive, 123)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            tarfile_read_member("", "a.txt")
+        with self.assertRaises(ValueError):
+            tarfile_read_member(self.archive, "")

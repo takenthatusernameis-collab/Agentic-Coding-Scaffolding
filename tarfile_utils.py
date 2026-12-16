@@ -14,6 +14,7 @@ __all__: list[str] = [
     "tarfile_extractall",
     "tarfile_list",
     "tarfile_open",
+    "tarfile_read_member",
 ]
 
 
@@ -60,6 +61,7 @@ def is_tarfile(path: Union[str, Path]) -> bool:
         >>> with tempfile.TemporaryDirectory() as d:
         ...     import os
         ...     import tarfile
+        ...
         ...     archive = os.path.join(d, "test.tar")
         ...     with tarfile.open(archive, "w") as tf:
         ...         pass
@@ -248,3 +250,47 @@ def tarfile_create(
         for i, n in enumerate(names_list):
             arc = arcs[i] if arcs is not None and i < len(arcs) else n
             tf.add(n, arcname=arc)
+
+
+def tarfile_read_member(
+    archive: Union[str, Path],
+    member: str,
+) -> bytes:
+    """Read the contents of *member* from the tar archive at *archive*.
+
+    Args:
+        archive: Path to the tar archive.
+        member: Name of the member to read.
+
+    Returns:
+        The raw contents of the member as bytes.
+
+    Raises:
+        TypeError: If *archive* is not a str or Path or *member* is not a str.
+        ValueError: If *archive* or *member* is empty.
+        KeyError: If *member* is not present in the archive.
+        tarfile.TarError: If *archive* is not a valid tar archive.
+
+    Examples:
+        >>> import os
+        >>> import tarfile
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     src = os.path.join(d, "a.txt")
+        ...     with open(src, "w", encoding="utf-8") as handle:
+        ...         _ = handle.write("hello")
+        ...     archive = os.path.join(d, "out.tar")
+        ...     tarfile_create(archive, [src], arcnames=["a.txt"])
+        ...     tarfile_read_member(archive, "a.txt")
+        b'hello'
+    """
+    archive_str = _as_path_str(archive, "archive")
+    if not isinstance(member, str):
+        raise TypeError(f"member must be a str, got {type(member).__name__}")
+    if member == "":
+        raise ValueError("member must not be empty")
+    with tarfile.open(archive_str, "r:*") as tf:
+        extracted = tf.extractfile(member)  # audit-ignore: KeyError, TarError
+        if extracted is None:
+            raise KeyError(member)
+        return extracted.read()

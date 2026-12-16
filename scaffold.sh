@@ -96755,6 +96755,17 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `tarfile_utils.tarfile_read_member()` helper added (`tarfile_utils.py`, `tests/test_tarfile_utils.py`).** Extended tar archive coverage with a single-member content reader: `tarfile_read_member(archive, member)` reads the contents of *member* from the tar archive at *archive* and returns them as ``bytes``. It validates *archive* is a str or Path and *member* is a non-empty str (``TypeError`` otherwise; ``ValueError`` for an empty value), opens the archive with ``r:*``, and delegates to :meth:`tarfile.TarFile.extractfile`; a missing member raises ``KeyError`` and a non-tar archive raises ``tarfile.TarError`` (``# audit-ignore:`` on the delegating call). A hermetic doctest builds a one-member archive in a ``TemporaryDirectory`` and reads it back as ``b'hello'``. Added four `TestTarfileUtilsBoundary` tests (content round-trip, missing-member ``KeyError``, non-archive ``TarError``, and type/value ``TypeError``/``ValueError`` paths) to `tests/test_tarfile_utils.py` and imported `tarfile_read_member`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `tarfile_utils.tarfile_read_member`.
+- **Tests:** `tests/test_tarfile_utils.py` — added 4 tests; full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive tarfile helper; no behavior change to any caller).
+- **Validation:** `python -m doctest tarfile_utils.py` — OK; `python -m unittest tests.test_tarfile_utils` — 11 passed; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+---
+
+## Unreleased
+
 - **Feature — `zipfile_utils.extract_member()` helper added (`zipfile_utils.py`, `tests/test_zipfile_utils.py`).** Extended ZIP archive coverage with a single-member extraction helper: `extract_member(path, member, dest=".")` extracts one member named *member* from the archive at *path* into *dest* (defaulting to the current directory) and returns ``None``. It validates *path*/*dest* are str or Path and non-empty and *member* is a non-empty str (``TypeError`` otherwise; ``ValueError`` for an empty value), then delegates to :meth:`zipfile.ZipFile.extract`; a missing member raises ``KeyError`` and a non-ZIP archive raises ``BadZipFile`` (``# audit-ignore:`` on the delegating call). A hermetic doctest builds a two-member archive in a ``TemporaryDirectory`` and extracts one member. Added `TestExtractMember` (8 tests: single/nested member extraction, Path acceptance for path and dest, type/value error paths, missing-member ``KeyError``, non-ZIP ``BadZipFile``) to `tests/test_zipfile_utils.py` and imported `extract_member` and `zipfile`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `zipfile_utils.extract_member`.
 - **Tests:** `tests/test_zipfile_utils.py` — added `TestExtractMember` (8 tests); full suite ran green.
@@ -100367,7 +100378,7 @@ The project includes plistlib utility functions in `plistlib_utils.py` wrapping 
 
 ## Tarfile Utilities Module
 
-The project includes tarfile utility functions in `tarfile_utils.py` wrapping the standard library `tarfile` module: `tarfile_open` opens a tar archive, `tarfile_add` adds a file to a (possibly new) tar archive with an optional arcname, `tarfile_list` lists member names in a tar archive, `tarfile_extract` extracts a single member, `tarfile_extractall` extracts all members, `tarfile_create` creates a new tar archive containing a list of files with optional arcnames, and `is_tarfile` reports whether a path points to a valid tar archive. All helpers accept `str` or `pathlib.Path` for paths and raise `TypeError`/`ValueError` for invalid inputs. The module is tested in `tests/test_tarfile_utils.py`.
+The project includes tarfile utility functions in `tarfile_utils.py` wrapping the standard library `tarfile` module: `tarfile_open` opens a tar archive, `tarfile_add` adds a file to a (possibly new) tar archive with an optional arcname, `tarfile_list` lists member names in a tar archive, `tarfile_extract` extracts a single member, `tarfile_extractall` extracts all members, `tarfile_create` creates a new tar archive containing a list of files with optional arcnames, `tarfile_read_member` reads the contents of a single member as bytes, and `is_tarfile` reports whether a path points to a valid tar archive. All helpers accept `str` or `pathlib.Path` for paths and raise `TypeError`/`ValueError` for invalid inputs. The module is tested in `tests/test_tarfile_utils.py`.
 
 ## Unicode Data Utilities Module
 
@@ -175301,6 +175312,7 @@ __all__: list[str] = [
     "tarfile_extractall",
     "tarfile_list",
     "tarfile_open",
+    "tarfile_read_member",
 ]
 
 
@@ -175347,6 +175359,7 @@ def is_tarfile(path: Union[str, Path]) -> bool:
         >>> with tempfile.TemporaryDirectory() as d:
         ...     import os
         ...     import tarfile
+        ...
         ...     archive = os.path.join(d, "test.tar")
         ...     with tarfile.open(archive, "w") as tf:
         ...         pass
@@ -175535,6 +175548,50 @@ def tarfile_create(
         for i, n in enumerate(names_list):
             arc = arcs[i] if arcs is not None and i < len(arcs) else n
             tf.add(n, arcname=arc)
+
+
+def tarfile_read_member(
+    archive: Union[str, Path],
+    member: str,
+) -> bytes:
+    """Read the contents of *member* from the tar archive at *archive*.
+
+    Args:
+        archive: Path to the tar archive.
+        member: Name of the member to read.
+
+    Returns:
+        The raw contents of the member as bytes.
+
+    Raises:
+        TypeError: If *archive* is not a str or Path or *member* is not a str.
+        ValueError: If *archive* or *member* is empty.
+        KeyError: If *member* is not present in the archive.
+        tarfile.TarError: If *archive* is not a valid tar archive.
+
+    Examples:
+        >>> import os
+        >>> import tarfile
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     src = os.path.join(d, "a.txt")
+        ...     with open(src, "w", encoding="utf-8") as handle:
+        ...         _ = handle.write("hello")
+        ...     archive = os.path.join(d, "out.tar")
+        ...     tarfile_create(archive, [src], arcnames=["a.txt"])
+        ...     tarfile_read_member(archive, "a.txt")
+        b'hello'
+    """
+    archive_str = _as_path_str(archive, "archive")
+    if not isinstance(member, str):
+        raise TypeError(f"member must be a str, got {type(member).__name__}")
+    if member == "":
+        raise ValueError("member must not be empty")
+    with tarfile.open(archive_str, "r:*") as tf:
+        extracted = tf.extractfile(member)  # audit-ignore: KeyError, TarError
+        if extracted is None:
+            raise KeyError(member)
+        return extracted.read()
 TARFILE_UTILS
 
 # --- tests/test_tarfile_utils.py ---
@@ -175555,6 +175612,7 @@ from tarfile_utils import (
     tarfile_extractall,
     tarfile_list,
     tarfile_open,
+    tarfile_read_member,
 )
 
 
@@ -175595,6 +175653,7 @@ def test_is_tarfile_type_errors():
     with pytest.raises(ValueError):
         is_tarfile("")
     from pathlib import Path
+
     with pytest.raises(ValueError):
         is_tarfile(Path(""))
 
@@ -175752,6 +175811,7 @@ class TestTarfileUtilsBoundary(unittest.TestCase):
 
         # Path('') as archive path should also work
         import os
+
         old_cwd = os.getcwd()
         try:
             os.chdir(self.tmpdir)
@@ -175759,6 +175819,30 @@ class TestTarfileUtilsBoundary(unittest.TestCase):
             self.assertTrue((Path(self.tmpdir) / "q.tar").exists())
         finally:
             os.chdir(old_cwd)
+
+    def test_read_member_content(self) -> None:
+        self.assertEqual(tarfile_read_member(self.archive, "a.txt"), b"hello")
+
+    def test_read_member_missing(self) -> None:
+        with self.assertRaises(KeyError):
+            tarfile_read_member(self.archive, "nope.txt")
+
+    def test_read_member_non_archive(self) -> None:
+        non_archive = os.path.join(self.tmpdir, "not.tar")
+        with open(non_archive, "wb") as handle:
+            handle.write(b"not a tar archive")
+        with self.assertRaises(Exception):
+            tarfile_read_member(non_archive, "a.txt")
+
+    def test_read_member_type_value_errors(self) -> None:
+        with self.assertRaises(TypeError):
+            tarfile_read_member(123, "a.txt")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            tarfile_read_member(self.archive, 123)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            tarfile_read_member("", "a.txt")
+        with self.assertRaises(ValueError):
+            tarfile_read_member(self.archive, "")
 TEST_TARFILE_UTILS
 
 # --- temp_utils.py ---

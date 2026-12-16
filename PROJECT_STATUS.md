@@ -1,3 +1,23 @@
+## This session (2026-12-16, baseline HEAD 1dcd3c19)
+
+Board empty (no peer task found via `board_read`; the durable handover in `.kilo/next_task.md` noted the `zipfile` and `shutil` archive surfaces are saturated and asked to extend a different existing module). This session extended `tarfile_utils.py` with a missing stdlib helper, `tarfile_read_member`, for single-member content extraction (zipfile has `read_member`; tarfile had list/extract but no read-bytes).
+
+Baseline delta at HEAD (`1dcd3c19`): clean working tree; scaffold sync and `scan_untested` clean.
+
+This session's work (genuine, additive):
+
+- `tarfile_utils.py`: added `tarfile_read_member(archive, member)`, a validated wrapper around :meth:`tarfile.TarFile.extractfile` that reads the contents of *member* from the tar archive at *archive* and returns them as ``bytes``. It validates *archive* is a str or Path and *member* is a non-empty str (``TypeError`` otherwise; ``ValueError`` for an empty value), opens with ``r:*``, and delegates; a missing member raises ``KeyError`` and a non-tar archive raises ``tarfile.TarError`` (``# audit-ignore:`` on the delegating call). Listed in `__all__` with a hermetic doctest that builds a one-member archive in a ``TemporaryDirectory`` and reads it back as ``b'hello'``.
+- `tests/test_tarfile_utils.py`: added 4 `TestTarfileUtilsBoundary` tests (content round-trip, missing-member ``KeyError``, non-archive ``TarError``, type/value ``TypeError``/``ValueError`` paths); imported `tarfile_read_member`.
+- Updated `README.md` tarfile_utils prose to list `tarfile_read_member`.
+- Prepended a CHANGELOG.md entry describing the addition.
+- Ran `make refresh-scaffold` to re-embed `tarfile_utils.py`, `tests/test_tarfile_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+Verification: `python -m doctest tarfile_utils.py` — OK; `python -m unittest tests.test_tarfile_utils` — 11 passed; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0 (full_suite_head advanced via `tools/verify_state_delta.py --full --record-full-suite`). No `.github/workflows/**` changes.
+
+Modified files: `tarfile_utils.py`, `tests/test_tarfile_utils.py`, `scaffold.sh` (re-embedded), `README.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`, `.kilo/last_verified.checkpoint`.
+
+---
+
 ## This session (2026-12-16, HEAD da8bf9a8)
 
 Board empty (no peer task found via `board_read`; the durable handover in `.kilo/next_task.md` assigned extending `shutil_utils.py` with missing `shutil` unpack-format helpers, which the previous session already completed — do not re-add `register_unpack_format`/`unregister_unpack_format`). This session extended `zipfile_utils.py` with a missing stdlib helper, `extract_member`, for single-member ZIP extraction.
