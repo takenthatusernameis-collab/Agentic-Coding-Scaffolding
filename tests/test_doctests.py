@@ -39,7 +39,11 @@ seeds ``alias[0]``/``alias[1]`` alongside ``fd``/``path``), and
 tempfile.mkstemp()`` binds ``path`` as ``rest[0]``; note ``rest[0]`` here is
 the path, not the fd -- the subscript semantics follow the starred list's
 own length))
--- the restoration must enclose the creation, not merely exist somewhere in
+-- a creation on a ``for`` line itself is likewise exempt when the ``try`` is
+the first statement of the loop body, so the ``finally`` cleans each
+iteration's just-bound target (a statement before that ``try`` leaves the
+resource unprotected and still flags); the restoration must enclose the
+creation, not merely exist somewhere in
 the docstring, and a ``finally`` cleaning up some other variable does not
 count. An anonymous creation (no assignment, walrus, ``for``-target, or
 ``as`` binding, so the created path/fd was discarded) can never be named by a ``finally`` and is
@@ -600,6 +604,15 @@ def _cleanup_targets_in_line(content: str) -> dict[str, set[str]]:
     return kinds
 
 
+def _creation_call_count(content: str) -> int:
+    """Return how many guarded temp-creation calls *content* contains."""
+    return (
+        len(_MKDTEMP_RE.findall(content))
+        + len(_MKSTEMP_RE.findall(content))
+        + len(_DELETE_FALSE_RE.findall(content))
+    )
+
+
 def _finally_cleanup_targets(
     lines: list[tuple[int, str, str]],
 ) -> dict[int, dict[str, set[str]]]:
@@ -609,6 +622,15 @@ def _finally_cleanup_targets(
     enclosing ``finally`` bodies. Targets from every enclosing ``finally``
     body are unioned per kind, so an outer ``finally`` can clean up an inner
     creation. Lines outside any ``try`` map to an empty dict.
+
+    A ``try`` that opens a ``for`` body also credits the ``for`` line itself:
+    a creation on that line (``for fd, path in [tempfile.mkstemp()]:``) is
+    bound by the loop header and then immediately protected by the body's
+    first statement, so the ``finally`` cleans that iteration's target.
+    The credit is withheld when any other statement precedes the ``try`` in
+    the body (the resource sits unprotected until the ``try`` is entered) or
+    when the ``for`` line creates more than one resource (later ones are
+    created eagerly, before earlier iterations have cleaned up).
     """
     cleanup: dict[int, dict[str, set[str]]] = {}
     i = 0
@@ -638,6 +660,22 @@ def _finally_cleanup_targets(
                     kndent, _, _ = lines[k]
                     if kndent > indent:
                         per_line = cleanup.setdefault(k, {})
+                        for kind, targets in kinds.items():
+                            per_line.setdefault(kind, set()).update(targets)
+                for_idx = i - 1
+                while for_idx >= 0 and (
+                    not lines[for_idx][1].strip()
+                    or lines[for_idx][1].lstrip().startswith("#")
+                ):
+                    for_idx -= 1
+                if for_idx >= 0:
+                    for_indent, for_content, _ = lines[for_idx]
+                    if (
+                        for_indent < indent
+                        and _for_target_list(for_content)
+                        and _creation_call_count(for_content) == 1
+                    ):
+                        per_line = cleanup.setdefault(for_idx, {})
                         for kind, targets in kinds.items():
                             per_line.setdefault(kind, set()).update(targets)
         i += 1
@@ -693,7 +731,16 @@ def hermeticity_violations(docstring: str) -> list[str]:
     ``*rest, path = ...`` makes them the fd target, with ``rest[1]``/
     ``rest[-2]`` out of range for a one-element starred list). A
     ``finally`` that cleans up some *other* variable does not exempt the
-    line. A creation with no statically determinable variable (an anonymous
+    line. A creation on a ``for`` line itself
+    (``for fd, path in [tempfile.mkstemp()]:``) is exempt only when the
+    ``try`` is the first statement of the loop body -- no executed statement
+    intervenes between the header binding the target and entering the
+    ``try``, so the ``finally`` cleans that iteration's resource; a ``try``
+    after a preceding body statement, or nested under another statement in
+    the body, does not exempt it, and neither does a ``for`` line creating
+    more than one resource (later ones are created eagerly, before earlier
+    iterations clean up, so an abort leaks them). A creation with no
+    statically determinable variable (an anonymous
     call, whose path/fd was discarded) is always flagged: no ``finally``
     cleanup can name the discarded resource, so a kind-matching cleanup of
     some other variable cannot rescue it. Success-path-only removal leaks
@@ -2983,9 +3030,153 @@ class TestDoctestHermeticity(unittest.TestCase):
         )
         self.assertEqual(len(hermeticity_violations(docstring)), 1)
 
-    def test_flags_mkstemp_for_target_finally_inside_loop(self) -> None:
+    def test_allows_mkstemp_for_target_finally_inside_loop(self) -> None:
         docstring = (
             ">>> for fd, path in [tempfile.mkstemp()]:\n"
+            "...     try:\n"
+            "...         pass\n"
+            "...     finally:\n"
+            "...         os.close(fd)\n"
+            "...         os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkdtemp_for_target_finally_inside_loop(self) -> None:
+        docstring = (
+            ">>> for tmpdir in [tempfile.mkdtemp()]:\n"
+            "...     try:\n"
+            "...         pass\n"
+            "...     finally:\n"
+            "...         shutil.rmtree(tmpdir, ignore_errors=True)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_delete_false_for_target_finally_inside_loop(self) -> None:
+        docstring = (
+            ">>> for fh in [tempfile.NamedTemporaryFile(delete=False)]:\n"
+            "...     try:\n"
+            "...         pass\n"
+            "...     finally:\n"
+            "...         os.unlink(fh.name)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_single_pair_finally_inside_loop(self) -> None:
+        docstring = (
+            ">>> for pair in [tempfile.mkstemp()]:\n"
+            "...     try:\n"
+            "...         pass\n"
+            "...     finally:\n"
+            "...         os.close(pair[0])\n"
+            "...         os.unlink(pair[1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_for_star_finally_inside_loop(self) -> None:
+        docstring = (
+            ">>> for fd, *rest in [tempfile.mkstemp()]:\n"
+            "...     try:\n"
+            "...         pass\n"
+            "...     finally:\n"
+            "...         os.close(fd)\n"
+            "...         os.unlink(rest[0])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_for_target_alias_finally_inside_loop(self) -> None:
+        docstring = (
+            ">>> for fd, path in [tempfile.mkstemp()]:\n"
+            "...     try:\n"
+            "...         alias = fd\n"
+            "...     finally:\n"
+            "...         os.close(alias)\n"
+            "...         os.unlink(path)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_for_target_finally_inside_loop_with_outer_try(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     for fd, path in [tempfile.mkstemp()]:\n"
+            "...         try:\n"
+            "...             pass\n"
+            "...         finally:\n"
+            "...             os.close(fd)\n"
+            "...             os.unlink(path)\n"
+            "... finally:\n"
+            "...     pass\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_for_target_finally_inside_loop_other_var(self) -> None:
+        docstring = (
+            ">>> for fd, path in [tempfile.mkstemp()]:\n"
+            "...     try:\n"
+            "...         pass\n"
+            "...     finally:\n"
+            "...         os.close(other_fd)\n"
+            "...         os.unlink(other_path)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_for_target_swapped_finally_inside_loop(self) -> None:
+        docstring = (
+            ">>> for fd, path in [tempfile.mkstemp()]:\n"
+            "...     try:\n"
+            "...         pass\n"
+            "...     finally:\n"
+            "...         os.close(path)\n"
+            "...         os.unlink(fd)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_for_target_partial_finally_inside_loop(self) -> None:
+        docstring = (
+            ">>> for fd, path in [tempfile.mkstemp()]:\n"
+            "...     try:\n"
+            "...         pass\n"
+            "...     finally:\n"
+            "...         os.close(fd)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkdtemp_for_target_finally_inside_loop_other_var(self) -> None:
+        docstring = (
+            ">>> for tmpdir in [tempfile.mkdtemp()]:\n"
+            "...     try:\n"
+            "...         pass\n"
+            "...     finally:\n"
+            "...         shutil.rmtree(other_dir, ignore_errors=True)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_for_target_finally_after_preceding_statement(self) -> None:
+        docstring = (
+            ">>> for fd, path in [tempfile.mkstemp()]:\n"
+            "...     do_something()\n"
+            "...     try:\n"
+            "...         pass\n"
+            "...     finally:\n"
+            "...         os.close(fd)\n"
+            "...         os.unlink(path)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_for_target_finally_conditionally_inside_loop(self) -> None:
+        docstring = (
+            ">>> for fd, path in [tempfile.mkstemp()]:\n"
+            "...     if True:\n"
+            "...         try:\n"
+            "...             pass\n"
+            "...         finally:\n"
+            "...             os.close(fd)\n"
+            "...             os.unlink(path)\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_two_creations_for_target_finally_inside_loop(self) -> None:
+        docstring = (
+            ">>> for fd, path in [tempfile.mkstemp(), tempfile.mkstemp()]:\n"
             "...     try:\n"
             "...         pass\n"
             "...     finally:\n"
