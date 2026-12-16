@@ -1,5 +1,16 @@
 ## Unreleased
 
+- **Feature — `shutil.get_terminal_size()` helper added to `shutil_utils.py` (`shutil_utils.py`, `tests/test_shutil_utils.py`).** Extended shutil coverage with a terminal size wrapper: `get_terminal_size(fallback=None)` returns the terminal dimensions as an :class:`os.terminal_size` named tuple with positive integer `columns` and `lines` attributes, delegating to :func:`shutil.get_terminal_size` after validating *fallback* is an ``(int, int)`` pair (rejecting ``bool`` via exact type checks). Default fallback is ``(80, 24)``. A hermetic doctest asserts ``isinstance(..., os.terminal_size)`` and positive columns/lines. Added `TestGetTerminalSize` (6 tests: positive ints, fallback mock, explicit fallback pass-through, string fallback ``TypeError``, short tuple ``TypeError``, bool element ``TypeError``) to `tests/test_shutil_utils.py` and imported `get_terminal_size`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `shutil_utils.get_terminal_size`.
+- **Tests:** `tests/test_shutil_utils.py` — added `TestGetTerminalSize` (6 tests); full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive shutil helper; no behavior change to any caller).
+- **Validation:** `python -m doctest shutil_utils.py` — OK; `python -m unittest tests.test_shutil_utils` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+---
+
+## Unreleased
+
 - **Feature — `os.path.commonpath()` helper added to `os_utils.py` (`os_utils.py`, `tests/test_os_utils.py`).** Extended os path coverage with a longest-common-sub-path wrapper: `commonpath(paths)` returns the longest common sub-path shared by a sequence of paths (component-wise, unlike `commonprefix` which compares character by character), delegating to :func:`os.path.commonpath` after validating *paths* is a non-``str``/``bytes`` sequence of strings (``TypeError`` otherwise); an empty sequence or mixed absolute/relative inputs raise ``ValueError`` (``# audit-ignore: ValueError``). A hermetic doctest uses only fixed literal paths. Added `TestCommonpath` (8 tests: shared path, relative paths, single path, empty sequence, bare-string/bytes/non-sequence/non-str-element ``TypeError`` paths) to `tests/test_os_utils.py` and imported `commonpath`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `os_utils.commonpath`.
 - **Tests:** `tests/test_os_utils.py` — added `TestCommonpath` (8 tests); full suite ran green.

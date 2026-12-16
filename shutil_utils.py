@@ -32,6 +32,7 @@ __all__: list[str] = [
     "get_unpack_formats",
     "copyfileobj",
     "chown",
+    "get_terminal_size",
 ]
 
 
@@ -407,3 +408,33 @@ def chown(
     if user is None and group is None:
         raise ValueError("user and/or group must be set")
     shutil.chown(path, user=user, group=group)  # type: ignore[arg-type]
+
+
+def get_terminal_size(fallback: Optional[tuple[int, int]] = None) -> os.terminal_size:
+    """Return the terminal size as an :class:`os.terminal_size` named tuple.
+
+    Args:
+        fallback: A ``(columns, lines)`` pair used when the terminal size
+            cannot be determined. Defaults to ``(80, 24)``.
+
+    Returns:
+        An :class:`os.terminal_size` with positive integer ``columns`` and
+        ``lines`` attributes.
+
+    Raises:
+        TypeError: If ``fallback`` is not a ``(int, int)`` pair.
+
+    Examples:
+        >>> size = get_terminal_size()
+        >>> isinstance(size, os.terminal_size)
+        True
+        >>> size.columns > 0 and size.lines > 0
+        True
+    """
+    if fallback is None:
+        fallback = (80, 24)
+    if (not isinstance(fallback, tuple) or len(fallback) != 2
+            or not isinstance(fallback[0], int) or isinstance(fallback[0], bool)
+            or not isinstance(fallback[1], int) or isinstance(fallback[1], bool)):
+        raise TypeError("fallback must be an (int, int) pair")
+    return shutil.get_terminal_size(fallback=fallback)

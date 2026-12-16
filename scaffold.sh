@@ -94201,6 +94201,7 @@ __all__: list[str] = [
     "get_unpack_formats",
     "copyfileobj",
     "chown",
+    "get_terminal_size",
 ]
 
 
@@ -94576,6 +94577,36 @@ def chown(
     if user is None and group is None:
         raise ValueError("user and/or group must be set")
     shutil.chown(path, user=user, group=group)  # type: ignore[arg-type]
+
+
+def get_terminal_size(fallback: Optional[tuple[int, int]] = None) -> os.terminal_size:
+    """Return the terminal size as an :class:`os.terminal_size` named tuple.
+
+    Args:
+        fallback: A ``(columns, lines)`` pair used when the terminal size
+            cannot be determined. Defaults to ``(80, 24)``.
+
+    Returns:
+        An :class:`os.terminal_size` with positive integer ``columns`` and
+        ``lines`` attributes.
+
+    Raises:
+        TypeError: If ``fallback`` is not a ``(int, int)`` pair.
+
+    Examples:
+        >>> size = get_terminal_size()
+        >>> isinstance(size, os.terminal_size)
+        True
+        >>> size.columns > 0 and size.lines > 0
+        True
+    """
+    if fallback is None:
+        fallback = (80, 24)
+    if (not isinstance(fallback, tuple) or len(fallback) != 2
+            or not isinstance(fallback[0], int) or isinstance(fallback[0], bool)
+            or not isinstance(fallback[1], int) or isinstance(fallback[1], bool)):
+        raise TypeError("fallback must be an (int, int) pair")
+    return shutil.get_terminal_size(fallback=fallback)
 SHUTIL_UTILS
 
 # --- tests/test_shutil_utils.py ---
@@ -94583,10 +94614,12 @@ cat > "$OUTPUT_DIR/tests/test_shutil_utils.py" <<'TEST_SHUTIL_UTILS'
 """Tests for shutil_utils module."""
 
 import io
+import os
 import stat
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from shutil_utils import (
     chown,
@@ -94600,6 +94633,7 @@ from shutil_utils import (
     copystat,
     disk_usage,
     get_archive_formats,
+    get_terminal_size,
     get_unpack_formats,
     ignore_patterns,
     make_archive,
@@ -94836,6 +94870,42 @@ class TestShutilUtils(unittest.TestCase):
         copy_tree(self.src, self.dst, ignore=ignore_patterns("*.tmp"))
         self.assertTrue((self.dst / "keep.txt").exists())
         self.assertFalse((self.dst / "drop.tmp").exists())
+
+
+class TestGetTerminalSize(unittest.TestCase):
+    def test_returns_terminal_size(self):
+        size = get_terminal_size()
+        self.assertIsInstance(size, os.terminal_size)
+        self.assertGreater(size.columns, 0)
+        self.assertGreater(size.lines, 0)
+
+    def test_uses_fallback_when_not_a_tty(self):
+        with mock.patch("shutil.get_terminal_size", return_value=os.terminal_size((100, 40))):
+            size = get_terminal_size()
+            self.assertEqual(size.columns, 100)
+            self.assertEqual(size.lines, 40)
+
+    def test_explicit_fallback_passed_through(self):
+        with mock.patch(
+            "shutil.get_terminal_size",
+            return_value=os.terminal_size((132, 50)),
+        ) as mocked:
+            size = get_terminal_size((132, 50))
+            mocked.assert_called_once_with(fallback=(132, 50))
+            self.assertEqual(size.columns, 132)
+            self.assertEqual(size.lines, 50)
+
+    def test_type_error_bad_fallback(self):
+        with self.assertRaises(TypeError):
+            get_terminal_size("80x24")  # type: ignore[arg-type]
+
+    def test_type_error_short_fallback(self):
+        with self.assertRaises(TypeError):
+            get_terminal_size((80,))  # type: ignore[arg-type]
+
+    def test_type_error_bool_fallback(self):
+        with self.assertRaises(TypeError):
+            get_terminal_size((True, 24))  # type: ignore[arg-type]
 TEST_SHUTIL_UTILS
 
 # --- interval_utils.py ---
@@ -96198,6 +96268,17 @@ TEST_INTERVAL_UTILS
 
 # --- CHANGELOG.md ---
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
+## Unreleased
+
+- **Feature — `shutil.get_terminal_size()` helper added to `shutil_utils.py` (`shutil_utils.py`, `tests/test_shutil_utils.py`).** Extended shutil coverage with a terminal size wrapper: `get_terminal_size(fallback=None)` returns the terminal dimensions as an :class:`os.terminal_size` named tuple with positive integer `columns` and `lines` attributes, delegating to :func:`shutil.get_terminal_size` after validating *fallback* is an ``(int, int)`` pair (rejecting ``bool`` via exact type checks). Default fallback is ``(80, 24)``. A hermetic doctest asserts ``isinstance(..., os.terminal_size)`` and positive columns/lines. Added `TestGetTerminalSize` (6 tests: positive ints, fallback mock, explicit fallback pass-through, string fallback ``TypeError``, short tuple ``TypeError``, bool element ``TypeError``) to `tests/test_shutil_utils.py` and imported `get_terminal_size`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `shutil_utils.get_terminal_size`.
+- **Tests:** `tests/test_shutil_utils.py` — added `TestGetTerminalSize` (6 tests); full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive shutil helper; no behavior change to any caller).
+- **Validation:** `python -m doctest shutil_utils.py` — OK; `python -m unittest tests.test_shutil_utils` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+---
+
 ## Unreleased
 
 - **Feature — `os.path.commonpath()` helper added to `os_utils.py` (`os_utils.py`, `tests/test_os_utils.py`).** Extended os path coverage with a longest-common-sub-path wrapper: `commonpath(paths)` returns the longest common sub-path shared by a sequence of paths (component-wise, unlike `commonprefix` which compares character by character), delegating to :func:`os.path.commonpath` after validating *paths* is a non-``str``/``bytes`` sequence of strings (``TypeError`` otherwise); an empty sequence or mixed absolute/relative inputs raise ``ValueError`` (``# audit-ignore: ValueError``). A hermetic doctest uses only fixed literal paths. Added `TestCommonpath` (8 tests: shared path, relative paths, single path, empty sequence, bare-string/bytes/non-sequence/non-str-element ``TypeError`` paths) to `tests/test_os_utils.py` and imported `commonpath`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
@@ -99978,7 +100059,7 @@ The project includes semantic versioning utilities in `semver_utils.py`: the `Se
 
 ## Shutil Utilities Module
 
-The project includes high-level file operation utilities in `shutil_utils.py` wrapping the standard library `shutil` module: `copy_file` and `copy_tree` copy files and directories, `move` moves a path, `remove_tree` deletes a directory tree, `disk_usage` reports disk usage for a path, `make_archive` and `unpack_archive` build and expand archives, and `which` locates an executable on `PATH`. The module is tested in `tests/test_shutil_utils.py`.
+The project includes high-level file operation utilities in `shutil_utils.py` wrapping the standard library `shutil` module: `copy_file` and `copy_tree` copy files and directories, `move` moves a path, `remove_tree` deletes a directory tree, `disk_usage` reports disk usage for a path, `make_archive` and `unpack_archive` build and expand archives, `which` locates an executable on `PATH`, and `get_terminal_size` returns the terminal dimensions. The module is tested in `tests/test_shutil_utils.py`.
 
 ## Subprocess Utilities Module
 

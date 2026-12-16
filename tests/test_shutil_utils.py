@@ -1,10 +1,12 @@
 """Tests for shutil_utils module."""
 
 import io
+import os
 import stat
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from shutil_utils import (
     chown,
@@ -18,6 +20,7 @@ from shutil_utils import (
     copystat,
     disk_usage,
     get_archive_formats,
+    get_terminal_size,
     get_unpack_formats,
     ignore_patterns,
     make_archive,
@@ -254,3 +257,39 @@ class TestShutilUtils(unittest.TestCase):
         copy_tree(self.src, self.dst, ignore=ignore_patterns("*.tmp"))
         self.assertTrue((self.dst / "keep.txt").exists())
         self.assertFalse((self.dst / "drop.tmp").exists())
+
+
+class TestGetTerminalSize(unittest.TestCase):
+    def test_returns_terminal_size(self):
+        size = get_terminal_size()
+        self.assertIsInstance(size, os.terminal_size)
+        self.assertGreater(size.columns, 0)
+        self.assertGreater(size.lines, 0)
+
+    def test_uses_fallback_when_not_a_tty(self):
+        with mock.patch("shutil.get_terminal_size", return_value=os.terminal_size((100, 40))):
+            size = get_terminal_size()
+            self.assertEqual(size.columns, 100)
+            self.assertEqual(size.lines, 40)
+
+    def test_explicit_fallback_passed_through(self):
+        with mock.patch(
+            "shutil.get_terminal_size",
+            return_value=os.terminal_size((132, 50)),
+        ) as mocked:
+            size = get_terminal_size((132, 50))
+            mocked.assert_called_once_with(fallback=(132, 50))
+            self.assertEqual(size.columns, 132)
+            self.assertEqual(size.lines, 50)
+
+    def test_type_error_bad_fallback(self):
+        with self.assertRaises(TypeError):
+            get_terminal_size("80x24")  # type: ignore[arg-type]
+
+    def test_type_error_short_fallback(self):
+        with self.assertRaises(TypeError):
+            get_terminal_size((80,))  # type: ignore[arg-type]
+
+    def test_type_error_bool_fallback(self):
+        with self.assertRaises(TypeError):
+            get_terminal_size((True, 24))  # type: ignore[arg-type]
