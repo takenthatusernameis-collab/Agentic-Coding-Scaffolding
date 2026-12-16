@@ -31,7 +31,8 @@ resource's own variable (its assignment target -- plain, attribute such as
 assigned from either; for ``mkstemp()`` the fd and path targets are distinct, including
 ``pair[0]``/``pair[1]`` for a single variable holding the ``(fd, path)`` pair
 (with the equivalent negative literals ``pair[-2]``/``pair[-1]`` and
-integer-value spellings such as ``pair[+0]``/``pair[00]``/``pair[01]``),
+integer-value spellings such as ``pair[+0]``/``pair[00]``/``pair[01]`` and
+underscore-separated ``pair[0_0]``/``pair[0_1]``),
 every level of a chained later assignment (``fd, path = alias = pair``
 seeds ``alias[0]``/``alias[1]`` alongside ``fd``/``path``), and
 ``rest[0]``/``rest[-1]`` for a starred unpacking target (``fd, *rest =
@@ -116,13 +117,15 @@ _TRY_RE = re.compile(r"\btry\s*:")
 _IDENTIFIER_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _DOTTED_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
 _SUBSCRIPTED_NAME_RE = re.compile(
-    r"^([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*\[\s*([+-]?\s*\d+)\s*\]$"
+    r"^([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*\[\s*([+-]?\s*\d(?:_?\d)*)\s*\]$"
 )
 _SUBSCRIPTED_NAME_SEARCH_RE = re.compile(
-    r"([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*\[\s*([+-]?\s*\d+)\s*\]"
+    r"([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*\[\s*([+-]?\s*\d(?:_?\d)*)\s*\]"
 )
 # Subscript indices are canonicalised by integer value -- ``+0``/``00``/``-0``
-# -> ``0``, ``+1``/``01`` -> ``1``, ``-01`` -> ``-1`` -- but not by equivalence:
+# -> ``0``, ``+1``/``01`` -> ``1``, ``-01`` -> ``-1``, ``0_0`` -> ``0``,
+# ``0_1`` -> ``1``, ``-0_1`` -> ``-1``, ``1_0`` -> ``10`` -- but not by
+# equivalence:
 # ``pair[-1]`` stays ``pair[-1]`` because the equivalent positive index
 # depends on the length of the subscripted sequence, which only the binding
 # form knows: for a two-element pair ``pair[-1]`` is index ``1``, but for a
@@ -137,12 +140,15 @@ def _subscript_index_text(raw: str) -> str:
 
     Whitespace is stripped and the value is canonicalised by :func:`int`
     value without materialising it: ``+0``/``00``/``-0`` -> ``0``,
-    ``+1``/``01`` -> ``1``, ``-01``/``- 1`` -> ``-1``, and multi-digit
-    magnitudes such as ``10`` stay ``10`` (so an out-of-range literal
-    satisfies no seed). Stripping leading zeros directly also avoids the
-    int-string digit limit on a contrived huge literal.
+    ``+1``/``01`` -> ``1``, ``-01``/``- 1`` -> ``-1``, ``0_0`` -> ``0``,
+    ``0_1``/``+0_1`` -> ``1``, ``-0_2`` -> ``-2``, and multi-digit
+    magnitudes such as ``10``/``1_0`` stay ``10`` (so an out-of-range
+    literal satisfies no seed). Underscores between digits are stripped
+    before the leading zeros, so ``0_2`` -> ``2``. Stripping leading zeros
+    directly also avoids the int-string digit limit on a contrived huge
+    literal.
     """
-    stripped = re.sub(r"\s+", "", raw)
+    stripped = re.sub(r"\s+", "", raw).replace("_", "")
     sign = ""
     digits = stripped
     if digits[:1] in ("+", "-"):
@@ -161,7 +167,7 @@ def _subscript_forms(name: str, index: int, length: int) -> list[str]:
     ``name[index-length]`` (``pair[-1]`` for element 1 of a pair). The
     ``name[-0]`` spelling of element 0 needs no form of its own: it
     canonicalises to ``name[0]`` (see :func:`_subscript_index_text`), as do
-    ``+0``/``00``. Forms for other elements (out-of-range or
+    ``+0``/``00``/``0_0``. Forms for other elements (out-of-range or
     negative-overflow literals, by integer value) are not produced, so they
     satisfy no fd/path target.
     """
@@ -188,7 +194,8 @@ def _target_names(expr: str) -> set[str]:
     """Return the identifiers (and dotted names) referenced by *expr*.
 
     Subscripted names with a literal integer subscript (``pair[0]``,
-    ``pair[-1]``, ``pair[+1]``, ``pair[01]``) are included in canonical
+    ``pair[-1]``, ``pair[+1]``, ``pair[01]``, ``pair[0_1]``) are included in
+    canonical
     integer form (see :func:`_subscript_index_text`), so a compound
     expression such as ``int(pair[+0])`` still names the fd
     target. Whether a canonical form names the fd or the path depends on the
@@ -321,7 +328,7 @@ def _element_seeds_for_level(
     collects the elements left over by the plain targets around it: with
     ``total`` elements its list length is ``total - (plain targets)``, so
     ``fd, *rest`` makes ``rest[0]``/``rest[-1]`` the path seeds (``rest[-0]``/
-    ``rest[+0]``/``rest[00]`` canonicalise to ``rest[0]``),
+    ``rest[+0]``/``rest[00]``/``rest[0_0]`` canonicalise to ``rest[0]``),
     ``*rest, path`` makes them the fd seeds, ``*rest,`` makes the pair
     subscripts the seeds, and a starred target with no elements left
     (``a, *rest, path``) seeds nothing. A level with more plain/starred
@@ -402,7 +409,7 @@ def _expand_creation_targets(
     its subscripts through). A later unpacking
     maps a canonical subscript onto the pair element it names for a
     two-element whole (``-2``/``0`` -> fd, ``-1``/``1`` -> path; ``-0``/``+0``/
-    ``00`` canonicalise to ``0``);
+    ``00``/``0_0`` canonicalise to ``0``);
     unpacking a shorter starred list again is left to flag safely.
     """
     targets: set[str] = set()
@@ -510,15 +517,17 @@ def _creation_targets(
     neither. The equivalent negative literals ``pair[-2]`` (fd) and
     ``pair[-1]`` (path), including spaced forms, are seeded alongside the
     positive forms, and integer spellings canonicalise by value
-    (``pair[+0]``/``pair[00]``/``pair[-0]`` are ``pair[0]``;
-    ``pair[+1]``/``pair[01]`` are ``pair[1]``; ``pair[-01]`` is
-    ``pair[-1]``); a non-literal subscript (``pair[i]``) or an out-of-range
-    literal by value (``pair[2]``, ``pair[+2]``, ``pair[10]``, ``pair[-3]``)
+    (``pair[+0]``/``pair[00]``/``pair[-0]``/``pair[0_0]`` are ``pair[0]``;
+    ``pair[+1]``/``pair[01]``/``pair[0_1]`` are ``pair[1]``; ``pair[-01]`` is
+    ``pair[-1]``; ``pair[-0_2]`` is ``pair[-2]``); a non-literal subscript
+    (``pair[i]``) or an out-of-range literal by value (``pair[2]``,
+    ``pair[+2]``, ``pair[10]``, ``pair[1_0]``, ``pair[0_2]``, ``pair[-3]``)
     satisfies neither target. A starred
     unpacking target collects the elements the plain targets leave over:
     ``fd, *rest = ...`` makes ``rest[0]``/``rest[-1]`` the path
-    (``rest[-0]``/``rest[+0]``/``rest[00]`` canonicalise to ``rest[0]``;
-    ``rest[+1]``/``rest[01]``/``rest[-2]`` satisfy neither), ``*rest, path = ...``
+    (``rest[-0]``/``rest[+0]``/``rest[00]``/``rest[0_0]`` canonicalise to
+    ``rest[0]``; ``rest[+1]``/``rest[01]``/``rest[0_1]``/``rest[1_0]``/
+    ``rest[-2]`` satisfy neither), ``*rest, path = ...``
     makes them the fd, ``*rest, = ...`` holds the whole pair, and a starred
     target left with no elements (``a, *rest, path = ...``) seeds nothing.
     Every level of a chained assignment is classified the same way, and a
@@ -675,7 +684,8 @@ def hermeticity_violations(docstring: str) -> list[str]:
     fd target and ``pair[1]`` the path target -- carried through whole-pair
     aliases and a later unpacking, with the equivalent negative literals
     ``pair[-2]``/``pair[-1]`` seeded alongside and integer-value spellings
-    (``pair[+0]``/``pair[00]``/``pair[-0]``, ``pair[+1]``/``pair[01]``)
+    (``pair[+0]``/``pair[00]``/``pair[-0]``/``pair[0_0]``,
+    ``pair[+1]``/``pair[01]``/``pair[0_1]``)
     canonicalised onto them -- while bare
     ``pair`` cleans neither, so swapped ones do not count; a starred
     unpacking target is seeded by the elements it collects, e.g.
@@ -2144,6 +2154,177 @@ class TestDoctestHermeticity(unittest.TestCase):
         )
         self.assertEqual(len(hermeticity_violations(docstring)), 1)
 
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_underscore(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[0_0])\n"
+            "...     os.unlink(pair[0_1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_underscore_negative(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[-0_2])\n"
+            "...     os.unlink(pair[-0_1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_underscore_plus(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[+0_0])\n"
+            "...     os.unlink(pair[+0_1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_underscore_spaced(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[ +0_0 ])\n"
+            "...     os.unlink(pair[+ 0_1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_underscore_compound(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(int(pair[0_0]))\n"
+            "...     os.unlink(pair[0_1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_underscore_alias(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     fd_var = pair[0_0]\n"
+            "...     path_var = pair[0_1]\n"
+            "... finally:\n"
+            "...     os.close(fd_var)\n"
+            "...     os.unlink(path_var)\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_underscore_whole(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "...     alias = pair\n"
+            "... finally:\n"
+            "...     os.close(alias[0_0])\n"
+            "...     os.unlink(alias[0_1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_allows_mkstemp_with_finally_cleanup_single_variable_underscore_attr(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     self.pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(self.pair[0_0])\n"
+            "...     os.unlink(self.pair[0_1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_swapped_underscore_single_variable(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[0_1])\n"
+            "...     os.unlink(pair[0_0])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_multi_digit_underscore_subscript(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[1_0])\n"
+            "...     os.unlink(pair[1])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_zero_two_underscore_subscript(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[0])\n"
+            "...     os.unlink(pair[0_2])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_negative_underscore_out_of_range(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[-0_3])\n"
+            "...     os.unlink(pair[-0_1])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_double_underscore_subscript(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[0__0])\n"
+            "...     os.unlink(pair[1])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_trailing_underscore_subscript(self) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     pair = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(pair[0_])\n"
+            "...     os.unlink(pair[1])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_sole_starred_underscore(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     *rest, = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(rest[0_0])\n"
+            "...     os.unlink(rest[0_1])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
     def test_allows_mkstemp_with_finally_cleanup_starred_unpacking(self) -> None:
         docstring = (
             ">>> try:\n"
@@ -2263,6 +2444,42 @@ class TestDoctestHermeticity(unittest.TestCase):
             "... finally:\n"
             "...     os.close(fd)\n"
             "...     os.unlink(rest[10])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_allows_mkstemp_with_finally_cleanup_starred_underscore_zero(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[0_0])\n"
+        )
+        self.assertEqual(hermeticity_violations(docstring), [])
+
+    def test_flags_mkstemp_with_out_of_range_starred_underscore_subscript(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[0_1])\n"
+        )
+        self.assertEqual(len(hermeticity_violations(docstring)), 1)
+
+    def test_flags_mkstemp_with_out_of_range_starred_underscore_multi_digit(
+        self,
+    ) -> None:
+        docstring = (
+            ">>> try:\n"
+            "...     fd, *rest = tempfile.mkstemp()\n"
+            "... finally:\n"
+            "...     os.close(fd)\n"
+            "...     os.unlink(rest[1_0])\n"
         )
         self.assertEqual(len(hermeticity_violations(docstring)), 1)
 
