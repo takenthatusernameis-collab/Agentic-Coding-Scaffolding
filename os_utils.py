@@ -23,6 +23,7 @@ __all__: list[str] = [
     "chown",
     "close",
     "closerange",
+    "commonpath",
     "commonprefix",
     "confstr",
     "copy_file_range",
@@ -2299,6 +2300,47 @@ def lexists(path: str) -> bool:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.lexists(path)
+
+
+def commonpath(paths: Sequence[str]) -> str:
+    """Return the longest common sub-path of *paths*.
+
+    Delegates to :func:`os.path.commonpath`, which operates on path
+    components (unlike :func:`commonprefix`, which compares character by
+    character). The paths must not mix absolute and relative paths.
+
+    Args:
+        paths: A sequence of path strings.
+
+    Returns:
+        The longest common sub-path shared by all paths, as a string.
+
+    Raises:
+        TypeError: If *paths* is a bare ``str``/``bytes``, is not a sequence,
+            or contains a non-``str`` element.
+        ValueError: If *paths* is empty or contains a mix of absolute and
+            relative paths.  # audit-ignore: ValueError
+
+    Examples:
+        >>> commonpath(["/usr/local/bin", "/usr/local/lib"])
+        '/usr/local'
+        >>> commonpath(["a/b/c", "a/b/d"])
+        'a/b'
+        >>> commonpath([])
+        Traceback (most recent call last):
+            ...
+        ValueError: commonpath() arg is an empty sequence
+    """
+    if isinstance(paths, (str, bytes)):
+        raise TypeError("paths must be a sequence of strings")
+    if not isinstance(paths, Sequence):
+        raise TypeError("paths must be a sequence of strings")
+    if not paths:
+        raise ValueError("commonpath() arg is an empty sequence")
+    for path in paths:
+        if not isinstance(path, str):
+            raise TypeError("paths must be a sequence of strings")
+    return os.path.commonpath(paths)
 
 
 def commonprefix(paths: Sequence[str]) -> str:

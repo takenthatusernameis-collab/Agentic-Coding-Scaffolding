@@ -16,6 +16,24 @@ Modified files: `os_utils.py`, `tests/test_os_utils.py`, `scaffold.sh` (re-embed
 
 ---
 
+## This session (2026-12-16, HEAD 871075a6)
+
+Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending `os_utils.py` with a missing `os.path` helper). Baseline delta at HEAD (`871075a6`): clean working tree; scaffold sync and `scan_untested` clean. This session added `os_utils.commonpath(paths)`, a validated wrapper around :func:`os.path.commonpath` returning the longest common sub-path of a sequence of paths (component-wise, unlike `commonprefix` which compares character by character; an empty sequence or mixed absolute/relative inputs raise ``ValueError`` — ``# audit-ignore: ValueError``). It raises ``TypeError`` for a bare ``str``/``bytes``, a non-sequence, or a non-``str`` element, delegates to the stdlib, is listed in `__all__`, and has a hermetic doctest using fixed literal paths.
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `commonpath(paths)`, a validated wrapper around :func:`os.path.commonpath` (``TypeError`` for a bare ``str``/``bytes``, a non-sequence, or a non-``str`` element; ``ValueError`` for an empty sequence), delegates to :func:`os.path.commonpath`, is listed in `__all__`, and has a hermetic doctest.
+- `tests/test_os_utils.py`: added `TestCommonpath` (8 tests: shared path, relative paths, single path, empty sequence, bare-string/bytes/non-sequence/non-str-element ``TypeError`` paths); imported `commonpath`.
+- Updated `README.md` os_utils prose to list `commonpath` (component-wise, unlike `commonprefix`).
+- Prepended a CHANGELOG.md entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+Verification: `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — green; `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `scaffold.sh` (re-embedded), `README.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`.
+
+---
+
 ## This session (2026-12-16, HEAD 53018d3c)
 
 Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper; its first two listed candidates, `os.path.abspath` and `os.path.commonprefix`, were already present in `os_utils.py`, so this session took the next genuine gap, `os.path.expanduser`). Baseline delta at HEAD (`53018d3c`): clean working tree; scaffold sync and `scan_untested` clean. This session added `os_utils.expanduser(path)`, a validated wrapper around :func:`os.path.expanduser` replacing an initial ``~``/``~user`` component with the named user's home directory (unknown user names left unchanged; no environment-variable expansion and no absolutization — ``TypeError`` for a non-``str`` including ``bool``/``bytes``), listed in `__all__`, with a hermetic doctest (plain/absolute literals plus stdlib comparisons for ``~``; no ``os.environ`` mutation).

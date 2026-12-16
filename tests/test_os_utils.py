@@ -24,6 +24,7 @@ from os_utils import (
     chown,
     close,
     closerange,
+    commonpath,
     commonprefix,
     confstr,
     copy_file_range,
@@ -557,6 +558,40 @@ class TestCommonprefix(unittest.TestCase):
     def test_commonprefix_type_error_non_str_element(self):
         with self.assertRaises(TypeError):
             commonprefix(["/usr/bin", 123])  # type: ignore[list-item]
+
+
+class TestCommonpath(unittest.TestCase):
+    def test_commonpath_shared_path(self):
+        self.assertEqual(
+            commonpath(["/usr/local/bin", "/usr/local/lib"]),
+            "/usr/local",
+        )
+
+    def test_commonpath_relative_paths(self):
+        self.assertEqual(commonpath(["a/b/c", "a/b/d"]), "a/b")
+
+    def test_commonpath_single_path(self):
+        self.assertEqual(commonpath(["/usr/local/bin"]), "/usr/local/bin")
+
+    def test_commonpath_empty_sequence_raises(self):
+        with self.assertRaises(ValueError):
+            commonpath([])
+
+    def test_commonpath_type_error_bare_string(self):
+        with self.assertRaises(TypeError):
+            commonpath("/usr/local/bin")  # type: ignore[arg-type]
+
+    def test_commonpath_type_error_bytes(self):
+        with self.assertRaises(TypeError):
+            commonpath(b"/usr/local/bin")  # type: ignore[arg-type]
+
+    def test_commonpath_type_error_non_sequence(self):
+        with self.assertRaises(TypeError):
+            commonpath(123)  # type: ignore[arg-type]
+
+    def test_commonpath_type_error_non_str_element(self):
+        with self.assertRaises(TypeError):
+            commonpath(["/usr/bin", 123])  # type: ignore[list-item]
 
 
 class TestNormpath(unittest.TestCase):
