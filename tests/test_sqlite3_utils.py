@@ -4,6 +4,7 @@ import sqlite3
 import unittest
 
 from sqlite3_utils import (
+    complete_statement,
     connect,
     create_table,
     execute,
@@ -137,6 +138,25 @@ class TestSqlite3Utils(unittest.TestCase):
             execute(self.conn, 1)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             execute(self.conn, "SELECT 1", "params")  # type: ignore[arg-type]
+
+
+class TestCompleteStatement(unittest.TestCase):
+    def test_complete_statements(self):
+        self.assertTrue(complete_statement("SELECT 1;"))
+        self.assertTrue(complete_statement("CREATE TABLE t (a INTEGER);"))
+        self.assertTrue(complete_statement("BEGIN;"))
+
+    def test_incomplete_statements(self):
+        self.assertFalse(complete_statement("SELECT "))
+        self.assertFalse(complete_statement(""))
+        self.assertFalse(complete_statement("SELECT 1; SELECT 2"))
+        self.assertFalse(complete_statement("SELECT 1 /* comment"))
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            complete_statement(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            complete_statement(b"SELECT 1;")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

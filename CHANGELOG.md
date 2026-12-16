@@ -1,5 +1,16 @@
 ## Unreleased
 
+- **Feature — `sqlite3_utils.complete_statement()` helper added (`sqlite3_utils.py`, `tests/test_sqlite3_utils.py`).** Extended SQLite coverage with a validated wrapper around :func:`sqlite3.complete_statement` that reports whether SQL text is a complete statement: `complete_statement(sql)` validates *sql* is a str (``TypeError`` otherwise) and delegates to :func:`sqlite3.complete_statement` without opening a database connection, returning ``True`` for complete, semicolon-terminated statements and ``False`` for incomplete or empty text. Listed in `__all__` with a hermetic doctest and covered by a new `TestCompleteStatement` class (complete statements, incomplete statements, type errors) in `tests/test_sqlite3_utils.py`. Updated `README.md` sqlite3_utils prose to list `complete_statement`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `sqlite3_utils.complete_statement`.
+- **Tests:** `tests/test_sqlite3_utils.py` — added `TestCompleteStatement` (complete statements, incomplete statements, type errors); full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive sqlite3 helper; no behavior change to any caller).
+- **Validation:** `python -m doctest sqlite3_utils.py` — OK; `python -m unittest tests.test_sqlite3_utils` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+---
+
+## Unreleased
+
 - **Feature — `tarfile_utils.tarfile_read_member()` helper added (`tarfile_utils.py`, `tests/test_tarfile_utils.py`).** Extended tar archive coverage with a single-member content reader: `tarfile_read_member(archive, member)` reads the contents of *member* from the tar archive at *archive* and returns them as ``bytes``. It validates *archive* is a str or Path and *member* is a non-empty str (``TypeError`` otherwise; ``ValueError`` for an empty value), opens the archive with ``r:*``, and delegates to :meth:`tarfile.TarFile.extractfile`; a missing member raises ``KeyError`` and a non-tar archive raises ``tarfile.TarError`` (``# audit-ignore:`` on the delegating call). A hermetic doctest builds a one-member archive in a ``TemporaryDirectory`` and reads it back as ``b'hello'``. Added four `TestTarfileUtilsBoundary` tests (content round-trip, missing-member ``KeyError``, non-archive ``TarError``, and type/value ``TypeError``/``ValueError`` paths) to `tests/test_tarfile_utils.py` and imported `tarfile_read_member`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `tarfile_utils.tarfile_read_member`.
 - **Tests:** `tests/test_tarfile_utils.py` — added 4 tests; full suite ran green.

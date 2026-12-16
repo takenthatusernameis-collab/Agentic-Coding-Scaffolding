@@ -12,6 +12,7 @@ from typing import Any, Optional, Sequence
 
 __all__ = [
     "connect",
+    "complete_statement",
     "create_table",
     "execute",
     "executemany",
@@ -53,6 +54,43 @@ def connect(database: str = ":memory:", *, timeout: float = 5.0) -> _sqlite3.Con
     except OverflowError as exc:
         raise ValueError("timeout is too large to represent as a float") from exc
     return _sqlite3.connect(database, timeout=_timeout)
+
+
+def complete_statement(sql: str) -> bool:
+    """Return ``True`` if *sql* is a complete SQLite statement.
+
+    A thin, validated wrapper around :func:`sqlite3.complete_statement`. It
+    reports whether the string forms one or more complete SQL statements
+    terminated by a semicolon, so callers can decide whether to send the text
+    to :func:`sqlite3.Connection.execute` without risking a partial-statement
+    error. No database connection is opened.
+
+    Args:
+        sql: SQL text to inspect.
+
+    Returns:
+        ``True`` when *sql* is a complete statement (or empty/incomplete text
+        that :func:`sqlite3.complete_statement` accepts as complete), ``False``
+        otherwise.
+
+    Raises:
+        TypeError: If *sql* is not a str.
+
+    Examples:
+        >>> complete_statement("SELECT 1;")
+        True
+        >>> complete_statement("CREATE TABLE t (a INTEGER);")
+        True
+        >>> complete_statement("SELECT ")
+        False
+        >>> complete_statement("")
+        False
+        >>> complete_statement("SELECT 1; SELECT 2")
+        False
+    """
+    if not isinstance(sql, str):
+        raise TypeError(f"sql must be a str, got {type(sql).__name__}")
+    return _sqlite3.complete_statement(sql)
 
 
 def execute(conn: _sqlite3.Connection, sql: str, params: Sequence[Any] = ()) -> _sqlite3.Cursor:
