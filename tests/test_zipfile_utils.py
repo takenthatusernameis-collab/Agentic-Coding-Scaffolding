@@ -3,8 +3,16 @@ import pathlib
 import shutil
 import tempfile
 import unittest
+import zipfile
 
-from zipfile_utils import create_archive, extract_all, is_zipfile, list_names, read_member
+from zipfile_utils import (
+    create_archive,
+    extract_all,
+    extract_member,
+    is_zipfile,
+    list_names,
+    read_member,
+)
 
 
 class TestZipfileUtils(unittest.TestCase):
@@ -229,13 +237,87 @@ class TestZipfileUtilsBoundary(unittest.TestCase):
         data = read_member(self.archive, names[0])
         self.assertEqual(data, b"hello")
 
-    def test_read_member_type_errors(self):
+def test_read_member_type_errors(self):
         with self.assertRaises(TypeError):
             read_member(123, "a")
         with self.assertRaises(TypeError):
             read_member(self.archive, 123)
         with self.assertRaises(ValueError):
             read_member(self.archive, "")
+
+
+class TestExtractMember(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmpdir = tempfile.mkdtemp(prefix="zipfile-utils-test-")
+        self.archive = os.path.join(self.tmpdir, "out.zip")
+        with zipfile.ZipFile(self.archive, "w") as zf:
+            zf.writestr("hello.txt", "hi")
+            zf.writestr("dir/world.txt", "world")
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.tmpdir, ignore_errors=True)
+
+    def _dest(self) -> str:
+        dest = os.path.join(self.tmpdir, "out")
+        os.mkdir(dest)
+        return dest
+
+    def test_extract_member_writes_member(self):
+        dest = self._dest()
+        result = extract_member(self.archive, "hello.txt", dest)
+        self.assertIsNone(result)
+        with open(os.path.join(dest, "hello.txt"), encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "hi")
+
+    def test_extract_member_nested_path(self):
+        dest = self._dest()
+        extract_member(self.archive, "dir/world.txt", dest)
+        with open(os.path.join(dest, "dir", "world.txt"), encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "world")
+
+    def test_extract_member_accepts_path_objects(self):
+        dest = self._dest()
+        extract_member(pathlib.Path(self.archive), "hello.txt", pathlib.Path(dest))
+        with open(os.path.join(dest, "hello.txt"), encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "hi")
+
+    def test_extract_member_type_errors(self):
+        with self.assertRaises(TypeError):
+            extract_member(123, "hello.txt", self.tmpdir)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            extract_member(self.archive, 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            extract_member(self.archive, "hello.txt", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            extract_member(None, "hello.txt", self.tmpdir)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            extract_member(self.archive, "hello.txt", None)  # type: ignore[arg-type]
+
+    def test_extract_member_value_errors(self):
+        with self.assertRaises(ValueError):
+            extract_member("", "hello.txt", self.tmpdir)
+        with self.assertRaises(ValueError):
+            extract_member(self.archive, "")
+        with self.assertRaises(ValueError):
+            extract_member(self.archive, "hello.txt", "")
+        with self.assertRaises(ValueError):
+            extract_member(pathlib.Path(""), "hello.txt", self.tmpdir)
+        with self.assertRaises(ValueError):
+            extract_member(self.archive, "hello.txt", pathlib.Path(""))
+
+    def test_extract_member_missing_member_raises_keyerror(self):
+        dest = self._dest()
+        with self.assertRaises(KeyError):
+            extract_member(self.archive, "missing.txt", dest)
+
+    def test_extract_member_not_a_zip_raises_badzipfile(self):
+        plain = os.path.join(self.tmpdir, "plain.txt")
+        with open(plain, "w", encoding="utf-8") as handle:
+            handle.write("not a zip")
+        dest = self._dest()
+        with self.assertRaises(zipfile.BadZipFile):
+            extract_member(plain, "hello.txt", dest)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -226,7 +226,7 @@ importlib_metadata_utils.py # Utilities wrapping the standard library importlib.
 importlib_resources_utils.py # Utilities wrapping the standard library importlib.resources module (files, as_file, contents, is_resource, open_binary, open_text, path, read_binary, read_text, ResourceReader, Traversable, TraversableResources)
 atexit_utils.py            # atexit utilities for registering exit handlers
 multiprocessing_utils.py   # multiprocessing utilities for pools, processes, locks, shared memory (dynamic import, reload, spec, metadata, resources)
-zipfile_utils.py           # ZIP archive utilities wrapping stdlib zipfile (create_archive, list_names, extract_all, is_zipfile) with path validation and Path support
+zipfile_utils.py           # ZIP archive utilities wrapping stdlib zipfile (create_archive, list_names, extract_all, extract_member, is_zipfile) with path validation and Path support
 
 bz2_utils.py               # BZ2 compression utilities wrapping stdlib bz2 (bz2_compress, bz2_decompress, bz2_open, bz2_write, bz2_read, bz2_write_text, bz2_read_text)
 lzma_utils.py              # LZMA compression utilities wrapping stdlib lzma (lzma_compress, lzma_decompress, lzma_open, lzma_write, lzma_read)
@@ -1349,7 +1349,7 @@ The project includes Unicode data utilities in `unicodedata_utils.py` wrapping t
 
 ## ZIP Utilities Module
 
-The project includes ZIP archive utilities in `zipfile_utils.py` wrapping the standard library `zipfile` module: `create_archive` creates a ZIP archive at a path containing a list of files, `list_names` returns the member names in an archive, `extract_all` extracts all members of an archive into a destination directory, and `is_zipfile` reports whether a path points to a valid ZIP archive. All helpers accept `str` or `pathlib.Path` for paths and raise `TypeError`/`ValueError` for invalid inputs. The module is tested in `tests/test_zipfile_utils.py`.
+The project includes ZIP archive utilities in `zipfile_utils.py` wrapping the standard library `zipfile` module: `create_archive` creates a ZIP archive at a path containing a list of files, `list_names` returns the member names in an archive, `extract_all` extracts all members of an archive into a destination directory, `extract_member` extracts a single member into a destination directory, and `is_zipfile` reports whether a path points to a valid ZIP archive. All helpers accept `str` or `pathlib.Path` for paths and raise `TypeError`/`ValueError` for invalid inputs; `extract_member` additionally raises `KeyError` for an unknown member and `BadZipFile` for a non-ZIP archive. The module is tested in `tests/test_zipfile_utils.py`.
 
 ## Gettext Utilities Module
 

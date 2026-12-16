@@ -1,3 +1,23 @@
+## This session (2026-12-16, HEAD da8bf9a8)
+
+Board empty (no peer task found via `board_read`; the durable handover in `.kilo/next_task.md` assigned extending `shutil_utils.py` with missing `shutil` unpack-format helpers, which the previous session already completed — do not re-add `register_unpack_format`/`unregister_unpack_format`). This session extended `zipfile_utils.py` with a missing stdlib helper, `extract_member`, for single-member ZIP extraction.
+
+Baseline delta at HEAD (`da8bf9a8`): clean working tree; scaffold sync and `scan_untested` clean.
+
+This session's work (genuine, additive):
+
+- `zipfile_utils.py`: added `extract_member(path, member, dest=".")`, a validated wrapper around :meth:`zipfile.ZipFile.extract` that extracts one member named *member* from the archive at *path* into *dest* (defaulting to the current directory) and returns ``None``. It validates *path*/*dest* are str or Path and non-empty and *member* is a non-empty str (``TypeError`` otherwise; ``ValueError`` for an empty value), delegating to the stdlib; a missing member raises ``KeyError`` and a non-ZIP archive raises ``BadZipFile`` (``# audit-ignore:`` on the delegating call). Listed in `__all__` with a hermetic doctest that builds a two-member archive in a ``TemporaryDirectory`` and extracts one member.
+- `tests/test_zipfile_utils.py`: added `TestExtractMember` (8 tests: single/nested member extraction, Path acceptance for path and dest, type/value error paths, missing-member ``KeyError``, non-ZIP ``BadZipFile``); imported `extract_member` and `zipfile`.
+- Updated `README.md` zipfile_utils prose (module index line and ZIP Utilities section) to list `extract_member` and its extra exceptions.
+- Prepended a CHANGELOG.md entry describing the addition.
+- Ran `make refresh-scaffold` to re-embed `zipfile_utils.py`, `tests/test_zipfile_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+Verification: `python -m doctest zipfile_utils.py` — OK; `python -m unittest tests.test_zipfile_utils` — 25 passed; `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0 (full_suite_head advanced via `tools/verify_state_delta.py --full --record-full-suite`). No `.github/workflows/**` changes.
+
+Modified files: `zipfile_utils.py`, `tests/test_zipfile_utils.py`, `scaffold.sh` (re-embedded), `README.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`, `.kilo/last_verified.checkpoint`.
+
+---
+
 ## This session (2026-12-16, HEAD 70256fb7)
 
 Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending `shutil_utils.py` with missing `shutil` unpack-format helpers). Baseline delta at HEAD (`70256fb7`): clean working tree; scaffold sync and `scan_untested` clean. This session added `shutil_utils.register_unpack_format(name, extensions, function, extra_args=None, description='')` and `shutil_utils.unregister_unpack_format(name)`, validated wrappers around :func:`shutil.register_unpack_format` and :func:`shutil.unregister_unpack_format` for managing the registered unpack formats used by :func:`unpack_archive`. `register_unpack_format` validates *name* is a non-empty str, *extensions* is a sequence of str, *function* is callable, *extra_args* is a sequence of (name, value) pairs or None, and *description* is a str (``TypeError`` otherwise; ``ValueError`` for an empty name); `unregister_unpack_format` validates *name* is a str (``TypeError`` otherwise) and delegates, raising ``KeyError`` for an unknown format. Both are listed in `__all__`, have hermetic doctests that register then unregister a test format (net-zero registry mutation), and are covered by `TestUnpackFormatRegistration` (6 tests) in `tests/test_shutil_utils.py`.

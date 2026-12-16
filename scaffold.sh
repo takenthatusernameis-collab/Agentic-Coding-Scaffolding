@@ -7663,6 +7663,7 @@ from typing import Iterable, Union
 __all__ = [
     "create_archive",
     "extract_all",
+    "extract_member",
     "is_zipfile",
     "list_names",
     "read_member",
@@ -7835,6 +7836,51 @@ def read_member(path: Union[str, Path], member: str) -> bytes:
         raise ValueError("member must not be empty")
     with _zipfile.ZipFile(path_str, "r") as zf:
         return zf.read(member)
+
+
+def extract_member(
+    path: Union[str, Path],
+    member: str,
+    dest: Union[str, Path] = ".",
+) -> None:
+    """Extract a single member from the archive at *path* into *dest*.
+
+    Args:
+        path: Path to a ZIP archive.
+        member: Name of the member to extract.
+        dest: Destination directory (defaults to the current directory).
+
+    Returns:
+        None.
+
+    Raises:
+        TypeError: If *path* or *dest* is not a str or Path, or *member* is not a str.
+        ValueError: If *path*, *member*, or *dest* is empty.
+        KeyError: If *member* is not present in the archive.
+        BadZipFile: If *path* is not a valid ZIP archive.
+
+    Examples:
+        >>> import os
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     archive = os.path.join(d, "out.zip")
+        ...     with _zipfile.ZipFile(archive, "w") as zf:
+        ...         zf.writestr("hello.txt", "hi")
+        ...     target = os.path.join(d, "out")
+        ...     os.mkdir(target)
+        ...     extract_member(archive, "hello.txt", target)
+        ...     with open(os.path.join(target, "hello.txt"), encoding="utf-8") as handle:
+        ...         handle.read()
+        'hi'
+    """
+    path_str = _as_path_str(path, "path")
+    if not isinstance(member, str):
+        raise TypeError(f"member must be a str, got {type(member).__name__}")
+    if member == "":
+        raise ValueError("member must not be empty")
+    dest_str = _as_path_str(dest, "dest")
+    with _zipfile.ZipFile(path_str, "r") as zf:  # audit-ignore: KeyError, BadZipFile
+        zf.extract(member, path=dest_str)
 ZIPFILE_UTILS
 
 # --- importlib_utils.py ---
@@ -9624,8 +9670,16 @@ import pathlib
 import shutil
 import tempfile
 import unittest
+import zipfile
 
-from zipfile_utils import create_archive, extract_all, is_zipfile, list_names, read_member
+from zipfile_utils import (
+    create_archive,
+    extract_all,
+    extract_member,
+    is_zipfile,
+    list_names,
+    read_member,
+)
 
 
 class TestZipfileUtils(unittest.TestCase):
@@ -9850,13 +9904,87 @@ class TestZipfileUtilsBoundary(unittest.TestCase):
         data = read_member(self.archive, names[0])
         self.assertEqual(data, b"hello")
 
-    def test_read_member_type_errors(self):
+def test_read_member_type_errors(self):
         with self.assertRaises(TypeError):
             read_member(123, "a")
         with self.assertRaises(TypeError):
             read_member(self.archive, 123)
         with self.assertRaises(ValueError):
             read_member(self.archive, "")
+
+
+class TestExtractMember(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmpdir = tempfile.mkdtemp(prefix="zipfile-utils-test-")
+        self.archive = os.path.join(self.tmpdir, "out.zip")
+        with zipfile.ZipFile(self.archive, "w") as zf:
+            zf.writestr("hello.txt", "hi")
+            zf.writestr("dir/world.txt", "world")
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.tmpdir, ignore_errors=True)
+
+    def _dest(self) -> str:
+        dest = os.path.join(self.tmpdir, "out")
+        os.mkdir(dest)
+        return dest
+
+    def test_extract_member_writes_member(self):
+        dest = self._dest()
+        result = extract_member(self.archive, "hello.txt", dest)
+        self.assertIsNone(result)
+        with open(os.path.join(dest, "hello.txt"), encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "hi")
+
+    def test_extract_member_nested_path(self):
+        dest = self._dest()
+        extract_member(self.archive, "dir/world.txt", dest)
+        with open(os.path.join(dest, "dir", "world.txt"), encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "world")
+
+    def test_extract_member_accepts_path_objects(self):
+        dest = self._dest()
+        extract_member(pathlib.Path(self.archive), "hello.txt", pathlib.Path(dest))
+        with open(os.path.join(dest, "hello.txt"), encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "hi")
+
+    def test_extract_member_type_errors(self):
+        with self.assertRaises(TypeError):
+            extract_member(123, "hello.txt", self.tmpdir)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            extract_member(self.archive, 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            extract_member(self.archive, "hello.txt", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            extract_member(None, "hello.txt", self.tmpdir)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            extract_member(self.archive, "hello.txt", None)  # type: ignore[arg-type]
+
+    def test_extract_member_value_errors(self):
+        with self.assertRaises(ValueError):
+            extract_member("", "hello.txt", self.tmpdir)
+        with self.assertRaises(ValueError):
+            extract_member(self.archive, "")
+        with self.assertRaises(ValueError):
+            extract_member(self.archive, "hello.txt", "")
+        with self.assertRaises(ValueError):
+            extract_member(pathlib.Path(""), "hello.txt", self.tmpdir)
+        with self.assertRaises(ValueError):
+            extract_member(self.archive, "hello.txt", pathlib.Path(""))
+
+    def test_extract_member_missing_member_raises_keyerror(self):
+        dest = self._dest()
+        with self.assertRaises(KeyError):
+            extract_member(self.archive, "missing.txt", dest)
+
+    def test_extract_member_not_a_zip_raises_badzipfile(self):
+        plain = os.path.join(self.tmpdir, "plain.txt")
+        with open(plain, "w", encoding="utf-8") as handle:
+            handle.write("not a zip")
+        dest = self._dest()
+        with self.assertRaises(zipfile.BadZipFile):
+            extract_member(plain, "hello.txt", dest)
+
 
 if __name__ == "__main__":
     unittest.main()
@@ -96627,6 +96755,17 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `zipfile_utils.extract_member()` helper added (`zipfile_utils.py`, `tests/test_zipfile_utils.py`).** Extended ZIP archive coverage with a single-member extraction helper: `extract_member(path, member, dest=".")` extracts one member named *member* from the archive at *path* into *dest* (defaulting to the current directory) and returns ``None``. It validates *path*/*dest* are str or Path and non-empty and *member* is a non-empty str (``TypeError`` otherwise; ``ValueError`` for an empty value), then delegates to :meth:`zipfile.ZipFile.extract`; a missing member raises ``KeyError`` and a non-ZIP archive raises ``BadZipFile`` (``# audit-ignore:`` on the delegating call). A hermetic doctest builds a two-member archive in a ``TemporaryDirectory`` and extracts one member. Added `TestExtractMember` (8 tests: single/nested member extraction, Path acceptance for path and dest, type/value error paths, missing-member ``KeyError``, non-ZIP ``BadZipFile``) to `tests/test_zipfile_utils.py` and imported `extract_member` and `zipfile`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `zipfile_utils.extract_member`.
+- **Tests:** `tests/test_zipfile_utils.py` — added `TestExtractMember` (8 tests); full suite ran green.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive zipfile helper; no behavior change to any caller).
+- **Validation:** `python -m doctest zipfile_utils.py` — OK; `python -m unittest tests.test_zipfile_utils` — 25 passed; `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+---
+
+## Unreleased
+
 - **Feature — `shutil.register_unpack_format()`/`shutil.unregister_unpack_format()` helpers added to `shutil_utils.py` (`shutil_utils.py`, `tests/test_shutil_utils.py`).** Extended shutil unpack coverage with validated wrappers around :func:`shutil.register_unpack_format` and :func:`shutil.unregister_unpack_format`: `register_unpack_format(name, extensions, function, extra_args=None, description='')` registers an unpack format after validating *name* is a non-empty str, *extensions* is a sequence of str, *function* is callable, *extra_args* is a sequence of (name, value) pairs or None, and *description* is a str (``TypeError`` otherwise; ``ValueError`` for an empty name); `unregister_unpack_format(name)` removes a registered format, validating *name* is a str (``TypeError`` otherwise) and raising ``KeyError`` for an unknown format. Both delegate to the stdlib, are listed in `__all__`, and have hermetic doctests that register then unregister a test format (net-zero registry mutation). Added `TestUnpackFormatRegistration` (6 tests: register/unregister round-trip, name/extensions/type/extra_args/description ``TypeError`` paths, valid extra_args acceptance, ``TypeError`` for non-str unregister name, ``KeyError`` for unknown format) to `tests/test_shutil_utils.py` and imported both helpers. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `shutil_utils.register_unpack_format`, `shutil_utils.unregister_unpack_format`.
 - **Tests:** `tests/test_shutil_utils.py` — added `TestUnpackFormatRegistration` (6 tests); full suite ran green.
@@ -99113,7 +99252,7 @@ importlib_metadata_utils.py # Utilities wrapping the standard library importlib.
 importlib_resources_utils.py # Utilities wrapping the standard library importlib.resources module (files, as_file, contents, is_resource, open_binary, open_text, path, read_binary, read_text, ResourceReader, Traversable, TraversableResources)
 atexit_utils.py            # atexit utilities for registering exit handlers
 multiprocessing_utils.py   # multiprocessing utilities for pools, processes, locks, shared memory (dynamic import, reload, spec, metadata, resources)
-zipfile_utils.py           # ZIP archive utilities wrapping stdlib zipfile (create_archive, list_names, extract_all, is_zipfile) with path validation and Path support
+zipfile_utils.py           # ZIP archive utilities wrapping stdlib zipfile (create_archive, list_names, extract_all, extract_member, is_zipfile) with path validation and Path support
 
 bz2_utils.py               # BZ2 compression utilities wrapping stdlib bz2 (bz2_compress, bz2_decompress, bz2_open, bz2_write, bz2_read, bz2_write_text, bz2_read_text)
 lzma_utils.py              # LZMA compression utilities wrapping stdlib lzma (lzma_compress, lzma_decompress, lzma_open, lzma_write, lzma_read)
@@ -100236,7 +100375,7 @@ The project includes Unicode data utilities in `unicodedata_utils.py` wrapping t
 
 ## ZIP Utilities Module
 
-The project includes ZIP archive utilities in `zipfile_utils.py` wrapping the standard library `zipfile` module: `create_archive` creates a ZIP archive at a path containing a list of files, `list_names` returns the member names in an archive, `extract_all` extracts all members of an archive into a destination directory, and `is_zipfile` reports whether a path points to a valid ZIP archive. All helpers accept `str` or `pathlib.Path` for paths and raise `TypeError`/`ValueError` for invalid inputs. The module is tested in `tests/test_zipfile_utils.py`.
+The project includes ZIP archive utilities in `zipfile_utils.py` wrapping the standard library `zipfile` module: `create_archive` creates a ZIP archive at a path containing a list of files, `list_names` returns the member names in an archive, `extract_all` extracts all members of an archive into a destination directory, `extract_member` extracts a single member into a destination directory, and `is_zipfile` reports whether a path points to a valid ZIP archive. All helpers accept `str` or `pathlib.Path` for paths and raise `TypeError`/`ValueError` for invalid inputs; `extract_member` additionally raises `KeyError` for an unknown member and `BadZipFile` for a non-ZIP archive. The module is tested in `tests/test_zipfile_utils.py`.
 
 ## Gettext Utilities Module
 

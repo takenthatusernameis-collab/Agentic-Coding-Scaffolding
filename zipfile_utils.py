@@ -13,6 +13,7 @@ from typing import Iterable, Union
 __all__ = [
     "create_archive",
     "extract_all",
+    "extract_member",
     "is_zipfile",
     "list_names",
     "read_member",
@@ -185,3 +186,48 @@ def read_member(path: Union[str, Path], member: str) -> bytes:
         raise ValueError("member must not be empty")
     with _zipfile.ZipFile(path_str, "r") as zf:
         return zf.read(member)
+
+
+def extract_member(
+    path: Union[str, Path],
+    member: str,
+    dest: Union[str, Path] = ".",
+) -> None:
+    """Extract a single member from the archive at *path* into *dest*.
+
+    Args:
+        path: Path to a ZIP archive.
+        member: Name of the member to extract.
+        dest: Destination directory (defaults to the current directory).
+
+    Returns:
+        None.
+
+    Raises:
+        TypeError: If *path* or *dest* is not a str or Path, or *member* is not a str.
+        ValueError: If *path*, *member*, or *dest* is empty.
+        KeyError: If *member* is not present in the archive.
+        BadZipFile: If *path* is not a valid ZIP archive.
+
+    Examples:
+        >>> import os
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     archive = os.path.join(d, "out.zip")
+        ...     with _zipfile.ZipFile(archive, "w") as zf:
+        ...         zf.writestr("hello.txt", "hi")
+        ...     target = os.path.join(d, "out")
+        ...     os.mkdir(target)
+        ...     extract_member(archive, "hello.txt", target)
+        ...     with open(os.path.join(target, "hello.txt"), encoding="utf-8") as handle:
+        ...         handle.read()
+        'hi'
+    """
+    path_str = _as_path_str(path, "path")
+    if not isinstance(member, str):
+        raise TypeError(f"member must be a str, got {type(member).__name__}")
+    if member == "":
+        raise ValueError("member must not be empty")
+    dest_str = _as_path_str(dest, "dest")
+    with _zipfile.ZipFile(path_str, "r") as zf:  # audit-ignore: KeyError, BadZipFile
+        zf.extract(member, path=dest_str)
