@@ -14,6 +14,7 @@ from collections.abc import Mapping
 from typing import IO, Any, Callable, Dict, Iterator, Optional, Sequence
 
 __all__: list[str] = [
+    "abspath",
     "access",
     "chdir",
     "chmod",
@@ -236,6 +237,36 @@ def access(path: str, mode: int) -> bool:
     if mode < 0:
         raise ValueError("mode must be non-negative")
     return os.access(path, mode)
+
+
+def abspath(path: str) -> str:
+    """Return the absolute version of *path*.
+
+    Delegates to :func:`os.path.abspath`, which normalizes *path* and makes
+    it absolute by prepending the current working directory if necessary.
+    Unlike :func:`realpath`, this does not resolve symbolic links.
+
+    Args:
+        path: The path to make absolute.
+
+    Returns:
+        The absolute path as a string.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os
+        >>> abspath(".") == os.path.abspath(".")
+        True
+        >>> abspath("..") == os.path.abspath("..")
+        True
+        >>> abspath("/already/absolute") == "/already/absolute"
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.abspath(path)
 
 
 def get_platform_info() -> Dict[str, Any]:

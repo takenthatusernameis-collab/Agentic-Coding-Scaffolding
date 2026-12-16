@@ -17,6 +17,7 @@ from os_utils import (
     WSTOPSIG,
     WTERMSIG,
     access,
+    abspath,
     chdir,
     chmod,
     chown,
@@ -228,6 +229,27 @@ class TestAccess(unittest.TestCase):
     def test_access_value_error_mode(self) -> None:
         with self.assertRaises(ValueError):
             access(str(self.path), -1)
+
+
+class TestAbspath(unittest.TestCase):
+    def test_abspath_relative(self) -> None:
+        import os
+        self.assertEqual(abspath("."), os.path.abspath("."))
+        self.assertEqual(abspath(".."), os.path.abspath(".."))
+
+    def test_abspath_absolute(self) -> None:
+        self.assertEqual(abspath("/already/absolute"), "/already/absolute")
+        self.assertEqual(abspath("/"), "/")
+
+    def test_abspath_type_error(self) -> None:
+        with self.assertRaises(TypeError):
+            abspath(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            abspath(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            abspath(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            abspath(b"path")  # type: ignore[arg-type]
 
 
 class TestGetPlatformInfo(unittest.TestCase):
