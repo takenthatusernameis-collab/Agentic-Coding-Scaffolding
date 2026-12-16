@@ -1,3 +1,20 @@
+## This session (2026-12-16, HEAD 3c7f4c33)
+
+Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper). Baseline delta at HEAD (`3c7f4c33`): clean working tree; scaffold sync and `scan_untested` clean. This session added `os_utils.expandvars(path)`, a validated wrapper around :func:`os.path.expandvars` that expands ``$var``/``${var}`` environment references (unknown variables left unchanged) without expanding ``~`` or making the path absolute (``TypeError`` for non-str), listed in `__all__`, with a hermetic doctest (plain path, unknown variable, stdlib comparison — no ``os.environ`` mutation).
+
+This session's work (genuine, additive):
+
+- `os_utils.py`: added `expandvars(path)`, a validated wrapper around :func:`os.path.expandvars` (``TypeError`` for a non-str including ``bool``/``bytes``), delegates to :func:`os.path.expandvars`, is listed in `__all__`, and has a hermetic doctest.
+- `tests/test_os_utils.py`: added `TestExpandvars` (5 tests: ``$var`` expansion, ``${var}`` expansion, unknown variable left unchanged, plain/empty path, ``TypeError`` for invalid types); imported `expandvars`.
+- Updated `README.md` os_utils prose to list `expandvars`.
+- Prepended a CHANGELOG.md entry describing the extension.
+- Ran `make refresh-scaffold` to re-embed `os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`, and `PROJECT_STATUS.md`.
+
+Verification: `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — 718 ran (2 skipped); `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python -m unittest discover tests/` — exit 0 (15322 ran, 6 skipped); `full_suite_head` advanced to HEAD (`3c7f4c33`) via `tools/verify_state_delta.py --full --record-full-suite`. No `.github/workflows/**` changes.
+
+Modified files: `os_utils.py`, `tests/test_os_utils.py`, `scaffold.sh` (re-embedded), `README.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `.kilo/next_task.md`, `.kilo/last_verified.checkpoint`.
+
+---
 ## This session (2026-12-16, HEAD 9ed8d5eb)
 
 Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused — the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper). Baseline delta at HEAD (`9ed8d5eb`): clean working tree; scaffold sync and `scan_untested` clean. This session added `os_utils.normpath(path)`, a validated wrapper around :func:`os.path.normpath` that collapses redundant separators and up-level references without resolving symlinks (``TypeError`` for non-str), listed in `__all__`, with a hermetic doctest.

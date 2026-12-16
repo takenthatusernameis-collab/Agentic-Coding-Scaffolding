@@ -32,6 +32,7 @@ from os_utils import (
     eventfd_read,
     eventfd_write,
     expand_path,
+    expandvars,
     fchdir,
     fchmod,
     fchown,
@@ -443,6 +444,38 @@ class TestNormpath(unittest.TestCase):
             normpath(123)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             normpath(True)  # type: ignore[arg-type]
+
+
+class TestExpandvars(unittest.TestCase):
+    def test_expandvars_expands_dollar_var(self):
+        with mock.patch.dict(os.environ, {"OS_UTILS_TEST_ROOT": "/srv/app"}):
+            self.assertEqual(expandvars("$OS_UTILS_TEST_ROOT/data"), "/srv/app/data")
+
+    def test_expandvars_expands_braced_var(self):
+        with mock.patch.dict(os.environ, {"OS_UTILS_TEST_ROOT": "/srv/app"}):
+            self.assertEqual(expandvars("${OS_UTILS_TEST_ROOT}/data"), "/srv/app/data")
+
+    def test_expandvars_unknown_var_left_unchanged(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("OS_UTILS_MISSING_TEST_VAR", None)
+            self.assertEqual(
+                expandvars("$OS_UTILS_MISSING_TEST_VAR/data"),
+                "$OS_UTILS_MISSING_TEST_VAR/data",
+            )
+
+    def test_expandvars_plain_and_empty(self):
+        self.assertEqual(expandvars("plain/path"), "plain/path")
+        self.assertEqual(expandvars(""), "")
+
+    def test_expandvars_type_error(self):
+        with self.assertRaises(TypeError):
+            expandvars(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            expandvars(True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            expandvars(None)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            expandvars(b"$HOME")  # type: ignore[arg-type]
 
 
 class TestScandir(unittest.TestCase):

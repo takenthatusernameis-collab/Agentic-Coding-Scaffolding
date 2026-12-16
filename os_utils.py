@@ -30,6 +30,7 @@ __all__: list[str] = [
     "eventfd_read",
     "eventfd_write",
     "expand_path",
+    "expandvars",
     "find_executable",
     "fspath",
     "fchdir",
@@ -375,6 +376,37 @@ def expand_path(path: str) -> str:
     expanded = os.path.expanduser(path)
     expanded = os.path.expandvars(expanded)
     return os.path.abspath(expanded)
+
+
+def expandvars(path: str) -> str:
+    """Return *path* with environment variables expanded.
+
+    Delegates to :func:`os.path.expandvars`, which replaces variables of
+    the form ``$var`` and ``${var}`` with their values from the process
+    environment, leaving unknown variables unchanged. Unlike
+    :func:`expand_path`, it does not expand ``~`` or make the path absolute.
+
+    Args:
+        path: The path to expand.
+
+    Returns:
+        The path with environment variables expanded, as a string.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os
+        >>> expandvars("plain/path")
+        'plain/path'
+        >>> expandvars("$OS_UTILS_EXPANDVARS_MISSING_VAR/test")
+        '$OS_UTILS_EXPANDVARS_MISSING_VAR/test'
+        >>> expandvars("$HOME/test") == os.path.expandvars("$HOME/test")
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.expandvars(path)
 
 
 def is_executable(path: str) -> bool:
