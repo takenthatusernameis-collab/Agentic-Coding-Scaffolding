@@ -37,6 +37,7 @@ __all__: list[str] = [
     "expand_path",
     "expanduser",
     "expandvars",
+    "exists",
     "find_executable",
     "fspath",
     "fchdir",
@@ -55,6 +56,8 @@ __all__: list[str] = [
     "get_cpu_count",
     "get_cwd",
     "get_disk_usage",
+    "getmtime",
+    "getsize",
     "get_blocking",
     "get_env_var",
     "get_egid",
@@ -407,6 +410,68 @@ def get_disk_usage(path: str = "/") -> Dict[str, int]:
     }
 
 
+def getsize(path: str) -> int:
+    """Return the size of *path* in bytes.
+
+    Delegates to :func:`os.path.getsize`, which returns the size of the file
+    at *path* in bytes.
+
+    Args:
+        path: Path to the file.
+
+    Returns:
+        The size of the file in bytes as an int.
+
+    Raises:
+        TypeError: If *path* is not a string.
+        OSError: If the file does not exist or cannot be accessed.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     with open(f, "w") as fp:
+        ...         _ = fp.write("hello")
+        ...     getsize(f)
+        5
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.getsize(path)
+
+
+def getmtime(path: str) -> float:
+    """Return the last modification time of *path*.
+
+    Delegates to :func:`os.path.getmtime`, which returns the time of last
+    modification of *path* as a floating-point number of seconds since the
+    epoch.
+
+    Args:
+        path: Path to the file.
+
+    Returns:
+        The last modification time as a float.
+
+    Raises:
+        TypeError: If *path* is not a string.
+        OSError: If the file does not exist or cannot be accessed.
+
+    Examples:
+        >>> import os, tempfile, time
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     with open(f, "w") as fp:
+        ...         _ = fp.write("data")
+        ...     mtime = getmtime(f)
+        ...     isinstance(mtime, float) and mtime > 0
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.getmtime(path)
+
+
 def get_terminal_size(fallback: Optional[tuple[int, int]] = None) -> Dict[str, int]:
     """Return the terminal size as a ``{"columns", "lines"}`` dictionary.
 
@@ -552,6 +617,42 @@ def expanduser(path: str) -> str:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     return os.path.expanduser(path)
+
+
+def exists(path: str) -> bool:
+    """Return ``True`` if *path* exists.
+
+    Delegates to :func:`os.path.exists`, which returns ``True`` if *path*
+    refers to an existing path (file, directory, or symbolic link) and
+    ``False`` otherwise. Unlike :func:`isfile` and :func:`isdir`, it does not
+    distinguish between files and directories; unlike :func:`lexists`, it
+    returns ``False`` for a broken symbolic link whose target is missing.
+
+    Args:
+        path: Path to check.
+
+    Returns:
+        ``True`` if *path* exists, ``False`` otherwise.
+
+    Raises:
+        TypeError: If *path* is not a string.
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     exists(f)
+        False
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     with open(f, "w") as fp:
+        ...         _ = fp.write("data")
+        ...     exists(f)
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    return os.path.exists(path)
 
 
 def isabs(path: str) -> bool:

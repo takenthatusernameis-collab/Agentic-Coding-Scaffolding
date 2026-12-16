@@ -39,6 +39,7 @@ from os_utils import (
     expand_path,
     expanduser,
     expandvars,
+    exists,
     fchdir,
     fchmod,
     fchown,
@@ -58,6 +59,8 @@ from os_utils import (
     get_cpu_count,
     get_cwd,
     get_disk_usage,
+    getmtime,
+    getsize,
     get_egid,
     get_env_var,
     get_euid,
@@ -797,6 +800,40 @@ class TestWalk(unittest.TestCase):
             self.assertIsInstance(errors[0], OSError)
 
 
+class TestExists(unittest.TestCase):
+    def test_exists_false_for_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = os.path.join(tmp, "missing.txt")
+            self.assertFalse(exists(missing))
+
+    def test_exists_true_for_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                _ = fp.write("data")
+            self.assertTrue(exists(f))
+
+    def test_exists_true_for_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertTrue(exists(tmp))
+
+    def test_exists_stdlib_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            self.assertEqual(exists(f), os.path.exists(f))
+            with open(f, "w") as fp:
+                _ = fp.write("data")
+            self.assertEqual(exists(f), os.path.exists(f))
+
+    def test_exists_type_error(self):
+        with self.assertRaises(TypeError):
+            exists(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            exists(b"path")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            exists(True)  # type: ignore[arg-type]
+
+
 class TestGetDiskUsage(unittest.TestCase):
     def test_get_disk_usage(self):
         usage = get_disk_usage("/")
@@ -816,6 +853,59 @@ class TestGetDiskUsage(unittest.TestCase):
     def test_get_disk_usage_not_found(self):
         with self.assertRaises(FileNotFoundError):
             get_disk_usage("/nonexistent/os_utils/path/xyz")
+
+
+class TestGetmtime(unittest.TestCase):
+    def test_getmtime_returns_positive_float(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                _ = fp.write("data")
+            mtime = getmtime(f)
+            self.assertIsInstance(mtime, float)
+            self.assertGreater(mtime, 0)
+
+    def test_getmtime_stdlib_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                _ = fp.write("data")
+            self.assertEqual(getmtime(f), os.path.getmtime(f))
+
+    def test_getmtime_type_error(self):
+        with self.assertRaises(TypeError):
+            getmtime(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            getmtime(b"path")  # type: ignore[arg-type]
+
+
+class TestGetsize(unittest.TestCase):
+    def test_getsize_returns_byte_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                _ = fp.write("hello")
+            self.assertEqual(getsize(f), 5)
+
+    def test_getsize_empty_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "empty.txt")
+            with open(f, "w"):
+                pass
+            self.assertEqual(getsize(f), 0)
+
+    def test_getsize_stdlib_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = os.path.join(tmp, "file.txt")
+            with open(f, "w") as fp:
+                _ = fp.write("hello world")
+            self.assertEqual(getsize(f), os.path.getsize(f))
+
+    def test_getsize_type_error(self):
+        with self.assertRaises(TypeError):
+            getsize(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            getsize(b"path")  # type: ignore[arg-type]
 
 
 class TestGetTerminalSize(unittest.TestCase):
