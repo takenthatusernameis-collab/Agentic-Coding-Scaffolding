@@ -172,3 +172,112 @@ def test_delocalize_type_error():
         pass
     else:
         raise AssertionError("expected TypeError")
+
+
+def test_localeconv_returns_dict():
+    assert isinstance(locale_utils.localeconv(), dict)
+
+
+def test_localeconv_delegates():
+    with mock.patch.object(locale_utils.locale, "localeconv", return_value={"decimal_point": "."}):
+        assert locale_utils.localeconv() == {"decimal_point": "."}
+
+
+def test_nl_langinfo_returns_str():
+    assert isinstance(locale_utils.nl_langinfo(locale_utils.locale.CODESET), str)
+
+
+def test_nl_langinfo_delegates():
+    with mock.patch.object(
+        locale_utils.locale, "nl_langinfo", return_value="UTF-8"
+    ) as fake:
+        assert locale_utils.nl_langinfo(locale_utils.locale.CODESET) == "UTF-8"
+    fake.assert_called_once_with(locale_utils.locale.CODESET)
+
+
+def test_nl_langinfo_type_error():
+    try:
+        locale_utils.nl_langinfo("codeset")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_nl_langinfo_rejects_bool():
+    try:
+        locale_utils.nl_langinfo(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_setlocale_returns_str():
+    assert isinstance(locale_utils.setlocale(locale_utils.locale.LC_CTYPE), str)
+
+
+def test_setlocale_delegates():
+    with mock.patch.object(
+        locale_utils.locale, "setlocale", return_value="en_US.UTF-8"
+    ) as fake:
+        assert (
+            locale_utils.setlocale(locale_utils.locale.LC_CTYPE, "en_US.UTF-8")
+            == "en_US.UTF-8"
+        )
+    fake.assert_called_once_with(locale_utils.locale.LC_CTYPE, "en_US.UTF-8")
+
+
+def test_setlocale_none_locale_queries():
+    with mock.patch.object(
+        locale_utils.locale, "setlocale", return_value="en_US.UTF-8"
+    ) as fake:
+        assert locale_utils.setlocale(locale_utils.locale.LC_CTYPE) == "en_US.UTF-8"
+    fake.assert_called_once_with(locale_utils.locale.LC_CTYPE, None)
+
+
+def test_setlocale_locale_tuple():
+    with mock.patch.object(
+        locale_utils.locale, "setlocale", return_value="en_US.UTF-8"
+    ) as fake:
+        assert (
+            locale_utils.setlocale(locale_utils.locale.LC_CTYPE, ("en_US", "UTF-8"))
+            == "en_US.UTF-8"
+        )
+    fake.assert_called_once_with(locale_utils.locale.LC_CTYPE, ("en_US", "UTF-8"))
+
+
+def test_setlocale_category_type_error():
+    try:
+        locale_utils.setlocale("LC_CTYPE")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_setlocale_category_rejects_bool():
+    try:
+        locale_utils.setlocale(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_setlocale_locale_type_error():
+    try:
+        locale_utils.setlocale(locale_utils.locale.LC_CTYPE, 123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_setlocale_locale_tuple_non_str_element_type_error():
+    try:
+        locale_utils.setlocale(locale_utils.locale.LC_CTYPE, ("en_US", 123))  # type: ignore[list-item]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")

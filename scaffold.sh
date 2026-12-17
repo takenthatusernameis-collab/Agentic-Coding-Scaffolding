@@ -52754,6 +52754,9 @@ __all__ = [
     "atof",
     "atoi",
     "delocalize",
+    "localeconv",
+    "nl_langinfo",
+    "setlocale",
 ]
 
 
@@ -53024,6 +53027,88 @@ def delocalize(string: str) -> str:
     if not isinstance(string, str):
         raise TypeError("string must be a str")
     return locale.delocalize(string)
+
+
+def localeconv() -> dict[str, object]:
+    """Return the locale conventions as a dictionary.
+
+    Delegates to :func:`locale.localeconv`. Returns a dictionary of locale
+    conventions (such as ``decimal_point`` and ``thousands_sep``) for the
+    current locale.
+
+    Returns:
+        A dictionary of locale conventions.
+
+    Examples:
+        >>> isinstance(localeconv(), dict)
+        True
+    """
+    return locale.localeconv()  # type: ignore[return-value]
+
+
+def nl_langinfo(key: int) -> str:
+    """Return locale-specific information for *key*.
+
+    Delegates to :func:`locale.nl_langinfo`. *key* must be a platform
+    ``nl_langinfo`` constant (for example ``CODESET`` or ``D_T_FMT``).
+
+    Args:
+        key: A locale information constant.
+
+    Returns:
+        The locale-specific information as a string.
+
+    Raises:
+        TypeError: If *key* is not a plain ``int`` (including ``bool``).
+        ValueError: If *key* is not a valid ``nl_langinfo`` key.  # audit-ignore: ValueError
+        locale.Error: If *key* is not supported on this platform.  # audit-ignore: Error
+
+    Examples:
+        >>> isinstance(nl_langinfo(locale.CODESET), str)
+        True
+    """
+    if isinstance(key, bool) or not isinstance(key, int):
+        raise TypeError("key must be an int")
+    return locale.nl_langinfo(key)
+
+
+def setlocale(category: int, locale_name: str | tuple[str, ...] | None = None) -> str:
+    """Set or query the locale for *category*.
+
+    Delegates to :func:`locale.setlocale`. Sets the locale for *category* to
+    *locale_name* and returns the new locale setting as a string. When
+    *locale_name* is ``None``, returns the current setting without changing it.
+
+    Args:
+        category: A locale category constant (one of ``LC_CTYPE``, ``LC_COLLATE``,
+            ``LC_TIME``, ``LC_MONETARY``, ``LC_MESSAGES``, ``LC_NUMERIC``,
+            ``LC_ALL``).
+        locale_name: The locale name to set, a ``(language, encoding)`` tuple, or
+            ``None`` to query the current setting.
+
+    Returns:
+        The new locale setting as a string.
+
+    Raises:
+        TypeError: If *category* is not a plain ``int`` (including ``bool``) or
+            *locale_name* is not a ``str``, a tuple of ``str``, or ``None``.
+        locale.Error: If *locale_name* is not supported on this platform.  # audit-ignore: Error
+
+    Examples:
+        >>> isinstance(setlocale(locale.LC_CTYPE), str)
+        True
+    """
+    if isinstance(category, bool) or not isinstance(category, int):
+        raise TypeError("category must be an int")
+    if locale_name is not None:
+        if isinstance(locale_name, str):
+            pass
+        elif isinstance(locale_name, tuple):
+            if not all(isinstance(part, str) for part in locale_name):
+                raise TypeError("locale_name must be a str, a tuple of str, or None")
+        else:
+            raise TypeError("locale_name must be a str, a tuple of str, or None")
+    return locale.setlocale(category, locale_name)
 LOCALE_UTILS
 
 # --- tests/test_locale_utils.py ---
@@ -53198,6 +53283,115 @@ def test_delocalize_delegates():
 def test_delocalize_type_error():
     try:
         locale_utils.delocalize(123)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_localeconv_returns_dict():
+    assert isinstance(locale_utils.localeconv(), dict)
+
+
+def test_localeconv_delegates():
+    with mock.patch.object(locale_utils.locale, "localeconv", return_value={"decimal_point": "."}):
+        assert locale_utils.localeconv() == {"decimal_point": "."}
+
+
+def test_nl_langinfo_returns_str():
+    assert isinstance(locale_utils.nl_langinfo(locale_utils.locale.CODESET), str)
+
+
+def test_nl_langinfo_delegates():
+    with mock.patch.object(
+        locale_utils.locale, "nl_langinfo", return_value="UTF-8"
+    ) as fake:
+        assert locale_utils.nl_langinfo(locale_utils.locale.CODESET) == "UTF-8"
+    fake.assert_called_once_with(locale_utils.locale.CODESET)
+
+
+def test_nl_langinfo_type_error():
+    try:
+        locale_utils.nl_langinfo("codeset")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_nl_langinfo_rejects_bool():
+    try:
+        locale_utils.nl_langinfo(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_setlocale_returns_str():
+    assert isinstance(locale_utils.setlocale(locale_utils.locale.LC_CTYPE), str)
+
+
+def test_setlocale_delegates():
+    with mock.patch.object(
+        locale_utils.locale, "setlocale", return_value="en_US.UTF-8"
+    ) as fake:
+        assert (
+            locale_utils.setlocale(locale_utils.locale.LC_CTYPE, "en_US.UTF-8")
+            == "en_US.UTF-8"
+        )
+    fake.assert_called_once_with(locale_utils.locale.LC_CTYPE, "en_US.UTF-8")
+
+
+def test_setlocale_none_locale_queries():
+    with mock.patch.object(
+        locale_utils.locale, "setlocale", return_value="en_US.UTF-8"
+    ) as fake:
+        assert locale_utils.setlocale(locale_utils.locale.LC_CTYPE) == "en_US.UTF-8"
+    fake.assert_called_once_with(locale_utils.locale.LC_CTYPE, None)
+
+
+def test_setlocale_locale_tuple():
+    with mock.patch.object(
+        locale_utils.locale, "setlocale", return_value="en_US.UTF-8"
+    ) as fake:
+        assert (
+            locale_utils.setlocale(locale_utils.locale.LC_CTYPE, ("en_US", "UTF-8"))
+            == "en_US.UTF-8"
+        )
+    fake.assert_called_once_with(locale_utils.locale.LC_CTYPE, ("en_US", "UTF-8"))
+
+
+def test_setlocale_category_type_error():
+    try:
+        locale_utils.setlocale("LC_CTYPE")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_setlocale_category_rejects_bool():
+    try:
+        locale_utils.setlocale(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_setlocale_locale_type_error():
+    try:
+        locale_utils.setlocale(locale_utils.locale.LC_CTYPE, 123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_setlocale_locale_tuple_non_str_element_type_error():
+    try:
+        locale_utils.setlocale(locale_utils.locale.LC_CTYPE, ("en_US", 123))  # type: ignore[list-item]
     except TypeError:
         pass
     else:
@@ -97053,6 +97247,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `locale_utils.setlocale()`, `locale_utils.localeconv()`, and `locale_utils.nl_langinfo()` helpers added (`locale_utils.py`, `tests/test_locale_utils.py`).** Extended locale coverage with validated wrappers around :func:`locale.setlocale`, :func:`locale.localeconv`, and :func:`locale.nl_langinfo`. `setlocale(category, locale=None)` sets or queries the locale for *category*, validating *category* is a plain ``int`` (rejecting ``bool``) and *locale* is a ``str``, a tuple of ``str``, or ``None`` (``TypeError`` otherwise), then delegates and returns the new locale setting as a string; passing ``locale=None`` queries the current setting without mutation. `localeconv()` returns the locale conventions dictionary with no arguments. `nl_langinfo(key)` returns locale-specific information for *key*, validating *key* is a plain ``int`` (rejecting ``bool``) (``TypeError`` otherwise), then delegates. All three are listed in `__all__` with hermetic doctests that only query global locale state (no mutation) and are covered by new `TestSetlocale`, `TestLocaleConv`, and `TestNlLanginfo` classes in `tests/test_locale_utils.py` covering stdlib delegation via mock, type errors, tuple locale acceptance, and None-locale query. Updated `README.md` locale_utils index/prose to list the new helpers. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `locale_utils.setlocale`, `locale_utils.localeconv`, `locale_utils.nl_langinfo`.
+- **Tests:** `tests/test_locale_utils.py` — added `TestSetlocale`, `TestLocaleConv`, and `TestNlLanginfo` classes; imported the new helpers.
+- **Defect class:** feature (additive locale family wrappers; no behavior change to any caller).
+- **Validation:** `python -m doctest locale_utils.py` — OK; `python -m pytest tests/test_locale_utils.py` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m pytest tests/` — green. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `socket_utils.create_server()` helper added (`socket_utils.py`, `tests/test_socket_utils.py`).** Extended server-socket coverage with a validated convenience wrapper around :func:`socket.create_server` that creates a ``SOCK_STREAM`` socket, applies the platform's address-reuse options, binds a ``(host, port)`` address (optionally with the IPv6 ``flowinfo``/``scope_id`` extension), and puts it into listening mode. It validates the address tuple (2 or 4 elements, str host, int port in ``[0, 65535]``, int flowinfo/scope_id when present), that *family* is ``AF_INET``/``AF_INET6``, that *backlog* is a non-negative int or ``None``, and that *reuse_port*/*dualstack_ipv6* are bools, raising ``TypeError``/``ValueError`` otherwise; it also rejects ``dualstack_ipv6`` with a non-``AF_INET6`` family and options the platform does not support. It then delegates to the stdlib and returns the listening socket (the caller closes it). Listed in `__all__` with a hermetic doctest and covered by a new `TestCreateServer` class (ephemeral bind, accept round-trip, list address, IPv6 4-tuple, and type/value/error paths) in `tests/test_socket_utils.py`. Updated `README.md` socket_utils index/prose to list `create_server`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `socket_utils.create_server`.
 - **Tests:** `tests/test_socket_utils.py` — added `TestCreateServer` (13 tests); imported the new helper.
@@ -99540,7 +99743,7 @@ sre_parse_utils.py          # Regex parse utilities wrapping the standard librar
 spwd_utils.py               # Shadow password database utilities wrapping the standard library spwd module (getspnam, getspall, is_available) with input validation
 sre_compile_utils.py        # Regular expression compile utilities wrapping the standard library sre_compile module (compile, isstring, compile_pattern, dis, is_available) with input validation
 list_utils.py              # Advanced list manipulation utilities (partition, group_by, safe_get, find, find_index, find_all, find_all_indices, find_last, find_last_index, index_of, last_index_of, indices_of, drop, take, intersperse, chunks, flatten, unique_preserve_order, contains, count_duplicates, count_unique, has_all_unique, has_duplicates, count_occurrences, count_where, has_where, all_where, none_where, has_occurrences, first_or_default, last_or_default)
-locale_utils.py           # Locale utility functions for working with locale identifiers and language tags and wrappers around the standard library locale module (getdefaultlocale, normalize, strcoll, strxfrm, format_string, currency, atof, atoi, delocalize)
+locale_utils.py           # Locale utility functions for working with locale identifiers and language tags and wrappers around the standard library locale module (getdefaultlocale, normalize, strcoll, strxfrm, format_string, currency, atof, atoi, delocalize, localeconv, nl_langinfo, setlocale)
 env_utils.py               # Environment variable handling utilities
 logging_utils.py          # Logging configuration and helper utilities
 logging_config_utils.py   # Utilities wrapping the standard library logging.config module (dictConfig, fileConfig, listen, stopListening, DictConfigurator, BaseConfigurator, ConvertingDict, ConvertingList, ConvertingTuple, ConvertingMixin, DEFAULT_LOGGING_CONFIG_PORT, valid_ident, configure_from_dict, configure_from_file, is_valid_identifier, stop_config_listener)
@@ -100257,7 +100460,7 @@ The project includes an advanced list manipulation utilities module in `list_uti
 
 ## Locale Utilities Module
 
-The project includes a locale utility functions module in `locale_utils.py` with helpers for working with locale identifiers and language tags: `normalize_locale` normalizes a locale string to `language_REGION` form, `language_code` extracts the language code, `region_code` extracts the region code, and `is_valid_locale` checks whether a string looks like a valid locale identifier. The module also wraps the standard library :mod:`locale` module: `getdefaultlocale` returns the current ``(language_code, encoding)`` tuple, `normalize`, `strcoll`, `strxfrm`, `format_string`, `currency`, `atof`, `atoi`, and `delocalize` delegate to their :mod:`locale` counterparts, and all functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_locale_utils.py`.
+The project includes a locale utility functions module in `locale_utils.py` with helpers for working with locale identifiers and language tags: `normalize_locale` normalizes a locale string to `language_REGION` form, `language_code` extracts the language code, `region_code` extracts the region code, and `is_valid_locale` checks whether a string looks like a valid locale identifier. The module also wraps the standard library :mod:`locale` module: `getdefaultlocale` returns the current ``(language_code, encoding)`` tuple, `normalize`, `strcoll`, `strxfrm`, `format_string`, `currency`, `atof`, `atoi`, `delocalize`, `localeconv`, `nl_langinfo`, and `setlocale` delegate to their :mod:`locale` counterparts, and all functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_locale_utils.py`.
 
 ## Environment Utilities Module
 

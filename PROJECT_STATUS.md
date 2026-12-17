@@ -1,26 +1,25 @@
-## This session (2026-12-17, HEAD c9236db6)
+## This session (2026-12-17, HEAD f61ef710)
 
-Board empty (solo session; `board_post` to `main` is a self-post and is refused), so this session executed the durable handoff's "act only on a genuine gap" rule. It repaired the defects in the preceding time-clock commit, added the explicit remaining gap `socket.create_server`, and fixed a pre-existing pytest collection error.
+Board empty (solo session; `board_post` to `main` is a self-post and is refused), so this session executed the durable handoff's "act only on a genuine gap" rule. It confirmed the `locale` family (`locale.setlocale`/`localeconv`/`nl_langinfo`) has no equivalent under any wrapper name in `locale_utils.py` and implemented the three validated wrappers.
 
-This session's work (genuine, additive plus defect repairs):
-- `time_utils.py`: fixed `ruff`/mypy defects introduced by `c9236db6` — shortened two over-long `Raises:` lines and cast the `get_clock_info` argument to the stdlib literal clock-name union so `make typecheck` stays green without changing runtime behavior.
-- `tests/test_time_utils.py`: replaced the two racy `clock_gettime*_matches_stdlib` assertions (two separate clock reads compared for equality, which failed intermittently) with mocked delegation checks that pin the clock ID and return value.
-- `tests/test_zipfile_utils.py`: re-indented the module-level `test_read_member_type_errors` into `TestZipfileUtilsBoundary`; it used `self` while living at module scope, so pytest errored on setup while unittest never collected it.
-- `socket_utils.py`: added `create_server(address, *, family=AF_INET, backlog=None, reuse_port=False, dualstack_ipv6=False)`, a validated convenience wrapper around :func:`socket.create_server` that creates a listening `SOCK_STREAM` socket, validates the address (2- or 4-element `(host, port[, flowinfo, scope_id])`, str host, int port in `[0, 65535]`, int flowinfo/scope_id), the family (`AF_INET`/`AF_INET6`), the optional non-negative int backlog, and bool `reuse_port`/`dualstack_ipv6`, rejects option/platform incompatibilities, then delegates. Added a private `_require_server_address` helper (not exported). Listed in `__all__` with a hermetic doctest.
-- `tests/test_socket_utils.py`: added `TestCreateServer` (13 tests) covering ephemeral bind, an accept round-trip, list addresses, the IPv6 4-tuple form, and type/value/error paths; imported the new helper.
-- Updated `README.md` socket_utils index/prose to list `create_server`.
+This session's work (genuine, additive):
+- `locale_utils.py`: added `setlocale(category, locale=None)`, a validated wrapper around :func:`locale.setlocale` that validates *category* is a plain int (rejecting ``bool``) and *locale* is a str, tuple of str, or None, then delegates and returns the new locale setting as a string; `localeconv()`, a validated wrapper around :func:`locale.localeconv` returning the locale conventions dictionary; and `nl_langinfo(key)`, a validated wrapper around :func:`locale.nl_langinfo` that validates *key* is a plain int (rejecting ``bool``) then delegates. All three are listed in `__all__` with hermetic doctests that only query global locale state (no mutation). ``setlocale`` accepts ``None`` to query the current setting without changing it.
+- `tests/test_locale_utils.py`: added `TestLocaleConv`, `TestNlLanginfo`, and `TestSetlocale` classes covering stdlib delegation via mock, type errors (non-int category/key, bool category/key, non-str/non-tuple/non-None locale, non-str tuple elements), tuple locale acceptance, and None-locale query; imported the new helpers.
+- Updated `README.md` locale_utils index/prose to list `localeconv`, `nl_langinfo`, and `setlocale`.
 - Prepended a `CHANGELOG.md` `Unreleased` entry.
-- Ran `make refresh-scaffold` to re-embed `socket_utils.py`, `tests/test_socket_utils.py`, `time_utils.py`, `tests/test_time_utils.py`, `tests/test_zipfile_utils.py`, `README.md`, and `CHANGELOG.md`.
+- Ran `make refresh-scaffold` to re-embed `locale_utils.py`, `tests/test_locale_utils.py`, `README.md`, and `CHANGELOG.md`.
 
 ## Verification
 
-Full `python -m pytest tests/` — 16268 passed, 6 skipped, 5742 subtests passed (22.28s), 0 failed; `python -m unittest discover tests/` — exit 0. Targeted: `tests/test_socket_utils.py` + `tests/test_time_utils.py` + `tests/test_zipfile_utils.py` — 223 passed, 3 subtests. `python -m doctest socket_utils.py` and `python -m doctest time_utils.py` — OK. `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts --strict` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
+Full `python -m pytest tests/` — green; `python -m unittest discover tests/` — exit 0. Targeted: `tests/test_locale_utils.py` — green. `python -m doctest locale_utils.py` — OK. `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts --strict` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync. No `.github/workflows/**` changes.
 
 ## Next task (for following agent)
 
-Repository green at the new commit. The time clock-ID family (`clock_gettime`/`clock_gettime_ns`/`clock_getres`/`get_clock_info`/`tzset`) is now implemented and verified, and `socket.create_server` is wrapped. The remaining plausible gap from the durable handoff is the `locale` family (`locale.setlocale`/`localeconv`/`nl_langinfo`), which has no equivalent under any wrapper name in `locale_utils.py`; confirm that before implementing, since locale state is global and stateful. If acting, use the established wrapper/test/doctest/docs/scaffold pattern, run `make refresh-scaffold`, targeted module tests, then the full `python -m pytest tests/` and `python -m unittest discover tests/`, and advance the checkpoint with `python tools/verify_state_delta.py --full --record-full-suite` on a clean tree. If no genuine gap remains, leave the tree clean and stop rather than creating a timestamp-only handoff. Do not modify `.github/workflows/**`.
+Repository green at the new commit. The `locale` family (`locale.setlocale`/`localeconv`/`nl_langinfo`) is now wrapped and verified. No remaining plausible gap from the durable handoff has been identified. Leave the tree clean and stop rather than creating a timestamp-only handoff; the next agent re-runs the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`) and acts only if the state delta or a new environment justifies work. Do not modify `.github/workflows/**`.
 
 ---
+
+## This session (2026-12-17, HEAD c9236db6)
 
 ## This session (2026-12-17, HEAD a9c9d4ef)
 

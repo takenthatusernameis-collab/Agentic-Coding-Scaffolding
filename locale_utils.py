@@ -23,6 +23,9 @@ __all__ = [
     "atof",
     "atoi",
     "delocalize",
+    "localeconv",
+    "nl_langinfo",
+    "setlocale",
 ]
 
 
@@ -293,3 +296,85 @@ def delocalize(string: str) -> str:
     if not isinstance(string, str):
         raise TypeError("string must be a str")
     return locale.delocalize(string)
+
+
+def localeconv() -> dict[str, object]:
+    """Return the locale conventions as a dictionary.
+
+    Delegates to :func:`locale.localeconv`. Returns a dictionary of locale
+    conventions (such as ``decimal_point`` and ``thousands_sep``) for the
+    current locale.
+
+    Returns:
+        A dictionary of locale conventions.
+
+    Examples:
+        >>> isinstance(localeconv(), dict)
+        True
+    """
+    return locale.localeconv()  # type: ignore[return-value]
+
+
+def nl_langinfo(key: int) -> str:
+    """Return locale-specific information for *key*.
+
+    Delegates to :func:`locale.nl_langinfo`. *key* must be a platform
+    ``nl_langinfo`` constant (for example ``CODESET`` or ``D_T_FMT``).
+
+    Args:
+        key: A locale information constant.
+
+    Returns:
+        The locale-specific information as a string.
+
+    Raises:
+        TypeError: If *key* is not a plain ``int`` (including ``bool``).
+        ValueError: If *key* is not a valid ``nl_langinfo`` key.  # audit-ignore: ValueError
+        locale.Error: If *key* is not supported on this platform.  # audit-ignore: Error
+
+    Examples:
+        >>> isinstance(nl_langinfo(locale.CODESET), str)
+        True
+    """
+    if isinstance(key, bool) or not isinstance(key, int):
+        raise TypeError("key must be an int")
+    return locale.nl_langinfo(key)
+
+
+def setlocale(category: int, locale_name: str | tuple[str, ...] | None = None) -> str:
+    """Set or query the locale for *category*.
+
+    Delegates to :func:`locale.setlocale`. Sets the locale for *category* to
+    *locale_name* and returns the new locale setting as a string. When
+    *locale_name* is ``None``, returns the current setting without changing it.
+
+    Args:
+        category: A locale category constant (one of ``LC_CTYPE``, ``LC_COLLATE``,
+            ``LC_TIME``, ``LC_MONETARY``, ``LC_MESSAGES``, ``LC_NUMERIC``,
+            ``LC_ALL``).
+        locale_name: The locale name to set, a ``(language, encoding)`` tuple, or
+            ``None`` to query the current setting.
+
+    Returns:
+        The new locale setting as a string.
+
+    Raises:
+        TypeError: If *category* is not a plain ``int`` (including ``bool``) or
+            *locale_name* is not a ``str``, a tuple of ``str``, or ``None``.
+        locale.Error: If *locale_name* is not supported on this platform.  # audit-ignore: Error
+
+    Examples:
+        >>> isinstance(setlocale(locale.LC_CTYPE), str)
+        True
+    """
+    if isinstance(category, bool) or not isinstance(category, int):
+        raise TypeError("category must be an int")
+    if locale_name is not None:
+        if isinstance(locale_name, str):
+            pass
+        elif isinstance(locale_name, tuple):
+            if not all(isinstance(part, str) for part in locale_name):
+                raise TypeError("locale_name must be a str, a tuple of str, or None")
+        else:
+            raise TypeError("locale_name must be a str, a tuple of str, or None")
+    return locale.setlocale(category, locale_name)
