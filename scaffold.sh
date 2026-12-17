@@ -137958,10 +137958,11 @@ def execl(file: str, *args: str) -> None:
 
     Examples:
         >>> from unittest.mock import patch
-        >>> sentinel = object()
-        >>> with patch("os.execl", return_value=sentinel):
-        ...     execl("/bin/true", "/bin/true", "arg") is sentinel
-        True
+        >>> calls = []
+        >>> with patch("os.execl", side_effect=lambda *args: calls.append(args)):
+        ...     execl("/bin/true", "/bin/true", "arg")
+        >>> calls
+        [('/bin/true', '/bin/true', 'arg')]
         >>> execl(123)
         Traceback (most recent call last):
             ...
@@ -138000,10 +138001,13 @@ def execv(path: str, args: Sequence[str]) -> None:
 
     Examples:
         >>> from unittest.mock import patch
-        >>> sentinel = object()
-        >>> with patch("os.execv", return_value=sentinel):
-        ...     execv("/bin/true", ["/bin/true", "arg"]) is sentinel
-        True
+        >>> calls = []
+        >>> with patch(
+        ...     "os.execv", side_effect=lambda path, args: calls.append((path, args))
+        ... ):
+        ...     execv("/bin/true", ["/bin/true", "arg"])
+        >>> calls
+        [('/bin/true', ['/bin/true', 'arg'])]
         >>> execv("/bin/true", "not-a-list")
         Traceback (most recent call last):
             ...
@@ -138041,11 +138045,12 @@ def execve(path: str, args: Sequence[str], env: Mapping[str, str]) -> None:
 
     Examples:
         >>> from unittest.mock import patch
-        >>> sentinel = object()
+        >>> calls = []
         >>> env = {"PATH": "/bin"}
-        >>> with patch("os.execve", return_value=sentinel):
-        ...     execve("/bin/true", ["/bin/true"], env) is sentinel
-        True
+        >>> with patch("os.execve", side_effect=lambda p, a, e: calls.append((p, a, e))):
+        ...     execve("/bin/true", ["/bin/true"], env)
+        >>> calls
+        [('/bin/true', ['/bin/true'], {'PATH': '/bin'})]
         >>> execve("/bin/true", ["/bin/true"], {"PATH": 1})
         Traceback (most recent call last):
             ...
@@ -138057,7 +138062,7 @@ def execve(path: str, args: Sequence[str], env: Mapping[str, str]) -> None:
     _require_str_mapping(env)
     if not hasattr(os, "execve"):
         raise NotImplementedError("execve is not available on this platform")
-    os.execve(path, args, env)
+    os.execve(path, list(args), env)
 
 
 def execlp(file: str, *args: str) -> None:
@@ -138082,10 +138087,11 @@ def execlp(file: str, *args: str) -> None:
 
     Examples:
         >>> from unittest.mock import patch
-        >>> sentinel = object()
-        >>> with patch("os.execlp", return_value=sentinel):
-        ...     execlp("true", "true", "arg") is sentinel
-        True
+        >>> calls = []
+        >>> with patch("os.execlp", side_effect=lambda *args: calls.append(args)):
+        ...     execlp("true", "true", "arg")
+        >>> calls
+        [('true', 'true', 'arg')]
         >>> execlp(123)
         Traceback (most recent call last):
             ...
@@ -138125,10 +138131,11 @@ def execvp(file: str, args: Sequence[str]) -> None:
 
     Examples:
         >>> from unittest.mock import patch
-        >>> sentinel = object()
-        >>> with patch("os.execvp", return_value=sentinel):
-        ...     execvp("true", ["true", "arg"]) is sentinel
-        True
+        >>> calls = []
+        >>> with patch("os.execvp", side_effect=lambda file, args: calls.append((file, args))):
+        ...     execvp("true", ["true", "arg"])
+        >>> calls
+        [('true', ['true', 'arg'])]
         >>> execvp("true", "not-a-list")
         Traceback (most recent call last):
             ...
@@ -138139,7 +138146,7 @@ def execvp(file: str, args: Sequence[str]) -> None:
     _require_str_sequence(args, "args")
     if not hasattr(os, "execvp"):
         raise NotImplementedError("execvp is not available on this platform")
-    os.execvp(file, args)
+    os.execvp(file, list(args))
 
 
 def execvpe(
@@ -138171,11 +138178,12 @@ def execvpe(
 
     Examples:
         >>> from unittest.mock import patch
-        >>> sentinel = object()
+        >>> calls = []
         >>> env = {"PATH": "/bin"}
-        >>> with patch("os.execvpe", return_value=sentinel):
-        ...     execvpe("true", ["true"], env) is sentinel
-        True
+        >>> with patch("os.execvpe", side_effect=lambda p, a, e: calls.append((p, a, e))):
+        ...     execvpe("true", ["true"], env)
+        >>> calls
+        [('true', ['true'], {'PATH': '/bin'})]
         >>> execvpe("true", ["true"], ["PATH"])
         Traceback (most recent call last):
             ...
@@ -138187,7 +138195,7 @@ def execvpe(
     _require_str_mapping(env)
     if not hasattr(os, "execvpe"):
         raise NotImplementedError("execvpe is not available on this platform")
-    os.execvpe(path, args, env)
+    os.execvpe(path, list(args), env)
 
 
 def fork() -> int:
@@ -144037,16 +144045,23 @@ from os_utils import (
     eventfd,
     eventfd_read,
     eventfd_write,
+    execl,
+    execlp,
+    execv,
+    execve,
+    execvp,
+    execvpe,
+    exists,
     expand_path,
     expanduser,
     expandvars,
-    exists,
     fchdir,
     fchmod,
     fchown,
     fdatasync,
     fdopen,
     find_executable,
+    forkpty,
     fpathconf,
     fsdecode,
     fsencode,
@@ -144060,8 +144075,6 @@ from os_utils import (
     get_cpu_count,
     get_cwd,
     get_disk_usage,
-    getmtime,
-    getsize,
     get_egid,
     get_env_var,
     get_euid,
@@ -144080,6 +144093,7 @@ from os_utils import (
     getgroups,
     getloadavg,
     getlogin,
+    getmtime,
     getpgid,
     getpgrp,
     getpriority,
@@ -144087,6 +144101,7 @@ from os_utils import (
     getresgid,
     getresuid,
     getsid,
+    getsize,
     getxattr,
     initgroups,
     is_executable,
@@ -144126,6 +144141,7 @@ from os_utils import (
     pidfd_open,
     pipe,
     pipe2,
+    popen,
     posix_fadvise,
     posix_fallocate,
     pread,
@@ -150615,6 +150631,202 @@ class TestOpenpty(unittest.TestCase):
             self.skipTest("openpty available on this platform")
         with self.assertRaises(NotImplementedError):
             openpty()
+
+
+class TestExecl(unittest.TestCase):
+    def test_execl_delegates_and_returns_result(self) -> None:
+        if not hasattr(os, "execl"):
+            self.skipTest("execl not available on this platform")
+        with mock.patch.object(os, "execl") as mocked:
+            execl("/bin/true", "/bin/true", "arg")
+        mocked.assert_called_once_with("/bin/true", "/bin/true", "arg")
+
+    def test_execl_rejects_non_strings(self) -> None:
+        with self.assertRaises(TypeError):
+            execl(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execl("/bin/true", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execl("/bin/true", "/bin/true", b"arg")  # type: ignore[arg-type]
+
+    def test_execl_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                execl("/bin/true", "/bin/true")
+
+
+class TestExeclp(unittest.TestCase):
+    def test_execlp_delegates_and_returns_result(self) -> None:
+        if not hasattr(os, "execlp"):
+            self.skipTest("execlp not available on this platform")
+        with mock.patch.object(os, "execlp") as mocked:
+            execlp("true", "true", "arg")
+        mocked.assert_called_once_with("true", "true", "arg")
+
+    def test_execlp_rejects_non_strings(self) -> None:
+        with self.assertRaises(TypeError):
+            execlp(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execlp("true", 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execlp("true", "true", b"arg")  # type: ignore[arg-type]
+
+    def test_execlp_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                execlp("true", "true")
+
+
+class TestExecv(unittest.TestCase):
+    def test_execv_delegates_and_returns_result(self) -> None:
+        if not hasattr(os, "execv"):
+            self.skipTest("execv not available on this platform")
+        args = ["/bin/true", "arg"]
+        with mock.patch.object(os, "execv") as mocked:
+            execv("/bin/true", args)
+        mocked.assert_called_once_with("/bin/true", args)
+
+    def test_execv_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            execv(123, ["/bin/true"])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execv("/bin/true", "not-a-list")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execv("/bin/true", ["/bin/true", 123])  # type: ignore[arg-type]
+
+    def test_execv_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                execv("/bin/true", ["/bin/true"])
+
+
+class TestExecvp(unittest.TestCase):
+    def test_execvp_delegates_and_returns_result(self) -> None:
+        if not hasattr(os, "execvp"):
+            self.skipTest("execvp not available on this platform")
+        args = ["true", "arg"]
+        with mock.patch.object(os, "execvp") as mocked:
+            execvp("true", args)
+        mocked.assert_called_once_with("true", args)
+
+    def test_execvp_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            execvp(123, ["true"])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execvp("true", "not-a-list")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execvp("true", ["true", 123])  # type: ignore[arg-type]
+
+    def test_execvp_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                execvp("true", ["true"])
+
+
+class TestExecve(unittest.TestCase):
+    def test_execve_delegates_and_returns_result(self) -> None:
+        if not hasattr(os, "execve"):
+            self.skipTest("execve not available on this platform")
+        args = ["/bin/true"]
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "execve") as mocked:
+            execve("/bin/true", args, env)
+        mocked.assert_called_once_with("/bin/true", args, env)
+
+    def test_execve_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            execve(123, ["/bin/true"], {"PATH": "/bin"})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execve(
+                "/bin/true", "not-a-list", {"PATH": "/bin"}
+            )  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execve("/bin/true", ["/bin/true"], 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execve("/bin/true", ["/bin/true"], {"PATH": 1})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execve("/bin/true", ["/bin/true"], {1: "/bin"})  # type: ignore[arg-type]
+
+    def test_execve_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                execve("/bin/true", ["/bin/true"], {"PATH": "/bin"})
+
+
+class TestExecvpe(unittest.TestCase):
+    def test_execvpe_delegates_and_returns_result(self) -> None:
+        if not hasattr(os, "execvpe"):
+            self.skipTest("execvpe not available on this platform")
+        args = ["true"]
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "execvpe") as mocked:
+            execvpe("true", args, env)
+        mocked.assert_called_once_with("true", args, env)
+
+    def test_execvpe_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            execvpe(123, ["true"], {"PATH": "/bin"})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execvpe("true", "not-a-list", {"PATH": "/bin"})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execvpe("true", ["true"], 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execvpe("true", ["true"], ["PATH"])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execvpe("true", ["true"], {"PATH": 1})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execvpe("true", ["true"], {1: "/bin"})  # type: ignore[arg-type]
+
+    def test_execvpe_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                execvpe("true", ["true"], {"PATH": "/bin"})
+
+
+class TestForkpty(unittest.TestCase):
+    def test_forkpty_delegates_and_returns_pair(self) -> None:
+        if not hasattr(os, "forkpty"):
+            self.skipTest("forkpty not available on this platform")
+        with mock.patch.object(os, "forkpty", return_value=(0, 1)) as mocked:
+            self.assertEqual(forkpty(), (0, 1))
+        mocked.assert_called_once_with()
+
+    def test_forkpty_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                forkpty()
+
+
+class TestPopen(unittest.TestCase):
+    def test_popen_delegates_and_returns_stream(self) -> None:
+        if not hasattr(os, "popen"):
+            self.skipTest("popen not available on this platform")
+        sentinel = object()
+        with mock.patch.object(os, "popen", return_value=sentinel) as mocked:
+            self.assertIs(popen("true"), sentinel)
+        mocked.assert_called_once_with("true", "r", -1)
+
+    def test_popen_passes_mode_and_buffering(self) -> None:
+        if not hasattr(os, "popen"):
+            self.skipTest("popen not available on this platform")
+        with mock.patch.object(os, "popen", return_value=None) as mocked:
+            popen("cmd", "w", 0)
+        mocked.assert_called_once_with("cmd", "w", 0)
+
+    def test_popen_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            popen(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            popen("true", buffering=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            popen("true", buffering=1.5)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            popen("true", "x")  # type: ignore[arg-type]
+
+    def test_popen_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                popen("true")
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

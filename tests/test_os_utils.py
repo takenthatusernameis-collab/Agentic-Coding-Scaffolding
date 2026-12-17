@@ -36,9 +36,6 @@ from os_utils import (
     eventfd,
     eventfd_read,
     eventfd_write,
-    expand_path,
-    expanduser,
-    expandvars,
     execl,
     execlp,
     execv,
@@ -46,6 +43,9 @@ from os_utils import (
     execvp,
     execvpe,
     exists,
+    expand_path,
+    expanduser,
+    expandvars,
     fchdir,
     fchmod,
     fchown,
@@ -6628,9 +6628,8 @@ class TestExecl(unittest.TestCase):
     def test_execl_delegates_and_returns_result(self) -> None:
         if not hasattr(os, "execl"):
             self.skipTest("execl not available on this platform")
-        sentinel = object()
-        with mock.patch.object(os, "execl", return_value=sentinel) as mocked:
-            self.assertIs(execl("/bin/true", "/bin/true", "arg"), sentinel)
+        with mock.patch.object(os, "execl") as mocked:
+            execl("/bin/true", "/bin/true", "arg")
         mocked.assert_called_once_with("/bin/true", "/bin/true", "arg")
 
     def test_execl_rejects_non_strings(self) -> None:
@@ -6651,9 +6650,8 @@ class TestExeclp(unittest.TestCase):
     def test_execlp_delegates_and_returns_result(self) -> None:
         if not hasattr(os, "execlp"):
             self.skipTest("execlp not available on this platform")
-        sentinel = object()
-        with mock.patch.object(os, "execlp", return_value=sentinel) as mocked:
-            self.assertIs(execlp("true", "true", "arg"), sentinel)
+        with mock.patch.object(os, "execlp") as mocked:
+            execlp("true", "true", "arg")
         mocked.assert_called_once_with("true", "true", "arg")
 
     def test_execlp_rejects_non_strings(self) -> None:
@@ -6674,10 +6672,9 @@ class TestExecv(unittest.TestCase):
     def test_execv_delegates_and_returns_result(self) -> None:
         if not hasattr(os, "execv"):
             self.skipTest("execv not available on this platform")
-        sentinel = object()
         args = ["/bin/true", "arg"]
-        with mock.patch.object(os, "execv", return_value=sentinel) as mocked:
-            self.assertIs(execv("/bin/true", args), sentinel)
+        with mock.patch.object(os, "execv") as mocked:
+            execv("/bin/true", args)
         mocked.assert_called_once_with("/bin/true", args)
 
     def test_execv_rejects_invalid_arguments(self) -> None:
@@ -6698,10 +6695,9 @@ class TestExecvp(unittest.TestCase):
     def test_execvp_delegates_and_returns_result(self) -> None:
         if not hasattr(os, "execvp"):
             self.skipTest("execvp not available on this platform")
-        sentinel = object()
         args = ["true", "arg"]
-        with mock.patch.object(os, "execvp", return_value=sentinel) as mocked:
-            self.assertIs(execvp("true", args), sentinel)
+        with mock.patch.object(os, "execvp") as mocked:
+            execvp("true", args)
         mocked.assert_called_once_with("true", args)
 
     def test_execvp_rejects_invalid_arguments(self) -> None:
@@ -6722,11 +6718,10 @@ class TestExecve(unittest.TestCase):
     def test_execve_delegates_and_returns_result(self) -> None:
         if not hasattr(os, "execve"):
             self.skipTest("execve not available on this platform")
-        sentinel = object()
         args = ["/bin/true"]
         env = {"PATH": "/bin"}
-        with mock.patch.object(os, "execve", return_value=sentinel) as mocked:
-            self.assertIs(execve("/bin/true", args, env), sentinel)
+        with mock.patch.object(os, "execve") as mocked:
+            execve("/bin/true", args, env)
         mocked.assert_called_once_with("/bin/true", args, env)
 
     def test_execve_rejects_invalid_arguments(self) -> None:
@@ -6753,11 +6748,10 @@ class TestExecvpe(unittest.TestCase):
     def test_execvpe_delegates_and_returns_result(self) -> None:
         if not hasattr(os, "execvpe"):
             self.skipTest("execvpe not available on this platform")
-        sentinel = object()
         args = ["true"]
         env = {"PATH": "/bin"}
-        with mock.patch.object(os, "execvpe", return_value=sentinel) as mocked:
-            self.assertIs(execvpe("true", args, env), sentinel)
+        with mock.patch.object(os, "execvpe") as mocked:
+            execvpe("true", args, env)
         mocked.assert_called_once_with("true", args, env)
 
     def test_execvpe_rejects_invalid_arguments(self) -> None:

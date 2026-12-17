@@ -1791,11 +1791,12 @@ def execve(path: str, args: Sequence[str], env: Mapping[str, str]) -> None:
 
     Examples:
         >>> from unittest.mock import patch
-        >>> sentinel = object()
+        >>> calls = []
         >>> env = {"PATH": "/bin"}
-        >>> with patch("os.execve", return_value=sentinel):
-        ...     execve("/bin/true", ["/bin/true"], env) is sentinel
-        True
+        >>> with patch("os.execve", side_effect=lambda p, a, e: calls.append((p, a, e))):
+        ...     execve("/bin/true", ["/bin/true"], env)
+        >>> calls
+        [('/bin/true', ['/bin/true'], {'PATH': '/bin'})]
         >>> execve("/bin/true", ["/bin/true"], {"PATH": 1})
         Traceback (most recent call last):
             ...
@@ -1876,10 +1877,11 @@ def execvp(file: str, args: Sequence[str]) -> None:
 
     Examples:
         >>> from unittest.mock import patch
-        >>> sentinel = object()
-        >>> with patch("os.execvp", return_value=sentinel):
-        ...     execvp("true", ["true", "arg"]) is sentinel
-        True
+        >>> calls = []
+        >>> with patch("os.execvp", side_effect=lambda file, args: calls.append((file, args))):
+        ...     execvp("true", ["true", "arg"])
+        >>> calls
+        [('true', ['true', 'arg'])]
         >>> execvp("true", "not-a-list")
         Traceback (most recent call last):
             ...
@@ -1922,11 +1924,12 @@ def execvpe(
 
     Examples:
         >>> from unittest.mock import patch
-        >>> sentinel = object()
+        >>> calls = []
         >>> env = {"PATH": "/bin"}
-        >>> with patch("os.execvpe", return_value=sentinel):
-        ...     execvpe("true", ["true"], env) is sentinel
-        True
+        >>> with patch("os.execvpe", side_effect=lambda p, a, e: calls.append((p, a, e))):
+        ...     execvpe("true", ["true"], env)
+        >>> calls
+        [('true', ['true'], {'PATH': '/bin'})]
         >>> execvpe("true", ["true"], ["PATH"])
         Traceback (most recent call last):
             ...
