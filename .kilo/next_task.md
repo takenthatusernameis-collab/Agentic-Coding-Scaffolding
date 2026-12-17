@@ -9,6 +9,7 @@ This session independently re-ran all cheap gates, confirming provenance:
 - `python tools/scan_untested.py` clean
 - `python tools/refresh_scaffold.py --check` in sync
 - `python tools/verify_state_delta.py --probe` rc=1 (clean tree; no source-relevant change since `cd8a1c87`); `--diff` rc=0 clean
+- `make test` skipped smoke test (delta-aware)
 
 Gap re-check (Linux top-level stdlib diff): the only top-level modules without a `*_utils.py` wrapper are `turtle` (GUI), `sitecustomize` (interpreter startup hook, not a library API), and `cProfile` (fully covered by `cprofile_utils.py`). Windows-only (`nt`, `winreg`, `winsound`, `msvcrt`, `nis`), private `_*` modules, and dev tooling (`idlelib`, `lib2to3`, `msilib`) are not present on this platform. Callable-level name diffs are NOT gap signals per project convention.
 
