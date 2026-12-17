@@ -11,7 +11,7 @@ import os
 import platform
 import shutil
 from collections.abc import Mapping
-from typing import IO, Any, Callable, Dict, Iterator, Optional, Sequence
+from typing import IO, Any, Callable, Dict, Iterator, Optional, Sequence, cast
 
 __all__: list[str] = [
     "abspath",
@@ -1764,7 +1764,7 @@ def execv(path: str, args: Sequence[str]) -> None:
     _require_str_sequence(args, "args")
     if not hasattr(os, "execv"):
         raise NotImplementedError("execv is not available on this platform")
-    os.execv(path, args)
+    os.execv(path, args)  # type: ignore[arg-type]
 
 
 def execve(path: str, args: Sequence[str], env: Mapping[str, str]) -> None:
@@ -2054,7 +2054,7 @@ def popen(
         raise TypeError("buffering must be an integer")
     if not hasattr(os, "popen"):
         raise NotImplementedError("popen is not available on this platform")
-    return os.popen(command, mode, buffering)
+    return cast(IO[str], os.popen(command, mode, buffering))
 
 
 def system(command: str) -> int:

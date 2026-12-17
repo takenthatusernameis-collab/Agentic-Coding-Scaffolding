@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **Maintenance — restored `make typecheck` to green after the `os_utils` exec* doctest refactor.** Under the installed mypy 2.5.0, HEAD `b6e61ac9` reported six errors: five `list-item`/`dict-item` sub-errors on the mixed-argument `execv`/`execve`/`execvp`/`execvpe` rejection cases (their `# type: ignore[arg-type]` did not cover the inner literal element) plus pre-existing `Any`/return-type issues in `builtins_utils.iterator` (two `Any` returns), `filecmp_utils._Dircmp.phase3` (`AnyStr`/PathLike), and `os_utils.popen` (`_wrap_close` vs `IO[str]`). Added the missing ignore codes, wrapped the three `Any` returns in `cast(Iterator[Any], ...)`, cast the two dircmp paths to `str`, and cast `os.popen` to `IO[str]`; refreshed the embedded scaffold copies. No behavior change to any caller.
+- **Files changed:** `tests/test_os_utils.py`, `builtins_utils.py`, `filecmp_utils.py`, `os_utils.py`, `scaffold.sh` (re-embedded).
+- **Defect class:** maintenance/regression (typecheck gate red with mypy 2.5.0; no runtime behavior change).
+- **Validation:** `make typecheck` — Success: no issues found in 614 source files; `make lint` — clean; `python -m unittest tests.test_os_utils tests.test_builtins_utils tests.test_filecmp_utils` — 861 passed (2 skipped); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `socket_utils.htonl()`, `socket_utils.htons()`, `socket_utils.ntohl()`, `socket_utils.ntohs()` helpers added (`socket_utils.py`, `tests/test_socket_utils.py`).** Extended socket coverage with validated wrappers around :func:`socket.htonl`, :func:`socket.htons`, :func:`socket.ntohl`, and :func:`socket.ntohs` for converting integers between host and network byte order. Each validates its argument is a plain ``int`` (rejecting ``bool``) within the relevant bit width (``TypeError`` otherwise; ``ValueError`` outside ``[0, 65535]`` for the 16-bit functions or ``[0, 2**32 - 1]`` for the 32-bit functions) and then delegates to the stdlib. Listed in `__all__` with hermetic doctests and covered by a new `TestByteOrder` class (round-trip, stdlib comparison, boundary values, type/value errors) in `tests/test_socket_utils.py`. Updated `README.md` socket_utils prose to list the new helpers. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `socket_utils.htonl`, `socket_utils.htons`, `socket_utils.ntohl`, `socket_utils.ntohs`.
 - **Tests:** `tests/test_socket_utils.py` — added `TestByteOrder` (round-trip, stdlib comparison, boundary values, type/value errors); imported the new helpers.

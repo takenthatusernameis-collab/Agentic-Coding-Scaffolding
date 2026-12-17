@@ -6683,7 +6683,7 @@ class TestExecv(unittest.TestCase):
         with self.assertRaises(TypeError):
             execv("/bin/true", "not-a-list")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            execv("/bin/true", ["/bin/true", 123])  # type: ignore[arg-type]
+            execv("/bin/true", ["/bin/true", 123])  # type: ignore[arg-type, list-item]
 
     def test_execv_unavailable_raises(self) -> None:
         with mock.patch.object(os_utils, "hasattr", return_value=False):
@@ -6706,7 +6706,7 @@ class TestExecvp(unittest.TestCase):
         with self.assertRaises(TypeError):
             execvp("true", "not-a-list")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            execvp("true", ["true", 123])  # type: ignore[arg-type]
+            execvp("true", ["true", 123])  # type: ignore[arg-type, list-item]
 
     def test_execvp_unavailable_raises(self) -> None:
         with mock.patch.object(os_utils, "hasattr", return_value=False):
@@ -6734,9 +6734,9 @@ class TestExecve(unittest.TestCase):
         with self.assertRaises(TypeError):
             execve("/bin/true", ["/bin/true"], 123)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            execve("/bin/true", ["/bin/true"], {"PATH": 1})  # type: ignore[arg-type]
+            execve("/bin/true", ["/bin/true"], {"PATH": 1})  # type: ignore[arg-type, dict-item]
         with self.assertRaises(TypeError):
-            execve("/bin/true", ["/bin/true"], {1: "/bin"})  # type: ignore[arg-type]
+            execve("/bin/true", ["/bin/true"], {1: "/bin"})  # type: ignore[arg-type, dict-item]
 
     def test_execve_unavailable_raises(self) -> None:
         with mock.patch.object(os_utils, "hasattr", return_value=False):
@@ -6764,9 +6764,9 @@ class TestExecvpe(unittest.TestCase):
         with self.assertRaises(TypeError):
             execvpe("true", ["true"], ["PATH"])  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            execvpe("true", ["true"], {"PATH": 1})  # type: ignore[arg-type]
+            execvpe("true", ["true"], {"PATH": 1})  # type: ignore[arg-type, dict-item]
         with self.assertRaises(TypeError):
-            execvpe("true", ["true"], {1: "/bin"})  # type: ignore[arg-type]
+            execvpe("true", ["true"], {1: "/bin"})  # type: ignore[arg-type, dict-item]
 
     def test_execvpe_unavailable_raises(self) -> None:
         with mock.patch.object(os_utils, "hasattr", return_value=False):

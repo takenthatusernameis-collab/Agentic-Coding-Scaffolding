@@ -96755,6 +96755,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Maintenance — restored `make typecheck` to green after the `os_utils` exec* doctest refactor.** Under the installed mypy 2.5.0, HEAD `b6e61ac9` reported six errors: five `list-item`/`dict-item` sub-errors on the mixed-argument `execv`/`execve`/`execvp`/`execvpe` rejection cases (their `# type: ignore[arg-type]` did not cover the inner literal element) plus pre-existing `Any`/return-type issues in `builtins_utils.iterator` (two `Any` returns), `filecmp_utils._Dircmp.phase3` (`AnyStr`/PathLike), and `os_utils.popen` (`_wrap_close` vs `IO[str]`). Added the missing ignore codes, wrapped the three `Any` returns in `cast(Iterator[Any], ...)`, cast the two dircmp paths to `str`, and cast `os.popen` to `IO[str]`; refreshed the embedded scaffold copies. No behavior change to any caller.
+- **Files changed:** `tests/test_os_utils.py`, `builtins_utils.py`, `filecmp_utils.py`, `os_utils.py`, `scaffold.sh` (re-embedded).
+- **Defect class:** maintenance/regression (typecheck gate red with mypy 2.5.0; no runtime behavior change).
+- **Validation:** `make typecheck` — Success: no issues found in 614 source files; `make lint` — clean; `python -m unittest tests.test_os_utils tests.test_builtins_utils tests.test_filecmp_utils` — 861 passed (2 skipped); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `socket_utils.htonl()`, `socket_utils.htons()`, `socket_utils.ntohl()`, `socket_utils.ntohs()` helpers added (`socket_utils.py`, `tests/test_socket_utils.py`).** Extended socket coverage with validated wrappers around :func:`socket.htonl`, :func:`socket.htons`, :func:`socket.ntohl`, and :func:`socket.ntohs` for converting integers between host and network byte order. Each validates its argument is a plain ``int`` (rejecting ``bool``) within the relevant bit width (``TypeError`` otherwise; ``ValueError`` outside ``[0, 65535]`` for the 16-bit functions or ``[0, 2**32 - 1]`` for the 32-bit functions) and then delegates to the stdlib. Listed in `__all__` with hermetic doctests and covered by a new `TestByteOrder` class (round-trip, stdlib comparison, boundary values, type/value errors) in `tests/test_socket_utils.py`. Updated `README.md` socket_utils prose to list the new helpers. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `socket_utils.htonl`, `socket_utils.htons`, `socket_utils.ntohl`, `socket_utils.ntohs`.
 - **Tests:** `tests/test_socket_utils.py` — added `TestByteOrder` (round-trip, stdlib comparison, boundary values, type/value errors); imported the new helpers.
@@ -112650,7 +112658,7 @@ from __future__ import annotations
 
 import filecmp
 import os
-from typing import Any, Sequence
+from typing import Any, Sequence, cast
 
 
 class _Dircmp(filecmp.dircmp):
@@ -112694,7 +112702,10 @@ class _Dircmp(filecmp.dircmp):
 
     def phase3(self) -> None:
         self.same_files, self.diff_files, self.funny_files = filecmp.cmpfiles(
-            self.left, self.right, self.common_files, shallow=self.shallow
+            cast(str, self.left),
+            cast(str, self.right),
+            self.common_files,
+            shallow=self.shallow,
         )
 
     def phase4(self) -> None:
@@ -136265,7 +136276,7 @@ import os
 import platform
 import shutil
 from collections.abc import Mapping
-from typing import IO, Any, Callable, Dict, Iterator, Optional, Sequence
+from typing import IO, Any, Callable, Dict, Iterator, Optional, Sequence, cast
 
 __all__: list[str] = [
     "abspath",
@@ -138018,7 +138029,7 @@ def execv(path: str, args: Sequence[str]) -> None:
     _require_str_sequence(args, "args")
     if not hasattr(os, "execv"):
         raise NotImplementedError("execv is not available on this platform")
-    os.execv(path, args)
+    os.execv(path, args)  # type: ignore[arg-type]
 
 
 def execve(path: str, args: Sequence[str], env: Mapping[str, str]) -> None:
@@ -138308,7 +138319,7 @@ def popen(
         raise TypeError("buffering must be an integer")
     if not hasattr(os, "popen"):
         raise NotImplementedError("popen is not available on this platform")
-    return os.popen(command, mode, buffering)
+    return cast(IO[str], os.popen(command, mode, buffering))
 
 
 def system(command: str) -> int:
@@ -150692,7 +150703,7 @@ class TestExecv(unittest.TestCase):
         with self.assertRaises(TypeError):
             execv("/bin/true", "not-a-list")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            execv("/bin/true", ["/bin/true", 123])  # type: ignore[arg-type]
+            execv("/bin/true", ["/bin/true", 123])  # type: ignore[arg-type, list-item]
 
     def test_execv_unavailable_raises(self) -> None:
         with mock.patch.object(os_utils, "hasattr", return_value=False):
@@ -150715,7 +150726,7 @@ class TestExecvp(unittest.TestCase):
         with self.assertRaises(TypeError):
             execvp("true", "not-a-list")  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            execvp("true", ["true", 123])  # type: ignore[arg-type]
+            execvp("true", ["true", 123])  # type: ignore[arg-type, list-item]
 
     def test_execvp_unavailable_raises(self) -> None:
         with mock.patch.object(os_utils, "hasattr", return_value=False):
@@ -150743,9 +150754,9 @@ class TestExecve(unittest.TestCase):
         with self.assertRaises(TypeError):
             execve("/bin/true", ["/bin/true"], 123)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            execve("/bin/true", ["/bin/true"], {"PATH": 1})  # type: ignore[arg-type]
+            execve("/bin/true", ["/bin/true"], {"PATH": 1})  # type: ignore[arg-type, dict-item]
         with self.assertRaises(TypeError):
-            execve("/bin/true", ["/bin/true"], {1: "/bin"})  # type: ignore[arg-type]
+            execve("/bin/true", ["/bin/true"], {1: "/bin"})  # type: ignore[arg-type, dict-item]
 
     def test_execve_unavailable_raises(self) -> None:
         with mock.patch.object(os_utils, "hasattr", return_value=False):
@@ -150773,9 +150784,9 @@ class TestExecvpe(unittest.TestCase):
         with self.assertRaises(TypeError):
             execvpe("true", ["true"], ["PATH"])  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
-            execvpe("true", ["true"], {"PATH": 1})  # type: ignore[arg-type]
+            execvpe("true", ["true"], {"PATH": 1})  # type: ignore[arg-type, dict-item]
         with self.assertRaises(TypeError):
-            execvpe("true", ["true"], {1: "/bin"})  # type: ignore[arg-type]
+            execvpe("true", ["true"], {1: "/bin"})  # type: ignore[arg-type, dict-item]
 
     def test_execvpe_unavailable_raises(self) -> None:
         with mock.patch.object(os_utils, "hasattr", return_value=False):
@@ -205645,7 +205656,7 @@ and collection operations.
 from __future__ import annotations
 
 import builtins as _builtins
-from typing import Any, Callable, Iterable, Iterator, Optional, TypeVar
+from typing import Any, Callable, Iterable, Iterator, Optional, TypeVar, cast
 
 T = TypeVar("T")
 S = TypeVar("S")
@@ -205971,14 +205982,14 @@ def iterator(object: Any, sentinel: Any = None) -> Iterator[Any]:
             # No sentinel provided; treat callable as zero-arg iterator factory
             # only where applicable, otherwise fall back to built-in iter().
             try:
-                return _builtins.iter(object)
+                return cast(Iterator[Any], _builtins.iter(object))
             except TypeError as err:
                 raise TypeError(
                     f"object must be iterable or callable, got {type(object).__name__}"
                 ) from err
-        return _builtins.iter(object, sentinel)
+        return cast(Iterator[Any], _builtins.iter(object, sentinel))
     try:
-        return _builtins.iter(object)
+        return cast(Iterator[Any], _builtins.iter(object))
     except TypeError as err:
         raise TypeError(
             f"object must be iterable or callable, got {type(object).__name__}"

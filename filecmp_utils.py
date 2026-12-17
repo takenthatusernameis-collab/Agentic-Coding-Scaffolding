@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import filecmp
 import os
-from typing import Any, Sequence
+from typing import Any, Sequence, cast
 
 
 class _Dircmp(filecmp.dircmp):
@@ -48,7 +48,10 @@ class _Dircmp(filecmp.dircmp):
 
     def phase3(self) -> None:
         self.same_files, self.diff_files, self.funny_files = filecmp.cmpfiles(
-            self.left, self.right, self.common_files, shallow=self.shallow
+            cast(str, self.left),
+            cast(str, self.right),
+            self.common_files,
+            shallow=self.shallow,
         )
 
     def phase4(self) -> None:

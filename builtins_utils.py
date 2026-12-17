@@ -14,7 +14,7 @@ and collection operations.
 from __future__ import annotations
 
 import builtins as _builtins
-from typing import Any, Callable, Iterable, Iterator, Optional, TypeVar
+from typing import Any, Callable, Iterable, Iterator, Optional, TypeVar, cast
 
 T = TypeVar("T")
 S = TypeVar("S")
@@ -340,14 +340,14 @@ def iterator(object: Any, sentinel: Any = None) -> Iterator[Any]:
             # No sentinel provided; treat callable as zero-arg iterator factory
             # only where applicable, otherwise fall back to built-in iter().
             try:
-                return _builtins.iter(object)
+                return cast(Iterator[Any], _builtins.iter(object))
             except TypeError as err:
                 raise TypeError(
                     f"object must be iterable or callable, got {type(object).__name__}"
                 ) from err
-        return _builtins.iter(object, sentinel)
+        return cast(Iterator[Any], _builtins.iter(object, sentinel))
     try:
-        return _builtins.iter(object)
+        return cast(Iterator[Any], _builtins.iter(object))
     except TypeError as err:
         raise TypeError(
             f"object must be iterable or callable, got {type(object).__name__}"
