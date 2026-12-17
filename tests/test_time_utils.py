@@ -2,6 +2,7 @@
 
 import time
 from datetime import datetime
+from unittest.mock import patch
 
 import time_utils
 
@@ -386,3 +387,141 @@ def test_sleep_value_error():
         pass
     else:
         raise AssertionError("expected ValueError")
+
+
+def test_clock_gettime_returns_float():
+    assert isinstance(time_utils.clock_gettime(time.CLOCK_REALTIME), float)
+
+
+def test_clock_gettime_matches_stdlib():
+    assert time_utils.clock_gettime(time.CLOCK_MONOTONIC) == time.clock_gettime(
+        time.CLOCK_MONOTONIC
+    )
+
+
+def test_clock_gettime_type_error():
+    try:
+        time_utils.clock_gettime("realtime")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_clock_gettime_rejects_bool():
+    try:
+        time_utils.clock_gettime(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_clock_gettime_invalid_clock_id():
+    try:
+        time_utils.clock_gettime(-1)
+    except (ValueError, OSError):
+        pass
+    else:
+        raise AssertionError("expected ValueError or OSError")
+
+
+def test_clock_gettime_ns_returns_int():
+    value = time_utils.clock_gettime_ns(time.CLOCK_REALTIME)
+    assert isinstance(value, int)
+    assert value > 0
+
+
+def test_clock_gettime_ns_matches_stdlib():
+    assert time_utils.clock_gettime_ns(time.CLOCK_MONOTONIC) == time.clock_gettime_ns(
+        time.CLOCK_MONOTONIC
+    )
+
+
+def test_clock_gettime_ns_type_error():
+    try:
+        time_utils.clock_gettime_ns(1.5)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_clock_gettime_ns_rejects_bool():
+    try:
+        time_utils.clock_gettime_ns(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_clock_getres_returns_float():
+    value = time_utils.clock_getres(time.CLOCK_MONOTONIC)
+    assert isinstance(value, float)
+    assert value > 0
+
+
+def test_clock_getres_matches_stdlib():
+    assert time_utils.clock_getres(time.CLOCK_MONOTONIC) == time.clock_getres(
+        time.CLOCK_MONOTONIC
+    )
+
+
+def test_clock_getres_type_error():
+    try:
+        time_utils.clock_getres(None)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_clock_getres_rejects_bool():
+    try:
+        time_utils.clock_getres(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_get_clock_info_returns_info():
+    info = time_utils.get_clock_info("monotonic")
+    assert info.monotonic is True
+    assert isinstance(info.resolution, float)
+
+
+def test_get_clock_info_matches_stdlib():
+    assert time_utils.get_clock_info("monotonic") == time.get_clock_info("monotonic")
+
+
+def test_get_clock_info_type_error():
+    try:
+        time_utils.get_clock_info(123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_get_clock_info_rejects_bool():
+    try:
+        time_utils.get_clock_info(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_get_clock_info_unknown_name():
+    try:
+        time_utils.get_clock_info("not-a-clock")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
+
+
+def test_tzset_returns_none():
+    assert time_utils.tzset() is None

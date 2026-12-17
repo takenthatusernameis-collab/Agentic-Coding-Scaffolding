@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import time
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 __all__ = [
     "now_epoch",
@@ -29,6 +29,11 @@ __all__ = [
     "process_time_ns",
     "thread_time",
     "thread_time_ns",
+    "clock_gettime",
+    "clock_gettime_ns",
+    "clock_getres",
+    "get_clock_info",
+    "tzset",
     "mktime",
     "sleep",
 ]
@@ -478,6 +483,138 @@ def thread_time_ns() -> int:
         True
     """
     return time.thread_time_ns()
+
+
+def clock_gettime(clock_id: int) -> float:
+    """Return the current time of the clock identified by *clock_id*.
+
+    This mirrors :func:`time.clock_gettime`. *clock_id* must be one of the
+    platform clock IDs exposed by :mod:`time` (for example ``CLOCK_REALTIME``
+    or ``CLOCK_MONOTONIC``).
+
+    Args:
+        clock_id: A platform clock ID constant.
+
+    Returns:
+        The current time of *clock_id* as a float (seconds).
+
+    Raises:
+        TypeError: If *clock_id* is not a plain ``int`` (including ``bool``).
+        ValueError: If *clock_id* is not a valid clock ID for this platform.  # audit-ignore: ValueError
+        OSError: If the clock cannot be read.  # audit-ignore: OSError
+
+    Examples:
+        >>> isinstance(clock_gettime(time.CLOCK_REALTIME), float)
+        True
+        >>> clock_gettime(time.CLOCK_REALTIME) > 0
+        True
+    """
+    if isinstance(clock_id, bool) or not isinstance(clock_id, int):
+        raise TypeError("clock_id must be an int")
+    return time.clock_gettime(clock_id)
+
+
+def clock_gettime_ns(clock_id: int) -> int:
+    """Return the current time of the clock identified by *clock_id* in nanoseconds.
+
+    This mirrors :func:`time.clock_gettime_ns`. *clock_id* must be one of the
+    platform clock IDs exposed by :mod:`time`.
+
+    Args:
+        clock_id: A platform clock ID constant.
+
+    Returns:
+        The current time of *clock_id* as an integer (nanoseconds).
+
+    Raises:
+        TypeError: If *clock_id* is not a plain ``int`` (including ``bool``).
+        ValueError: If *clock_id* is not a valid clock ID for this platform.  # audit-ignore: ValueError
+        OSError: If the clock cannot be read.  # audit-ignore: OSError
+
+    Examples:
+        >>> isinstance(clock_gettime_ns(time.CLOCK_REALTIME), int)
+        True
+        >>> clock_gettime_ns(time.CLOCK_REALTIME) > 0
+        True
+    """
+    if isinstance(clock_id, bool) or not isinstance(clock_id, int):
+        raise TypeError("clock_id must be an int")
+    return time.clock_gettime_ns(clock_id)
+
+
+def clock_getres(clock_id: int) -> float:
+    """Return the resolution of the clock identified by *clock_id*.
+
+    This mirrors :func:`time.clock_getres`. *clock_id* must be one of the
+    platform clock IDs exposed by :mod:`time`.
+
+    Args:
+        clock_id: A platform clock ID constant.
+
+    Returns:
+        The resolution of *clock_id* as a float (seconds).
+
+    Raises:
+        TypeError: If *clock_id* is not a plain ``int`` (including ``bool``).
+        ValueError: If *clock_id* is not a valid clock ID for this platform.  # audit-ignore: ValueError
+        OSError: If the clock resolution cannot be read.  # audit-ignore: OSError
+
+    Examples:
+        >>> isinstance(clock_getres(time.CLOCK_MONOTONIC), float)
+        True
+        >>> clock_getres(time.CLOCK_MONOTONIC) > 0
+        True
+    """
+    if isinstance(clock_id, bool) or not isinstance(clock_id, int):
+        raise TypeError("clock_id must be an int")
+    return time.clock_getres(clock_id)
+
+
+def get_clock_info(name: str) -> Any:
+    """Return information about the clock identified by *name*.
+
+    This mirrors :func:`time.get_clock_info`. *name* must be one of the
+    platform clock ID names exposed by :mod:`time` (for example ``"monotonic"``
+    or ``"perf_counter"``).
+
+    Args:
+        name: The name of a platform clock.
+
+    Returns:
+        An object with attributes describing *name* (such as ``resolution`` and
+        ``monotonic``).
+
+    Raises:
+        TypeError: If *name* is not a string.
+        ValueError: If *name* is not a known clock name.  # audit-ignore: ValueError
+
+    Examples:
+        >>> get_clock_info("monotonic").monotonic
+        True
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    return time.get_clock_info(name)
+
+
+def tzset() -> None:
+    """Reset the time conversion rules used by the library routines.
+
+    This mirrors :func:`time.tzset`. The C library's time conversion rules are
+    reinitialized from the ``TZ`` environment variable (or the system default
+    when ``TZ`` is unset).
+
+    Returns:
+        ``None``.
+
+    Raises:
+        OSError: If the time conversion rules cannot be set.  # audit-ignore: OSError
+
+    Examples:
+        >>> tzset() is None
+        True
+    """
+    time.tzset()
 
 
 def sleep(seconds: float) -> None:
