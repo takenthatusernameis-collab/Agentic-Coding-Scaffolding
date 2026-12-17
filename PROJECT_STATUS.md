@@ -1,3 +1,24 @@
+## This session (2026-12-17, HEAD a9c9d4ef)
+
+Board empty (solo session; `board_post` to `main` is a self-post and is refused), so this session executed the durable handoff's "act only on a genuine gap" rule with a new systematic check.
+
+This session's work (genuine, additive):
+- `hashlib_utils.py`: added `pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None)`, `scrypt(password, salt, n, r, p, *, maxmem=0, dklen=64)`, `shake_128(data, length)`, and `shake_256(data, length)` — validated wrappers around the stdlib PBKDF2-HMAC, scrypt, and SHAKE XOF constructors. Each rejects non-bytes-like passwords/salts and booleans where ints are required (`TypeError`) and non-positive iteration/length/parameter values (`ValueError`); unsupported hashes and invalid scrypt/memory-limit errors are converted to a clear `ValueError`. All four are listed in `__all__` with hermetic doctests (RFC 6070 PBKDF2 vector, SHAKE known-answer digests, stdlib delegation).
+- `tests/test_hashlib_utils.py`: added `TestPbkdf2Hmac` (6 tests), `TestScrypt` (4 tests), and `TestShake` (4 tests), including known-answer vectors, stdlib comparisons, bytearray acceptance, and type/value paths; imported the new helpers.
+- Updated `README.md` hashlib index/prose to list PBKDF2, scrypt, and SHAKE.
+- Prepended a `CHANGELOG.md` `Unreleased` entry.
+- Ran `make refresh-scaffold` to re-embed `hashlib_utils.py`, `tests/test_hashlib_utils.py`, and `README.md`.
+
+## Verification
+
+`tests.test_hashlib_utils` — 28 passed; `python -m doctest hashlib_utils.py` — OK; `make lint` — clean; `make typecheck` — clean (614 files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; full `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green. Suggested follow-up: another genuinely additive improvement, but first re-verify semantically — a callable-level name diff is confounded by the project's deliberate descriptive naming (e.g. `textwrap.wrap` -> `wrap_text`, `csv.reader` -> `read_csv`, `json.load` -> `read_json`, `os.getpid` -> `get_pid`). The remaining plausible functional gaps to inspect before acting are the `time` clock-ID family (`clock_gettime`/`clock_gettime_ns`/`clock_getres`/`get_clock_info`/`tzset`), `locale.setlocale`/`localeconv`/`nl_langinfo`, and `socket.create_server`; confirm no equivalent exists under any wrapper name, then implement one focused batch with the established wrapper/test/doctest/docs/scaffold pattern. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated). Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-16, HEAD 32d48b39)
 
 Board empty (no peer task found via `board_read`; the durable handover in `.kilo/next_task.md` assigned extending an existing module with a missing stdlib helper). Baseline delta at HEAD (`32d48b39`): clean working tree; scaffold sync and `scan_untested` clean for the modules touched by this session (`scan_untested` also reports pre-existing exported-but-untested `exec*`/`forkpty`/`popen` entries in `os_utils.py`, which this session did not modify). The `xml.etree.ElementTree` surface is saturated (`create_sub_element` added by the prior session) and the `os.path` surface is saturated; the genuine remaining gap taken here was the socket byte-order conversion family (`socket.htonl`/`socket.htons`/`socket.ntohl`/`socket.ntohs`), entirely unwrapped in `socket_utils.py`. This session extended `socket_utils.py` with four validated wrappers around those conversions. Each rejects ``bool``/non-``int`` (``TypeError``) and out-of-bit-width values (``ValueError`` outside ``[0, 65535]`` for the 16-bit functions or ``[0, 2**32 - 1]`` for the 32-bit functions) — noting the stdlib silently accepts ``bool`` and masks out-of-range 32-bit values, so the validation is genuinely additive — then delegates to the stdlib. All four are listed in `__all__`, have hermetic doctests, and are covered by a new `TestByteOrder` class in `tests/test_socket_utils.py`.

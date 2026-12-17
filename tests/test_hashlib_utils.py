@@ -10,6 +10,8 @@ from hashlib_utils import (
     file_digest,
     file_hash,
     md5_hash,
+    pbkdf2_hmac,
+    scrypt,
     sha1_hash,
     sha3_224_hash,
     sha3_256_hash,
@@ -19,6 +21,8 @@ from hashlib_utils import (
     sha256_hash,
     sha384_hash,
     sha512_hash,
+    shake_128,
+    shake_256,
 )
 
 
@@ -182,6 +186,121 @@ class TestFileDigest(unittest.TestCase):
                 file_digest(fh, algorithm=123)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             file_digest(object())  # type: ignore[arg-type]
+
+
+class TestPbkdf2Hmac(unittest.TestCase):
+    def test_rfc6070_vector(self):
+        self.assertEqual(
+            pbkdf2_hmac("sha1", b"password", b"salt", 1, 20).hex(),
+            "0c60c80f961f0e71f3a9b524af6012062fe037a6",
+        )
+
+    def test_default_dklen_matches_digest_size(self):
+        self.assertEqual(len(pbkdf2_hmac("sha256", b"pw", b"salt", 1000)), 32)
+
+    def test_matches_hashlib(self):
+        kwargs = {
+            "hash_name": "sha512",
+            "password": b"pw",
+            "salt": b"salt",
+            "iterations": 500,
+            "dklen": 48,
+        }
+        self.assertEqual(pbkdf2_hmac(**kwargs), hashlib.pbkdf2_hmac(**kwargs))
+
+    def test_accepts_bytearray(self):
+        expected = pbkdf2_hmac("sha256", b"pw", b"salt", 1000, 32)
+        self.assertEqual(
+            pbkdf2_hmac("sha256", bytearray(b"pw"), bytearray(b"salt"), 1000, 32),
+            expected,
+        )
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            pbkdf2_hmac(b"sha256", b"pw", b"salt", 1, 32)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            pbkdf2_hmac("sha256", "pw", b"salt", 1, 32)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            pbkdf2_hmac("sha256", b"pw", b"salt", True, 32)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            pbkdf2_hmac("sha256", b"pw", b"salt", 1, True)  # type: ignore[arg-type]
+
+    def test_value_errors(self):
+        with self.assertRaises(ValueError):
+            pbkdf2_hmac("sha256", b"pw", b"salt", 0, 32)
+        with self.assertRaises(ValueError):
+            pbkdf2_hmac("sha256", b"pw", b"salt", 1, 0)
+        with self.assertRaises(ValueError):
+            pbkdf2_hmac("nosuch", b"pw", b"salt", 1, 32)
+
+
+class TestScrypt(unittest.TestCase):
+    def test_known_answer_and_delegation(self):
+        expected = bytes.fromhex(
+            "086be1ce38ba574b6133f2c1cfafecb7f2406cc739054fb368b2cb0f556daf00"
+        )
+        self.assertEqual(scrypt(b"pw", b"salt", 16, 1, 1, dklen=32), expected)
+        self.assertEqual(
+            scrypt(b"password", b"salt", 2**14, 8, 1, dklen=32),
+            hashlib.scrypt(
+                b"password", salt=b"salt", n=2**14, r=8, p=1, dklen=32
+            ),
+        )
+
+    def test_accepts_bytearray(self):
+        expected = scrypt(b"pw", b"salt", 16, 1, 1, dklen=32)
+        self.assertEqual(
+            scrypt(bytearray(b"pw"), bytearray(b"salt"), 16, 1, 1, dklen=32),
+            expected,
+        )
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            scrypt(b"pw", b"salt", True, 1, 1, dklen=32)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            scrypt(b"pw", b"salt", 16, 1, 1, maxmem=True, dklen=32)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            scrypt(b"pw", b"salt", 16, 1, 1, dklen=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            scrypt("pw", b"salt", 16, 1, 1, dklen=32)  # type: ignore[arg-type]
+
+    def test_value_errors(self):
+        with self.assertRaises(ValueError):
+            scrypt(b"pw", b"salt", 0, 1, 1, dklen=32)
+        with self.assertRaises(ValueError):
+            scrypt(b"pw", b"salt", 16, 0, 1, dklen=32)
+        with self.assertRaises(ValueError):
+            scrypt(b"pw", b"salt", 16, 1, 0, dklen=32)
+        with self.assertRaises(ValueError):
+            scrypt(b"pw", b"salt", 16, 1, 1, maxmem=-1, dklen=32)
+        with self.assertRaises(ValueError):
+            scrypt(b"pw", b"salt", 16, 1, 1, dklen=0)
+        with self.assertRaises(ValueError):
+            scrypt(b"pw", b"salt", 2**20, 8, 1, dklen=32, maxmem=1024)
+
+
+class TestShake(unittest.TestCase):
+    def test_known_answers(self):
+        self.assertEqual(shake_128(b"", 16).hex(), "7f9c2ba4e88f827d616045507605853e")
+        self.assertEqual(shake_256(b"", 16).hex(), "46b9dd2b0ba88d13233b3feb743eeb24")
+
+    def test_matches_hashlib(self):
+        self.assertEqual(shake_128(b"abc", 32), hashlib.shake_128(b"abc").digest(32))
+        self.assertEqual(shake_256(b"abc", 32), hashlib.shake_256(b"abc").digest(32))
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            shake_128("abc", 16)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            shake_128(b"abc", True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            shake_256(b"abc", 1.5)  # type: ignore[arg-type]
+
+    def test_value_errors(self):
+        with self.assertRaises(ValueError):
+            shake_128(b"abc", 0)
+        with self.assertRaises(ValueError):
+            shake_256(b"abc", -1)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ Python's standard library :mod:`hashlib`. All functions validate inputs and
 raise :class:`TypeError` or :class:`ValueError` for invalid arguments.
 """
 
+import hashlib
 from hashlib import (
     blake2b,
     blake2s,
@@ -178,6 +179,180 @@ def file_digest(file_obj, algorithm: str = "sha256"):
         raise ValueError(f"unsupported hash algorithm: {algorithm!r}")
 
 
+def pbkdf2_hmac(
+    hash_name: str,
+    password: bytes,
+    salt: bytes,
+    iterations: int,
+    dklen: int | None = None,
+) -> bytes:
+    """Derive a key with PBKDF2-HMAC via :func:`hashlib.pbkdf2_hmac`.
+
+    Args:
+        hash_name: Name of the hash algorithm (for example ``"sha256"``).
+        password: The password, as bytes or bytearray.
+        salt: The salt, as bytes or bytearray.
+        iterations: Number of PBKDF2 iterations (must be positive).
+        dklen: Desired derived-key length; defaults to the hash digest size.
+
+    Returns:
+        The derived key as bytes.
+
+    Raises:
+        TypeError: If *hash_name* is not a string, *password* or *salt* is not
+            bytes-like, *iterations* is not an int, or *dklen* is not an int
+            or None.
+        ValueError: If *iterations* or *dklen* is not positive, or
+            *hash_name* is not supported by :mod:`hashlib`.
+
+    >>> pbkdf2_hmac("sha1", b"password", b"salt", 1, 20).hex()
+    '0c60c80f961f0e71f3a9b524af6012062fe037a6'
+    >>> len(pbkdf2_hmac("sha256", b"pw", b"salt", 1000))
+    32
+    """
+    if not isinstance(hash_name, str):
+        raise TypeError("hash_name must be a string")
+    _ensure_bytes(password)
+    _ensure_bytes(salt)
+    if not isinstance(iterations, int) or isinstance(iterations, bool):
+        raise TypeError("iterations must be an int")
+    if iterations <= 0:
+        raise ValueError("iterations must be greater than 0")
+    if dklen is not None:
+        if not isinstance(dklen, int) or isinstance(dklen, bool):
+            raise TypeError("dklen must be an int or None")
+        if dklen <= 0:
+            raise ValueError("dklen must be greater than 0")
+
+    try:
+        return hashlib.pbkdf2_hmac(hash_name, password, salt, iterations, dklen)
+    except ValueError:
+        raise ValueError(f"unsupported hash algorithm: {hash_name!r}") from None
+
+
+def scrypt(
+    password: bytes,
+    salt: bytes,
+    n: int,
+    r: int,
+    p: int,
+    *,
+    maxmem: int = 0,
+    dklen: int = 64,
+) -> bytes:
+    """Derive a memory-hard key with :func:`hashlib.scrypt`.
+
+    Args:
+        password: The password, as bytes or bytearray.
+        salt: The salt, as bytes or bytearray.
+        n: CPU/memory cost parameter (a positive power of two).
+        r: Block size (positive).
+        p: Parallelization factor (positive).
+        maxmem: Memory cap in bytes; zero uses the OpenSSL default.
+        dklen: Desired derived-key length (default 64).
+
+    Returns:
+        The derived key as bytes.
+
+    Raises:
+        TypeError: If *password* or *salt* is not bytes-like, or *n*, *r*,
+            *p*, *maxmem*, or *dklen* is not an int.
+        ValueError: If *n*, *r*, *p*, or *dklen* is not positive, *maxmem* is
+            negative, or the parameters violate scrypt limits or the memory
+            cap (including a non-power-of-two *n*).
+
+    >>> digest = scrypt(b"password", b"salt", 2**14, 8, 1, dklen=32)
+    >>> len(digest)
+    32
+    >>> digest == hashlib.scrypt(
+    ...     b"password", salt=b"salt", n=2**14, r=8, p=1, dklen=32
+    ... )
+    True
+    """
+    _ensure_bytes(password)
+    _ensure_bytes(salt)
+    for name, value in (("n", n), ("r", r), ("p", p)):
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise TypeError(f"{name} must be an int")
+        if value <= 0:
+            raise ValueError(f"{name} must be greater than 0")
+    if not isinstance(maxmem, int) or isinstance(maxmem, bool):
+        raise TypeError("maxmem must be an int")
+    if maxmem < 0:
+        raise ValueError("maxmem must be non-negative")
+    if not isinstance(dklen, int) or isinstance(dklen, bool):
+        raise TypeError("dklen must be an int")
+    if dklen <= 0:
+        raise ValueError("dklen must be greater than 0")
+
+    try:
+        return hashlib.scrypt(
+            password,
+            salt=salt,
+            n=n,
+            r=r,
+            p=p,
+            maxmem=maxmem,
+            dklen=dklen,
+        )
+    except ValueError as exc:
+        raise ValueError(f"invalid scrypt parameters: {exc}") from None
+
+
+def shake_128(data: bytes, length: int) -> bytes:
+    """Return *length* bytes of SHAKE128 output for *data*.
+
+    Args:
+        data: The input bytes, as bytes or bytearray.
+        length: Number of output bytes to return (must be positive).
+
+    Returns:
+        The XOF output as bytes.
+
+    Raises:
+        TypeError: If *data* is not bytes-like or *length* is not an int.
+        ValueError: If *length* is not positive.
+
+    >>> shake_128(b"", 16).hex()
+    '7f9c2ba4e88f827d616045507605853e'
+    >>> shake_128(b"abc", 32) == hashlib.shake_128(b"abc").digest(32)
+    True
+    """
+    _ensure_bytes(data)
+    if not isinstance(length, int) or isinstance(length, bool):
+        raise TypeError("length must be an int")
+    if length <= 0:
+        raise ValueError("length must be greater than 0")
+    return hashlib.shake_128(data).digest(length)
+
+
+def shake_256(data: bytes, length: int) -> bytes:
+    """Return *length* bytes of SHAKE256 output for *data*.
+
+    Args:
+        data: The input bytes, as bytes or bytearray.
+        length: Number of output bytes to return (must be positive).
+
+    Returns:
+        The XOF output as bytes.
+
+    Raises:
+        TypeError: If *data* is not bytes-like or *length* is not an int.
+        ValueError: If *length* is not positive.
+
+    >>> shake_256(b"", 16).hex()
+    '46b9dd2b0ba88d13233b3feb743eeb24'
+    >>> shake_256(b"abc", 32) == hashlib.shake_256(b"abc").digest(32)
+    True
+    """
+    _ensure_bytes(data)
+    if not isinstance(length, int) or isinstance(length, bool):
+        raise TypeError("length must be an int")
+    if length <= 0:
+        raise ValueError("length must be greater than 0")
+    return hashlib.shake_256(data).digest(length)
+
+
 __all__ = [
     "md5",
     "sha1",
@@ -205,4 +380,8 @@ __all__ = [
     "blake2s_hash",
     "file_hash",
     "file_digest",
+    "pbkdf2_hmac",
+    "scrypt",
+    "shake_128",
+    "shake_256",
 ]

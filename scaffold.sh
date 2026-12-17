@@ -62422,6 +62422,7 @@ Python's standard library :mod:`hashlib`. All functions validate inputs and
 raise :class:`TypeError` or :class:`ValueError` for invalid arguments.
 """
 
+import hashlib
 from hashlib import (
     blake2b,
     blake2s,
@@ -62595,6 +62596,180 @@ def file_digest(file_obj, algorithm: str = "sha256"):
         raise ValueError(f"unsupported hash algorithm: {algorithm!r}")
 
 
+def pbkdf2_hmac(
+    hash_name: str,
+    password: bytes,
+    salt: bytes,
+    iterations: int,
+    dklen: int | None = None,
+) -> bytes:
+    """Derive a key with PBKDF2-HMAC via :func:`hashlib.pbkdf2_hmac`.
+
+    Args:
+        hash_name: Name of the hash algorithm (for example ``"sha256"``).
+        password: The password, as bytes or bytearray.
+        salt: The salt, as bytes or bytearray.
+        iterations: Number of PBKDF2 iterations (must be positive).
+        dklen: Desired derived-key length; defaults to the hash digest size.
+
+    Returns:
+        The derived key as bytes.
+
+    Raises:
+        TypeError: If *hash_name* is not a string, *password* or *salt* is not
+            bytes-like, *iterations* is not an int, or *dklen* is not an int
+            or None.
+        ValueError: If *iterations* or *dklen* is not positive, or
+            *hash_name* is not supported by :mod:`hashlib`.
+
+    >>> pbkdf2_hmac("sha1", b"password", b"salt", 1, 20).hex()
+    '0c60c80f961f0e71f3a9b524af6012062fe037a6'
+    >>> len(pbkdf2_hmac("sha256", b"pw", b"salt", 1000))
+    32
+    """
+    if not isinstance(hash_name, str):
+        raise TypeError("hash_name must be a string")
+    _ensure_bytes(password)
+    _ensure_bytes(salt)
+    if not isinstance(iterations, int) or isinstance(iterations, bool):
+        raise TypeError("iterations must be an int")
+    if iterations <= 0:
+        raise ValueError("iterations must be greater than 0")
+    if dklen is not None:
+        if not isinstance(dklen, int) or isinstance(dklen, bool):
+            raise TypeError("dklen must be an int or None")
+        if dklen <= 0:
+            raise ValueError("dklen must be greater than 0")
+
+    try:
+        return hashlib.pbkdf2_hmac(hash_name, password, salt, iterations, dklen)
+    except ValueError:
+        raise ValueError(f"unsupported hash algorithm: {hash_name!r}") from None
+
+
+def scrypt(
+    password: bytes,
+    salt: bytes,
+    n: int,
+    r: int,
+    p: int,
+    *,
+    maxmem: int = 0,
+    dklen: int = 64,
+) -> bytes:
+    """Derive a memory-hard key with :func:`hashlib.scrypt`.
+
+    Args:
+        password: The password, as bytes or bytearray.
+        salt: The salt, as bytes or bytearray.
+        n: CPU/memory cost parameter (a positive power of two).
+        r: Block size (positive).
+        p: Parallelization factor (positive).
+        maxmem: Memory cap in bytes; zero uses the OpenSSL default.
+        dklen: Desired derived-key length (default 64).
+
+    Returns:
+        The derived key as bytes.
+
+    Raises:
+        TypeError: If *password* or *salt* is not bytes-like, or *n*, *r*,
+            *p*, *maxmem*, or *dklen* is not an int.
+        ValueError: If *n*, *r*, *p*, or *dklen* is not positive, *maxmem* is
+            negative, or the parameters violate scrypt limits or the memory
+            cap (including a non-power-of-two *n*).
+
+    >>> digest = scrypt(b"password", b"salt", 2**14, 8, 1, dklen=32)
+    >>> len(digest)
+    32
+    >>> digest == hashlib.scrypt(
+    ...     b"password", salt=b"salt", n=2**14, r=8, p=1, dklen=32
+    ... )
+    True
+    """
+    _ensure_bytes(password)
+    _ensure_bytes(salt)
+    for name, value in (("n", n), ("r", r), ("p", p)):
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise TypeError(f"{name} must be an int")
+        if value <= 0:
+            raise ValueError(f"{name} must be greater than 0")
+    if not isinstance(maxmem, int) or isinstance(maxmem, bool):
+        raise TypeError("maxmem must be an int")
+    if maxmem < 0:
+        raise ValueError("maxmem must be non-negative")
+    if not isinstance(dklen, int) or isinstance(dklen, bool):
+        raise TypeError("dklen must be an int")
+    if dklen <= 0:
+        raise ValueError("dklen must be greater than 0")
+
+    try:
+        return hashlib.scrypt(
+            password,
+            salt=salt,
+            n=n,
+            r=r,
+            p=p,
+            maxmem=maxmem,
+            dklen=dklen,
+        )
+    except ValueError as exc:
+        raise ValueError(f"invalid scrypt parameters: {exc}") from None
+
+
+def shake_128(data: bytes, length: int) -> bytes:
+    """Return *length* bytes of SHAKE128 output for *data*.
+
+    Args:
+        data: The input bytes, as bytes or bytearray.
+        length: Number of output bytes to return (must be positive).
+
+    Returns:
+        The XOF output as bytes.
+
+    Raises:
+        TypeError: If *data* is not bytes-like or *length* is not an int.
+        ValueError: If *length* is not positive.
+
+    >>> shake_128(b"", 16).hex()
+    '7f9c2ba4e88f827d616045507605853e'
+    >>> shake_128(b"abc", 32) == hashlib.shake_128(b"abc").digest(32)
+    True
+    """
+    _ensure_bytes(data)
+    if not isinstance(length, int) or isinstance(length, bool):
+        raise TypeError("length must be an int")
+    if length <= 0:
+        raise ValueError("length must be greater than 0")
+    return hashlib.shake_128(data).digest(length)
+
+
+def shake_256(data: bytes, length: int) -> bytes:
+    """Return *length* bytes of SHAKE256 output for *data*.
+
+    Args:
+        data: The input bytes, as bytes or bytearray.
+        length: Number of output bytes to return (must be positive).
+
+    Returns:
+        The XOF output as bytes.
+
+    Raises:
+        TypeError: If *data* is not bytes-like or *length* is not an int.
+        ValueError: If *length* is not positive.
+
+    >>> shake_256(b"", 16).hex()
+    '46b9dd2b0ba88d13233b3feb743eeb24'
+    >>> shake_256(b"abc", 32) == hashlib.shake_256(b"abc").digest(32)
+    True
+    """
+    _ensure_bytes(data)
+    if not isinstance(length, int) or isinstance(length, bool):
+        raise TypeError("length must be an int")
+    if length <= 0:
+        raise ValueError("length must be greater than 0")
+    return hashlib.shake_256(data).digest(length)
+
+
 __all__ = [
     "md5",
     "sha1",
@@ -62622,6 +62797,10 @@ __all__ = [
     "blake2s_hash",
     "file_hash",
     "file_digest",
+    "pbkdf2_hmac",
+    "scrypt",
+    "shake_128",
+    "shake_256",
 ]
 HASHLIBUTILS
 cat > "$OUTPUT_DIR/tests/test_hashlib_utils.py" <<'HASHLIBUTESTS'
@@ -62637,6 +62816,8 @@ from hashlib_utils import (
     file_digest,
     file_hash,
     md5_hash,
+    pbkdf2_hmac,
+    scrypt,
     sha1_hash,
     sha3_224_hash,
     sha3_256_hash,
@@ -62646,6 +62827,8 @@ from hashlib_utils import (
     sha256_hash,
     sha384_hash,
     sha512_hash,
+    shake_128,
+    shake_256,
 )
 
 
@@ -62809,6 +62992,121 @@ class TestFileDigest(unittest.TestCase):
                 file_digest(fh, algorithm=123)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             file_digest(object())  # type: ignore[arg-type]
+
+
+class TestPbkdf2Hmac(unittest.TestCase):
+    def test_rfc6070_vector(self):
+        self.assertEqual(
+            pbkdf2_hmac("sha1", b"password", b"salt", 1, 20).hex(),
+            "0c60c80f961f0e71f3a9b524af6012062fe037a6",
+        )
+
+    def test_default_dklen_matches_digest_size(self):
+        self.assertEqual(len(pbkdf2_hmac("sha256", b"pw", b"salt", 1000)), 32)
+
+    def test_matches_hashlib(self):
+        kwargs = {
+            "hash_name": "sha512",
+            "password": b"pw",
+            "salt": b"salt",
+            "iterations": 500,
+            "dklen": 48,
+        }
+        self.assertEqual(pbkdf2_hmac(**kwargs), hashlib.pbkdf2_hmac(**kwargs))
+
+    def test_accepts_bytearray(self):
+        expected = pbkdf2_hmac("sha256", b"pw", b"salt", 1000, 32)
+        self.assertEqual(
+            pbkdf2_hmac("sha256", bytearray(b"pw"), bytearray(b"salt"), 1000, 32),
+            expected,
+        )
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            pbkdf2_hmac(b"sha256", b"pw", b"salt", 1, 32)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            pbkdf2_hmac("sha256", "pw", b"salt", 1, 32)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            pbkdf2_hmac("sha256", b"pw", b"salt", True, 32)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            pbkdf2_hmac("sha256", b"pw", b"salt", 1, True)  # type: ignore[arg-type]
+
+    def test_value_errors(self):
+        with self.assertRaises(ValueError):
+            pbkdf2_hmac("sha256", b"pw", b"salt", 0, 32)
+        with self.assertRaises(ValueError):
+            pbkdf2_hmac("sha256", b"pw", b"salt", 1, 0)
+        with self.assertRaises(ValueError):
+            pbkdf2_hmac("nosuch", b"pw", b"salt", 1, 32)
+
+
+class TestScrypt(unittest.TestCase):
+    def test_known_answer_and_delegation(self):
+        expected = bytes.fromhex(
+            "086be1ce38ba574b6133f2c1cfafecb7f2406cc739054fb368b2cb0f556daf00"
+        )
+        self.assertEqual(scrypt(b"pw", b"salt", 16, 1, 1, dklen=32), expected)
+        self.assertEqual(
+            scrypt(b"password", b"salt", 2**14, 8, 1, dklen=32),
+            hashlib.scrypt(
+                b"password", salt=b"salt", n=2**14, r=8, p=1, dklen=32
+            ),
+        )
+
+    def test_accepts_bytearray(self):
+        expected = scrypt(b"pw", b"salt", 16, 1, 1, dklen=32)
+        self.assertEqual(
+            scrypt(bytearray(b"pw"), bytearray(b"salt"), 16, 1, 1, dklen=32),
+            expected,
+        )
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            scrypt(b"pw", b"salt", True, 1, 1, dklen=32)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            scrypt(b"pw", b"salt", 16, 1, 1, maxmem=True, dklen=32)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            scrypt(b"pw", b"salt", 16, 1, 1, dklen=True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            scrypt("pw", b"salt", 16, 1, 1, dklen=32)  # type: ignore[arg-type]
+
+    def test_value_errors(self):
+        with self.assertRaises(ValueError):
+            scrypt(b"pw", b"salt", 0, 1, 1, dklen=32)
+        with self.assertRaises(ValueError):
+            scrypt(b"pw", b"salt", 16, 0, 1, dklen=32)
+        with self.assertRaises(ValueError):
+            scrypt(b"pw", b"salt", 16, 1, 0, dklen=32)
+        with self.assertRaises(ValueError):
+            scrypt(b"pw", b"salt", 16, 1, 1, maxmem=-1, dklen=32)
+        with self.assertRaises(ValueError):
+            scrypt(b"pw", b"salt", 16, 1, 1, dklen=0)
+        with self.assertRaises(ValueError):
+            scrypt(b"pw", b"salt", 2**20, 8, 1, dklen=32, maxmem=1024)
+
+
+class TestShake(unittest.TestCase):
+    def test_known_answers(self):
+        self.assertEqual(shake_128(b"", 16).hex(), "7f9c2ba4e88f827d616045507605853e")
+        self.assertEqual(shake_256(b"", 16).hex(), "46b9dd2b0ba88d13233b3feb743eeb24")
+
+    def test_matches_hashlib(self):
+        self.assertEqual(shake_128(b"abc", 32), hashlib.shake_128(b"abc").digest(32))
+        self.assertEqual(shake_256(b"abc", 32), hashlib.shake_256(b"abc").digest(32))
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            shake_128("abc", 16)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            shake_128(b"abc", True)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            shake_256(b"abc", 1.5)  # type: ignore[arg-type]
+
+    def test_value_errors(self):
+        with self.assertRaises(ValueError):
+            shake_128(b"abc", 0)
+        with self.assertRaises(ValueError):
+            shake_256(b"abc", -1)
 
 
 if __name__ == "__main__":
@@ -96755,6 +97053,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `hashlib_utils.pbkdf2_hmac()`, `hashlib_utils.scrypt()`, `hashlib_utils.shake_128()`, and `hashlib_utils.shake_256()` helpers added (`hashlib_utils.py`, `tests/test_hashlib_utils.py`).** Extended hashing coverage with validated wrappers around :func:`hashlib.pbkdf2_hmac`, :func:`hashlib.scrypt`, :func:`hashlib.shake_128`, and :func:`hashlib.shake_256`. `pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None)` derives a PBKDF2 key; `scrypt(password, salt, n, r, p, *, maxmem=0, dklen=64)` derives a memory-hard key; `shake_128(data, length)` and `shake_256(data, length)` return XOF output. Each validates its arguments (rejecting non-bytes-like passwords/salts and booleans where ints are required with ``TypeError``; rejecting non-positive iteration/length/parameter values with ``ValueError``), delegates to the stdlib, and converts delegated ``ValueError`` cases (unsupported hash, invalid scrypt parameters, memory-limit exceedance) into a clear ``ValueError``. All four are listed in `__all__` with hermetic doctests (RFC 6070 PBKDF2-HMAC-SHA1 vector, SHAKE known-answer digests, stdlib delegation) and covered by new `TestPbkdf2Hmac`, `TestScrypt`, and `TestShake` classes (stdlib comparison, bytearray acceptance, known-answer, type/value errors) in `tests/test_hashlib_utils.py`. Updated `README.md` hashlib index/prose to list the new helpers. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `hashlib_utils.pbkdf2_hmac`, `hashlib_utils.scrypt`, `hashlib_utils.shake_128`, `hashlib_utils.shake_256`.
+- **Tests:** `tests/test_hashlib_utils.py` — added `TestPbkdf2Hmac` (6 tests), `TestScrypt` (4 tests), and `TestShake` (4 tests); imported the new helpers.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive hashlib KDF/XOF helpers; no behavior change to any caller).
+- **Validation:** `python -m doctest hashlib_utils.py` — OK; `python -m unittest tests.test_hashlib_utils` — 28 passed; `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Maintenance — restored `make typecheck` to green after the `os_utils` exec* doctest refactor.** Under the installed mypy 2.5.0, HEAD `b6e61ac9` reported six errors: five `list-item`/`dict-item` sub-errors on the mixed-argument `execv`/`execve`/`execvp`/`execvpe` rejection cases (their `# type: ignore[arg-type]` did not cover the inner literal element) plus pre-existing `Any`/return-type issues in `builtins_utils.iterator` (two `Any` returns), `filecmp_utils._Dircmp.phase3` (`AnyStr`/PathLike), and `os_utils.popen` (`_wrap_close` vs `IO[str]`). Added the missing ignore codes, wrapped the three `Any` returns in `cast(Iterator[Any], ...)`, cast the two dircmp paths to `str`, and cast `os.popen` to `IO[str]`; refreshed the embedded scaffold copies. No behavior change to any caller.
 - **Files changed:** `tests/test_os_utils.py`, `builtins_utils.py`, `filecmp_utils.py`, `os_utils.py`, `scaffold.sh` (re-embedded).
 - **Defect class:** maintenance/regression (typecheck gate red with mypy 2.5.0; no runtime behavior change).
@@ -99377,7 +99685,7 @@ timezone_utils.py          # Time zone utilities (IANA lookups, conversion, form
 cli_utils.py               # Command-line interface utilities (argparse parser, argument parsing, exit-code wrapping)
 hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA224, SHA256, SHA384, SHA512, CRC32, file hashing)
 hmac_utils.py              # HMAC-based message authentication utilities (MD5, SHA1, SHA256, SHA512) with constant-time verification
-hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2, file_digest)
+hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2, PBKDF2, scrypt, SHAKE, file_digest)
 platform_utils.py          # Platform utilities wrapping the standard library platform module (system, release, version, machine, processor, node, python build info, architecture, libc, mac version)
 signal_utils.py            # Signal utilities wrapping the standard library signal module
 http_client_utils.py       # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
@@ -100183,7 +100491,7 @@ The project includes HMAC-based message authentication utilities in `hmac_utils.
 
 ## Hashlib Utilities Module
 
-The project includes hash utilities in `hashlib_utils.py` wrapping the standard library `hashlib` module: `md5_hash`, `sha1_hash`, `sha256_hash`, `sha512_hash`, `sha3_256_hash`, `sha3_512_hash`, `blake2b_hash`, and `blake2s_hash` compute digests of bytes-like input, and `file_hash` computes the digest of file contents using a specified algorithm with chunked reading. All functions validate inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_hashlib_utils.py`.
+The project includes hash utilities in `hashlib_utils.py` wrapping the standard library `hashlib` module: `md5_hash`, `sha1_hash`, `sha256_hash`, `sha512_hash`, `sha3_256_hash`, `sha3_512_hash`, `blake2b_hash`, and `blake2s_hash` compute digests of bytes-like input, `pbkdf2_hmac` derives keys with PBKDF2-HMAC, `scrypt` derives memory-hard keys, and `shake_128`/`shake_256` produce extensible-output-function (XOF) bytes. `file_hash` computes the digest of file contents using a specified algorithm with chunked reading. All functions validate inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_hashlib_utils.py`.
 
 ## Platform Utilities Module
 
