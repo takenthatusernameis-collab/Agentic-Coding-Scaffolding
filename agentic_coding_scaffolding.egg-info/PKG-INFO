@@ -109,7 +109,7 @@ sre_parse_utils.py          # Regex parse utilities wrapping the standard librar
 spwd_utils.py               # Shadow password database utilities wrapping the standard library spwd module (getspnam, getspall, is_available) with input validation
 sre_compile_utils.py        # Regular expression compile utilities wrapping the standard library sre_compile module (compile, isstring, compile_pattern, dis, is_available) with input validation
 list_utils.py              # Advanced list manipulation utilities (partition, group_by, safe_get, find, find_index, find_all, find_all_indices, find_last, find_last_index, index_of, last_index_of, indices_of, drop, take, intersperse, chunks, flatten, unique_preserve_order, contains, count_duplicates, count_unique, has_all_unique, has_duplicates, count_occurrences, count_where, has_where, all_where, none_where, has_occurrences, first_or_default, last_or_default)
-locale_utils.py           # Locale utility functions for working with locale identifiers and language tags and wrappers around the standard library locale module (getdefaultlocale, normalize, strcoll, strxfrm, format_string, currency, atof, atoi, delocalize)
+locale_utils.py           # Locale utility functions for working with locale identifiers and language tags and wrappers around the standard library locale module (getdefaultlocale, normalize, strcoll, strxfrm, format_string, currency, atof, atoi, delocalize, localeconv, nl_langinfo, setlocale)
 env_utils.py               # Environment variable handling utilities
 logging_utils.py          # Logging configuration and helper utilities
 logging_config_utils.py   # Utilities wrapping the standard library logging.config module (dictConfig, fileConfig, listen, stopListening, DictConfigurator, BaseConfigurator, ConvertingDict, ConvertingList, ConvertingTuple, ConvertingMixin, DEFAULT_LOGGING_CONFIG_PORT, valid_ident, configure_from_dict, configure_from_file, is_valid_identifier, stop_config_listener)
@@ -220,7 +220,7 @@ slugify_utils.py          # Slug utilities converting strings into URL-friendly 
 cmd_utils.py              # Command interpreter utilities wrapping stdlib cmd (identchars, prompt_default, main)
 this_utils.py             # Zen of Python utilities wrapping stdlib this (zen_of_python, translation_table, cipher_index, this, print_zen)
 tokenize_utils.py         # Source tokenization utilities wrapping stdlib tokenize (tokenize_source, tokenize_file, generate_tokens, untokenize, token_name, token_type, detect_encoding, significant_tokens)
-socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, connect_socket, send_all, receive_bytes, resolve_address, error_name)
+socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, create_server, connect_socket, send_all, receive_bytes, resolve_address, error_name)
 sysconfig_utils.py        # Build configuration utilities wrapping stdlib sysconfig (get_config_vars, get_config_var, get_paths, get_path, get_platform, get_scheme_names)
 mimetypes_utils.py        # MIME type detection utilities wrapping stdlib mimetypes (guess_type, guess_extension, guess_all_extensions, add_type, init_database)
 code_utils.py             # Interactive console utilities wrapping stdlib code (interact, compile_command, console_class, interpreter_class, run_source)
@@ -263,7 +263,7 @@ timezone_utils.py          # Time zone utilities (IANA lookups, conversion, form
 cli_utils.py               # Command-line interface utilities (argparse parser, argument parsing, exit-code wrapping)
 hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA224, SHA256, SHA384, SHA512, CRC32, file hashing)
 hmac_utils.py              # HMAC-based message authentication utilities (MD5, SHA1, SHA256, SHA512) with constant-time verification
-hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2, file_digest)
+hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2, PBKDF2, scrypt, SHAKE, file_digest)
 platform_utils.py          # Platform utilities wrapping the standard library platform module (system, release, version, machine, processor, node, python build info, architecture, libc, mac version)
 signal_utils.py            # Signal utilities wrapping the standard library signal module
 http_client_utils.py       # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
@@ -826,7 +826,7 @@ The project includes an advanced list manipulation utilities module in `list_uti
 
 ## Locale Utilities Module
 
-The project includes a locale utility functions module in `locale_utils.py` with helpers for working with locale identifiers and language tags: `normalize_locale` normalizes a locale string to `language_REGION` form, `language_code` extracts the language code, `region_code` extracts the region code, and `is_valid_locale` checks whether a string looks like a valid locale identifier. The module also wraps the standard library :mod:`locale` module: `getdefaultlocale` returns the current ``(language_code, encoding)`` tuple, `normalize`, `strcoll`, `strxfrm`, `format_string`, `currency`, `atof`, `atoi`, and `delocalize` delegate to their :mod:`locale` counterparts, and all functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_locale_utils.py`.
+The project includes a locale utility functions module in `locale_utils.py` with helpers for working with locale identifiers and language tags: `normalize_locale` normalizes a locale string to `language_REGION` form, `language_code` extracts the language code, `region_code` extracts the region code, and `is_valid_locale` checks whether a string looks like a valid locale identifier. The module also wraps the standard library :mod:`locale` module: `getdefaultlocale` returns the current ``(language_code, encoding)`` tuple, `normalize`, `strcoll`, `strxfrm`, `format_string`, `currency`, `atof`, `atoi`, `delocalize`, `localeconv`, `nl_langinfo`, and `setlocale` delegate to their :mod:`locale` counterparts, and all functions validate their inputs and raise `TypeError` on invalid arguments. The module is tested in `tests/test_locale_utils.py`.
 
 ## Environment Utilities Module
 
@@ -1069,7 +1069,7 @@ The project includes HMAC-based message authentication utilities in `hmac_utils.
 
 ## Hashlib Utilities Module
 
-The project includes hash utilities in `hashlib_utils.py` wrapping the standard library `hashlib` module: `md5_hash`, `sha1_hash`, `sha256_hash`, `sha512_hash`, `sha3_256_hash`, `sha3_512_hash`, `blake2b_hash`, and `blake2s_hash` compute digests of bytes-like input, and `file_hash` computes the digest of file contents using a specified algorithm with chunked reading. All functions validate inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_hashlib_utils.py`.
+The project includes hash utilities in `hashlib_utils.py` wrapping the standard library `hashlib` module: `md5_hash`, `sha1_hash`, `sha256_hash`, `sha512_hash`, `sha3_256_hash`, `sha3_512_hash`, `blake2b_hash`, and `blake2s_hash` compute digests of bytes-like input, `pbkdf2_hmac` derives keys with PBKDF2-HMAC, `scrypt` derives memory-hard keys, and `shake_128`/`shake_256` produce extensible-output-function (XOF) bytes. `file_hash` computes the digest of file contents using a specified algorithm with chunked reading. All functions validate inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_hashlib_utils.py`.
 
 ## Platform Utilities Module
 
@@ -1449,7 +1449,7 @@ The project includes source tokenization utilities in `tokenize_utils.py` wrappi
 
 ## Socket Utilities Module
 
-The project includes low-level socket utilities in `socket_utils.py` wrapping the standard library `socket` module: `create_socket` creates a socket for a given address family and socket type, `create_tcp_socket` and `create_udp_socket` create stream and datagram sockets, `socket_address` validates a `(host, port)` pair, `resolve_address` resolves a host and port into candidate addresses, `connect_socket` and `create_connection` establish client connections, `bind_socket`, `listen_socket` and `accept_connection` set up servers, `send_all`, `send_to`, `receive_bytes` and `receive_from` move data over sockets, `set_timeout`, `get_timeout`, `set_nonblocking`, `set_reuse_address` and `set_keepalive` configure socket options, `shutdown_socket` and `close_socket` release sockets, `get_socket_name` and `get_peer_name` inspect bound and peer addresses, `socket_family_name` and `socket_type_name` translate numeric constants into readable names, `error_name` maps operating system error codes to their symbolic names,     `get_hostname` returns the local hostname, `has_ipv6` reports IPv6 support, `is_ipv6_address` / `is_ipv4_address` check IPv6 and IPv4 address strings, and `htonl` / `htons` / `ntohl` / `ntohs` convert integers between host and network byte order. The module is tested in `tests/test_socket_utils.py`.
+The project includes low-level socket utilities in `socket_utils.py` wrapping the standard library `socket` module: `create_socket` creates a socket for a given address family and socket type, `create_tcp_socket` and `create_udp_socket` create stream and datagram sockets, `socket_address` validates a `(host, port)` pair, `resolve_address` resolves a host and port into candidate addresses, `connect_socket` and `create_connection` establish client connections, `create_server` creates a listening server socket, and `bind_socket`, `listen_socket` and `accept_connection` set up servers individually, `send_all`, `send_to`, `receive_bytes` and `receive_from` move data over sockets, `set_timeout`, `get_timeout`, `set_nonblocking`, `set_reuse_address` and `set_keepalive` configure socket options, `shutdown_socket` and `close_socket` release sockets, `get_socket_name` and `get_peer_name` inspect bound and peer addresses, `socket_family_name` and `socket_type_name` translate numeric constants into readable names, `error_name` maps operating system error codes to their symbolic names,     `get_hostname` returns the local hostname, `has_ipv6` reports IPv6 support, `is_ipv6_address` / `is_ipv4_address` check IPv6 and IPv4 address strings, and `htonl` / `htons` / `ntohl` / `ntohs` convert integers between host and network byte order. The module is tested in `tests/test_socket_utils.py`.
 
 ## Build Configuration Utilities Module
 
