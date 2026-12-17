@@ -57,6 +57,100 @@ class TestCreateSocket(unittest.TestCase):
             socket_utils.create_udp_socket(1.5)  # type: ignore[arg-type]
 
 
+class TestCreateServer(unittest.TestCase):
+    """Verify the create_server convenience wrapper."""
+
+    def setUp(self):
+        self._sockets = []
+
+    def tearDown(self):
+        for sock in self._sockets:
+            sock.close()
+        self._sockets = []
+
+    def _track(self, sock):
+        self._sockets.append(sock)
+        return sock
+
+    def test_create_server_binds_ephemeral_port(self):
+        server = self._track(socket_utils.create_server(("127.0.0.1", 0)))
+        self.assertIsInstance(server, socket.socket)
+        self.assertEqual(server.family, socket.AF_INET)
+        self.assertEqual(server.type, socket.SOCK_STREAM)
+        host, port = server.getsockname()[:2]
+        self.assertEqual(host, "127.0.0.1")
+        self.assertGreater(port, 0)
+
+    def test_create_server_accepts_connections(self):
+        server = self._track(socket_utils.create_server(("127.0.0.1", 0)))
+        host, port = server.getsockname()[:2]
+        client = self._track(socket.create_connection((host, port), timeout=5))
+        self.assertIsInstance(client, socket.socket)
+        connection, _ = server.accept()
+        self._track(connection)
+        self.assertIsInstance(connection, socket.socket)
+
+    def test_create_server_accepts_list_address(self):
+        server = self._track(socket_utils.create_server(["127.0.0.1", 0]))
+        self.assertIsInstance(server, socket.socket)
+
+    def test_create_server_rejects_non_pair_address(self):
+        with self.assertRaises(TypeError):
+            socket_utils.create_server("127.0.0.1:0")
+        with self.assertRaises(TypeError):
+            socket_utils.create_server(("127.0.0.1",))
+
+    def test_create_server_rejects_bad_port(self):
+        with self.assertRaises(ValueError):
+            socket_utils.create_server(("127.0.0.1", 70000))
+
+    def test_create_server_rejects_bool_backlog(self):
+        with self.assertRaises(TypeError):
+            socket_utils.create_server(("127.0.0.1", 0), backlog=True)
+
+    def test_create_server_rejects_negative_backlog(self):
+        with self.assertRaises(ValueError):
+            socket_utils.create_server(("127.0.0.1", 0), backlog=-1)
+
+    def test_create_server_rejects_non_bool_reuse_port(self):
+        with self.assertRaises(TypeError):
+            socket_utils.create_server(("127.0.0.1", 0), reuse_port=1)
+
+    def test_create_server_rejects_non_bool_dualstack(self):
+        with self.assertRaises(TypeError):
+            socket_utils.create_server(("127.0.0.1", 0), dualstack_ipv6=0)
+
+    def test_create_server_dualstack_requires_ipv6(self):
+        with self.assertRaises(ValueError):
+            socket_utils.create_server(("127.0.0.1", 0), dualstack_ipv6=True)
+
+    def test_create_server_rejects_unsupported_family(self):
+        with self.assertRaises(ValueError):
+            socket_utils.create_server(("127.0.0.1", 0), family=socket.AF_UNIX)
+
+    def test_create_server_reuse_port_when_supported(self):
+        if not hasattr(socket, "SO_REUSEPORT"):
+            self.skipTest("SO_REUSEPORT not supported on this platform")
+        server = self._track(
+            socket_utils.create_server(("127.0.0.1", 0), reuse_port=True)
+        )
+        self.assertIsInstance(server, socket.socket)
+
+    def test_create_server_accepts_ipv6_flowinfo_tuple(self):
+        if not socket.has_ipv6:
+            self.skipTest("IPv6 not available")
+        try:
+            server = self._track(
+                socket_utils.create_server(
+                    ("::1", 0, 0, 0), family=socket.AF_INET6
+                )
+            )
+        except OSError:
+            self.skipTest("IPv6 loopback unavailable")
+        self.assertEqual(server.family, socket.AF_INET6)
+        self.assertEqual(server.getsockname()[0], "::1")
+
+
 class TestAddressHelpers(unittest.TestCase):
     """Verify address construction and resolution."""
 

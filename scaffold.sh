@@ -9904,7 +9904,7 @@ class TestZipfileUtilsBoundary(unittest.TestCase):
         data = read_member(self.archive, names[0])
         self.assertEqual(data, b"hello")
 
-def test_read_member_type_errors(self):
+    def test_read_member_type_errors(self):
         with self.assertRaises(TypeError):
             read_member(123, "a")
         with self.assertRaises(TypeError):
@@ -97053,6 +97053,15 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `socket_utils.create_server()` helper added (`socket_utils.py`, `tests/test_socket_utils.py`).** Extended server-socket coverage with a validated convenience wrapper around :func:`socket.create_server` that creates a ``SOCK_STREAM`` socket, applies the platform's address-reuse options, binds a ``(host, port)`` address (optionally with the IPv6 ``flowinfo``/``scope_id`` extension), and puts it into listening mode. It validates the address tuple (2 or 4 elements, str host, int port in ``[0, 65535]``, int flowinfo/scope_id when present), that *family* is ``AF_INET``/``AF_INET6``, that *backlog* is a non-negative int or ``None``, and that *reuse_port*/*dualstack_ipv6* are bools, raising ``TypeError``/``ValueError`` otherwise; it also rejects ``dualstack_ipv6`` with a non-``AF_INET6`` family and options the platform does not support. It then delegates to the stdlib and returns the listening socket (the caller closes it). Listed in `__all__` with a hermetic doctest and covered by a new `TestCreateServer` class (ephemeral bind, accept round-trip, list address, IPv6 4-tuple, and type/value/error paths) in `tests/test_socket_utils.py`. Updated `README.md` socket_utils index/prose to list `create_server`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `socket_utils.create_server`.
+- **Tests:** `tests/test_socket_utils.py` — added `TestCreateServer` (13 tests); imported the new helper.
+- **Defect class:** feature (additive server-socket convenience wrapper; no behavior change to any caller).
+- **Validation:** `python -m doctest socket_utils.py` — OK; `python -m pytest tests/test_socket_utils.py` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m pytest tests/` — green. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `hashlib_utils.pbkdf2_hmac()`, `hashlib_utils.scrypt()`, `hashlib_utils.shake_128()`, and `hashlib_utils.shake_256()` helpers added (`hashlib_utils.py`, `tests/test_hashlib_utils.py`).** Extended hashing coverage with validated wrappers around :func:`hashlib.pbkdf2_hmac`, :func:`hashlib.scrypt`, :func:`hashlib.shake_128`, and :func:`hashlib.shake_256`. `pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None)` derives a PBKDF2 key; `scrypt(password, salt, n, r, p, *, maxmem=0, dklen=64)` derives a memory-hard key; `shake_128(data, length)` and `shake_256(data, length)` return XOF output. Each validates its arguments (rejecting non-bytes-like passwords/salts and booleans where ints are required with ``TypeError``; rejecting non-positive iteration/length/parameter values with ``ValueError``), delegates to the stdlib, and converts delegated ``ValueError`` cases (unsupported hash, invalid scrypt parameters, memory-limit exceedance) into a clear ``ValueError``. All four are listed in `__all__` with hermetic doctests (RFC 6070 PBKDF2-HMAC-SHA1 vector, SHAKE known-answer digests, stdlib delegation) and covered by new `TestPbkdf2Hmac`, `TestScrypt`, and `TestShake` classes (stdlib comparison, bytearray acceptance, known-answer, type/value errors) in `tests/test_hashlib_utils.py`. Updated `README.md` hashlib index/prose to list the new helpers. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `hashlib_utils.pbkdf2_hmac`, `hashlib_utils.scrypt`, `hashlib_utils.shake_128`, `hashlib_utils.shake_256`.
 - **Tests:** `tests/test_hashlib_utils.py` — added `TestPbkdf2Hmac` (6 tests), `TestScrypt` (4 tests), and `TestShake` (4 tests); imported the new helpers.
@@ -99642,7 +99651,7 @@ slugify_utils.py          # Slug utilities converting strings into URL-friendly 
 cmd_utils.py              # Command interpreter utilities wrapping stdlib cmd (identchars, prompt_default, main)
 this_utils.py             # Zen of Python utilities wrapping stdlib this (zen_of_python, translation_table, cipher_index, this, print_zen)
 tokenize_utils.py         # Source tokenization utilities wrapping stdlib tokenize (tokenize_source, tokenize_file, generate_tokens, untokenize, token_name, token_type, detect_encoding, significant_tokens)
-socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, connect_socket, send_all, receive_bytes, resolve_address, error_name)
+socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, create_server, connect_socket, send_all, receive_bytes, resolve_address, error_name)
 sysconfig_utils.py        # Build configuration utilities wrapping stdlib sysconfig (get_config_vars, get_config_var, get_paths, get_path, get_platform, get_scheme_names)
 mimetypes_utils.py        # MIME type detection utilities wrapping stdlib mimetypes (guess_type, guess_extension, guess_all_extensions, add_type, init_database)
 code_utils.py             # Interactive console utilities wrapping stdlib code (interact, compile_command, console_class, interpreter_class, run_source)
@@ -100871,7 +100880,7 @@ The project includes source tokenization utilities in `tokenize_utils.py` wrappi
 
 ## Socket Utilities Module
 
-The project includes low-level socket utilities in `socket_utils.py` wrapping the standard library `socket` module: `create_socket` creates a socket for a given address family and socket type, `create_tcp_socket` and `create_udp_socket` create stream and datagram sockets, `socket_address` validates a `(host, port)` pair, `resolve_address` resolves a host and port into candidate addresses, `connect_socket` and `create_connection` establish client connections, `bind_socket`, `listen_socket` and `accept_connection` set up servers, `send_all`, `send_to`, `receive_bytes` and `receive_from` move data over sockets, `set_timeout`, `get_timeout`, `set_nonblocking`, `set_reuse_address` and `set_keepalive` configure socket options, `shutdown_socket` and `close_socket` release sockets, `get_socket_name` and `get_peer_name` inspect bound and peer addresses, `socket_family_name` and `socket_type_name` translate numeric constants into readable names, `error_name` maps operating system error codes to their symbolic names,     `get_hostname` returns the local hostname, `has_ipv6` reports IPv6 support, `is_ipv6_address` / `is_ipv4_address` check IPv6 and IPv4 address strings, and `htonl` / `htons` / `ntohl` / `ntohs` convert integers between host and network byte order. The module is tested in `tests/test_socket_utils.py`.
+The project includes low-level socket utilities in `socket_utils.py` wrapping the standard library `socket` module: `create_socket` creates a socket for a given address family and socket type, `create_tcp_socket` and `create_udp_socket` create stream and datagram sockets, `socket_address` validates a `(host, port)` pair, `resolve_address` resolves a host and port into candidate addresses, `connect_socket` and `create_connection` establish client connections, `create_server` creates a listening server socket, and `bind_socket`, `listen_socket` and `accept_connection` set up servers individually, `send_all`, `send_to`, `receive_bytes` and `receive_from` move data over sockets, `set_timeout`, `get_timeout`, `set_nonblocking`, `set_reuse_address` and `set_keepalive` configure socket options, `shutdown_socket` and `close_socket` release sockets, `get_socket_name` and `get_peer_name` inspect bound and peer addresses, `socket_family_name` and `socket_type_name` translate numeric constants into readable names, `error_name` maps operating system error codes to their symbolic names,     `get_hostname` returns the local hostname, `has_ipv6` reports IPv6 support, `is_ipv6_address` / `is_ipv4_address` check IPv6 and IPv4 address strings, and `htonl` / `htons` / `ntohl` / `ntohs` convert integers between host and network byte order. The module is tested in `tests/test_socket_utils.py`.
 
 ## Build Configuration Utilities Module
 
@@ -169827,6 +169836,7 @@ __all__ = [
     "resolve_address",
     "connect_socket",
     "create_connection",
+    "create_server",
     "bind_socket",
     "listen_socket",
     "accept_connection",
@@ -169914,6 +169924,25 @@ def _require_address(value: Any, name: str = "address") -> Any:
         raise TypeError(f"{name} must be a (host, port) tuple")
     host = _require_host(value[0], f"{name}[0]")
     port = _require_port(value[1], f"{name}[1]")
+    return (host, port)
+
+
+def _require_server_address(value: Any, name: str = "address") -> Tuple[Any, ...]:
+    """Return *value* when it is a valid server address, otherwise raise.
+
+    Accepts the two-element ``(host, port)`` form and the optional
+    ``flowinfo``/``scope_id`` extension used by IPv6 ``sockaddr`` structures.
+    """
+    if not isinstance(value, (tuple, list)) or len(value) not in (2, 4):
+        raise TypeError(
+            f"{name} must be a (host, port[, flowinfo, scope_id]) tuple"
+        )
+    host = _require_host(value[0], f"{name}[0]")
+    port = _require_port(value[1], f"{name}[1]")
+    if len(value) == 4:
+        flowinfo = _require_int(value[2], f"{name}[2]")
+        scope_id = _require_int(value[3], f"{name}[3]")
+        return (host, port, flowinfo, scope_id)
     return (host, port)
 
 
@@ -170112,6 +170141,81 @@ def create_connection(address: Any, timeout: Optional[float] = None) -> socket.s
     target = _require_address(address)
     wait = _require_timeout(timeout)
     return socket.create_connection(target, timeout=wait)
+
+
+def create_server(
+    address: Any,
+    *,
+    family: int = AF_INET,
+    backlog: Optional[int] = None,
+    reuse_port: bool = False,
+    dualstack_ipv6: bool = False,
+) -> socket.socket:
+    """Create a listening stream socket bound to *address*.
+
+    This mirrors :func:`socket.create_server`: it creates a ``SOCK_STREAM``
+    socket, applies the platform's address-reuse options, binds *address*, and
+    puts it into listening mode. The returned socket is not closed
+    automatically; close it when the server is done.
+
+    Args:
+        address: A ``(host, port)`` pair, optionally extended with the IPv6
+            ``flowinfo``/``scope_id`` fields. Use port ``0`` to ask the OS for
+            an ephemeral port.
+        family: Address family, ``AF_INET`` or ``AF_INET6``.
+        backlog: Maximum length of the pending-connections queue. When
+            ``None`` the platform default is used.
+        reuse_port: Whether to enable ``SO_REUSEPORT`` when the platform
+            supports it.
+        dualstack_ipv6: Whether an ``AF_INET6`` socket should accept both IPv6
+            and IPv4 connections when the platform supports it.
+
+    Returns:
+        The listening socket.
+
+    Raises:
+        TypeError: If *address* is not a valid address tuple, or an option has
+            the wrong type.
+        ValueError: If *address* is malformed, *backlog* is negative, *family*
+            is unsupported for the requested option combination, or the
+            platform does not support *reuse_port*/*dualstack_ipv6*.
+        OSError: If the socket cannot be created, bound, or put into listening
+            mode.  # audit-ignore: OSError
+
+    Examples:
+        >>> with create_server(("127.0.0.1", 0)) as server:
+        ...     host, port = server.getsockname()[:2]
+        >>> host == "127.0.0.1" and port > 0
+        True
+    """
+    bound_address = _require_server_address(address)
+    _require_int(family, "family")
+    if family not in (AF_INET, AF_INET6):
+        raise ValueError(f"family must be AF_INET or AF_INET6, got {family}")
+    if backlog is not None:
+        _require_int(backlog, "backlog")
+        if backlog < 0:
+            raise ValueError(f"backlog must be non-negative, got {backlog}")
+    if not isinstance(reuse_port, bool):
+        raise TypeError(f"reuse_port must be a bool, got {type(reuse_port).__name__}")
+    if not isinstance(dualstack_ipv6, bool):
+        raise TypeError(
+            f"dualstack_ipv6 must be a bool, got {type(dualstack_ipv6).__name__}"
+        )
+    if dualstack_ipv6:
+        if family != AF_INET6:
+            raise ValueError("dualstack_ipv6 requires AF_INET6 family")
+        if not socket.has_dualstack_ipv6():
+            raise ValueError("dualstack_ipv6 not supported on this platform")
+    if reuse_port and not hasattr(socket, "SO_REUSEPORT"):
+        raise ValueError("SO_REUSEPORT not supported on this platform")
+    return socket.create_server(
+        bound_address,
+        family=family,
+        backlog=backlog,
+        reuse_port=reuse_port,
+        dualstack_ipv6=dualstack_ipv6,
+    )
 
 
 def bind_socket(sock: socket.socket, address: Any) -> socket.socket:
@@ -170824,6 +170928,100 @@ class TestCreateSocket(unittest.TestCase):
     def test_create_udp_socket_rejects_bad_family(self):
         with self.assertRaises(TypeError):
             socket_utils.create_udp_socket(1.5)  # type: ignore[arg-type]
+
+
+class TestCreateServer(unittest.TestCase):
+    """Verify the create_server convenience wrapper."""
+
+    def setUp(self):
+        self._sockets = []
+
+    def tearDown(self):
+        for sock in self._sockets:
+            sock.close()
+        self._sockets = []
+
+    def _track(self, sock):
+        self._sockets.append(sock)
+        return sock
+
+    def test_create_server_binds_ephemeral_port(self):
+        server = self._track(socket_utils.create_server(("127.0.0.1", 0)))
+        self.assertIsInstance(server, socket.socket)
+        self.assertEqual(server.family, socket.AF_INET)
+        self.assertEqual(server.type, socket.SOCK_STREAM)
+        host, port = server.getsockname()[:2]
+        self.assertEqual(host, "127.0.0.1")
+        self.assertGreater(port, 0)
+
+    def test_create_server_accepts_connections(self):
+        server = self._track(socket_utils.create_server(("127.0.0.1", 0)))
+        host, port = server.getsockname()[:2]
+        client = self._track(socket.create_connection((host, port), timeout=5))
+        self.assertIsInstance(client, socket.socket)
+        connection, _ = server.accept()
+        self._track(connection)
+        self.assertIsInstance(connection, socket.socket)
+
+    def test_create_server_accepts_list_address(self):
+        server = self._track(socket_utils.create_server(["127.0.0.1", 0]))
+        self.assertIsInstance(server, socket.socket)
+
+    def test_create_server_rejects_non_pair_address(self):
+        with self.assertRaises(TypeError):
+            socket_utils.create_server("127.0.0.1:0")
+        with self.assertRaises(TypeError):
+            socket_utils.create_server(("127.0.0.1",))
+
+    def test_create_server_rejects_bad_port(self):
+        with self.assertRaises(ValueError):
+            socket_utils.create_server(("127.0.0.1", 70000))
+
+    def test_create_server_rejects_bool_backlog(self):
+        with self.assertRaises(TypeError):
+            socket_utils.create_server(("127.0.0.1", 0), backlog=True)
+
+    def test_create_server_rejects_negative_backlog(self):
+        with self.assertRaises(ValueError):
+            socket_utils.create_server(("127.0.0.1", 0), backlog=-1)
+
+    def test_create_server_rejects_non_bool_reuse_port(self):
+        with self.assertRaises(TypeError):
+            socket_utils.create_server(("127.0.0.1", 0), reuse_port=1)
+
+    def test_create_server_rejects_non_bool_dualstack(self):
+        with self.assertRaises(TypeError):
+            socket_utils.create_server(("127.0.0.1", 0), dualstack_ipv6=0)
+
+    def test_create_server_dualstack_requires_ipv6(self):
+        with self.assertRaises(ValueError):
+            socket_utils.create_server(("127.0.0.1", 0), dualstack_ipv6=True)
+
+    def test_create_server_rejects_unsupported_family(self):
+        with self.assertRaises(ValueError):
+            socket_utils.create_server(("127.0.0.1", 0), family=socket.AF_UNIX)
+
+    def test_create_server_reuse_port_when_supported(self):
+        if not hasattr(socket, "SO_REUSEPORT"):
+            self.skipTest("SO_REUSEPORT not supported on this platform")
+        server = self._track(
+            socket_utils.create_server(("127.0.0.1", 0), reuse_port=True)
+        )
+        self.assertIsInstance(server, socket.socket)
+
+    def test_create_server_accepts_ipv6_flowinfo_tuple(self):
+        if not socket.has_ipv6:
+            self.skipTest("IPv6 not available")
+        try:
+            server = self._track(
+                socket_utils.create_server(
+                    ("::1", 0, 0, 0), family=socket.AF_INET6
+                )
+            )
+        except OSError:
+            self.skipTest("IPv6 loopback unavailable")
+        self.assertEqual(server.family, socket.AF_INET6)
+        self.assertEqual(server.getsockname()[0], "::1")
 
 
 class TestAddressHelpers(unittest.TestCase):
@@ -180777,7 +180975,7 @@ from __future__ import annotations
 import math
 import time
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Literal, Optional, cast
 
 __all__ = [
     "now_epoch",
@@ -180801,8 +180999,22 @@ __all__ = [
     "process_time_ns",
     "thread_time",
     "thread_time_ns",
+    "clock_gettime",
+    "clock_gettime_ns",
+    "clock_getres",
+    "get_clock_info",
+    "tzset",
     "mktime",
     "sleep",
+]
+
+
+_CLOCK_NAMES = Literal[
+    "monotonic",
+    "perf_counter",
+    "process_time",
+    "time",
+    "thread_time",
 ]
 
 
@@ -181252,6 +181464,138 @@ def thread_time_ns() -> int:
     return time.thread_time_ns()
 
 
+def clock_gettime(clock_id: int) -> float:
+    """Return the current time of the clock identified by *clock_id*.
+
+    This mirrors :func:`time.clock_gettime`. *clock_id* must be one of the
+    platform clock IDs exposed by :mod:`time` (for example ``CLOCK_REALTIME``
+    or ``CLOCK_MONOTONIC``).
+
+    Args:
+        clock_id: A platform clock ID constant.
+
+    Returns:
+        The current time of *clock_id* as a float (seconds).
+
+    Raises:
+        TypeError: If *clock_id* is not a plain ``int`` (including ``bool``).
+        ValueError: If *clock_id* is not a valid clock ID.  # audit-ignore: ValueError
+        OSError: If the clock cannot be read.  # audit-ignore: OSError
+
+    Examples:
+        >>> isinstance(clock_gettime(time.CLOCK_REALTIME), float)
+        True
+        >>> clock_gettime(time.CLOCK_REALTIME) > 0
+        True
+    """
+    if isinstance(clock_id, bool) or not isinstance(clock_id, int):
+        raise TypeError("clock_id must be an int")
+    return time.clock_gettime(clock_id)
+
+
+def clock_gettime_ns(clock_id: int) -> int:
+    """Return the current time of the clock identified by *clock_id* in nanoseconds.
+
+    This mirrors :func:`time.clock_gettime_ns`. *clock_id* must be one of the
+    platform clock IDs exposed by :mod:`time`.
+
+    Args:
+        clock_id: A platform clock ID constant.
+
+    Returns:
+        The current time of *clock_id* as an integer (nanoseconds).
+
+    Raises:
+        TypeError: If *clock_id* is not a plain ``int`` (including ``bool``).
+        ValueError: If *clock_id* is not a valid clock ID.  # audit-ignore: ValueError
+        OSError: If the clock cannot be read.  # audit-ignore: OSError
+
+    Examples:
+        >>> isinstance(clock_gettime_ns(time.CLOCK_REALTIME), int)
+        True
+        >>> clock_gettime_ns(time.CLOCK_REALTIME) > 0
+        True
+    """
+    if isinstance(clock_id, bool) or not isinstance(clock_id, int):
+        raise TypeError("clock_id must be an int")
+    return time.clock_gettime_ns(clock_id)
+
+
+def clock_getres(clock_id: int) -> float:
+    """Return the resolution of the clock identified by *clock_id*.
+
+    This mirrors :func:`time.clock_getres`. *clock_id* must be one of the
+    platform clock IDs exposed by :mod:`time`.
+
+    Args:
+        clock_id: A platform clock ID constant.
+
+    Returns:
+        The resolution of *clock_id* as a float (seconds).
+
+    Raises:
+        TypeError: If *clock_id* is not a plain ``int`` (including ``bool``).
+        ValueError: If *clock_id* is not a valid clock ID.  # audit-ignore: ValueError
+        OSError: If the clock resolution cannot be read.  # audit-ignore: OSError
+
+    Examples:
+        >>> isinstance(clock_getres(time.CLOCK_MONOTONIC), float)
+        True
+        >>> clock_getres(time.CLOCK_MONOTONIC) > 0
+        True
+    """
+    if isinstance(clock_id, bool) or not isinstance(clock_id, int):
+        raise TypeError("clock_id must be an int")
+    return time.clock_getres(clock_id)
+
+
+def get_clock_info(name: str) -> Any:
+    """Return information about the clock identified by *name*.
+
+    This mirrors :func:`time.get_clock_info`. *name* must be one of the
+    platform clock ID names exposed by :mod:`time` (for example ``"monotonic"``
+    or ``"perf_counter"``).
+
+    Args:
+        name: The name of a platform clock.
+
+    Returns:
+        An object with attributes describing *name* (such as ``resolution`` and
+        ``monotonic``).
+
+    Raises:
+        TypeError: If *name* is not a string.
+        ValueError: If *name* is not a known clock name.  # audit-ignore: ValueError
+
+    Examples:
+        >>> get_clock_info("monotonic").monotonic
+        True
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a str")
+    return time.get_clock_info(cast(_CLOCK_NAMES, name))
+
+
+def tzset() -> None:
+    """Reset the time conversion rules used by the library routines.
+
+    This mirrors :func:`time.tzset`. The C library's time conversion rules are
+    reinitialized from the ``TZ`` environment variable (or the system default
+    when ``TZ`` is unset).
+
+    Returns:
+        ``None``.
+
+    Raises:
+        OSError: If the time conversion rules cannot be set.  # audit-ignore: OSError
+
+    Examples:
+        >>> tzset() is None
+        True
+    """
+    time.tzset()
+
+
 def sleep(seconds: float) -> None:
     """Suspend execution for the given number of seconds.
 
@@ -181286,6 +181630,7 @@ cat > "$OUTPUT_DIR/tests/test_time_utils.py" <<'TEST_TIME_UTILS'
 
 import time
 from datetime import datetime
+from unittest.mock import patch
 
 import time_utils
 
@@ -181670,6 +182015,144 @@ def test_sleep_value_error():
         pass
     else:
         raise AssertionError("expected ValueError")
+
+
+def test_clock_gettime_returns_float():
+    assert isinstance(time_utils.clock_gettime(time.CLOCK_REALTIME), float)
+
+
+def test_clock_gettime_matches_stdlib():
+    with patch("time.clock_gettime", return_value=123.456) as fake:
+        assert time_utils.clock_gettime(time.CLOCK_MONOTONIC) == 123.456
+    fake.assert_called_once_with(time.CLOCK_MONOTONIC)
+
+
+def test_clock_gettime_type_error():
+    try:
+        time_utils.clock_gettime("realtime")  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_clock_gettime_rejects_bool():
+    try:
+        time_utils.clock_gettime(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_clock_gettime_invalid_clock_id():
+    try:
+        time_utils.clock_gettime(-1)
+    except (ValueError, OSError):
+        pass
+    else:
+        raise AssertionError("expected ValueError or OSError")
+
+
+def test_clock_gettime_ns_returns_int():
+    value = time_utils.clock_gettime_ns(time.CLOCK_REALTIME)
+    assert isinstance(value, int)
+    assert value > 0
+
+
+def test_clock_gettime_ns_matches_stdlib():
+    with patch("time.clock_gettime_ns", return_value=123456789) as fake:
+        assert time_utils.clock_gettime_ns(time.CLOCK_MONOTONIC) == 123456789
+    fake.assert_called_once_with(time.CLOCK_MONOTONIC)
+
+
+def test_clock_gettime_ns_type_error():
+    try:
+        time_utils.clock_gettime_ns(1.5)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_clock_gettime_ns_rejects_bool():
+    try:
+        time_utils.clock_gettime_ns(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_clock_getres_returns_float():
+    value = time_utils.clock_getres(time.CLOCK_MONOTONIC)
+    assert isinstance(value, float)
+    assert value > 0
+
+
+def test_clock_getres_matches_stdlib():
+    assert time_utils.clock_getres(time.CLOCK_MONOTONIC) == time.clock_getres(
+        time.CLOCK_MONOTONIC
+    )
+
+
+def test_clock_getres_type_error():
+    try:
+        time_utils.clock_getres(None)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_clock_getres_rejects_bool():
+    try:
+        time_utils.clock_getres(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_get_clock_info_returns_info():
+    info = time_utils.get_clock_info("monotonic")
+    assert info.monotonic is True
+    assert isinstance(info.resolution, float)
+
+
+def test_get_clock_info_matches_stdlib():
+    assert time_utils.get_clock_info("monotonic") == time.get_clock_info("monotonic")
+
+
+def test_get_clock_info_type_error():
+    try:
+        time_utils.get_clock_info(123)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_get_clock_info_rejects_bool():
+    try:
+        time_utils.get_clock_info(True)  # type: ignore[arg-type]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_get_clock_info_unknown_name():
+    try:
+        time_utils.get_clock_info("not-a-clock")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
+
+
+def test_tzset_returns_none():
+    assert time_utils.tzset() is None
 TEST_TIME_UTILS
 
 # --- timeit_utils.py ---

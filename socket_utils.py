@@ -30,6 +30,7 @@ __all__ = [
     "resolve_address",
     "connect_socket",
     "create_connection",
+    "create_server",
     "bind_socket",
     "listen_socket",
     "accept_connection",
@@ -117,6 +118,25 @@ def _require_address(value: Any, name: str = "address") -> Any:
         raise TypeError(f"{name} must be a (host, port) tuple")
     host = _require_host(value[0], f"{name}[0]")
     port = _require_port(value[1], f"{name}[1]")
+    return (host, port)
+
+
+def _require_server_address(value: Any, name: str = "address") -> Tuple[Any, ...]:
+    """Return *value* when it is a valid server address, otherwise raise.
+
+    Accepts the two-element ``(host, port)`` form and the optional
+    ``flowinfo``/``scope_id`` extension used by IPv6 ``sockaddr`` structures.
+    """
+    if not isinstance(value, (tuple, list)) or len(value) not in (2, 4):
+        raise TypeError(
+            f"{name} must be a (host, port[, flowinfo, scope_id]) tuple"
+        )
+    host = _require_host(value[0], f"{name}[0]")
+    port = _require_port(value[1], f"{name}[1]")
+    if len(value) == 4:
+        flowinfo = _require_int(value[2], f"{name}[2]")
+        scope_id = _require_int(value[3], f"{name}[3]")
+        return (host, port, flowinfo, scope_id)
     return (host, port)
 
 
@@ -315,6 +335,81 @@ def create_connection(address: Any, timeout: Optional[float] = None) -> socket.s
     target = _require_address(address)
     wait = _require_timeout(timeout)
     return socket.create_connection(target, timeout=wait)
+
+
+def create_server(
+    address: Any,
+    *,
+    family: int = AF_INET,
+    backlog: Optional[int] = None,
+    reuse_port: bool = False,
+    dualstack_ipv6: bool = False,
+) -> socket.socket:
+    """Create a listening stream socket bound to *address*.
+
+    This mirrors :func:`socket.create_server`: it creates a ``SOCK_STREAM``
+    socket, applies the platform's address-reuse options, binds *address*, and
+    puts it into listening mode. The returned socket is not closed
+    automatically; close it when the server is done.
+
+    Args:
+        address: A ``(host, port)`` pair, optionally extended with the IPv6
+            ``flowinfo``/``scope_id`` fields. Use port ``0`` to ask the OS for
+            an ephemeral port.
+        family: Address family, ``AF_INET`` or ``AF_INET6``.
+        backlog: Maximum length of the pending-connections queue. When
+            ``None`` the platform default is used.
+        reuse_port: Whether to enable ``SO_REUSEPORT`` when the platform
+            supports it.
+        dualstack_ipv6: Whether an ``AF_INET6`` socket should accept both IPv6
+            and IPv4 connections when the platform supports it.
+
+    Returns:
+        The listening socket.
+
+    Raises:
+        TypeError: If *address* is not a valid address tuple, or an option has
+            the wrong type.
+        ValueError: If *address* is malformed, *backlog* is negative, *family*
+            is unsupported for the requested option combination, or the
+            platform does not support *reuse_port*/*dualstack_ipv6*.
+        OSError: If the socket cannot be created, bound, or put into listening
+            mode.  # audit-ignore: OSError
+
+    Examples:
+        >>> with create_server(("127.0.0.1", 0)) as server:
+        ...     host, port = server.getsockname()[:2]
+        >>> host == "127.0.0.1" and port > 0
+        True
+    """
+    bound_address = _require_server_address(address)
+    _require_int(family, "family")
+    if family not in (AF_INET, AF_INET6):
+        raise ValueError(f"family must be AF_INET or AF_INET6, got {family}")
+    if backlog is not None:
+        _require_int(backlog, "backlog")
+        if backlog < 0:
+            raise ValueError(f"backlog must be non-negative, got {backlog}")
+    if not isinstance(reuse_port, bool):
+        raise TypeError(f"reuse_port must be a bool, got {type(reuse_port).__name__}")
+    if not isinstance(dualstack_ipv6, bool):
+        raise TypeError(
+            f"dualstack_ipv6 must be a bool, got {type(dualstack_ipv6).__name__}"
+        )
+    if dualstack_ipv6:
+        if family != AF_INET6:
+            raise ValueError("dualstack_ipv6 requires AF_INET6 family")
+        if not socket.has_dualstack_ipv6():
+            raise ValueError("dualstack_ipv6 not supported on this platform")
+    if reuse_port and not hasattr(socket, "SO_REUSEPORT"):
+        raise ValueError("SO_REUSEPORT not supported on this platform")
+    return socket.create_server(
+        bound_address,
+        family=family,
+        backlog=backlog,
+        reuse_port=reuse_port,
+        dualstack_ipv6=dualstack_ipv6,
+    )
 
 
 def bind_socket(sock: socket.socket, address: Any) -> socket.socket:

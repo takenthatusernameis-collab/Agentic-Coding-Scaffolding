@@ -394,9 +394,9 @@ def test_clock_gettime_returns_float():
 
 
 def test_clock_gettime_matches_stdlib():
-    assert time_utils.clock_gettime(time.CLOCK_MONOTONIC) == time.clock_gettime(
-        time.CLOCK_MONOTONIC
-    )
+    with patch("time.clock_gettime", return_value=123.456) as fake:
+        assert time_utils.clock_gettime(time.CLOCK_MONOTONIC) == 123.456
+    fake.assert_called_once_with(time.CLOCK_MONOTONIC)
 
 
 def test_clock_gettime_type_error():
@@ -433,9 +433,9 @@ def test_clock_gettime_ns_returns_int():
 
 
 def test_clock_gettime_ns_matches_stdlib():
-    assert time_utils.clock_gettime_ns(time.CLOCK_MONOTONIC) == time.clock_gettime_ns(
-        time.CLOCK_MONOTONIC
-    )
+    with patch("time.clock_gettime_ns", return_value=123456789) as fake:
+        assert time_utils.clock_gettime_ns(time.CLOCK_MONOTONIC) == 123456789
+    fake.assert_called_once_with(time.CLOCK_MONOTONIC)
 
 
 def test_clock_gettime_ns_type_error():

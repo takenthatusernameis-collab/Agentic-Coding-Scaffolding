@@ -237,7 +237,7 @@ class TestZipfileUtilsBoundary(unittest.TestCase):
         data = read_member(self.archive, names[0])
         self.assertEqual(data, b"hello")
 
-def test_read_member_type_errors(self):
+    def test_read_member_type_errors(self):
         with self.assertRaises(TypeError):
             read_member(123, "a")
         with self.assertRaises(TypeError):

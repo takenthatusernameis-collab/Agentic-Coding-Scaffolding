@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import time
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, Literal, Optional, cast
 
 __all__ = [
     "now_epoch",
@@ -36,6 +36,15 @@ __all__ = [
     "tzset",
     "mktime",
     "sleep",
+]
+
+
+_CLOCK_NAMES = Literal[
+    "monotonic",
+    "perf_counter",
+    "process_time",
+    "time",
+    "thread_time",
 ]
 
 
@@ -500,7 +509,7 @@ def clock_gettime(clock_id: int) -> float:
 
     Raises:
         TypeError: If *clock_id* is not a plain ``int`` (including ``bool``).
-        ValueError: If *clock_id* is not a valid clock ID for this platform.  # audit-ignore: ValueError
+        ValueError: If *clock_id* is not a valid clock ID.  # audit-ignore: ValueError
         OSError: If the clock cannot be read.  # audit-ignore: OSError
 
     Examples:
@@ -528,7 +537,7 @@ def clock_gettime_ns(clock_id: int) -> int:
 
     Raises:
         TypeError: If *clock_id* is not a plain ``int`` (including ``bool``).
-        ValueError: If *clock_id* is not a valid clock ID for this platform.  # audit-ignore: ValueError
+        ValueError: If *clock_id* is not a valid clock ID.  # audit-ignore: ValueError
         OSError: If the clock cannot be read.  # audit-ignore: OSError
 
     Examples:
@@ -556,7 +565,7 @@ def clock_getres(clock_id: int) -> float:
 
     Raises:
         TypeError: If *clock_id* is not a plain ``int`` (including ``bool``).
-        ValueError: If *clock_id* is not a valid clock ID for this platform.  # audit-ignore: ValueError
+        ValueError: If *clock_id* is not a valid clock ID.  # audit-ignore: ValueError
         OSError: If the clock resolution cannot be read.  # audit-ignore: OSError
 
     Examples:
@@ -594,7 +603,7 @@ def get_clock_info(name: str) -> Any:
     """
     if not isinstance(name, str):
         raise TypeError("name must be a str")
-    return time.get_clock_info(name)
+    return time.get_clock_info(cast(_CLOCK_NAMES, name))
 
 
 def tzset() -> None:
