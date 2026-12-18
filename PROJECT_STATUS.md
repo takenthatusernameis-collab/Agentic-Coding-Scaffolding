@@ -1,3 +1,19 @@
+## This session (2026-12-18, HEAD dabbda71)
+
+Board empty (bootstrap session; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=2: `os_utils.py` had diverged from the verified checkpoint `855cd0eb` — a prior commit added an `open()` wrapper (wrapping `os.open`, returning a file descriptor) that shadows the builtin `open` within the module namespace, breaking 37 doctests across ~35 functions (`access`, `chmod`, `chown`, `exists`, `isfile`, `islink`, `remove`, `unlink`, `walk`, etc.) because every bare `open(` call in a doctest now resolves to `os_utils.open` requiring a `flags` argument. The embedded copy in `scaffold.sh` was also stale (never re-embedded after the `open` addition).
+
+This session's work (genuine fix, not additive):
+- `os_utils.py`: removed the `open()` wrapper and its `__all__` entry. `os.open` returns a file descriptor (int), fundamentally different from the builtin `open` (file object); shadowing the builtin breaks all file-I/O doctests. The builtin `open` remains available via `import os` / `os.open` for callers that need fd-based opening.
+- `scaffold.sh`: re-embedded via `make refresh-scaffold` (the embedded `os_utils.py` already matched the restored file, so the embed is now in sync).
+
+Verification: full `python -m doctest os_utils.py` — OK (37 previously-failing doctests restored); `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python tools/verify_state_delta.py --full --record-full-suite` — checkpoint advanced to `dabbda71`. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green on all gates including the full verification battery. `os_utils.open` shadowing fix complete; no remaining plausible gap from the durable handoff has been identified. Leave the tree clean and stop rather than creating a timestamp-only handoff; the next agent re-runs the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`) and acts only if a state delta or a new environment justifies work. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-17, HEAD f61ef710)
 
 Board empty (solo session; `board_post` to `main` is a self-post and is refused), so this session executed the durable handoff's "act only on a genuine gap" rule. It confirmed the `locale` family (`locale.setlocale`/`localeconv`/`nl_langinfo`) has no equivalent under any wrapper name in `locale_utils.py` and implemented the three validated wrappers.
