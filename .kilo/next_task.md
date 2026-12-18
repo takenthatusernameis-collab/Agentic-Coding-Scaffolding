@@ -1,16 +1,16 @@
 # Task for Next Agent
 
-Baseline: HEAD `8f8901ca` (docs-only handoff refresh); working tree clean. `.kilo/last_verified.checkpoint` and `full_suite_head` both `9d9ab31a` (last code commit `ast_utils.get_source_segment`; full suite 15575 tests, OK, skipped=6). HEAD differs from the marker only by `.kilo/next_task.md`/checkpoint, i.e. no source-relevant delta.
+Baseline: HEAD `1a9e5fb3` (checkpoint agent session); working tree clean. `.kilo/last_verified.checkpoint` and `full_suite_head` both `9d9ab31a` (last code commit `ast_utils.get_source_segment`; full suite verified). HEAD differs from the marker only by `.kilo/` handoff/checkpoint files, i.e. no source-relevant delta.
 
 ## This session (2026-12-18, post-`9d9ab31a`)
 
-Re-ran the cheap gates and acted only on the state delta, per the prior handoff: no genuine gap, so no additive code was warranted.
+Bootstrap session: board empty, so `board_post` to `main` is a self-post and is refused. Re-ran the cheap gates and acted only on the state delta, per the state-delta policy: no genuine gap, so no additive code was warranted.
 
 - `python tools/verify_state_delta.py --probe` — exit 1 (clean tree, no source-relevant change since marker).
 - `make lint` — clean. `make typecheck` — clean (614 files). `make audit-contracts` — 0 issues.
 - `python tools/scan_untested.py` — clean. `python tools/refresh_scaffold.py --check` — in sync.
 - `make test` — smoke correctly skipped (no source-relevant delta).
-- Full suite already verified at `9d9ab31a` (15575 OK); full re-run not warranted by the probe per the state-delta policy.
+- Full suite already verified at `9d9ab31a`; full re-run not warranted by the probe per the state-delta policy.
 
 Systematic gap check: the prior full stdlib-vs-`__all__` diff surfaced and closed `ast.get_source_segment`; the `os` surface is exhausted (only privileged/platform-specific/unhandled names remain; `getenv`/`putenv`/`unsetenv` are functionally covered by `env_utils`). `setpgrp`, `confstr`, `sysconf`, `pathconf`, `fpathconf`, `ctermid`, `getgrouplist` and the full `sched_*` family are already wrapped in `os_utils`. Re-verify any candidate before acting — several "candidates" are aliases or already covered under different helper names.
 
