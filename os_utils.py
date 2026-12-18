@@ -65,6 +65,7 @@ __all__: list[str] = [
     "fpathconf",
     "get_cpu_count",
     "get_cwd",
+    "getcwdb",
     "get_disk_usage",
     "getmtime",
     "getsize",
@@ -1065,6 +1066,28 @@ def get_cwd() -> str:
         True
     """
     return os.path.abspath(os.getcwd())
+
+
+def getcwdb() -> bytes:
+    """Return the current working directory as bytes.
+
+    Delegates to :func:`os.getcwdb`, which returns the current working directory
+    as a bytes object using the filesystem encoding.
+
+    Returns:
+        The absolute path of the current working directory as bytes.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``getcwdb``.
+
+    Examples:
+        >>> import os
+        >>> getcwdb() == os.getcwdb()
+        True
+    """
+    if not hasattr(os, "getcwdb"):
+        raise NotImplementedError("getcwdb is not available on this platform")
+    return os.getcwdb()
 
 
 def get_pid() -> int:

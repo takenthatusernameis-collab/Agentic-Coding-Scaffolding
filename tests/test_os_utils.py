@@ -37,9 +37,7 @@ from os_utils import (
     eventfd_read,
     eventfd_write,
     execl,
-    execle,
     execlp,
-    execlpe,
     execv,
     execve,
     execvp,
@@ -82,6 +80,7 @@ from os_utils import (
     get_umask,
     get_user_home,
     get_username,
+    getcwdb,
     getgrouplist,
     getgroups,
     getloadavg,
@@ -1311,6 +1310,22 @@ class TestGetCwd(unittest.TestCase):
         self.assertIsInstance(result, str)
         self.assertTrue(os.path.isabs(result))
         self.assertEqual(result, os.path.abspath(os.getcwd()))
+
+
+class TestGetcwdb(unittest.TestCase):
+    def test_getcwdb_returns_bytes(self):
+        result = getcwdb()
+        self.assertIsInstance(result, bytes)
+        self.assertEqual(result, os.getcwdb())
+
+    def test_getcwdb_matches_get_cwd_decoded(self):
+        result = getcwdb()
+        self.assertEqual(result.decode(os.fsencode("").decode() or "utf-8"), get_cwd())
+
+    def test_getcwdb_unavailable_platform(self):
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                getcwdb()
 
 
 class TestGetPid(unittest.TestCase):

@@ -1,10 +1,10 @@
 ## Unreleased
 
-- **Feature — `os_utils.wait()` helper added (`os_utils.py`, `tests/test_os_utils.py`).** Extended process-wait coverage with a validated wrapper around :func:`os.wait` that waits for any child process to exit and returns its PID and status (equivalent to ``waitpid(0, 0)`` but argument-free). It validates the platform supports ``wait`` (raising ``NotImplementedError`` otherwise) and delegates to the stdlib; the returned status is decoded by companions like ``waitstatus_to_exitcode`` and the ``WIF*`` predicates. Listed in ``__all__`` with a hermetic doctest and covered by a new `TestWait` class (stdlib delegation, unavailable platform) in `tests/test_os_utils.py`. Updated `README.md` os_utils index/prose to list `wait`. Listed in ``__all__``; `scan_untested` stays clean. No behavior change to any caller.
-- **Functions added:** `os_utils.wait`.
-- **Tests:** `tests/test_os_utils.py` — added `TestWait` (2 tests); imported the new helper.
-- **Defect class:** feature (additive process-wait wrapper; no behavior change to any caller).
-- **Validation:** `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils.TestWait` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m unittest discover tests/` — green. No `.github/workflows/**` changes.
+- **Feature — `os_utils.getcwdb()` helper added (`os_utils.py`, `tests/test_os_utils.py`).** Extended process-wait coverage with a validated wrapper around :func:`os.getcwdb` that returns the current working directory as bytes. It validates platform support (raising ``NotImplementedError`` otherwise) and delegates to the stdlib; the returned bytes decode to match :func:`get_cwd`. Listed in ``__all__`` with a hermetic doctest and covered by a new `TestGetcwdb` class (returns bytes, matches get_cwd decoded, unavailable platform) in `tests/test_os_utils.py`. Updated `README.md` os_utils index/prose to list `getcwdb`. Listed in ``__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `os_utils.getcwdb`.
+- **Tests:** `tests/test_os_utils.py` — added `TestGetcwdb` (3 tests); imported the new helper.
+- **Defect class:** feature (additive getcwdb wrapper; no behavior change to any caller).
+- **Validation:** `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils.TestGetcwdb` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m unittest discover tests/` — green. No `.github/workflows/**` changes.
 
 
 ## Unreleased
