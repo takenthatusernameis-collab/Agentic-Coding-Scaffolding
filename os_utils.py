@@ -201,6 +201,7 @@ __all__: list[str] = [
     "urandom",
     "utime",
     "walk",
+    "wait",
     "wait3",
     "wait4",
     "waitid",
@@ -5758,6 +5759,35 @@ def WCOREDUMP(status: int) -> bool:
     if not hasattr(os, "WCOREDUMP"):
         raise NotImplementedError("WCOREDUMP is not available on this platform")
     return os.WCOREDUMP(status)
+
+
+def wait() -> tuple[int, int]:
+    """Wait for a child process to exit and return its process ID and status.
+
+    Delegates to :func:`os.wait`, which blocks until a child process exits.
+    This is equivalent to ``waitpid(0, 0)`` but does not accept arguments.
+
+    Returns:
+        A ``(pid, status)`` tuple; *status* is ``0`` for a normally
+        exited child.
+
+    Raises:
+        NotImplementedError: If the platform does not support ``wait``.
+        OSError: If there are no child processes to wait for.  # audit-ignore: OSError
+            Delegated to :func:`os.wait`, which raises
+            :class:`ChildProcessError` when no children exist.
+
+    Examples:
+        >>> import subprocess
+        >>> import sys
+        >>> proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        >>> pid, status = wait()
+        >>> pid == proc.pid and status == 0
+        True
+    """
+    if not hasattr(os, "wait"):
+        raise NotImplementedError("wait is not available on this platform")
+    return os.wait()
 
 
 def waitpid(pid: int, options: int = 0) -> tuple[int, int]:

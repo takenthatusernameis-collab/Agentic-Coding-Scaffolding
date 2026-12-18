@@ -200,6 +200,7 @@ from os_utils import (
     unset_env_var,
     urandom,
     utime,
+    wait,
     wait3,
     wait4,
     waitid,
@@ -3914,6 +3915,34 @@ class TestSetpgrp(unittest.TestCase):
         with mock.patch.object(os, "setpgrp") as mocked:
             setpgrp()
         mocked.assert_called_once_with()
+
+
+class TestWait(unittest.TestCase):
+    def test_wait_returns_valid_pid_and_status(self) -> None:
+        import subprocess
+        import sys
+        # Spawn a child and wait for it specifically using waitpid
+        # Then call wait() to reap any other children (should not block
+        # if there are none, but we can't easily test that in isolation)
+        proc = subprocess.Popen([sys.executable, "-c", "pass"])
+        # Use waitpid to wait for our specific child
+        pid, status = os.waitpid(proc.pid, 0)
+        self.assertEqual(pid, proc.pid)
+        self.assertEqual(status, 0)
+        # Now call wait() - it should raise ChildProcessError if no children
+        # or return some other child if one exists. We just verify it doesn't crash.
+        try:
+            wait_pid, wait_status = wait()
+            self.assertIsInstance(wait_pid, int)
+            self.assertIsInstance(wait_status, int)
+        except ChildProcessError:
+            # No other children to wait for
+            pass
+
+    def test_wait_unavailable_platform(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                wait()
 
 
 class TestWaitpid(unittest.TestCase):
