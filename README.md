@@ -314,7 +314,7 @@ mailcap_utils.py            # Mailcap utilities wrapping stdlib mailcap
 ip_utils.py                # IP address validation and manipulation utilities (is_valid_ip, is_valid_ipv4, is_valid_ipv6, get_ip_version, ip_to_int, int_to_ip, is_private_ip, is_loopback_ip, is_multicast_ip, is_link_local_ip, is_reserved_ip, normalize_ip, in_subnet, is_global_ip, is_unspecified_ip)
 regex_utils.py             # Regular expression utilities (compile, match, search, replace, split, escape)
 terminal_utils.py          # Terminal output utilities (ANSI color, progress bars, clear screen, prompts)
-subprocess_utils.py         # Subprocess utilities (run_command, check_output, check_call)
+subprocess_utils.py         # Subprocess utilities (run_command, check_output, check_call, call, getoutput, getstatusoutput, list2cmdline)
 webbrowser_utils.py         # Web browser utilities wrapping stdlib webbrowser (open_url, open_new, open_new_tab, get_controller, register_browser, register_standard_browsers)
 xmlrpc_utils.py             # XML-RPC utilities wrapping stdlib xmlrpc (dumps_value, loads_value, build_request, parse_method_call, parse_method_response, create_proxy, create_server)
 syslog_utils.py             # System logging utilities wrapping stdlib syslog (open_log, log_message, close_log, set_log_mask, log_mask, log_upto, priority_name, facility_name)
@@ -1555,7 +1555,7 @@ The project includes high-level file operation utilities in `shutil_utils.py` wr
 
 ## Subprocess Utilities Module
 
-The project includes subprocess utilities in `subprocess_utils.py` wrapping the standard library `subprocess` module: `run_command` runs a command and captures its output, `check_output` runs a command and returns its standard output, and `check_call` runs a command and raises on a non-zero exit status. The module is tested in `tests/test_subprocess_utils.py`.
+The project includes subprocess utilities in `subprocess_utils.py` wrapping the standard library `subprocess` module: `run_command` runs a command and captures its output, `check_output` runs a command and returns its standard output, `check_call` runs a command and raises on a non-zero exit status, `call` runs a command and returns the exit code without raising on failure, `getoutput` runs a shell command and returns stdout as a string, `getstatusoutput` runs a shell command and returns a tuple of (exit_code, stdout), and `list2cmdline` converts a sequence of arguments into a Windows command line string. The module is tested in `tests/test_subprocess_utils.py`.
 
 ## Weak Reference Utilities Module
 

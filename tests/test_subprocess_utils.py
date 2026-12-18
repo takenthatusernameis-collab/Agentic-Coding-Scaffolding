@@ -5,7 +5,15 @@ from __future__ import annotations
 import subprocess
 import unittest
 
-from subprocess_utils import call, check_call, check_output, getoutput, getstatusoutput, list2cmdline, run_command
+from subprocess_utils import (
+    call,
+    check_call,
+    check_output,
+    getoutput,
+    getstatusoutput,
+    list2cmdline,
+    run_command,
+)
 
 
 class TestRunCommand(unittest.TestCase):
@@ -88,6 +96,74 @@ class TestCheckCall(unittest.TestCase):
             check_call(["true"], timeout=float("nan"))  # type: ignore[arg-type]
         with self.assertRaises(ValueError):
             check_call(["true"], timeout=float("-inf"))  # type: ignore[arg-type]
+
+
+class TestCall(unittest.TestCase):
+    def test_call_success(self) -> None:
+        returncode = call(["true"])
+        self.assertEqual(returncode, 0)
+
+    def test_call_failure(self) -> None:
+        returncode = call(["false"])
+        self.assertEqual(returncode, 1)
+
+    def test_call_invalid_type(self) -> None:
+        with self.assertRaises(TypeError):
+            call(123)  # type: ignore[arg-type]
+
+    def test_call_rejects_bool_timeout(self) -> None:
+        with self.assertRaises(TypeError):
+            call(["true"], timeout=True)  # type: ignore[arg-type]
+
+    def test_call_rejects_non_finite_timeout(self) -> None:
+        with self.assertRaises(ValueError):
+            call(["true"], timeout=float("nan"))  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            call(["true"], timeout=float("inf"))  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            call(["true"], timeout=float("-inf"))  # type: ignore[arg-type]
+
+
+class TestGetOutput(unittest.TestCase):
+    def test_getoutput_basic(self) -> None:
+        output = getoutput("echo hello")
+        self.assertEqual(output, "hello")
+
+    def test_getoutput_invalid_type(self) -> None:
+        with self.assertRaises(TypeError):
+            getoutput(123)  # type: ignore[arg-type]
+
+
+class TestGetStatusOutput(unittest.TestCase):
+    def test_getstatusoutput_success(self) -> None:
+        code, output = getstatusoutput("echo hello")
+        self.assertEqual(code, 0)
+        self.assertEqual(output, "hello")
+
+    def test_getstatusoutput_failure(self) -> None:
+        code, output = getstatusoutput("false")
+        self.assertEqual(code, 1)
+        self.assertEqual(output, "")
+
+    def test_getstatusoutput_invalid_type(self) -> None:
+        with self.assertRaises(TypeError):
+            getstatusoutput(123)  # type: ignore[arg-type]
+
+
+class TestList2Cmdline(unittest.TestCase):
+    def test_list2cmdline_simple(self) -> None:
+        self.assertEqual(list2cmdline(["echo", "hello world"]), 'echo "hello world"')
+
+    def test_list2cmdline_single(self) -> None:
+        self.assertEqual(list2cmdline(["simple"]), "simple")
+
+    def test_list2cmdline_invalid_type(self) -> None:
+        with self.assertRaises(TypeError):
+            list2cmdline(123)  # type: ignore[arg-type]
+
+    def test_list2cmdline_invalid_item_type(self) -> None:
+        with self.assertRaises(TypeError):
+            list2cmdline(["a", 1])  # type: ignore[list-item]
 
 
 class TestTimeoutRange(unittest.TestCase):

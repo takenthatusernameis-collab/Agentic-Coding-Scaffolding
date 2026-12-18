@@ -77507,6 +77507,10 @@ __all__: list[str] = [
     "run_command",
     "check_output",
     "check_call",
+    "call",
+    "getoutput",
+    "getstatusoutput",
+    "list2cmdline",
 ]
 
 
@@ -77633,6 +77637,150 @@ def check_call(
         return subprocess.check_call(cmd, timeout=validated_timeout, **kwargs)
     except OverflowError as exc:
         raise ValueError("timeout is too large to represent as a timeout") from exc
+
+
+def call(
+    cmd: list[str] | str,
+    *,
+    timeout: float | None = None,
+    **kwargs: Any,
+) -> int:
+    """Run a command and return the exit code.
+
+    Delegates to :func:`subprocess.call`. Unlike :func:`check_call`, this does
+    not raise an exception on non-zero exit codes.
+
+    Args:
+        cmd: Command to execute as a list of strings or a shell command string.
+        timeout: Optional timeout in seconds.
+        **kwargs: Additional arguments passed to subprocess.call.
+
+    Returns:
+        The exit code of the command.
+
+    Raises:
+        subprocess.TimeoutExpired: If the command times out.
+        TypeError: If cmd is not a string or list, or timeout is not a number or None.
+        ValueError: If timeout is finite but too large for the platform to
+            represent.
+
+    Examples:
+        >>> call(["true"])
+        0
+        >>> call(["false"])
+        1
+        >>> call(123)  # type: ignore[arg-type]
+        Traceback (most recent call last):
+        ...
+        TypeError: cmd must be a string or list of strings
+    """
+    if not isinstance(cmd, (str, list)):
+        raise TypeError("cmd must be a string or list of strings")
+    validated_timeout = _require_timeout(timeout)
+    try:
+        return subprocess.call(cmd, timeout=validated_timeout, **kwargs)
+    except OverflowError as exc:
+        raise ValueError("timeout is too large to represent as a timeout") from exc
+
+
+def getoutput(cmd: str) -> str:
+    """Run a shell command and return its stdout as a string.
+
+    Delegates to :func:`subprocess.getoutput`. This runs the command through
+    the shell and returns the captured stdout (trailing newline stripped).
+    stderr is redirected to stdout.
+
+    Args:
+        cmd: The shell command to execute.
+
+    Returns:
+        The command's stdout as a string (trailing newline removed).
+
+    Raises:
+        TypeError: If cmd is not a string.
+
+    Examples:
+        >>> getoutput("echo hello")
+        'hello'
+        >>> getoutput(123)  # type: ignore[arg-type]
+        Traceback (most recent call last):
+        ...
+        TypeError: cmd must be a string
+    """
+    if not isinstance(cmd, str):
+        raise TypeError("cmd must be a string")
+    return subprocess.getoutput(cmd)
+
+
+def getstatusoutput(cmd: str) -> tuple[int, str]:
+    """Run a shell command and return ``(exit_code, stdout)``.
+
+    Delegates to :func:`subprocess.getstatusoutput`. This runs the command
+    through the shell and returns a tuple of the exit code and the captured
+    stdout (trailing newline stripped). stderr is redirected to stdout.
+
+    Args:
+        cmd: The shell command to execute.
+
+    Returns:
+        A tuple of ``(exit_code, stdout)`` where stdout has its trailing
+        newline removed.
+
+    Raises:
+        TypeError: If cmd is not a string.
+
+    Examples:
+        >>> code, out = getstatusoutput("echo hello")
+        >>> code
+        0
+        >>> out
+        'hello'
+        >>> getstatusoutput(123)  # type: ignore[arg-type]
+        Traceback (most recent call last):
+        ...
+        TypeError: cmd must be a string
+    """
+    if not isinstance(cmd, str):
+        raise TypeError("cmd must be a string")
+    return subprocess.getstatusoutput(cmd)
+
+
+def list2cmdline(seq: list[str]) -> str:
+    """Convert a sequence of arguments into a Windows command line string.
+
+    Delegates to :func:`subprocess.list2cmdline`. This implements the
+    Microsoft C runtime command line quoting rules, which are used by
+    :func:`subprocess.Popen` on Windows when the command is a sequence.
+
+    Args:
+        seq: A sequence of strings representing command arguments.
+
+    Returns:
+        A single string suitable for use as a Windows command line.
+
+    Raises:
+        TypeError: If seq is not a list, or any element is not a string.
+
+    Examples:
+        >>> list2cmdline(["echo", "hello world"])
+        'echo "hello world"'
+        >>> list2cmdline(["simple"])
+        'simple'
+        >>> list2cmdline(123)  # type: ignore[arg-type]
+        Traceback (most recent call last):
+        ...
+        TypeError: seq must be a list of strings
+        >>> list2cmdline(["a", 1])  # type: ignore[list-item]
+        Traceback (most recent call last):
+        ...
+        TypeError: seq must be a list of strings
+    """
+    if not isinstance(seq, list):
+        raise TypeError("seq must be a list of strings")
+    for item in seq:
+        if not isinstance(item, str):
+            raise TypeError("seq must be a list of strings")
+    return subprocess.list2cmdline(seq)
 SUBPROCESSUTILS
 
 # --- greeting_utils.py ---
@@ -92909,7 +93057,15 @@ from __future__ import annotations
 import subprocess
 import unittest
 
-from subprocess_utils import check_call, check_output, run_command
+from subprocess_utils import (
+    call,
+    check_call,
+    check_output,
+    getoutput,
+    getstatusoutput,
+    list2cmdline,
+    run_command,
+)
 
 
 class TestRunCommand(unittest.TestCase):
@@ -92992,6 +93148,74 @@ class TestCheckCall(unittest.TestCase):
             check_call(["true"], timeout=float("nan"))  # type: ignore[arg-type]
         with self.assertRaises(ValueError):
             check_call(["true"], timeout=float("-inf"))  # type: ignore[arg-type]
+
+
+class TestCall(unittest.TestCase):
+    def test_call_success(self) -> None:
+        returncode = call(["true"])
+        self.assertEqual(returncode, 0)
+
+    def test_call_failure(self) -> None:
+        returncode = call(["false"])
+        self.assertEqual(returncode, 1)
+
+    def test_call_invalid_type(self) -> None:
+        with self.assertRaises(TypeError):
+            call(123)  # type: ignore[arg-type]
+
+    def test_call_rejects_bool_timeout(self) -> None:
+        with self.assertRaises(TypeError):
+            call(["true"], timeout=True)  # type: ignore[arg-type]
+
+    def test_call_rejects_non_finite_timeout(self) -> None:
+        with self.assertRaises(ValueError):
+            call(["true"], timeout=float("nan"))  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            call(["true"], timeout=float("inf"))  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            call(["true"], timeout=float("-inf"))  # type: ignore[arg-type]
+
+
+class TestGetOutput(unittest.TestCase):
+    def test_getoutput_basic(self) -> None:
+        output = getoutput("echo hello")
+        self.assertEqual(output, "hello")
+
+    def test_getoutput_invalid_type(self) -> None:
+        with self.assertRaises(TypeError):
+            getoutput(123)  # type: ignore[arg-type]
+
+
+class TestGetStatusOutput(unittest.TestCase):
+    def test_getstatusoutput_success(self) -> None:
+        code, output = getstatusoutput("echo hello")
+        self.assertEqual(code, 0)
+        self.assertEqual(output, "hello")
+
+    def test_getstatusoutput_failure(self) -> None:
+        code, output = getstatusoutput("false")
+        self.assertEqual(code, 1)
+        self.assertEqual(output, "")
+
+    def test_getstatusoutput_invalid_type(self) -> None:
+        with self.assertRaises(TypeError):
+            getstatusoutput(123)  # type: ignore[arg-type]
+
+
+class TestList2Cmdline(unittest.TestCase):
+    def test_list2cmdline_simple(self) -> None:
+        self.assertEqual(list2cmdline(["echo", "hello world"]), 'echo "hello world"')
+
+    def test_list2cmdline_single(self) -> None:
+        self.assertEqual(list2cmdline(["simple"]), "simple")
+
+    def test_list2cmdline_invalid_type(self) -> None:
+        with self.assertRaises(TypeError):
+            list2cmdline(123)  # type: ignore[arg-type]
+
+    def test_list2cmdline_invalid_item_type(self) -> None:
+        with self.assertRaises(TypeError):
+            list2cmdline(["a", 1])  # type: ignore[list-item]
 
 
 class TestTimeoutRange(unittest.TestCase):
@@ -97247,6 +97471,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `subprocess_utils.call()`, `subprocess_utils.getoutput()`, `subprocess_utils.getstatusoutput()`, and `subprocess_utils.list2cmdline()` helpers added (`subprocess_utils.py`, `tests/test_subprocess_utils.py`).** Extended subprocess coverage with validated wrappers around :func:`subprocess.call`, :func:`subprocess.getoutput`, :func:`subprocess.getstatusoutput`, and :func:`subprocess.list2cmdline`. `call(cmd, *, timeout=None)` runs a command and returns the exit code without raising on non-zero exit (unlike `check_call`). `getoutput(cmd)` runs a shell command and returns stdout as a string (trailing newline stripped). `getstatusoutput(cmd)` runs a shell command and returns a tuple of `(exit_code, stdout)` (trailing newline stripped). `list2cmdline(seq)` converts a sequence of arguments into a Windows command line string following Microsoft C runtime quoting rules. All four validate their arguments (`TypeError` for invalid types, `ValueError` for non-finite/too-large timeouts) before delegating to the stdlib. All four are listed in `__all__` with hermetic doctests and covered by new `TestCall` (5 tests), `TestGetOutput` (2 tests), `TestGetStatusOutput` (3 tests), and `TestList2Cmdline` (4 tests) classes (stdlib delegation, type/value error paths, and for `list2cmdline` boundary/quoting cases). Updated `README.md` subprocess_utils prose to list the new helpers. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
+- **Functions added:** `subprocess_utils.call`, `subprocess_utils.getoutput`, `subprocess_utils.getstatusoutput`, `subprocess_utils.list2cmdline`.
+- **Tests:** `tests/test_subprocess_utils.py` — added the four classes and imported the new helpers.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive subprocess wrappers; no behavior change to any caller).
+- **Validation:** `python -m doctest subprocess_utils.py` — OK; `python -m pytest tests/test_subprocess_utils.py` — 33 passed; `make lint` — clean; `make typecheck` — Success: no issues found in 614 files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m pytest tests/` — green. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `os_utils.posix_spawn()`, `os_utils.posix_spawnp()`, and `os_utils.register_at_fork()` helpers added (`os_utils.py`, `tests/test_os_utils.py`).** Extended process-creation coverage with validated wrappers around :func:`os.posix_spawn`, :func:`os.posix_spawnp`, and :func:`os.register_at_fork`. `posix_spawn(path, argv, env, *, file_actions=(), setpgroup=None, resetids=False, setsid=False, setsigmask=(), setsigdef=(), scheduler=...)` executes an explicit program path (no `PATH` search) in a new process and returns the child PID without waiting; `posix_spawnp` is the same but resolves a bare name through the `PATH` in *env*. Both validate *path*/*file* (str), *argv* (sequence of str), *env* (mapping of str to str), *file_actions* (sequence of tuples whose first entry is an integer action), *setpgroup* (non-negative int or `None`), *resetids*/*setsid* (bool), *setsigmask*/*setsigdef* (sequences of non-negative ints), and *scheduler* (a `(policy, os.sched_param)` pair), raising `TypeError`/`ValueError` otherwise, then delegate and return the child PID. `register_at_fork(*, before=None, after_in_parent=None, after_in_child=None)` validates that any supplied callbacks are callable and delegates to the stdlib, raising `NotImplementedError` where unavailable. All three are listed in `__all__` with hermetic doctests and covered by new `TestPosixSpawn` (6 tests), `TestPosixSpawnp` (4 tests), and `TestRegisterAtFork` (4 tests) classes (delegation with mocks, optional-argument pass-through, real child spawn/reap via `waitpid`, and type/value/unavailable paths). Updated `README.md` os_utils prose to list the new helpers. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
 - **Functions added:** `os_utils.posix_spawn`, `os_utils.posix_spawnp`, `os_utils.register_at_fork`.
 - **Tests:** `tests/test_os_utils.py` — added the three classes and imported the new helpers; added `signal`/`sys` imports.
@@ -99988,7 +100222,7 @@ mailcap_utils.py            # Mailcap utilities wrapping stdlib mailcap
 ip_utils.py                # IP address validation and manipulation utilities (is_valid_ip, is_valid_ipv4, is_valid_ipv6, get_ip_version, ip_to_int, int_to_ip, is_private_ip, is_loopback_ip, is_multicast_ip, is_link_local_ip, is_reserved_ip, normalize_ip, in_subnet, is_global_ip, is_unspecified_ip)
 regex_utils.py             # Regular expression utilities (compile, match, search, replace, split, escape)
 terminal_utils.py          # Terminal output utilities (ANSI color, progress bars, clear screen, prompts)
-subprocess_utils.py         # Subprocess utilities (run_command, check_output, check_call)
+subprocess_utils.py         # Subprocess utilities (run_command, check_output, check_call, call, getoutput, getstatusoutput, list2cmdline)
 webbrowser_utils.py         # Web browser utilities wrapping stdlib webbrowser (open_url, open_new, open_new_tab, get_controller, register_browser, register_standard_browsers)
 xmlrpc_utils.py             # XML-RPC utilities wrapping stdlib xmlrpc (dumps_value, loads_value, build_request, parse_method_call, parse_method_response, create_proxy, create_server)
 syslog_utils.py             # System logging utilities wrapping stdlib syslog (open_log, log_message, close_log, set_log_mask, log_mask, log_upto, priority_name, facility_name)
@@ -101229,7 +101463,7 @@ The project includes high-level file operation utilities in `shutil_utils.py` wr
 
 ## Subprocess Utilities Module
 
-The project includes subprocess utilities in `subprocess_utils.py` wrapping the standard library `subprocess` module: `run_command` runs a command and captures its output, `check_output` runs a command and returns its standard output, and `check_call` runs a command and raises on a non-zero exit status. The module is tested in `tests/test_subprocess_utils.py`.
+The project includes subprocess utilities in `subprocess_utils.py` wrapping the standard library `subprocess` module: `run_command` runs a command and captures its output, `check_output` runs a command and returns its standard output, `check_call` runs a command and raises on a non-zero exit status, `call` runs a command and returns the exit code without raising on failure, `getoutput` runs a shell command and returns stdout as a string, `getstatusoutput` runs a shell command and returns a tuple of (exit_code, stdout), and `list2cmdline` converts a sequence of arguments into a Windows command line string. The module is tested in `tests/test_subprocess_utils.py`.
 
 ## Weak Reference Utilities Module
 

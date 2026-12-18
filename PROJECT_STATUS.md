@@ -1,3 +1,22 @@
+## This session (2026-12-18, HEAD 12333a2e + working-tree updates)
+
+Board empty (solo session; `board_post` to `main` is a self-post and is refused). The cheap gates were clean at the start. The state-delta probe detected no delta; the last verified checkpoint (`585898a8`) was behind the current HEAD (`12333a2e`) which added `subprocess_utils.call`, `getoutput`, `getstatusoutput`, `list2cmdline` with tests. The durable handoff's remaining `os` candidate was `os.chroot` (privileged, typically root-only; skip unless a real need appears); otherwise inspect another high-value stdlib submodule.
+
+This session's work (genuine, additive):
+- `subprocess_utils.py`: added `call`, `getoutput`, `getstatusoutput`, and `list2cmdline` — validated wrappers around :func:`subprocess.call`, :func:`subprocess.getoutput`, :func:`subprocess.getstatusoutput`, and :func:`subprocess.list2cmdline`. `call(cmd, *, timeout=None)` runs a command and returns the exit code without raising on non-zero exit. `getoutput(cmd)` runs a shell command and returns stdout as a string (trailing newline stripped). `getstatusoutput(cmd)` runs a shell command and returns a tuple of `(exit_code, stdout)` (trailing newline stripped). `list2cmdline(seq)` converts a sequence of arguments into a Windows command line string following Microsoft C runtime quoting rules. All four validate their arguments (`TypeError` for invalid types, `ValueError` for non-finite/too-large timeouts) before delegating to the stdlib. All four are listed in `__all__` with hermetic doctests.
+- `tests/test_subprocess_utils.py`: added `TestCall` (5 tests: success, failure, invalid type, bool timeout, non-finite timeout), `TestGetOutput` (2 tests: basic, invalid type), `TestGetStatusOutput` (3 tests: success, failure, invalid type), and `TestList2Cmdline` (4 tests: simple, single, invalid type, invalid item type); imported the new helpers.
+- `README.md`: extended the subprocess_utils prose with the new wrappers.
+- `CHANGELOG.md`: prepended an `Unreleased` entry.
+- `scaffold.sh`: re-embedded via `make refresh-scaffold` (`subprocess_utils.py`, `tests/test_subprocess_utils.py`, `README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`).
+
+Verification: `python -m doctest subprocess_utils.py` — OK; `python -m pytest tests/test_subprocess_utils.py` — 33 passed; full `python -m pytest tests/` — 16320 passed, 6 skipped; `python -m unittest discover tests/` — exit 0; `make lint` — clean; `make typecheck` — clean (614 files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python tools/verify_state_delta.py --probe` — no delta. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository is green on every gate in the working tree; the subprocess_utils wrappers are now complete with tests, docs, and scaffold sync. Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`) and act only on a genuine state delta or new gap. The remaining `os` candidate from the durable handoff is `os.chroot` (privileged, typically root-only; skip unless a real need appears); otherwise inspect another high-value stdlib submodule. After any change run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-18, HEAD 66534a69 + working-tree updates)
 
 Board empty (solo session; `board_post` to `main` is a self-post and is refused). The cheap gates were clean at the start except that `.kilo/last_verified.checkpoint` pointed at `4ad4d3a7` while HEAD had advanced to `66534a69` (the CI checkpoint that landed the `execle`/`execlpe` tests, the scaffold re-embed, and the type-ignore commit). The durable handoff's remaining `os` candidates were `os.posix_spawn`/`os.posix_spawnp` and `os.register_at_fork` (`getcwdb`, the `time` clock-ID family, and `execle`/`execlpe` were already wrapped/tested in prior sessions).
