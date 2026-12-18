@@ -97540,6 +97540,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `difflib_utils.restore()` and `zoneinfo_utils.zoneinfo_reset_tzpath()` helpers added (`difflib_utils.py`, `zoneinfo_utils.py`, `tests/test_difflib_utils.py`, `tests/test_zoneinfo_utils.py`).** Added a validated wrapper around :func:`difflib.restore` that extracts the lines originating from one side of a diff delta (`which` is ``1`` for the first sequence or ``2`` for the second; other values raise `ValueError`, matching the stdlib) and a validated wrapper around :func:`zoneinfo.reset_tzpath` that resets the global IANA timezone search path, accepting a sequence of strings or ``None`` to restore the default and raising `TypeError` for a bare string, non-string entries, or a non-iterable. Both are listed in `__all__` with doctests and covered by new cases in `tests/test_difflib_utils.py` and `TestZoneinfoResetTzpath` in `tests/test_zoneinfo_utils.py` (the latter including a subprocess-based check that a custom path hides ``UTC`` and that resetting to the default restores it). Updated `README.md` prose for both modules and prepended this entry.
+- **Functions added:** `difflib_utils.restore`, `zoneinfo_utils.zoneinfo_reset_tzpath`.
+- **Tests:** `tests/test_difflib_utils.py` — added import and four `restore` tests; `tests/test_zoneinfo_utils.py` — added imports and four `TestZoneinfoResetTzpath` tests (three in-process validation cases plus one subprocess reset/restore case).
+- **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrappers; no behavior change to any existing caller).
+- **Validation:** `python -m doctest difflib_utils.py zoneinfo_utils.py` — OK; `python -m pytest tests/test_difflib_utils.py tests/test_zoneinfo_utils.py` — 19 passed; `make lint` — clean; `make typecheck` — Success: no issues found in 614 files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `ast_utils.get_source_segment()` helper added (`ast_utils.py`, `tests/test_ast_utils.py`).** Added a validated wrapper around :func:`ast.get_source_segment` that returns the exact source text spanned by a node (including leading indentation when *padded* is true for a multi-line statement), or `None` when the node has no usable location. It validates *source* (`str`), *node* (`ast.AST`), and *padded* (`bool`), raising `TypeError` otherwise. Added to `__all__` with a doctest and covered by new `TestGetSourceSegment` cases (node text, padded vs. non-padded multi-line, missing location, and each `TypeError` path). Updated `README.md` ast_utils prose and prepended this entry.
 - **Functions added:** `ast_utils.get_source_segment`.
 - **Tests:** `tests/test_ast_utils.py` — added `TestGetSourceSegment` cases and imported the helper.
@@ -101200,7 +101210,7 @@ The project includes decimal arithmetic utilities in `decimal_utils.py` for prec
 
 ## Difflib Utilities Module
 
-The project includes difflib utility functions in `difflib_utils.py` for sequence comparison and diffing using the standard library `difflib` module: `get_close_matches` finds close matches for a word, `ratio` returns the similarity ratio between two strings, `unified_diff` and `context_diff` produce unified/context diffs between sequences of lines, and `ndiff` produces a human-readable delta. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_difflib_utils.py`.
+The project includes difflib utility functions in `difflib_utils.py` for sequence comparison and diffing using the standard library `difflib` module: `get_close_matches` finds close matches for a word, `ratio` returns the similarity ratio between two strings, `unified_diff` and `context_diff` produce unified/context diffs between sequences of lines, `ndiff` produces a human-readable delta, and `restore` extracts one side of a diff delta. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_difflib_utils.py`.
 
 
 ## Heap Queue Utilities Module
@@ -101479,7 +101489,7 @@ The project includes Maybe/Option type utilities in `maybe_utils.py` for functio
 
 ## Zoneinfo Utilities Module
 
-The project includes IANA timezone utilities in `zoneinfo_utils.py` wrapping the standard library `zoneinfo` module: `zoneinfo_get` returns a `ZoneInfo` for an IANA key and `zoneinfo_available_timezones` returns the set of available keys. The module is tested in `tests/test_zoneinfo_utils.py`.
+The project includes IANA timezone utilities in `zoneinfo_utils.py` wrapping the standard library `zoneinfo` module: `zoneinfo_get` returns a `ZoneInfo` for an IANA key, `zoneinfo_available_timezones` returns the set of available keys, and `zoneinfo_reset_tzpath` resets the global timezone search path. The module is tested in `tests/test_zoneinfo_utils.py`.
 
 The project includes opcode utilities in `opcode_utils.py` wrapping the standard library `opcode` module, exposing helpers for stack effects and opcode classification. The module is tested in `tests/test_opcode_utils.py`.
 
@@ -108557,11 +108567,13 @@ cat > "$OUTPUT_DIR/difflib_utils.py" <<'DIFFLIB_UTILS'
 from __future__ import annotations
 
 import difflib
-from typing import Any, Sequence
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 __all__: list[str] = [
     "get_close_matches",
     "ratio",
+    "restore",
     "unified_diff",
     "context_diff",
     "ndiff",
@@ -108603,6 +108615,38 @@ def context_diff(
 
 def ndiff(a: Sequence[str], b: Sequence[str]) -> list[str]:
     return list(difflib.ndiff(a, b))
+
+
+def restore(delta: Iterable[str], which: int) -> list[str]:
+    """Extract the lines originating from one side of a diff delta.
+
+    ``delta`` is the output of :func:`ndiff` (or :func:`difflib.Differ.compare`),
+    and ``which`` selects the source side: ``1`` returns the lines originating
+    from the first sequence, ``2`` the lines from the second. Line prefixes are
+    stripped and the returned text preserves line endings. Any other value for
+    ``which`` raises ``ValueError``, matching the standard library.
+
+    Args:
+        delta: Lines produced by :func:`ndiff` (or ``Differ.compare``).
+        which: ``1`` for the first sequence, ``2`` for the second.
+
+    Returns:
+        The lines from the selected side, without diff prefixes.
+
+    Raises:
+        ValueError: If *which* is not ``1`` or ``2``.
+
+    Examples:
+        >>> diff = ndiff("one\\ntwo\\nthree\\n".splitlines(keepends=True),
+        ...              "ore\\ntree\\nemu\\n".splitlines(keepends=True))
+        >>> "".join(restore(diff, 1))
+        'one\\ntwo\\nthree\\n'
+        >>> "".join(restore(diff, 2))
+        'ore\\ntree\\nemu\\n'
+    """
+    if which not in (1, 2):
+        raise ValueError(f"which must be 1 or 2, got {which!r}")
+    return list(difflib.restore(delta, which))
 DIFFLIB_UTILS
 
 # --- tests/test_difflib_utils.py ---
@@ -108616,6 +108660,7 @@ from difflib_utils import (
     get_close_matches,
     ndiff,
     ratio,
+    restore,
     unified_diff,
 )
 
@@ -108650,6 +108695,31 @@ def test_context_diff() -> None:
 def test_ndiff() -> None:
     out = ndiff(["a\n"], ["b\n"])
     assert len(out) > 0
+
+
+def test_restore_first_side() -> None:
+    delta = ndiff(["one\n", "two\n", "three\n"], ["ore\n", "tree\n", "emu\n"])
+    assert "".join(restore(delta, 1)) == "one\ntwo\nthree\n"
+
+
+def test_restore_second_side() -> None:
+    delta = ndiff(["one\n", "two\n", "three\n"], ["ore\n", "tree\n", "emu\n"])
+    assert "".join(restore(delta, 2)) == "ore\ntree\nemu\n"
+
+
+def test_restore_accepts_iterator() -> None:
+    delta = ndiff(["one\n", "two\n"], ["two\n", "three\n"])
+    assert "".join(restore(iter(delta), 1)) == "one\ntwo\n"
+
+
+def test_restore_invalid_which_raises() -> None:
+    delta = ndiff(["one\n"], ["two\n"])
+    try:
+        restore(delta, 0)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError for which=0")
 TEST_DIFFLIB_UTILS
 
 # --- dis_utils.py ---
@@ -195406,11 +195476,14 @@ those primitives in a small, validated layer.
 
 from __future__ import annotations
 
+import zoneinfo as _zoneinfo
+from collections.abc import Sequence
 from zoneinfo import ZoneInfo, available_timezones
 
 __all__: list[str] = [
     "zoneinfo_get",
     "zoneinfo_available_timezones",
+    "zoneinfo_reset_tzpath",
 ]
 
 
@@ -195435,16 +195508,51 @@ def zoneinfo_get(key: str) -> ZoneInfo:
 def zoneinfo_available_timezones() -> set[str]:
     """Return the set of available IANA timezone keys."""
     return set(available_timezones())
+
+
+def zoneinfo_reset_tzpath(path: Sequence[str] | None = None) -> None:
+    """Reset the global IANA timezone search path.
+
+    Equivalent to :func:`zoneinfo.reset_tzpath`. When *path* is ``None`` the
+    compiled-in default search path is restored; otherwise it replaces the
+    global search path used to locate timezone data. This mutates process-global
+    state, so callers should pass a path they intend to keep for the duration.
+
+    Args:
+        path: Sequence of directory strings to search, or ``None`` to restore
+            the default path.
+
+    Raises:
+        TypeError: If *path* is neither ``None`` nor a sequence of strings.
+    """
+    if path is not None:
+        if isinstance(path, (str, bytes)):
+            raise TypeError("path must be a sequence of strings, not a single string")
+        try:
+            items = list(path)
+        except TypeError:
+            raise TypeError("path must be a sequence of strings or None") from None
+        if not all(isinstance(p, str) for p in items):
+            raise TypeError("path entries must be strings")
+        path = items
+    _zoneinfo.reset_tzpath(path)
 ZONEINFO_UTILS
 
 # --- tests/test_zoneinfo_utils.py ---
 cat > "$OUTPUT_DIR/tests/test_zoneinfo_utils.py" <<'TEST_ZONEINFO_UTILS'
 """Tests for zoneinfo_utils."""
 
+import os
+import subprocess
+import sys
 import unittest
 from zoneinfo import ZoneInfo
 
-from zoneinfo_utils import zoneinfo_available_timezones, zoneinfo_get
+from zoneinfo_utils import (
+    zoneinfo_available_timezones,
+    zoneinfo_get,
+    zoneinfo_reset_tzpath,
+)
 
 
 class TestZoneinfoGet(unittest.TestCase):
@@ -195473,6 +195581,43 @@ class TestZoneinfoAvailableTimezones(unittest.TestCase):
         tzs = zoneinfo_available_timezones()
         self.assertIsInstance(tzs, set)
         self.assertIn("UTC", tzs)
+
+
+class TestZoneinfoResetTzpath(unittest.TestCase):
+    def test_string_path_rejected(self) -> None:
+        with self.assertRaises(TypeError):
+            zoneinfo_reset_tzpath("/usr/share/zoneinfo")
+
+    def test_non_string_entries_rejected(self) -> None:
+        with self.assertRaises(TypeError):
+            zoneinfo_reset_tzpath(["/usr/share/zoneinfo", 123])  # type: ignore[list-item]
+
+    def test_non_iterable_rejected(self) -> None:
+        with self.assertRaises(TypeError):
+            zoneinfo_reset_tzpath(123)  # type: ignore[arg-type]
+
+    def test_custom_path_then_default_restores_lookup(self) -> None:
+        code = (
+            "import sys\n"
+            f"sys.path.insert(0, {os.getcwd()!r})\n"
+            "from zoneinfo import ZoneInfo, ZoneInfoNotFoundError\n"
+            "from zoneinfo_utils import zoneinfo_reset_tzpath\n"
+            "zoneinfo_reset_tzpath(['/nonexistent/path'])\n"
+            "try:\n"
+            "    ZoneInfo('UTC')\n"
+            "except ZoneInfoNotFoundError:\n"
+            "    pass\n"
+            "else:\n"
+            "    raise SystemExit('UTC still available with custom path')\n"
+            "zoneinfo_reset_tzpath()\n"
+            "assert ZoneInfo('UTC').key == 'UTC'\n"
+        )
+        subprocess.run(
+            [sys.executable, "-c", code],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
 TEST_ZONEINFO_UTILS
 
 # --- ntpath_utils.py ---

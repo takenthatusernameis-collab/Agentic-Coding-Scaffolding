@@ -1,5 +1,15 @@
 ## Unreleased
 
+- **Feature — `difflib_utils.restore()` and `zoneinfo_utils.zoneinfo_reset_tzpath()` helpers added (`difflib_utils.py`, `zoneinfo_utils.py`, `tests/test_difflib_utils.py`, `tests/test_zoneinfo_utils.py`).** Added a validated wrapper around :func:`difflib.restore` that extracts the lines originating from one side of a diff delta (`which` is ``1`` for the first sequence or ``2`` for the second; other values raise `ValueError`, matching the stdlib) and a validated wrapper around :func:`zoneinfo.reset_tzpath` that resets the global IANA timezone search path, accepting a sequence of strings or ``None`` to restore the default and raising `TypeError` for a bare string, non-string entries, or a non-iterable. Both are listed in `__all__` with doctests and covered by new cases in `tests/test_difflib_utils.py` and `TestZoneinfoResetTzpath` in `tests/test_zoneinfo_utils.py` (the latter including a subprocess-based check that a custom path hides ``UTC`` and that resetting to the default restores it). Updated `README.md` prose for both modules and prepended this entry.
+- **Functions added:** `difflib_utils.restore`, `zoneinfo_utils.zoneinfo_reset_tzpath`.
+- **Tests:** `tests/test_difflib_utils.py` — added import and four `restore` tests; `tests/test_zoneinfo_utils.py` — added imports and four `TestZoneinfoResetTzpath` tests (three in-process validation cases plus one subprocess reset/restore case).
+- **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrappers; no behavior change to any existing caller).
+- **Validation:** `python -m doctest difflib_utils.py zoneinfo_utils.py` — OK; `python -m pytest tests/test_difflib_utils.py tests/test_zoneinfo_utils.py` — 19 passed; `make lint` — clean; `make typecheck` — Success: no issues found in 614 files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `ast_utils.get_source_segment()` helper added (`ast_utils.py`, `tests/test_ast_utils.py`).** Added a validated wrapper around :func:`ast.get_source_segment` that returns the exact source text spanned by a node (including leading indentation when *padded* is true for a multi-line statement), or `None` when the node has no usable location. It validates *source* (`str`), *node* (`ast.AST`), and *padded* (`bool`), raising `TypeError` otherwise. Added to `__all__` with a doctest and covered by new `TestGetSourceSegment` cases (node text, padded vs. non-padded multi-line, missing location, and each `TypeError` path). Updated `README.md` ast_utils prose and prepended this entry.
 - **Functions added:** `ast_utils.get_source_segment`.
 - **Tests:** `tests/test_ast_utils.py` — added `TestGetSourceSegment` cases and imported the helper.

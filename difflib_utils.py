@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import difflib
-from typing import Any, Sequence
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 __all__: list[str] = [
     "get_close_matches",
     "ratio",
+    "restore",
     "unified_diff",
     "context_diff",
     "ndiff",
@@ -49,3 +51,35 @@ def context_diff(
 
 def ndiff(a: Sequence[str], b: Sequence[str]) -> list[str]:
     return list(difflib.ndiff(a, b))
+
+
+def restore(delta: Iterable[str], which: int) -> list[str]:
+    """Extract the lines originating from one side of a diff delta.
+
+    ``delta`` is the output of :func:`ndiff` (or :func:`difflib.Differ.compare`),
+    and ``which`` selects the source side: ``1`` returns the lines originating
+    from the first sequence, ``2`` the lines from the second. Line prefixes are
+    stripped and the returned text preserves line endings. Any other value for
+    ``which`` raises ``ValueError``, matching the standard library.
+
+    Args:
+        delta: Lines produced by :func:`ndiff` (or ``Differ.compare``).
+        which: ``1`` for the first sequence, ``2`` for the second.
+
+    Returns:
+        The lines from the selected side, without diff prefixes.
+
+    Raises:
+        ValueError: If *which* is not ``1`` or ``2``.
+
+    Examples:
+        >>> diff = ndiff("one\\ntwo\\nthree\\n".splitlines(keepends=True),
+        ...              "ore\\ntree\\nemu\\n".splitlines(keepends=True))
+        >>> "".join(restore(diff, 1))
+        'one\\ntwo\\nthree\\n'
+        >>> "".join(restore(diff, 2))
+        'ore\\ntree\\nemu\\n'
+    """
+    if which not in (1, 2):
+        raise ValueError(f"which must be 1 or 2, got {which!r}")
+    return list(difflib.restore(delta, which))

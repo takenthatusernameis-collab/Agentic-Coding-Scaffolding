@@ -1198,7 +1198,7 @@ The project includes decimal arithmetic utilities in `decimal_utils.py` for prec
 
 ## Difflib Utilities Module
 
-The project includes difflib utility functions in `difflib_utils.py` for sequence comparison and diffing using the standard library `difflib` module: `get_close_matches` finds close matches for a word, `ratio` returns the similarity ratio between two strings, `unified_diff` and `context_diff` produce unified/context diffs between sequences of lines, and `ndiff` produces a human-readable delta. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_difflib_utils.py`.
+The project includes difflib utility functions in `difflib_utils.py` for sequence comparison and diffing using the standard library `difflib` module: `get_close_matches` finds close matches for a word, `ratio` returns the similarity ratio between two strings, `unified_diff` and `context_diff` produce unified/context diffs between sequences of lines, `ndiff` produces a human-readable delta, and `restore` extracts one side of a diff delta. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_difflib_utils.py`.
 
 
 ## Heap Queue Utilities Module
@@ -1477,7 +1477,7 @@ The project includes Maybe/Option type utilities in `maybe_utils.py` for functio
 
 ## Zoneinfo Utilities Module
 
-The project includes IANA timezone utilities in `zoneinfo_utils.py` wrapping the standard library `zoneinfo` module: `zoneinfo_get` returns a `ZoneInfo` for an IANA key and `zoneinfo_available_timezones` returns the set of available keys. The module is tested in `tests/test_zoneinfo_utils.py`.
+The project includes IANA timezone utilities in `zoneinfo_utils.py` wrapping the standard library `zoneinfo` module: `zoneinfo_get` returns a `ZoneInfo` for an IANA key, `zoneinfo_available_timezones` returns the set of available keys, and `zoneinfo_reset_tzpath` resets the global timezone search path. The module is tested in `tests/test_zoneinfo_utils.py`.
 
 The project includes opcode utilities in `opcode_utils.py` wrapping the standard library `opcode` module, exposing helpers for stack effects and opcode classification. The module is tested in `tests/test_opcode_utils.py`.
 
