@@ -14,6 +14,10 @@ __all__: list[str] = [
     "run_command",
     "check_output",
     "check_call",
+    "call",
+    "getoutput",
+    "getstatusoutput",
+    "list2cmdline",
 ]
 
 
@@ -140,3 +144,147 @@ def check_call(
         return subprocess.check_call(cmd, timeout=validated_timeout, **kwargs)
     except OverflowError as exc:
         raise ValueError("timeout is too large to represent as a timeout") from exc
+
+
+def call(
+    cmd: list[str] | str,
+    *,
+    timeout: float | None = None,
+    **kwargs: Any,
+) -> int:
+    """Run a command and return the exit code.
+
+    Delegates to :func:`subprocess.call`. Unlike :func:`check_call`, this does
+    not raise an exception on non-zero exit codes.
+
+    Args:
+        cmd: Command to execute as a list of strings or a shell command string.
+        timeout: Optional timeout in seconds.
+        **kwargs: Additional arguments passed to subprocess.call.
+
+    Returns:
+        The exit code of the command.
+
+    Raises:
+        subprocess.TimeoutExpired: If the command times out.
+        TypeError: If cmd is not a string or list, or timeout is not a number or None.
+        ValueError: If timeout is finite but too large for the platform to
+            represent.
+
+    Examples:
+        >>> call(["true"])
+        0
+        >>> call(["false"])
+        1
+        >>> call(123)  # type: ignore[arg-type]
+        Traceback (most recent call last):
+        ...
+        TypeError: cmd must be a string or list of strings
+    """
+    if not isinstance(cmd, (str, list)):
+        raise TypeError("cmd must be a string or list of strings")
+    validated_timeout = _require_timeout(timeout)
+    try:
+        return subprocess.call(cmd, timeout=validated_timeout, **kwargs)
+    except OverflowError as exc:
+        raise ValueError("timeout is too large to represent as a timeout") from exc
+
+
+def getoutput(cmd: str) -> str:
+    """Run a shell command and return its stdout as a string.
+
+    Delegates to :func:`subprocess.getoutput`. This runs the command through
+    the shell and returns the captured stdout (trailing newline stripped).
+    stderr is redirected to stdout.
+
+    Args:
+        cmd: The shell command to execute.
+
+    Returns:
+        The command's stdout as a string (trailing newline removed).
+
+    Raises:
+        TypeError: If cmd is not a string.
+
+    Examples:
+        >>> getoutput("echo hello")
+        'hello'
+        >>> getoutput(123)  # type: ignore[arg-type]
+        Traceback (most recent call last):
+        ...
+        TypeError: cmd must be a string
+    """
+    if not isinstance(cmd, str):
+        raise TypeError("cmd must be a string")
+    return subprocess.getoutput(cmd)
+
+
+def getstatusoutput(cmd: str) -> tuple[int, str]:
+    """Run a shell command and return ``(exit_code, stdout)``.
+
+    Delegates to :func:`subprocess.getstatusoutput`. This runs the command
+    through the shell and returns a tuple of the exit code and the captured
+    stdout (trailing newline stripped). stderr is redirected to stdout.
+
+    Args:
+        cmd: The shell command to execute.
+
+    Returns:
+        A tuple of ``(exit_code, stdout)`` where stdout has its trailing
+        newline removed.
+
+    Raises:
+        TypeError: If cmd is not a string.
+
+    Examples:
+        >>> code, out = getstatusoutput("echo hello")
+        >>> code
+        0
+        >>> out
+        'hello'
+        >>> getstatusoutput(123)  # type: ignore[arg-type]
+        Traceback (most recent call last):
+        ...
+        TypeError: cmd must be a string
+    """
+    if not isinstance(cmd, str):
+        raise TypeError("cmd must be a string")
+    return subprocess.getstatusoutput(cmd)
+
+
+def list2cmdline(seq: list[str]) -> str:
+    """Convert a sequence of arguments into a Windows command line string.
+
+    Delegates to :func:`subprocess.list2cmdline`. This implements the
+    Microsoft C runtime command line quoting rules, which are used by
+    :func:`subprocess.Popen` on Windows when the command is a sequence.
+
+    Args:
+        seq: A sequence of strings representing command arguments.
+
+    Returns:
+        A single string suitable for use as a Windows command line.
+
+    Raises:
+        TypeError: If seq is not a list, or any element is not a string.
+
+    Examples:
+        >>> list2cmdline(["echo", "hello world"])
+        'echo "hello world"'
+        >>> list2cmdline(["simple"])
+        'simple'
+        >>> list2cmdline(123)  # type: ignore[arg-type]
+        Traceback (most recent call last):
+        ...
+        TypeError: seq must be a list of strings
+        >>> list2cmdline(["a", 1])  # type: ignore[list-item]
+        Traceback (most recent call last):
+        ...
+        TypeError: seq must be a list of strings
+    """
+    if not isinstance(seq, list):
+        raise TypeError("seq must be a list of strings")
+    for item in seq:
+        if not isinstance(item, str):
+            raise TypeError("seq must be a list of strings")
+    return subprocess.list2cmdline(seq)

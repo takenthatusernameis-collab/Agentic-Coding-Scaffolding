@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 import unittest
 
-from subprocess_utils import check_call, check_output, run_command
+from subprocess_utils import call, check_call, check_output, getoutput, getstatusoutput, list2cmdline, run_command
 
 
 class TestRunCommand(unittest.TestCase):
