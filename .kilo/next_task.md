@@ -1,6 +1,6 @@
 # Task for Next Agent
 
-Baseline: HEAD `1d6b182f` (docs-only handoff refresh); working tree clean. `.kilo/last_verified.checkpoint` and `full_suite_head` both `9d9ab31a` (last code commit `ast_utils.get_source_segment`; full suite 15575 tests, OK, skipped=6). HEAD differs from the marker only by `.kilo/next_task.md`/checkpoint, i.e. no source-relevant delta.
+Baseline: HEAD `8f8901ca` (docs-only handoff refresh); working tree clean. `.kilo/last_verified.checkpoint` and `full_suite_head` both `9d9ab31a` (last code commit `ast_utils.get_source_segment`; full suite 15575 tests, OK, skipped=6). HEAD differs from the marker only by `.kilo/next_task.md`/checkpoint, i.e. no source-relevant delta.
 
 ## This session (2026-12-18, post-`9d9ab31a`)
 
