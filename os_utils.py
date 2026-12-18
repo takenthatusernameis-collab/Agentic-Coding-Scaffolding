@@ -129,6 +129,7 @@ __all__: list[str] = [
     "makedirs",
     "normpath",
     "nice",
+    "open",
     "openpty",
     "pathconf",
     "pipe",
@@ -1465,6 +1466,63 @@ def getsid(pid: int) -> int:
     if not hasattr(os, "getsid"):
         raise NotImplementedError("getsid is not available on this platform")
     return os.getsid(pid)
+
+
+def open(path: str | bytes, flags: int, mode: int = 0o777) -> int:
+    """Open *path* and return a file descriptor.
+
+    Delegates to :func:`os.open`, which opens the file at *path* with the
+    given *flags* (a bitwise combination of ``O_*`` constants such as
+    :data:`os.O_RDONLY`, :data:`os.O_WRONLY`, :data:`os.O_RDWR`,
+    :data:`os.O_CREAT`, etc.) and returns a file descriptor (a non-negative
+    int). The caller is responsible for closing the descriptor with
+    :func:`os.close`.
+
+    Args:
+        path: Path of the file to open (str or bytes).
+        flags: File access and creation flags (a non-negative int;
+            bitwise combination of ``os.O_*`` constants).
+        mode: File permission bits used when creating a new file
+            (default: ``0o777``, subject to the process umask).
+
+    Raises:
+        TypeError: If ``path`` is not str/bytes, ``flags`` is not an int
+            (including ``bool``), or ``mode`` is not an int (including
+            ``bool``).
+        ValueError: If ``flags`` is negative or ``mode`` is outside
+            ``0``..``0o777``.
+        FileExistsError: If ``O_CREAT | O_EXCL`` is set and the file
+            exists.  # audit-ignore: FileExistsError
+        FileNotFoundError: If a component of *path* does not exist.
+            # audit-ignore: FileNotFoundError
+        PermissionError: If permission is denied.  # audit-ignore: PermissionError
+        NotImplementedError: If the platform does not support ``open``.
+        OSError: For other OS-level errors.  # audit-ignore: OSError
+
+    Examples:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     f = os.path.join(tmp, "file.txt")
+        ...     fd = open(f, os.O_WRONLY | os.O_CREAT)
+        ...     _ = os.write(fd, b"hello")
+        ...     os.close(fd)
+        ...     with open(f) as fp:
+        ...         fp.read()
+        'hello'
+    """
+    if not isinstance(path, (str, bytes)):
+        raise TypeError("path must be a string or bytes")
+    if not isinstance(flags, int) or isinstance(flags, bool):
+        raise TypeError("flags must be an integer")
+    if flags < 0:
+        raise ValueError("flags must be non-negative")
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if mode < 0 or mode > 0o777:
+        raise ValueError("mode must be between 0 and 0o777")
+    if not hasattr(os, "open"):
+        raise NotImplementedError("open is not available on this platform")
+    return os.open(path, flags, mode=mode)
 
 
 def openpty() -> tuple[int, int]:
