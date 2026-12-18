@@ -1922,7 +1922,7 @@ def execle(file: str, *args: str | Mapping[str, str]) -> None:
         raise TypeError("args must contain the environment mapping as the last argument")
     env = args[-1]
     argv = args[:-1]
-    _require_str_mapping(env, "env")
+    _require_str_mapping(env, "env")  # type: ignore[arg-type]
     _require_str_sequence(argv, "args")
     if not hasattr(os, "execle"):
         raise NotImplementedError("execle is not available on this platform")
@@ -2066,7 +2066,7 @@ def execlpe(file: str, *args: str | Mapping[str, str]) -> None:
         raise TypeError("args must contain the environment mapping as the last argument")
     env = args[-1]
     argv = args[:-1]
-    _require_str_mapping(env, "env")
+    _require_str_mapping(env, "env")  # type: ignore[arg-type]
     _require_str_sequence(argv, "args")
     if not hasattr(os, "execlpe"):
         raise NotImplementedError("execlpe is not available on this platform")
