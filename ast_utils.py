@@ -24,6 +24,7 @@ __all__ = [
     "find_all",
     "fix_missing_locations",
     "get_docstring",
+    "get_source_segment",
     "increment_lineno",
     "iter_child_nodes",
     "iter_fields",
@@ -99,3 +100,43 @@ def copy_location(new_node, old_node):
 
 def node_to_string(node):
     return _ast.unparse(node)
+
+
+def get_source_segment(source: str, node: _ast.AST, *, padded: bool = False) -> str | None:
+    """Return the source code segment for *node*, or ``None`` if unavailable.
+
+    Thin validated wrapper around :func:`ast.get_source_segment`. Returns the
+    exact text spanned by *node* (including its leading indentation when
+    *padded* is true and the node sits inside an indented block), or ``None``
+    when the node has no source location (for example a synthetic node built
+    without position information) or the source cannot be resolved.
+
+    Args:
+        source: The source string the *node* was parsed from.
+        node: An AST node carrying source location information.
+        padded: If true, include the indentation of the enclosing line.
+
+    Returns:
+        The source segment as a string, or ``None`` when no segment can be
+        determined.
+
+    Raises:
+        TypeError: If *source* is not a ``str``, *node* is not an
+            :class:`ast.AST`, or *padded* is not a ``bool``.
+
+    Examples:
+        >>> import ast
+        >>> source = "x = 1\\ny = 2\\n"
+        >>> tree = ast.parse(source)
+        >>> get_source_segment(source, tree.body[1])
+        'y = 2'
+        >>> get_source_segment(source, ast.Constant(value=1)) is None
+        True
+    """
+    if not isinstance(source, str):
+        raise TypeError("source must be a str")
+    if not isinstance(node, _ast.AST):
+        raise TypeError("node must be an ast.AST")
+    if not isinstance(padded, bool):
+        raise TypeError("padded must be a bool")
+    return _ast.get_source_segment(source, node, padded=padded)

@@ -6947,6 +6947,7 @@ __all__ = [
     "find_all",
     "fix_missing_locations",
     "get_docstring",
+    "get_source_segment",
     "increment_lineno",
     "iter_child_nodes",
     "iter_fields",
@@ -7022,6 +7023,46 @@ def copy_location(new_node, old_node):
 
 def node_to_string(node):
     return _ast.unparse(node)
+
+
+def get_source_segment(source: str, node: _ast.AST, *, padded: bool = False) -> str | None:
+    """Return the source code segment for *node*, or ``None`` if unavailable.
+
+    Thin validated wrapper around :func:`ast.get_source_segment`. Returns the
+    exact text spanned by *node* (including its leading indentation when
+    *padded* is true and the node sits inside an indented block), or ``None``
+    when the node has no source location (for example a synthetic node built
+    without position information) or the source cannot be resolved.
+
+    Args:
+        source: The source string the *node* was parsed from.
+        node: An AST node carrying source location information.
+        padded: If true, include the indentation of the enclosing line.
+
+    Returns:
+        The source segment as a string, or ``None`` when no segment can be
+        determined.
+
+    Raises:
+        TypeError: If *source* is not a ``str``, *node* is not an
+            :class:`ast.AST`, or *padded* is not a ``bool``.
+
+    Examples:
+        >>> import ast
+        >>> source = "x = 1\\ny = 2\\n"
+        >>> tree = ast.parse(source)
+        >>> get_source_segment(source, tree.body[1])
+        'y = 2'
+        >>> get_source_segment(source, ast.Constant(value=1)) is None
+        True
+    """
+    if not isinstance(source, str):
+        raise TypeError("source must be a str")
+    if not isinstance(node, _ast.AST):
+        raise TypeError("node must be an ast.AST")
+    if not isinstance(padded, bool):
+        raise TypeError("padded must be a bool")
+    return _ast.get_source_segment(source, node, padded=padded)
 AST_UTILS
 
 # --- tests/test_ast_utils.py ---
@@ -7035,6 +7076,7 @@ from ast_utils import (
     find_all,
     fix_missing_locations,
     get_docstring,
+    get_source_segment,
     increment_lineno,
     iter_child_nodes,
     iter_fields,
@@ -7126,6 +7168,33 @@ class TestAstUtils(unittest.TestCase):
     def test_node_to_string(self):
         node = parse("x = 1")
         self.assertIn("x", node_to_string(node))
+
+    def test_get_source_segment_returns_node_text(self):
+        source = "x = 1\ny = 2\n"
+        tree = parse(source)
+        self.assertEqual(get_source_segment(source, tree.body[1]), "y = 2")
+
+    def test_get_source_segment_padded(self):
+        source = "if True:\n    x = (1 +\n        2)\n"
+        tree = parse(source)
+        node = tree.body[0].body[0]
+        self.assertEqual(get_source_segment(source, node, padded=True), "    x = (1 +\n        2)")
+        self.assertEqual(get_source_segment(source, node), "x = (1 +\n        2)")
+
+    def test_get_source_segment_without_location_is_none(self):
+        self.assertIsNone(get_source_segment("x = 1", ast.Constant(value=1)))
+
+    def test_get_source_segment_non_string_source_raises(self):
+        with self.assertRaises(TypeError):
+            get_source_segment(123, parse("x = 1"))
+
+    def test_get_source_segment_non_ast_node_raises(self):
+        with self.assertRaises(TypeError):
+            get_source_segment("x = 1", "not a node")
+
+    def test_get_source_segment_non_bool_padded_raises(self):
+        with self.assertRaises(TypeError):
+            get_source_segment("x = 1", parse("x = 1"), padded=1)
 
 
 if __name__ == "__main__":
@@ -97471,6 +97540,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `ast_utils.get_source_segment()` helper added (`ast_utils.py`, `tests/test_ast_utils.py`).** Added a validated wrapper around :func:`ast.get_source_segment` that returns the exact source text spanned by a node (including leading indentation when *padded* is true for a multi-line statement), or `None` when the node has no usable location. It validates *source* (`str`), *node* (`ast.AST`), and *padded* (`bool`), raising `TypeError` otherwise. Added to `__all__` with a doctest and covered by new `TestGetSourceSegment` cases (node text, padded vs. non-padded multi-line, missing location, and each `TypeError` path). Updated `README.md` ast_utils prose and prepended this entry.
+- **Functions added:** `ast_utils.get_source_segment`.
+- **Tests:** `tests/test_ast_utils.py` — added `TestGetSourceSegment` cases and imported the helper.
+- **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive AST source-segment wrapper; no behavior change to any existing caller).
+- **Validation:** `python -m doctest ast_utils.py` — OK; `python -m unittest tests.test_ast_utils` — passed; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `os_utils.spawnl`/`spawnle`/`spawnlp`/`spawnlpe`/`spawnv`/`spawnve`/`spawnvp`/`spawnvpe` helpers added (`os_utils.py`, `tests/test_os_utils.py`).** Extended process-creation coverage with validated wrappers around the eight `os.spawn*` family entry points: `spawnl`/`spawnle`/`spawnlp`/`spawnlpe` take a variadic argument vector (the `*e` variants use the last element as the environment mapping) and `spawnv`/`spawnve`/`spawnvp`/`spawnvpe` take an explicit argument-vector sequence (the `*e` variants take an environment, and the `*p` variants resolve a bare name through `PATH`). Each validates *mode* (non-negative int, rejecting ``bool``), *file*/*path* (non-empty str), the argument vector (non-empty sequence of str), and the environment (mapping of str to str), raising `TypeError`/`ValueError` before delegating and returning the child's exit status for ``os.P_WAIT`` or the child's process ID for ``os.P_NOWAIT``/``os.P_NOWAITO``; unavailable platforms raise ``NotImplementedError``. All eight are listed in `__all__` with hermetic doctests and covered by new `TestSpawnl`, `TestSpawnle`, `TestSpawnlp`, `TestSpawnlpe`, `TestSpawnv`, `TestSpawnve`, `TestSpawnvp`, and `TestSpawnvpe` classes (mock delegation, real spawn/reap via `waitpid`, invalid arguments, and unavailable platforms). Updated `README.md` os_utils prose to list the new helpers. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
 - **Functions added:** `os_utils.spawnl`, `os_utils.spawnle`, `os_utils.spawnlp`, `os_utils.spawnlpe`, `os_utils.spawnv`, `os_utils.spawnve`, `os_utils.spawnvp`, `os_utils.spawnvpe`.
 - **Tests:** `tests/test_os_utils.py` — added the eight classes and imported the new helpers.
@@ -100592,7 +100671,7 @@ The project includes OSS audio device utilities in `ossaudiodev_utils.py` wrappi
 
 ## AST Utilities Module
 
-The project includes abstract syntax tree utilities in `ast_utils.py` wrapping the standard library `ast` module: `parse` parses source code into a syntax tree with input validation, `unparse` converts a syntax tree back to source, `dump` returns a string representation of a node, `literal_eval` safely evaluates a literal expression, `get_docstring` extracts a docstring from a function node, `walk` iterates over all descendant nodes, `iter_fields` and `iter_child_nodes` iterate over fields and direct children, `find_all` returns all nodes matching a type, `fix_missing_locations` assigns line numbers to nodes, `increment_lineno` shifts line numbers, `copy_location` copies source location between nodes, and `node_to_string` unparses a node to a string. The module is tested in `tests/test_ast_utils.py`.
+The project includes abstract syntax tree utilities in `ast_utils.py` wrapping the standard library `ast` module: `parse` parses source code into a syntax tree with input validation, `unparse` converts a syntax tree back to source, `dump` returns a string representation of a node, `literal_eval` safely evaluates a literal expression, `get_docstring` extracts a docstring from a function node, `walk` iterates over all descendant nodes, `iter_fields` and `iter_child_nodes` iterate over fields and direct children, `find_all` returns all nodes matching a type, `fix_missing_locations` assigns line numbers to nodes, `increment_lineno` shifts line numbers, `copy_location` copies source location between nodes, `node_to_string` unparses a node to a string, and `get_source_segment` returns the source text spanned by a node (or `None` when it has no location). The module is tested in `tests/test_ast_utils.py`.
 
 ## Pickle Utilities Module
 

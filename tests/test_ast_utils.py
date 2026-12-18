@@ -7,6 +7,7 @@ from ast_utils import (
     find_all,
     fix_missing_locations,
     get_docstring,
+    get_source_segment,
     increment_lineno,
     iter_child_nodes,
     iter_fields,
@@ -98,6 +99,33 @@ class TestAstUtils(unittest.TestCase):
     def test_node_to_string(self):
         node = parse("x = 1")
         self.assertIn("x", node_to_string(node))
+
+    def test_get_source_segment_returns_node_text(self):
+        source = "x = 1\ny = 2\n"
+        tree = parse(source)
+        self.assertEqual(get_source_segment(source, tree.body[1]), "y = 2")
+
+    def test_get_source_segment_padded(self):
+        source = "if True:\n    x = (1 +\n        2)\n"
+        tree = parse(source)
+        node = tree.body[0].body[0]
+        self.assertEqual(get_source_segment(source, node, padded=True), "    x = (1 +\n        2)")
+        self.assertEqual(get_source_segment(source, node), "x = (1 +\n        2)")
+
+    def test_get_source_segment_without_location_is_none(self):
+        self.assertIsNone(get_source_segment("x = 1", ast.Constant(value=1)))
+
+    def test_get_source_segment_non_string_source_raises(self):
+        with self.assertRaises(TypeError):
+            get_source_segment(123, parse("x = 1"))
+
+    def test_get_source_segment_non_ast_node_raises(self):
+        with self.assertRaises(TypeError):
+            get_source_segment("x = 1", "not a node")
+
+    def test_get_source_segment_non_bool_padded_raises(self):
+        with self.assertRaises(TypeError):
+            get_source_segment("x = 1", parse("x = 1"), padded=1)
 
 
 if __name__ == "__main__":
