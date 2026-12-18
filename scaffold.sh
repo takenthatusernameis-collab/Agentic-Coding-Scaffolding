@@ -97471,6 +97471,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `os_utils.spawnl`/`spawnle`/`spawnlp`/`spawnlpe`/`spawnv`/`spawnve`/`spawnvp`/`spawnvpe` helpers added (`os_utils.py`, `tests/test_os_utils.py`).** Extended process-creation coverage with validated wrappers around the eight `os.spawn*` family entry points: `spawnl`/`spawnle`/`spawnlp`/`spawnlpe` take a variadic argument vector (the `*e` variants use the last element as the environment mapping) and `spawnv`/`spawnve`/`spawnvp`/`spawnvpe` take an explicit argument-vector sequence (the `*e` variants take an environment, and the `*p` variants resolve a bare name through `PATH`). Each validates *mode* (non-negative int, rejecting ``bool``), *file*/*path* (non-empty str), the argument vector (non-empty sequence of str), and the environment (mapping of str to str), raising `TypeError`/`ValueError` before delegating and returning the child's exit status for ``os.P_WAIT`` or the child's process ID for ``os.P_NOWAIT``/``os.P_NOWAITO``; unavailable platforms raise ``NotImplementedError``. All eight are listed in `__all__` with hermetic doctests and covered by new `TestSpawnl`, `TestSpawnle`, `TestSpawnlp`, `TestSpawnlpe`, `TestSpawnv`, `TestSpawnve`, `TestSpawnvp`, and `TestSpawnvpe` classes (mock delegation, real spawn/reap via `waitpid`, invalid arguments, and unavailable platforms). Updated `README.md` os_utils prose to list the new helpers. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
+- **Functions added:** `os_utils.spawnl`, `os_utils.spawnle`, `os_utils.spawnlp`, `os_utils.spawnlpe`, `os_utils.spawnv`, `os_utils.spawnve`, `os_utils.spawnvp`, `os_utils.spawnvpe`.
+- **Tests:** `tests/test_os_utils.py` — added the eight classes and imported the new helpers.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive process-spawning wrappers; no behavior change to any caller).
+- **Validation:** `python -m doctest os_utils.py` — OK; `python -m pytest tests/test_os_utils.py` — 875 passed, 2 skipped; `make lint` — clean; `make typecheck` — Success: no issues found in 614 files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m pytest tests/` — green. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Verification checkpoint advanced to HEAD `a8ccb2cb` (`.kilo/last_verified.checkpoint`).** The durable checkpoint was stale at `585898a8` while HEAD had advanced through the `subprocess_utils` wrapper commit (`12333a2e`) and the CI checkpoint (`a8ccb2cb`). This session ran the full suite (15540 tests, OK, 6 skipped) and `verify_state_delta --full --record-full-suite`, advancing the checkpoint and recording `full_suite_head`; no source behavior changed. Cheap gates re-confirmed clean and no new wrapper gap was identified (the `time` clock-ID family and `socket.create_server` are already wrapped; `os.chroot` is privileged; `os.openat`/`execveat`/`fexecve`/`popen2-4` are unavailable in this environment). No `.github/workflows/**` changes.
 
 
@@ -101081,7 +101091,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `getcwdb` returns the current working directory as bytes, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `expandvars` expands only environment variables (``$var``/``${var}``, unknown variables left unchanged) without expanding ``~`` or making the path absolute, `expanduser` expands only a leading ``~``/``~user`` to the home directory without expanding environment variables or making the path absolute, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `normpath` normalizes a path by collapsing redundant separators and up-level references, `join` joins one or more path components into a single path, `split` divides a path into a directory and file-name pair, `splitext` separates a path into root and extension, `normcase` normalizes the case of a path, `basename` returns the final component of a path, `dirname` returns the directory component of a path, `commonpath` returns the longest common sub-path of a sequence of paths (component-wise, unlike `commonprefix` which compares character by character), `isabs` returns ``True`` if *path* is an absolute path and ``False`` otherwise, `ismount` returns ``True`` if *path* is a mount point and ``False`` otherwise, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `wait` waits for any child process to exit and returns its PID and status, `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `commonprefix` returns the longest common character-wise prefix of a sequence of paths, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `fchmod` changes the permission bits of an open file descriptor (the fd companion to `chmod`), `chown` changes a file's owner and group, `fchown` changes the owner and group of an open file descriptor (the fd companion to `chown`), `lchown` changes the owner and group of a symbolic link itself without following it (the symlink-safe companion to `chown`), `statvfs` returns filesystem statistics for the filesystem containing a path, `fstatvfs` returns filesystem statistics for the filesystem containing an open file descriptor, `fdopen` wraps an open file descriptor in a text or binary file object, `getrandom` returns random bytes from the operating system's generator (the system-call companion to `urandom`, exposing the request flags), `memfd_create` creates an anonymous in-memory file and returns its file descriptor, `fwalk` generates ``(dirpath, dirnames, filenames, dirfd)`` quadruples for a directory tree (the fd-aware companion to `walk`), `pidfd_open` returns a file descriptor referring to a process, `eventfd` creates an event notification descriptor with `eventfd_read`/`eventfd_write` reading and adding to its counter, `sendfile` copies bytes between file descriptors, `posix_fallocate` preallocates a file range on disk, `posix_fadvise` advises the kernel about the expected access pattern for a file range, `copy_file_range` copies bytes between file descriptors with optional explicit offsets, `splice` transfers bytes between a pipe and a file descriptor, `mknod` creates filesystem nodes (regular files, FIFOs, or device specials), `lockf` applies, tests, or removes POSIX locks on an open file, `wait3`/`wait4` return a child's ID, status, and resource usage and `waitid` returns a `waitid_result` (the companions to `waitpid`), `get_exec_path` returns the directories searched for an executable, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `islink` returns ``True`` if *path* is a symbolic link (including a broken one) and ``False`` otherwise, `relpath` returns *path* relative to *start* (defaulting to the current directory), `isdir` returns ``True`` if *path* is an existing directory, `isfile` returns ``True`` if *path* is an existing regular file, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, the setter companions `setuid`/`seteuid`/`setreuid`/`setresuid` and `setgid`/`setegid`/`setregid`/`setresgid` set the current process's user and group IDs (the `setre*`/`setres*` forms accept `-1` to leave the corresponding ID unchanged; Unix-only, raising `NotImplementedError` where unavailable), `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`), and `posix_spawn`/`posix_spawnp` fork-and-exec a program in a new process (the former with an explicit path, the latter resolving the name through `PATH`) and return the child's process ID without waiting, optionally configuring file actions, process group, ID reset, session, signal mask/defaults, and scheduler; `register_at_fork` registers callables to run in the parent before/after `fork` and in the child after `fork`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `getcwdb` returns the current working directory as bytes, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `expandvars` expands only environment variables (``$var``/``${var}``, unknown variables left unchanged) without expanding ``~`` or making the path absolute, `expanduser` expands only a leading ``~``/``~user`` to the home directory without expanding environment variables or making the path absolute, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `normpath` normalizes a path by collapsing redundant separators and up-level references, `join` joins one or more path components into a single path, `split` divides a path into a directory and file-name pair, `splitext` separates a path into root and extension, `normcase` normalizes the case of a path, `basename` returns the final component of a path, `dirname` returns the directory component of a path, `commonpath` returns the longest common sub-path of a sequence of paths (component-wise, unlike `commonprefix` which compares character by character), `isabs` returns ``True`` if *path* is an absolute path and ``False`` otherwise, `ismount` returns ``True`` if *path* is a mount point and ``False`` otherwise, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `wait` waits for any child process to exit and returns its PID and status, `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `commonprefix` returns the longest common character-wise prefix of a sequence of paths, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `fchmod` changes the permission bits of an open file descriptor (the fd companion to `chmod`), `chown` changes a file's owner and group, `fchown` changes the owner and group of an open file descriptor (the fd companion to `chown`), `lchown` changes the owner and group of a symbolic link itself without following it (the symlink-safe companion to `chown`), `statvfs` returns filesystem statistics for the filesystem containing a path, `fstatvfs` returns filesystem statistics for the filesystem containing an open file descriptor, `fdopen` wraps an open file descriptor in a text or binary file object, `getrandom` returns random bytes from the operating system's generator (the system-call companion to `urandom`, exposing the request flags), `memfd_create` creates an anonymous in-memory file and returns its file descriptor, `fwalk` generates ``(dirpath, dirnames, filenames, dirfd)`` quadruples for a directory tree (the fd-aware companion to `walk`), `pidfd_open` returns a file descriptor referring to a process, `eventfd` creates an event notification descriptor with `eventfd_read`/`eventfd_write` reading and adding to its counter, `sendfile` copies bytes between file descriptors, `posix_fallocate` preallocates a file range on disk, `posix_fadvise` advises the kernel about the expected access pattern for a file range, `copy_file_range` copies bytes between file descriptors with optional explicit offsets, `splice` transfers bytes between a pipe and a file descriptor, `mknod` creates filesystem nodes (regular files, FIFOs, or device specials), `lockf` applies, tests, or removes POSIX locks on an open file, `wait3`/`wait4` return a child's ID, status, and resource usage and `waitid` returns a `waitid_result` (the companions to `waitpid`), `get_exec_path` returns the directories searched for an executable, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `islink` returns ``True`` if *path* is a symbolic link (including a broken one) and ``False`` otherwise, `relpath` returns *path* relative to *start* (defaulting to the current directory), `isdir` returns ``True`` if *path* is an existing directory, `isfile` returns ``True`` if *path* is an existing regular file, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, the setter companions `setuid`/`seteuid`/`setreuid`/`setresuid` and `setgid`/`setegid`/`setregid`/`setresgid` set the current process's user and group IDs (the `setre*`/`setres*` forms accept `-1` to leave the corresponding ID unchanged; Unix-only, raising `NotImplementedError` where unavailable), `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`), and `posix_spawn`/`posix_spawnp` fork-and-exec a program in a new process (the former with an explicit path, the latter resolving the name through `PATH`) and return the child's process ID without waiting, optionally configuring file actions, process group, ID reset, session, signal mask/defaults, and scheduler; `register_at_fork` registers callables to run in the parent before/after `fork` and in the child after `fork`, and the `spawnl`/`spawnle`/`spawnlp`/`spawnlpe` (variadic argument vector, with the `*e` variants taking the environment as the final element) and `spawnv`/`spawnve`/`spawnvp`/`spawnvpe` (explicit argument-vector sequence, with the `*e`/`*p` variants taking an environment and/or searching `PATH`) families fork-and-exec and wait: for ``os.P_WAIT`` they return the child's exit status, while for ``os.P_NOWAIT``/``os.P_NOWAITO`` they return the child's process ID. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -137094,6 +137104,14 @@ __all__: list[str] = [
     "execve",
     "execvp",
     "execvpe",
+    "spawnl",
+    "spawnle",
+    "spawnlp",
+    "spawnlpe",
+    "spawnv",
+    "spawnve",
+    "spawnvp",
+    "spawnvpe",
     "find_executable",
     "fspath",
     "fchdir",
@@ -139122,6 +139140,504 @@ def execlpe(file: str, *args: str | Mapping[str, str]) -> None:
     if not hasattr(os, "execlpe"):
         raise NotImplementedError("execlpe is not available on this platform")
     os.execlpe(file, *args)  # type: ignore[arg-type]
+
+
+def _require_spawn_mode(mode: object) -> None:
+    """Validate a spawn *mode* integer.
+
+    Args:
+        mode: The mode to validate.
+
+    Raises:
+        TypeError: If *mode* is not an int (including ``bool``).
+        ValueError: If *mode* is negative.
+    """
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if mode < 0:
+        raise ValueError("mode must be non-negative")
+
+
+def _require_spawn_file(file: str) -> None:
+    """Validate a spawn executable *file* string.
+
+    Args:
+        file: The executable path or name to validate.
+
+    Raises:
+        TypeError: If *file* is not a string.
+        ValueError: If *file* is empty.
+    """
+    if not isinstance(file, str):
+        raise TypeError("file must be a string")
+    if not file:
+        raise ValueError("file must not be empty")
+
+
+def _require_spawn_argv(args: Sequence[str], name: str = "args") -> None:
+    """Validate a non-empty *argv* sequence of strings.
+
+    Args:
+        args: The argument vector to validate.
+        name: Name used in error messages.
+
+    Raises:
+        TypeError: If *args* is not a sequence of strings, or if any element
+            is not a string.
+        ValueError: If *args* is empty.
+    """
+    _require_str_sequence(args, name)
+    if len(args) == 0:
+        raise ValueError(f"{name} must not be empty")
+
+
+def spawnl(mode: int, file: str, *args: str) -> int:
+    """Execute a program and wait for it, without searching ``PATH``.
+
+    Delegates to :func:`os.spawnl`, which forks and execs *file* with the
+    supplied argument vector and, when *mode* is ``os.P_WAIT``, waits for
+    the child and returns its exit status; with ``os.P_NOWAIT`` or
+    ``os.P_NOWAITO`` it returns the child's process ID without waiting. The
+    executable is not searched on ``PATH``; pass a path or use
+    :func:`spawnlp` to search ``PATH``.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants
+            (``os.P_WAIT``, ``os.P_NOWAIT``, ``os.P_NOWAITO``, or
+            ``os.P_OVERLAY``); a non-negative int.
+        file: Path to the executable to run (a non-empty string).
+        *args: Argument vector entries, including ``argv[0]``.
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int (including ``bool``), if *file*
+            is not a string, or if any argument is not a string.
+        ValueError: If *mode* is negative or *file* is empty.
+        NotImplementedError: If the platform does not support ``spawnl``.
+        OSError: If the executable cannot be found or executed, or spawning
+            fails.  # audit-ignore: OSError
+            Delegated to :func:`os.spawnl`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> with patch("os.spawnl", return_value=5) as mocked:
+        ...     result = spawnl(os.P_WAIT, "/bin/true", "/bin/true", "arg")
+        >>> result
+        5
+        >>> mocked.call_args.args
+        (0, '/bin/true', '/bin/true', 'arg')
+        >>> spawnl(-1, "/bin/true")
+        Traceback (most recent call last):
+        ...
+        ValueError: mode must be non-negative
+        >>> spawnl(os.P_WAIT, "/bin/true", "/bin/true", 1)
+        Traceback (most recent call last):
+        ...
+        TypeError: args[1] must be a string
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    _require_str_sequence(args, "args")
+    if not hasattr(os, "spawnl"):
+        raise NotImplementedError("spawnl is not available on this platform")
+    return os.spawnl(mode, file, *args)
+
+
+def spawnle(
+    mode: int, file: str, *args: str | Mapping[str, str]
+) -> int:
+    """Execute a program with an explicit environment, waiting for it.
+
+    Delegates to :func:`os.spawnle`, like :func:`spawnl` but the last
+    element of *args* is the environment mapping and all preceding elements
+    are the argument vector. The executable is not searched on ``PATH``.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Path to the executable to run (a non-empty string).
+        *args: Argument vector entries (including ``argv[0]``) followed by
+            the environment mapping as the final element.
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int, if *file* is not a string, if
+            *args* is empty (the environment mapping must be the last
+            argument), if any element before the last is not a string, or
+            if the last element is not a mapping of strings to strings.
+        ValueError: If *mode* is negative or *file* is empty.
+        NotImplementedError: If the platform does not support ``spawnle``.
+        OSError: If the executable cannot be found or executed.
+            # audit-ignore: OSError
+            Delegated to :func:`os.spawnle`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> env = {"PATH": "/bin"}
+        >>> with patch("os.spawnle", return_value=6) as mocked:
+        ...     result = spawnle(os.P_WAIT, "/bin/true", "/bin/true", env)
+        >>> result
+        6
+        >>> mocked.call_args.args
+        (0, '/bin/true', '/bin/true', {'PATH': '/bin'})
+        >>> spawnle(os.P_WAIT, "/bin/true", "/bin/true", ["PATH"])
+        Traceback (most recent call last):
+        ...
+        TypeError: env must be a mapping of strings to strings
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    if not args:
+        raise TypeError("args must contain the environment mapping as the last argument")
+    env = args[-1]
+    argv = args[:-1]
+    _require_str_mapping(env, "env")  # type: ignore[arg-type]
+    _require_str_sequence(argv, "args")
+    if not hasattr(os, "spawnle"):
+        raise NotImplementedError("spawnle is not available on this platform")
+    return os.spawnle(mode, file, *args)  # type: ignore[arg-type]
+
+
+def spawnlp(mode: int, file: str, *args: str) -> int:
+    """Execute a program and wait for it, searching ``PATH``.
+
+    Delegates to :func:`os.spawnlp`, like :func:`spawnl` but resolves
+    *file* through ``PATH`` when it contains no directory component. For
+    ``os.P_WAIT`` it waits and returns the exit status; otherwise it returns
+    the child's process ID.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Name or path of the executable to run; when it contains no
+            directory component, ``PATH`` is searched (a non-empty string).
+        *args: Argument vector entries, including ``argv[0]``.
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int (including ``bool``), if *file*
+            is not a string, or if any argument is not a string.
+        ValueError: If *mode* is negative or *file* is empty.
+        NotImplementedError: If the platform does not support ``spawnlp``.
+        OSError: If the executable cannot be found or executed, or spawning
+            fails.  # audit-ignore: OSError
+            Delegated to :func:`os.spawnlp`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> with patch("os.spawnlp", return_value=8) as mocked:
+        ...     result = spawnlp(os.P_WAIT, "true", "true", "arg")
+        >>> result
+        8
+        >>> mocked.call_args.args
+        (0, 'true', 'true', 'arg')
+        >>> spawnlp(-1, "true")
+        Traceback (most recent call last):
+        ...
+        ValueError: mode must be non-negative
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    _require_str_sequence(args, "args")
+    if not hasattr(os, "spawnlp"):
+        raise NotImplementedError("spawnlp is not available on this platform")
+    return os.spawnlp(mode, file, *args)
+
+
+def spawnlpe(
+    mode: int, file: str, *args: str | Mapping[str, str]
+) -> int:
+    """Execute a program with an explicit environment and ``PATH``, waiting.
+
+    Delegates to :func:`os.spawnlpe`, like :func:`spawnle` but resolves
+    *file* through the environment's ``PATH`` when it contains no directory
+    component. For ``os.P_WAIT`` it waits and returns the exit status;
+    otherwise it returns the child's process ID.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Name or path of the executable to run; when it contains no
+            directory component, ``PATH`` is taken from the environment (a
+            non-empty string).
+        *args: Argument vector entries (including ``argv[0]``) followed by
+            the environment mapping as the final element.
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int, if *file* is not a string, if
+            *args* is empty (the environment mapping must be the last
+            argument), if any element before the last is not a string, or
+            if the last element is not a mapping of strings to strings.
+        ValueError: If *mode* is negative or *file* is empty.
+        NotImplementedError: If the platform does not support ``spawnlpe``.
+        OSError: If the executable cannot be found or executed.
+            # audit-ignore: OSError
+            Delegated to :func:`os.spawnlpe`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> env = {"PATH": "/bin"}
+        >>> with patch("os.spawnlpe", return_value=9) as mocked:
+        ...     result = spawnlpe(os.P_WAIT, "true", "true", env)
+        >>> result
+        9
+        >>> mocked.call_args.args
+        (0, 'true', 'true', {'PATH': '/bin'})
+        >>> spawnlpe(os.P_WAIT, "true", "true", 123)
+        Traceback (most recent call last):
+        ...
+        TypeError: env must be a mapping of strings to strings
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    if not args:
+        raise TypeError("args must contain the environment mapping as the last argument")
+    env = args[-1]
+    argv = args[:-1]
+    _require_str_mapping(env, "env")  # type: ignore[arg-type]
+    _require_str_sequence(argv, "args")
+    if not hasattr(os, "spawnlpe"):
+        raise NotImplementedError("spawnlpe is not available on this platform")
+    return os.spawnlpe(mode, file, *args)  # type: ignore[arg-type]
+
+
+def spawnv(mode: int, file: str, args: Sequence[str]) -> int:
+    """Execute a program and wait for it from an explicit argument vector.
+
+    Delegates to :func:`os.spawnv`, which forks and execs *file* with *args*
+    as the argument vector and, for ``os.P_WAIT``, waits and returns the
+    exit status; otherwise it returns the child's process ID. The executable
+    is not searched on ``PATH``.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Path to the executable to run (a non-empty string).
+        args: Argument vector including ``argv[0]`` (a non-empty sequence
+            of strings).
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int, if *file* is not a string, or
+            if *args* is not a non-empty sequence of strings.
+        ValueError: If *mode* is negative, *file* is empty, or *args* is
+            empty.
+        NotImplementedError: If the platform does not support ``spawnv``.
+        OSError: If the executable cannot be found or executed, or spawning
+            fails.  # audit-ignore: OSError
+            Delegated to :func:`os.spawnv`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> with patch("os.spawnv", return_value=7) as mocked:
+        ...     result = spawnv(os.P_WAIT, "/bin/true", ["/bin/true", "arg"])
+        >>> result
+        7
+        >>> mocked.call_args.args
+        (0, '/bin/true', ['/bin/true', 'arg'])
+        >>> spawnv(os.P_WAIT, "/bin/true", [])
+        Traceback (most recent call last):
+        ...
+        ValueError: args must not be empty
+        >>> spawnv(os.P_WAIT, "/bin/true", ["/bin/true", 1])
+        Traceback (most recent call last):
+        ...
+        TypeError: args[1] must be a string
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    _require_spawn_argv(args)
+    if not hasattr(os, "spawnv"):
+        raise NotImplementedError("spawnv is not available on this platform")
+    return os.spawnv(mode, file, list(args))
+
+
+def spawnve(
+    mode: int, file: str, args: Sequence[str], env: Mapping[str, str]
+) -> int:
+    """Execute a program with an explicit environment, waiting.
+
+    Delegates to :func:`os.spawnve`, like :func:`spawnv` but with an explicit
+    environment mapping. For ``os.P_WAIT`` it waits and returns the exit
+    status; otherwise it returns the child's process ID.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Path to the executable to run (a non-empty string).
+        args: Argument vector including ``argv[0]`` (a non-empty sequence
+            of strings).
+        env: Mapping of strings to strings providing the new environment.
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int, if *file* is not a string, if
+            *args* is not a non-empty sequence of strings, or if *env* is
+            not a mapping of strings to strings.
+        ValueError: If *mode* is negative, *file* is empty, or *args* is
+            empty.
+        NotImplementedError: If the platform does not support ``spawnve``.
+        OSError: If the executable cannot be found or executed.
+            # audit-ignore: OSError
+            Delegated to :func:`os.spawnve`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> env = {"PATH": "/bin"}
+        >>> with patch("os.spawnve", return_value=10) as mocked:
+        ...     result = spawnve(
+        ...         os.P_WAIT, "/bin/true", ["/bin/true"], env
+        ...     )
+        >>> result
+        10
+        >>> mocked.call_args.args
+        (0, '/bin/true', ['/bin/true'], {'PATH': '/bin'})
+        >>> spawnve(os.P_WAIT, "/bin/true", [], env)
+        Traceback (most recent call last):
+        ...
+        ValueError: args must not be empty
+        >>> spawnve(os.P_WAIT, "/bin/true", ["/bin/true"], {"PATH": 1})
+        Traceback (most recent call last):
+        ...
+        TypeError: env value for 'PATH' must be a string
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    _require_spawn_argv(args)
+    _require_str_mapping(env)
+    if not hasattr(os, "spawnve"):
+        raise NotImplementedError("spawnve is not available on this platform")
+    return os.spawnve(mode, file, list(args), env)
+
+
+def spawnvp(mode: int, file: str, args: Sequence[str]) -> int:
+    """Execute a program and wait for it, searching ``PATH``.
+
+    Delegates to :func:`os.spawnvp`, like :func:`spawnv` but resolves
+    *file* through ``PATH`` when it contains no directory component. For
+    ``os.P_WAIT`` it waits and returns the exit status; otherwise it returns
+    the child's process ID.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Name or path of the executable to run; when it contains no
+            directory component, ``PATH`` is searched (a non-empty string).
+        args: Argument vector including ``argv[0]`` (a non-empty sequence
+            of strings).
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int, if *file* is not a string, or
+            if *args* is not a non-empty sequence of strings.
+        ValueError: If *mode* is negative, *file* is empty, or *args* is
+            empty.
+        NotImplementedError: If the platform does not support ``spawnvp``.
+        OSError: If the executable cannot be found or executed, or spawning
+            fails.  # audit-ignore: OSError
+            Delegated to :func:`os.spawnvp`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> with patch("os.spawnvp", return_value=11) as mocked:
+        ...     result = spawnvp(os.P_WAIT, "true", ["true", "arg"])
+        >>> result
+        11
+        >>> mocked.call_args.args
+        (0, 'true', ['true', 'arg'])
+        >>> spawnvp(os.P_WAIT, "true", [])
+        Traceback (most recent call last):
+        ...
+        ValueError: args must not be empty
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    _require_spawn_argv(args)
+    if not hasattr(os, "spawnvp"):
+        raise NotImplementedError("spawnvp is not available on this platform")
+    return os.spawnvp(mode, file, list(args))
+
+
+def spawnvpe(
+    mode: int, file: str, args: Sequence[str], env: Mapping[str, str]
+) -> int:
+    """Execute a program with an explicit environment and ``PATH``, waiting.
+
+    Delegates to :func:`os.spawnvpe`, like :func:`spawnve` but resolves
+    *file* through the environment's ``PATH`` when it contains no directory
+    component. For ``os.P_WAIT`` it waits and returns the exit status;
+    otherwise it returns the child's process ID.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Name or path of the executable to run; when it contains no
+            directory component, ``PATH`` is taken from the environment (a
+            non-empty string).
+        args: Argument vector including ``argv[0]`` (a non-empty sequence
+            of strings).
+        env: Mapping of strings to strings providing the new environment,
+            including ``PATH`` when *file* contains no directory component.
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int, if *file* is not a string, if
+            *args* is not a non-empty sequence of strings, or if *env* is
+            not a mapping of strings to strings.
+        ValueError: If *mode* is negative, *file* is empty, or *args* is
+            empty.
+        NotImplementedError: If the platform does not support ``spawnvpe``.
+        OSError: If the executable cannot be found or executed.
+            # audit-ignore: OSError
+            Delegated to :func:`os.spawnvpe`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> env = {"PATH": "/bin"}
+        >>> with patch("os.spawnvpe", return_value=12) as mocked:
+        ...     result = spawnvpe(os.P_WAIT, "true", ["true"], env)
+        >>> result
+        12
+        >>> mocked.call_args.args
+        (0, 'true', ['true'], {'PATH': '/bin'})
+        >>> spawnvpe(os.P_WAIT, "true", ["true"], ["PATH"])
+        Traceback (most recent call last):
+        ...
+        TypeError: env must be a mapping of strings to strings
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    _require_spawn_argv(args)
+    _require_str_mapping(env)
+    if not hasattr(os, "spawnvpe"):
+        raise NotImplementedError("spawnvpe is not available on this platform")
+    return os.spawnvpe(mode, file, list(args), env)
 
 
 def fork() -> int:
@@ -145551,6 +146067,14 @@ from os_utils import (
     setsid,
     setuid,
     setxattr,
+    spawnl,
+    spawnle,
+    spawnlp,
+    spawnlpe,
+    spawnv,
+    spawnve,
+    spawnvp,
+    spawnvpe,
     splice,
     split,
     splitext,
@@ -152484,6 +153008,194 @@ class TestRegisterAtFork(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 register_at_fork()
+
+
+class TestSpawnl(unittest.TestCase):
+    def test_spawnl_delegates_and_returns_status(self) -> None:
+        with mock.patch.object(os, "spawnl", return_value=5) as mocked:
+            result = spawnl(os.P_WAIT, "/bin/true", "/bin/true", "arg")
+        self.assertEqual(result, 5)
+        mocked.assert_called_once_with(os.P_WAIT, "/bin/true", "/bin/true", "arg")
+
+    def test_spawnl_nowait_returns_pid(self) -> None:
+        if not hasattr(os, "spawnl"):
+            self.skipTest("spawnl not available on this platform")
+        pid = spawnl(os.P_NOWAIT, sys.executable, sys.executable, "-c", "pass")
+        self.assertGreater(pid, 0)
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 0)
+
+    def test_spawnl_rejects_invalid_mode(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnl(True, "/bin/true")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            spawnl(-1, "/bin/true")
+
+    def test_spawnl_rejects_non_string_file_or_arg(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnl(os.P_WAIT, 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            spawnl(os.P_WAIT, "/bin/true", "/bin/true", 1)  # type: ignore[arg-type]
+
+    def test_spawnl_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnl(os.P_WAIT, "/bin/true")
+
+
+class TestSpawnle(unittest.TestCase):
+    def test_spawnle_delegates_with_environment(self) -> None:
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "spawnle", return_value=6) as mocked:
+            result = spawnle(os.P_WAIT, "/bin/true", "/bin/true", env)
+        self.assertEqual(result, 6)
+        mocked.assert_called_once_with(os.P_WAIT, "/bin/true", "/bin/true", env)
+
+    def test_spawnle_rejects_non_mapping_environment(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnle(os.P_WAIT, "/bin/true", "/bin/true", ["PATH"])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            spawnle(os.P_WAIT, "/bin/true", "/bin/true", {"PATH": 1})  # type: ignore[arg-type, dict-item]
+
+    def test_spawnle_rejects_missing_environment(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnle(os.P_WAIT, "/bin/true")
+
+    def test_spawnle_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnle(os.P_WAIT, "/bin/true", "/bin/true", {})
+
+
+class TestSpawnlp(unittest.TestCase):
+    def test_spawnlp_delegates_and_returns_status(self) -> None:
+        with mock.patch.object(os, "spawnlp", return_value=8) as mocked:
+            result = spawnlp(os.P_WAIT, "true", "true", "arg")
+        self.assertEqual(result, 8)
+        mocked.assert_called_once_with(os.P_WAIT, "true", "true", "arg")
+
+    def test_spawnlp_resolves_path(self) -> None:
+        if not hasattr(os, "spawnlp"):
+            self.skipTest("spawnlp not available on this platform")
+        if not (os.path.exists("/bin/true") or os.path.exists("/usr/bin/true")):
+            self.skipTest("true executable not found")
+        pid = spawnlp(os.P_NOWAIT, "true", "true")
+        self.assertGreater(pid, 0)
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 0)
+
+    def test_spawnlp_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnlp(os.P_WAIT, 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            spawnlp(os.P_WAIT, "true", "true", 1)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            spawnlp(-1, "true")
+
+    def test_spawnlp_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnlp(os.P_WAIT, "true")
+
+
+class TestSpawnlpe(unittest.TestCase):
+    def test_spawnlpe_delegates_with_environment(self) -> None:
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "spawnlpe", return_value=9) as mocked:
+            result = spawnlpe(os.P_WAIT, "true", "true", env)
+        self.assertEqual(result, 9)
+        mocked.assert_called_once_with(os.P_WAIT, "true", "true", env)
+
+    def test_spawnlpe_rejects_non_mapping_environment(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnlpe(os.P_WAIT, "true", "true", 123)  # type: ignore[arg-type]
+
+    def test_spawnlpe_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnlpe(os.P_WAIT, "true", "true", {})
+
+
+class TestSpawnv(unittest.TestCase):
+    def test_spawnv_delegates_and_returns_status(self) -> None:
+        with mock.patch.object(os, "spawnv", return_value=7) as mocked:
+            result = spawnv(os.P_WAIT, "/bin/true", ["/bin/true", "arg"])
+        self.assertEqual(result, 7)
+        mocked.assert_called_once_with(os.P_WAIT, "/bin/true", ["/bin/true", "arg"])
+
+    def test_spawnv_real_child(self) -> None:
+        if not hasattr(os, "spawnv"):
+            self.skipTest("spawnv not available on this platform")
+        pid = spawnv(os.P_NOWAIT, sys.executable, [sys.executable, "-c", "pass"])
+        self.assertGreater(pid, 0)
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 0)
+
+    def test_spawnv_rejects_empty_or_bad_args(self) -> None:
+        with self.assertRaises(ValueError):
+            spawnv(os.P_WAIT, "/bin/true", [])
+        with self.assertRaises(TypeError):
+            spawnv(os.P_WAIT, "/bin/true", ["/bin/true", 1])  # type: ignore[list-item]
+
+    def test_spawnv_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnv(os.P_WAIT, "/bin/true", ["/bin/true"])
+
+
+class TestSpawnve(unittest.TestCase):
+    def test_spawnve_delegates_with_environment(self) -> None:
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "spawnve", return_value=10) as mocked:
+            result = spawnve(os.P_WAIT, "/bin/true", ["/bin/true"], env)
+        self.assertEqual(result, 10)
+        mocked.assert_called_once_with(os.P_WAIT, "/bin/true", ["/bin/true"], env)
+
+    def test_spawnve_rejects_bad_args_or_environment(self) -> None:
+        with self.assertRaises(ValueError):
+            spawnve(os.P_WAIT, "/bin/true", [], {"PATH": "/bin"})
+        with self.assertRaises(TypeError):
+            spawnve(os.P_WAIT, "/bin/true", ["/bin/true"], {"PATH": 1})  # type: ignore[dict-item]
+
+    def test_spawnve_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnve(os.P_WAIT, "/bin/true", ["/bin/true"], {})
+
+
+class TestSpawnvp(unittest.TestCase):
+    def test_spawnvp_delegates_and_returns_status(self) -> None:
+        with mock.patch.object(os, "spawnvp", return_value=11) as mocked:
+            result = spawnvp(os.P_WAIT, "true", ["true", "arg"])
+        self.assertEqual(result, 11)
+        mocked.assert_called_once_with(os.P_WAIT, "true", ["true", "arg"])
+
+    def test_spawnvp_rejects_empty_args(self) -> None:
+        with self.assertRaises(ValueError):
+            spawnvp(os.P_WAIT, "true", [])
+
+    def test_spawnvp_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnvp(os.P_WAIT, "true", ["true"])
+
+
+class TestSpawnvpe(unittest.TestCase):
+    def test_spawnvpe_delegates_with_environment(self) -> None:
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "spawnvpe", return_value=12) as mocked:
+            result = spawnvpe(os.P_WAIT, "true", ["true"], env)
+        self.assertEqual(result, 12)
+        mocked.assert_called_once_with(os.P_WAIT, "true", ["true"], env)
+
+    def test_spawnvpe_rejects_bad_environment(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnvpe(os.P_WAIT, "true", ["true"], ["PATH"])  # type: ignore[arg-type]
+
+    def test_spawnvpe_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnvpe(os.P_WAIT, "true", ["true"], {})
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---

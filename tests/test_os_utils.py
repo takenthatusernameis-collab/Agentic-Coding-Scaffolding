@@ -189,6 +189,14 @@ from os_utils import (
     setsid,
     setuid,
     setxattr,
+    spawnl,
+    spawnle,
+    spawnlp,
+    spawnlpe,
+    spawnv,
+    spawnve,
+    spawnvp,
+    spawnvpe,
     splice,
     split,
     splitext,
@@ -7122,3 +7130,191 @@ class TestRegisterAtFork(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 register_at_fork()
+
+
+class TestSpawnl(unittest.TestCase):
+    def test_spawnl_delegates_and_returns_status(self) -> None:
+        with mock.patch.object(os, "spawnl", return_value=5) as mocked:
+            result = spawnl(os.P_WAIT, "/bin/true", "/bin/true", "arg")
+        self.assertEqual(result, 5)
+        mocked.assert_called_once_with(os.P_WAIT, "/bin/true", "/bin/true", "arg")
+
+    def test_spawnl_nowait_returns_pid(self) -> None:
+        if not hasattr(os, "spawnl"):
+            self.skipTest("spawnl not available on this platform")
+        pid = spawnl(os.P_NOWAIT, sys.executable, sys.executable, "-c", "pass")
+        self.assertGreater(pid, 0)
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 0)
+
+    def test_spawnl_rejects_invalid_mode(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnl(True, "/bin/true")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            spawnl(-1, "/bin/true")
+
+    def test_spawnl_rejects_non_string_file_or_arg(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnl(os.P_WAIT, 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            spawnl(os.P_WAIT, "/bin/true", "/bin/true", 1)  # type: ignore[arg-type]
+
+    def test_spawnl_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnl(os.P_WAIT, "/bin/true")
+
+
+class TestSpawnle(unittest.TestCase):
+    def test_spawnle_delegates_with_environment(self) -> None:
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "spawnle", return_value=6) as mocked:
+            result = spawnle(os.P_WAIT, "/bin/true", "/bin/true", env)
+        self.assertEqual(result, 6)
+        mocked.assert_called_once_with(os.P_WAIT, "/bin/true", "/bin/true", env)
+
+    def test_spawnle_rejects_non_mapping_environment(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnle(os.P_WAIT, "/bin/true", "/bin/true", ["PATH"])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            spawnle(os.P_WAIT, "/bin/true", "/bin/true", {"PATH": 1})  # type: ignore[arg-type, dict-item]
+
+    def test_spawnle_rejects_missing_environment(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnle(os.P_WAIT, "/bin/true")
+
+    def test_spawnle_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnle(os.P_WAIT, "/bin/true", "/bin/true", {})
+
+
+class TestSpawnlp(unittest.TestCase):
+    def test_spawnlp_delegates_and_returns_status(self) -> None:
+        with mock.patch.object(os, "spawnlp", return_value=8) as mocked:
+            result = spawnlp(os.P_WAIT, "true", "true", "arg")
+        self.assertEqual(result, 8)
+        mocked.assert_called_once_with(os.P_WAIT, "true", "true", "arg")
+
+    def test_spawnlp_resolves_path(self) -> None:
+        if not hasattr(os, "spawnlp"):
+            self.skipTest("spawnlp not available on this platform")
+        if not (os.path.exists("/bin/true") or os.path.exists("/usr/bin/true")):
+            self.skipTest("true executable not found")
+        pid = spawnlp(os.P_NOWAIT, "true", "true")
+        self.assertGreater(pid, 0)
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 0)
+
+    def test_spawnlp_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnlp(os.P_WAIT, 123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            spawnlp(os.P_WAIT, "true", "true", 1)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            spawnlp(-1, "true")
+
+    def test_spawnlp_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnlp(os.P_WAIT, "true")
+
+
+class TestSpawnlpe(unittest.TestCase):
+    def test_spawnlpe_delegates_with_environment(self) -> None:
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "spawnlpe", return_value=9) as mocked:
+            result = spawnlpe(os.P_WAIT, "true", "true", env)
+        self.assertEqual(result, 9)
+        mocked.assert_called_once_with(os.P_WAIT, "true", "true", env)
+
+    def test_spawnlpe_rejects_non_mapping_environment(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnlpe(os.P_WAIT, "true", "true", 123)  # type: ignore[arg-type]
+
+    def test_spawnlpe_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnlpe(os.P_WAIT, "true", "true", {})
+
+
+class TestSpawnv(unittest.TestCase):
+    def test_spawnv_delegates_and_returns_status(self) -> None:
+        with mock.patch.object(os, "spawnv", return_value=7) as mocked:
+            result = spawnv(os.P_WAIT, "/bin/true", ["/bin/true", "arg"])
+        self.assertEqual(result, 7)
+        mocked.assert_called_once_with(os.P_WAIT, "/bin/true", ["/bin/true", "arg"])
+
+    def test_spawnv_real_child(self) -> None:
+        if not hasattr(os, "spawnv"):
+            self.skipTest("spawnv not available on this platform")
+        pid = spawnv(os.P_NOWAIT, sys.executable, [sys.executable, "-c", "pass"])
+        self.assertGreater(pid, 0)
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 0)
+
+    def test_spawnv_rejects_empty_or_bad_args(self) -> None:
+        with self.assertRaises(ValueError):
+            spawnv(os.P_WAIT, "/bin/true", [])
+        with self.assertRaises(TypeError):
+            spawnv(os.P_WAIT, "/bin/true", ["/bin/true", 1])  # type: ignore[list-item]
+
+    def test_spawnv_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnv(os.P_WAIT, "/bin/true", ["/bin/true"])
+
+
+class TestSpawnve(unittest.TestCase):
+    def test_spawnve_delegates_with_environment(self) -> None:
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "spawnve", return_value=10) as mocked:
+            result = spawnve(os.P_WAIT, "/bin/true", ["/bin/true"], env)
+        self.assertEqual(result, 10)
+        mocked.assert_called_once_with(os.P_WAIT, "/bin/true", ["/bin/true"], env)
+
+    def test_spawnve_rejects_bad_args_or_environment(self) -> None:
+        with self.assertRaises(ValueError):
+            spawnve(os.P_WAIT, "/bin/true", [], {"PATH": "/bin"})
+        with self.assertRaises(TypeError):
+            spawnve(os.P_WAIT, "/bin/true", ["/bin/true"], {"PATH": 1})  # type: ignore[dict-item]
+
+    def test_spawnve_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnve(os.P_WAIT, "/bin/true", ["/bin/true"], {})
+
+
+class TestSpawnvp(unittest.TestCase):
+    def test_spawnvp_delegates_and_returns_status(self) -> None:
+        with mock.patch.object(os, "spawnvp", return_value=11) as mocked:
+            result = spawnvp(os.P_WAIT, "true", ["true", "arg"])
+        self.assertEqual(result, 11)
+        mocked.assert_called_once_with(os.P_WAIT, "true", ["true", "arg"])
+
+    def test_spawnvp_rejects_empty_args(self) -> None:
+        with self.assertRaises(ValueError):
+            spawnvp(os.P_WAIT, "true", [])
+
+    def test_spawnvp_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnvp(os.P_WAIT, "true", ["true"])
+
+
+class TestSpawnvpe(unittest.TestCase):
+    def test_spawnvpe_delegates_with_environment(self) -> None:
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "spawnvpe", return_value=12) as mocked:
+            result = spawnvpe(os.P_WAIT, "true", ["true"], env)
+        self.assertEqual(result, 12)
+        mocked.assert_called_once_with(os.P_WAIT, "true", ["true"], env)
+
+    def test_spawnvpe_rejects_bad_environment(self) -> None:
+        with self.assertRaises(TypeError):
+            spawnvpe(os.P_WAIT, "true", ["true"], ["PATH"])  # type: ignore[arg-type]
+
+    def test_spawnvpe_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                spawnvpe(os.P_WAIT, "true", ["true"], {})

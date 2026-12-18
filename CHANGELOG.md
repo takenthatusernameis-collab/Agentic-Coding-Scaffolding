@@ -1,5 +1,15 @@
 ## Unreleased
 
+- **Feature — `os_utils.spawnl`/`spawnle`/`spawnlp`/`spawnlpe`/`spawnv`/`spawnve`/`spawnvp`/`spawnvpe` helpers added (`os_utils.py`, `tests/test_os_utils.py`).** Extended process-creation coverage with validated wrappers around the eight `os.spawn*` family entry points: `spawnl`/`spawnle`/`spawnlp`/`spawnlpe` take a variadic argument vector (the `*e` variants use the last element as the environment mapping) and `spawnv`/`spawnve`/`spawnvp`/`spawnvpe` take an explicit argument-vector sequence (the `*e` variants take an environment, and the `*p` variants resolve a bare name through `PATH`). Each validates *mode* (non-negative int, rejecting ``bool``), *file*/*path* (non-empty str), the argument vector (non-empty sequence of str), and the environment (mapping of str to str), raising `TypeError`/`ValueError` before delegating and returning the child's exit status for ``os.P_WAIT`` or the child's process ID for ``os.P_NOWAIT``/``os.P_NOWAITO``; unavailable platforms raise ``NotImplementedError``. All eight are listed in `__all__` with hermetic doctests and covered by new `TestSpawnl`, `TestSpawnle`, `TestSpawnlp`, `TestSpawnlpe`, `TestSpawnv`, `TestSpawnve`, `TestSpawnvp`, and `TestSpawnvpe` classes (mock delegation, real spawn/reap via `waitpid`, invalid arguments, and unavailable platforms). Updated `README.md` os_utils prose to list the new helpers. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
+- **Functions added:** `os_utils.spawnl`, `os_utils.spawnle`, `os_utils.spawnlp`, `os_utils.spawnlpe`, `os_utils.spawnv`, `os_utils.spawnve`, `os_utils.spawnvp`, `os_utils.spawnvpe`.
+- **Tests:** `tests/test_os_utils.py` — added the eight classes and imported the new helpers.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive process-spawning wrappers; no behavior change to any caller).
+- **Validation:** `python -m doctest os_utils.py` — OK; `python -m pytest tests/test_os_utils.py` — 875 passed, 2 skipped; `make lint` — clean; `make typecheck` — Success: no issues found in 614 files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m pytest tests/` — green. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Verification checkpoint advanced to HEAD `a8ccb2cb` (`.kilo/last_verified.checkpoint`).** The durable checkpoint was stale at `585898a8` while HEAD had advanced through the `subprocess_utils` wrapper commit (`12333a2e`) and the CI checkpoint (`a8ccb2cb`). This session ran the full suite (15540 tests, OK, 6 skipped) and `verify_state_delta --full --record-full-suite`, advancing the checkpoint and recording `full_suite_head`; no source behavior changed. Cheap gates re-confirmed clean and no new wrapper gap was identified (the `time` clock-ID family and `socket.create_server` are already wrapped; `os.chroot` is privileged; `os.openat`/`execveat`/`fexecve`/`popen2-4` are unavailable in this environment). No `.github/workflows/**` changes.
 
 

@@ -46,6 +46,14 @@ __all__: list[str] = [
     "execve",
     "execvp",
     "execvpe",
+    "spawnl",
+    "spawnle",
+    "spawnlp",
+    "spawnlpe",
+    "spawnv",
+    "spawnve",
+    "spawnvp",
+    "spawnvpe",
     "find_executable",
     "fspath",
     "fchdir",
@@ -2074,6 +2082,504 @@ def execlpe(file: str, *args: str | Mapping[str, str]) -> None:
     if not hasattr(os, "execlpe"):
         raise NotImplementedError("execlpe is not available on this platform")
     os.execlpe(file, *args)  # type: ignore[arg-type]
+
+
+def _require_spawn_mode(mode: object) -> None:
+    """Validate a spawn *mode* integer.
+
+    Args:
+        mode: The mode to validate.
+
+    Raises:
+        TypeError: If *mode* is not an int (including ``bool``).
+        ValueError: If *mode* is negative.
+    """
+    if not isinstance(mode, int) or isinstance(mode, bool):
+        raise TypeError("mode must be an integer")
+    if mode < 0:
+        raise ValueError("mode must be non-negative")
+
+
+def _require_spawn_file(file: str) -> None:
+    """Validate a spawn executable *file* string.
+
+    Args:
+        file: The executable path or name to validate.
+
+    Raises:
+        TypeError: If *file* is not a string.
+        ValueError: If *file* is empty.
+    """
+    if not isinstance(file, str):
+        raise TypeError("file must be a string")
+    if not file:
+        raise ValueError("file must not be empty")
+
+
+def _require_spawn_argv(args: Sequence[str], name: str = "args") -> None:
+    """Validate a non-empty *argv* sequence of strings.
+
+    Args:
+        args: The argument vector to validate.
+        name: Name used in error messages.
+
+    Raises:
+        TypeError: If *args* is not a sequence of strings, or if any element
+            is not a string.
+        ValueError: If *args* is empty.
+    """
+    _require_str_sequence(args, name)
+    if len(args) == 0:
+        raise ValueError(f"{name} must not be empty")
+
+
+def spawnl(mode: int, file: str, *args: str) -> int:
+    """Execute a program and wait for it, without searching ``PATH``.
+
+    Delegates to :func:`os.spawnl`, which forks and execs *file* with the
+    supplied argument vector and, when *mode* is ``os.P_WAIT``, waits for
+    the child and returns its exit status; with ``os.P_NOWAIT`` or
+    ``os.P_NOWAITO`` it returns the child's process ID without waiting. The
+    executable is not searched on ``PATH``; pass a path or use
+    :func:`spawnlp` to search ``PATH``.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants
+            (``os.P_WAIT``, ``os.P_NOWAIT``, ``os.P_NOWAITO``, or
+            ``os.P_OVERLAY``); a non-negative int.
+        file: Path to the executable to run (a non-empty string).
+        *args: Argument vector entries, including ``argv[0]``.
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int (including ``bool``), if *file*
+            is not a string, or if any argument is not a string.
+        ValueError: If *mode* is negative or *file* is empty.
+        NotImplementedError: If the platform does not support ``spawnl``.
+        OSError: If the executable cannot be found or executed, or spawning
+            fails.  # audit-ignore: OSError
+            Delegated to :func:`os.spawnl`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> with patch("os.spawnl", return_value=5) as mocked:
+        ...     result = spawnl(os.P_WAIT, "/bin/true", "/bin/true", "arg")
+        >>> result
+        5
+        >>> mocked.call_args.args
+        (0, '/bin/true', '/bin/true', 'arg')
+        >>> spawnl(-1, "/bin/true")
+        Traceback (most recent call last):
+        ...
+        ValueError: mode must be non-negative
+        >>> spawnl(os.P_WAIT, "/bin/true", "/bin/true", 1)
+        Traceback (most recent call last):
+        ...
+        TypeError: args[1] must be a string
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    _require_str_sequence(args, "args")
+    if not hasattr(os, "spawnl"):
+        raise NotImplementedError("spawnl is not available on this platform")
+    return os.spawnl(mode, file, *args)
+
+
+def spawnle(
+    mode: int, file: str, *args: str | Mapping[str, str]
+) -> int:
+    """Execute a program with an explicit environment, waiting for it.
+
+    Delegates to :func:`os.spawnle`, like :func:`spawnl` but the last
+    element of *args* is the environment mapping and all preceding elements
+    are the argument vector. The executable is not searched on ``PATH``.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Path to the executable to run (a non-empty string).
+        *args: Argument vector entries (including ``argv[0]``) followed by
+            the environment mapping as the final element.
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int, if *file* is not a string, if
+            *args* is empty (the environment mapping must be the last
+            argument), if any element before the last is not a string, or
+            if the last element is not a mapping of strings to strings.
+        ValueError: If *mode* is negative or *file* is empty.
+        NotImplementedError: If the platform does not support ``spawnle``.
+        OSError: If the executable cannot be found or executed.
+            # audit-ignore: OSError
+            Delegated to :func:`os.spawnle`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> env = {"PATH": "/bin"}
+        >>> with patch("os.spawnle", return_value=6) as mocked:
+        ...     result = spawnle(os.P_WAIT, "/bin/true", "/bin/true", env)
+        >>> result
+        6
+        >>> mocked.call_args.args
+        (0, '/bin/true', '/bin/true', {'PATH': '/bin'})
+        >>> spawnle(os.P_WAIT, "/bin/true", "/bin/true", ["PATH"])
+        Traceback (most recent call last):
+        ...
+        TypeError: env must be a mapping of strings to strings
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    if not args:
+        raise TypeError("args must contain the environment mapping as the last argument")
+    env = args[-1]
+    argv = args[:-1]
+    _require_str_mapping(env, "env")  # type: ignore[arg-type]
+    _require_str_sequence(argv, "args")
+    if not hasattr(os, "spawnle"):
+        raise NotImplementedError("spawnle is not available on this platform")
+    return os.spawnle(mode, file, *args)  # type: ignore[arg-type]
+
+
+def spawnlp(mode: int, file: str, *args: str) -> int:
+    """Execute a program and wait for it, searching ``PATH``.
+
+    Delegates to :func:`os.spawnlp`, like :func:`spawnl` but resolves
+    *file* through ``PATH`` when it contains no directory component. For
+    ``os.P_WAIT`` it waits and returns the exit status; otherwise it returns
+    the child's process ID.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Name or path of the executable to run; when it contains no
+            directory component, ``PATH`` is searched (a non-empty string).
+        *args: Argument vector entries, including ``argv[0]``.
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int (including ``bool``), if *file*
+            is not a string, or if any argument is not a string.
+        ValueError: If *mode* is negative or *file* is empty.
+        NotImplementedError: If the platform does not support ``spawnlp``.
+        OSError: If the executable cannot be found or executed, or spawning
+            fails.  # audit-ignore: OSError
+            Delegated to :func:`os.spawnlp`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> with patch("os.spawnlp", return_value=8) as mocked:
+        ...     result = spawnlp(os.P_WAIT, "true", "true", "arg")
+        >>> result
+        8
+        >>> mocked.call_args.args
+        (0, 'true', 'true', 'arg')
+        >>> spawnlp(-1, "true")
+        Traceback (most recent call last):
+        ...
+        ValueError: mode must be non-negative
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    _require_str_sequence(args, "args")
+    if not hasattr(os, "spawnlp"):
+        raise NotImplementedError("spawnlp is not available on this platform")
+    return os.spawnlp(mode, file, *args)
+
+
+def spawnlpe(
+    mode: int, file: str, *args: str | Mapping[str, str]
+) -> int:
+    """Execute a program with an explicit environment and ``PATH``, waiting.
+
+    Delegates to :func:`os.spawnlpe`, like :func:`spawnle` but resolves
+    *file* through the environment's ``PATH`` when it contains no directory
+    component. For ``os.P_WAIT`` it waits and returns the exit status;
+    otherwise it returns the child's process ID.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Name or path of the executable to run; when it contains no
+            directory component, ``PATH`` is taken from the environment (a
+            non-empty string).
+        *args: Argument vector entries (including ``argv[0]``) followed by
+            the environment mapping as the final element.
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int, if *file* is not a string, if
+            *args* is empty (the environment mapping must be the last
+            argument), if any element before the last is not a string, or
+            if the last element is not a mapping of strings to strings.
+        ValueError: If *mode* is negative or *file* is empty.
+        NotImplementedError: If the platform does not support ``spawnlpe``.
+        OSError: If the executable cannot be found or executed.
+            # audit-ignore: OSError
+            Delegated to :func:`os.spawnlpe`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> env = {"PATH": "/bin"}
+        >>> with patch("os.spawnlpe", return_value=9) as mocked:
+        ...     result = spawnlpe(os.P_WAIT, "true", "true", env)
+        >>> result
+        9
+        >>> mocked.call_args.args
+        (0, 'true', 'true', {'PATH': '/bin'})
+        >>> spawnlpe(os.P_WAIT, "true", "true", 123)
+        Traceback (most recent call last):
+        ...
+        TypeError: env must be a mapping of strings to strings
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    if not args:
+        raise TypeError("args must contain the environment mapping as the last argument")
+    env = args[-1]
+    argv = args[:-1]
+    _require_str_mapping(env, "env")  # type: ignore[arg-type]
+    _require_str_sequence(argv, "args")
+    if not hasattr(os, "spawnlpe"):
+        raise NotImplementedError("spawnlpe is not available on this platform")
+    return os.spawnlpe(mode, file, *args)  # type: ignore[arg-type]
+
+
+def spawnv(mode: int, file: str, args: Sequence[str]) -> int:
+    """Execute a program and wait for it from an explicit argument vector.
+
+    Delegates to :func:`os.spawnv`, which forks and execs *file* with *args*
+    as the argument vector and, for ``os.P_WAIT``, waits and returns the
+    exit status; otherwise it returns the child's process ID. The executable
+    is not searched on ``PATH``.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Path to the executable to run (a non-empty string).
+        args: Argument vector including ``argv[0]`` (a non-empty sequence
+            of strings).
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int, if *file* is not a string, or
+            if *args* is not a non-empty sequence of strings.
+        ValueError: If *mode* is negative, *file* is empty, or *args* is
+            empty.
+        NotImplementedError: If the platform does not support ``spawnv``.
+        OSError: If the executable cannot be found or executed, or spawning
+            fails.  # audit-ignore: OSError
+            Delegated to :func:`os.spawnv`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> with patch("os.spawnv", return_value=7) as mocked:
+        ...     result = spawnv(os.P_WAIT, "/bin/true", ["/bin/true", "arg"])
+        >>> result
+        7
+        >>> mocked.call_args.args
+        (0, '/bin/true', ['/bin/true', 'arg'])
+        >>> spawnv(os.P_WAIT, "/bin/true", [])
+        Traceback (most recent call last):
+        ...
+        ValueError: args must not be empty
+        >>> spawnv(os.P_WAIT, "/bin/true", ["/bin/true", 1])
+        Traceback (most recent call last):
+        ...
+        TypeError: args[1] must be a string
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    _require_spawn_argv(args)
+    if not hasattr(os, "spawnv"):
+        raise NotImplementedError("spawnv is not available on this platform")
+    return os.spawnv(mode, file, list(args))
+
+
+def spawnve(
+    mode: int, file: str, args: Sequence[str], env: Mapping[str, str]
+) -> int:
+    """Execute a program with an explicit environment, waiting.
+
+    Delegates to :func:`os.spawnve`, like :func:`spawnv` but with an explicit
+    environment mapping. For ``os.P_WAIT`` it waits and returns the exit
+    status; otherwise it returns the child's process ID.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Path to the executable to run (a non-empty string).
+        args: Argument vector including ``argv[0]`` (a non-empty sequence
+            of strings).
+        env: Mapping of strings to strings providing the new environment.
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int, if *file* is not a string, if
+            *args* is not a non-empty sequence of strings, or if *env* is
+            not a mapping of strings to strings.
+        ValueError: If *mode* is negative, *file* is empty, or *args* is
+            empty.
+        NotImplementedError: If the platform does not support ``spawnve``.
+        OSError: If the executable cannot be found or executed.
+            # audit-ignore: OSError
+            Delegated to :func:`os.spawnve`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> env = {"PATH": "/bin"}
+        >>> with patch("os.spawnve", return_value=10) as mocked:
+        ...     result = spawnve(
+        ...         os.P_WAIT, "/bin/true", ["/bin/true"], env
+        ...     )
+        >>> result
+        10
+        >>> mocked.call_args.args
+        (0, '/bin/true', ['/bin/true'], {'PATH': '/bin'})
+        >>> spawnve(os.P_WAIT, "/bin/true", [], env)
+        Traceback (most recent call last):
+        ...
+        ValueError: args must not be empty
+        >>> spawnve(os.P_WAIT, "/bin/true", ["/bin/true"], {"PATH": 1})
+        Traceback (most recent call last):
+        ...
+        TypeError: env value for 'PATH' must be a string
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    _require_spawn_argv(args)
+    _require_str_mapping(env)
+    if not hasattr(os, "spawnve"):
+        raise NotImplementedError("spawnve is not available on this platform")
+    return os.spawnve(mode, file, list(args), env)
+
+
+def spawnvp(mode: int, file: str, args: Sequence[str]) -> int:
+    """Execute a program and wait for it, searching ``PATH``.
+
+    Delegates to :func:`os.spawnvp`, like :func:`spawnv` but resolves
+    *file* through ``PATH`` when it contains no directory component. For
+    ``os.P_WAIT`` it waits and returns the exit status; otherwise it returns
+    the child's process ID.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Name or path of the executable to run; when it contains no
+            directory component, ``PATH`` is searched (a non-empty string).
+        args: Argument vector including ``argv[0]`` (a non-empty sequence
+            of strings).
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int, if *file* is not a string, or
+            if *args* is not a non-empty sequence of strings.
+        ValueError: If *mode* is negative, *file* is empty, or *args* is
+            empty.
+        NotImplementedError: If the platform does not support ``spawnvp``.
+        OSError: If the executable cannot be found or executed, or spawning
+            fails.  # audit-ignore: OSError
+            Delegated to :func:`os.spawnvp`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> with patch("os.spawnvp", return_value=11) as mocked:
+        ...     result = spawnvp(os.P_WAIT, "true", ["true", "arg"])
+        >>> result
+        11
+        >>> mocked.call_args.args
+        (0, 'true', ['true', 'arg'])
+        >>> spawnvp(os.P_WAIT, "true", [])
+        Traceback (most recent call last):
+        ...
+        ValueError: args must not be empty
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    _require_spawn_argv(args)
+    if not hasattr(os, "spawnvp"):
+        raise NotImplementedError("spawnvp is not available on this platform")
+    return os.spawnvp(mode, file, list(args))
+
+
+def spawnvpe(
+    mode: int, file: str, args: Sequence[str], env: Mapping[str, str]
+) -> int:
+    """Execute a program with an explicit environment and ``PATH``, waiting.
+
+    Delegates to :func:`os.spawnvpe`, like :func:`spawnve` but resolves
+    *file* through the environment's ``PATH`` when it contains no directory
+    component. For ``os.P_WAIT`` it waits and returns the exit status;
+    otherwise it returns the child's process ID.
+
+    Args:
+        mode: Waiting strategy, one of the ``os.P_*`` constants.
+        file: Name or path of the executable to run; when it contains no
+            directory component, ``PATH`` is taken from the environment (a
+            non-empty string).
+        args: Argument vector including ``argv[0]`` (a non-empty sequence
+            of strings).
+        env: Mapping of strings to strings providing the new environment,
+            including ``PATH`` when *file* contains no directory component.
+
+    Returns:
+        The child's exit status for ``os.P_WAIT``, or the child's process
+        ID for ``os.P_NOWAIT``/``os.P_NOWAITO``.
+
+    Raises:
+        TypeError: If *mode* is not an int, if *file* is not a string, if
+            *args* is not a non-empty sequence of strings, or if *env* is
+            not a mapping of strings to strings.
+        ValueError: If *mode* is negative, *file* is empty, or *args* is
+            empty.
+        NotImplementedError: If the platform does not support ``spawnvpe``.
+        OSError: If the executable cannot be found or executed.
+            # audit-ignore: OSError
+            Delegated to :func:`os.spawnvpe`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> env = {"PATH": "/bin"}
+        >>> with patch("os.spawnvpe", return_value=12) as mocked:
+        ...     result = spawnvpe(os.P_WAIT, "true", ["true"], env)
+        >>> result
+        12
+        >>> mocked.call_args.args
+        (0, 'true', ['true'], {'PATH': '/bin'})
+        >>> spawnvpe(os.P_WAIT, "true", ["true"], ["PATH"])
+        Traceback (most recent call last):
+        ...
+        TypeError: env must be a mapping of strings to strings
+    """
+    _require_spawn_mode(mode)
+    _require_spawn_file(file)
+    _require_spawn_argv(args)
+    _require_str_mapping(env)
+    if not hasattr(os, "spawnvpe"):
+        raise NotImplementedError("spawnvpe is not available on this platform")
+    return os.spawnvpe(mode, file, list(args), env)
 
 
 def fork() -> int:
