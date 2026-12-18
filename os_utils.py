@@ -140,6 +140,8 @@ __all__: list[str] = [
     "popen",
     "posix_fadvise",
     "posix_fallocate",
+    "posix_spawn",
+    "posix_spawnp",
     "pread",
     "preadv",
     "pwrite",
@@ -148,6 +150,7 @@ __all__: list[str] = [
     "readv",
     "readlink",
     "realpath",
+    "register_at_fork",
     "remove",
     "removedirs",
     "removexattr",
@@ -7901,6 +7904,404 @@ def get_exec_path(env: Optional[Mapping[str, str]] = None) -> list[str]:
             "get_exec_path is not available on this platform"
         )
     return os.get_exec_path(env)
+
+
+_UNSET: Any = object()
+
+
+def _require_file_actions(file_actions: Sequence[Sequence[Any]]) -> None:
+    """Validate a sequence of :func:`posix_spawn` file-action tuples.
+
+    Args:
+        file_actions: Sequence of file-action tuples, each starting with an
+            integer action such as :data:`os.POSIX_SPAWN_CLOSE`.
+
+    Raises:
+        TypeError: If *file_actions* is not a sequence of tuples, an entry
+            is not a tuple, an entry is empty, or an action does not start
+            with an integer.
+    """
+    if isinstance(file_actions, (str, bytes)) or not isinstance(file_actions, Sequence):
+        raise TypeError("file_actions must be a sequence of tuples")
+    for index, action in enumerate(file_actions):
+        if not isinstance(action, tuple):
+            raise TypeError(f"file_actions[{index}] must be a tuple")
+        if not action:
+            raise TypeError(f"file_actions[{index}] must not be empty")
+        action_type = action[0]
+        if not isinstance(action_type, int) or isinstance(action_type, bool):
+            raise TypeError(f"file_actions[{index}] must start with an integer action")
+
+
+def _require_signal_set(values: Sequence[int], name: str) -> None:
+    """Validate a sequence of non-negative signal numbers.
+
+    Args:
+        values: Sequence of signal numbers.
+        name: Name used in error messages.
+
+    Raises:
+        TypeError: If *values* is not a sequence of integers (including
+            ``bool`` entries) or is a string/bytes.
+        ValueError: If an entry is negative.
+    """
+    if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
+        raise TypeError(f"{name} must be a sequence of integers")
+    for index, value in enumerate(values):
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise TypeError(f"{name}[{index}] must be an integer")
+        if value < 0:
+            raise ValueError(f"{name}[{index}] must be non-negative")
+
+
+def _require_scheduler(scheduler: Sequence[Any]) -> None:
+    """Validate a ``(policy, parameters)`` scheduler pair.
+
+    Args:
+        scheduler: Two-element sequence whose first entry is a scheduling
+            policy integer and whose second is an :class:`os.sched_param`
+            instance (where available).
+
+    Raises:
+        TypeError: If *scheduler* is not a two-element sequence, if the
+            policy is not an int (including ``bool``), or if the parameters
+            are not an :class:`os.sched_param` instance.
+    """
+    if (
+        isinstance(scheduler, (str, bytes))
+        or not isinstance(scheduler, Sequence)
+        or len(scheduler) != 2
+    ):
+        raise TypeError("scheduler must be a (policy, parameters) pair")
+    policy, parameters = scheduler
+    if not isinstance(policy, int) or isinstance(policy, bool):
+        raise TypeError("scheduler policy must be an integer")
+    sched_param = getattr(os, "sched_param", None)
+    if sched_param is not None and not isinstance(parameters, sched_param):
+        raise TypeError("scheduler parameters must be an os.sched_param instance")
+
+
+def _spawn_kwargs(
+    path: str,
+    argv: Sequence[str],
+    env: Mapping[str, str],
+    *,
+    file_actions: Sequence[Sequence[Any]],
+    setpgroup: Optional[int],
+    resetids: bool,
+    setsid: bool,
+    setsigmask: Sequence[int],
+    setsigdef: Sequence[int],
+    scheduler: Any,
+) -> Dict[str, Any]:
+    """Validate shared :func:`posix_spawn` arguments and build its kwargs.
+
+    Args:
+        path: Path of the executable file.
+        argv: Sequence of strings forming the new ``argv``.
+        env: Mapping of strings to strings providing the new environment.
+        file_actions: Sequence of file-action tuples.
+        setpgroup: Process group ID or ``None`` to leave it unchanged.
+        resetids: Whether to reset the child's effective IDs.
+        setsid: Whether to run the child in a new session.
+        setsigmask: Sequence of signal numbers to block in the child.
+        setsigdef: Sequence of signal numbers to reset in the child.
+        scheduler: A scheduler pair or the ``_UNSET`` sentinel.
+
+    Returns:
+        The keyword arguments to pass to the stdlib spawner.
+
+    Raises:
+        TypeError: If any argument has an invalid type.
+        ValueError: If *setpgroup* or a signal number is negative.
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    _require_str_sequence(argv, "argv")
+    _require_str_mapping(env)
+    _require_file_actions(file_actions)
+    if setpgroup is not None:
+        if not isinstance(setpgroup, int) or isinstance(setpgroup, bool):
+            raise TypeError("setpgroup must be an integer or None")
+        if setpgroup < 0:
+            raise ValueError("setpgroup must be non-negative")
+    if not isinstance(resetids, bool):
+        raise TypeError("resetids must be a boolean")
+    if not isinstance(setsid, bool):
+        raise TypeError("setsid must be a boolean")
+    _require_signal_set(setsigmask, "setsigmask")
+    _require_signal_set(setsigdef, "setsigdef")
+    if scheduler is not _UNSET:
+        _require_scheduler(scheduler)
+    kwargs: Dict[str, Any] = {
+        "file_actions": file_actions,
+        "resetids": resetids,
+        "setsid": setsid,
+        "setsigmask": setsigmask,
+        "setsigdef": setsigdef,
+    }
+    if setpgroup is not None:
+        kwargs["setpgroup"] = setpgroup
+    if scheduler is not _UNSET:
+        kwargs["scheduler"] = scheduler
+    return kwargs
+
+
+def posix_spawn(
+    path: str,
+    argv: Sequence[str],
+    env: Mapping[str, str],
+    *,
+    file_actions: Sequence[Sequence[Any]] = (),
+    setpgroup: Optional[int] = None,
+    resetids: bool = False,
+    setsid: bool = False,
+    setsigmask: Sequence[int] = (),
+    setsigdef: Sequence[int] = (),
+    scheduler: Any = _UNSET,
+) -> int:
+    """Execute a program in a new process without searching ``PATH``.
+
+    Delegates to :func:`os.posix_spawn`, which forks and execs *path*
+    directly (no implicit ``PATH`` lookup) in a new process and returns the
+    child's process ID without waiting for it. Use :func:`waitpid` to reap
+    the child.
+
+    Args:
+        path: Path of the executable file (a string).
+        argv: Sequence of strings forming the new ``argv``; the first entry
+            is conventionally the program name.
+        env: Mapping of strings to strings providing the new environment.
+        file_actions: Sequence of file-action tuples performed in the child
+            before exec (default empty). Each tuple starts with one of the
+            ``os.POSIX_SPAWN_*`` action constants, for example
+            ``(os.POSIX_SPAWN_CLOSE, fd)`` or
+            ``(os.POSIX_SPAWN_DUP2, fd, new_fd)``.
+        setpgroup: Process group ID to set in the child, or ``None`` to
+            leave it unchanged (a non-negative int).
+        resetids: If true, set the child's effective user and group IDs to
+            the real ones (a bool).
+        setsid: If true, run the child in a new session (a bool).
+        setsigmask: Sequence of signal numbers to block in the child
+            (default empty).
+        setsigdef: Sequence of signal numbers to reset to default in the
+            child (default empty).
+        scheduler: Optional ``(policy, parameters)`` pair, where *parameters*
+            is an :class:`os.sched_param` instance; the default leaves the
+            scheduler unchanged.
+
+    Returns:
+        The child's process ID (a positive int).
+
+    Raises:
+        TypeError: If *path* is not a string, if *argv* is not a sequence
+            of strings, if *env* is not a mapping of strings to strings, if
+            *file_actions* is not a sequence of well-formed tuples, if
+            *setpgroup* is not a non-negative int or ``None``, if
+            *resetids*/*setsid* are not bools, if *setsigmask*/*setsigdef*
+            are not sequences of non-negative ints, or if *scheduler* is not
+            a well-formed pair.
+        ValueError: If *setpgroup* is negative, or an entry of
+            *setsigmask*/*setsigdef* is negative.
+        NotImplementedError: If the platform does not support
+            ``posix_spawn``.
+        OSError: If the program cannot be executed or spawned.
+            # audit-ignore: OSError
+            Delegated to :func:`os.posix_spawn`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> with patch("os.posix_spawn", return_value=7) as mocked:
+        ...     result = posix_spawn("/bin/true", ["/bin/true"], {"PATH": "/bin"})
+        >>> result
+        7
+        >>> mocked.call_args.args
+        ('/bin/true', ['/bin/true'], {'PATH': '/bin'})
+        >>> mocked.call_args.kwargs["resetids"]
+        False
+        >>> posix_spawn("/bin/true", "/bin/true", {})
+        Traceback (most recent call last):
+        ...
+        TypeError: argv must be a sequence of strings
+        >>> with patch("os_utils.hasattr", return_value=False):
+        ...     posix_spawn("/bin/true", ["/bin/true"], {})
+        Traceback (most recent call last):
+        ...
+        NotImplementedError: posix_spawn is not available on this platform
+    """
+    kwargs = _spawn_kwargs(
+        path,
+        argv,
+        env,
+        file_actions=file_actions,
+        setpgroup=setpgroup,
+        resetids=resetids,
+        setsid=setsid,
+        setsigmask=setsigmask,
+        setsigdef=setsigdef,
+        scheduler=scheduler,
+    )
+    if not hasattr(os, "posix_spawn"):
+        raise NotImplementedError("posix_spawn is not available on this platform")
+    return os.posix_spawn(path, list(argv), env, **kwargs)
+
+
+def posix_spawnp(
+    file: str,
+    argv: Sequence[str],
+    env: Mapping[str, str],
+    *,
+    file_actions: Sequence[Sequence[Any]] = (),
+    setpgroup: Optional[int] = None,
+    resetids: bool = False,
+    setsid: bool = False,
+    setsigmask: Sequence[int] = (),
+    setsigdef: Sequence[int] = (),
+    scheduler: Any = _UNSET,
+) -> int:
+    """Execute a program in a new process, searching ``PATH``.
+
+    Delegates to :func:`os.posix_spawnp`, which is like
+    :func:`posix_spawn` but resolves *file* through the ``PATH`` of *env*
+    when it contains no directory component, then forks and execs it in a
+    new process and returns the child's process ID without waiting. Use
+    :func:`waitpid` to reap the child.
+
+    Args:
+        file: Name or path of the executable to run; when it contains no
+            directory component, ``PATH`` is taken from *env*.
+        argv: Sequence of strings forming the new ``argv``; the first entry
+            is conventionally the program name.
+        env: Mapping of strings to strings providing the new environment,
+            including ``PATH`` when *file* contains no directory component.
+        file_actions: Sequence of file-action tuples performed in the child
+            before exec (default empty). Each tuple starts with one of the
+            ``os.POSIX_SPAWN_*`` action constants.
+        setpgroup: Process group ID to set in the child, or ``None`` to
+            leave it unchanged (a non-negative int).
+        resetids: If true, set the child's effective user and group IDs to
+            the real ones (a bool).
+        setsid: If true, run the child in a new session (a bool).
+        setsigmask: Sequence of signal numbers to block in the child
+            (default empty).
+        setsigdef: Sequence of signal numbers to reset to default in the
+            child (default empty).
+        scheduler: Optional ``(policy, parameters)`` pair, where *parameters*
+            is an :class:`os.sched_param` instance; the default leaves the
+            scheduler unchanged.
+
+    Returns:
+        The child's process ID (a positive int).
+
+    Raises:
+        TypeError: If *file* is not a string, if *argv* is not a sequence
+            of strings, if *env* is not a mapping of strings to strings, if
+            *file_actions* is not a sequence of well-formed tuples, if
+            *setpgroup* is not a non-negative int or ``None``, if
+            *resetids*/*setsid* are not bools, if *setsigmask*/*setsigdef*
+            are not sequences of non-negative ints, or if *scheduler* is not
+            a well-formed pair.
+        ValueError: If *setpgroup* is negative, or an entry of
+            *setsigmask*/*setsigdef* is negative.
+        NotImplementedError: If the platform does not support
+            ``posix_spawnp``.
+        OSError: If the program cannot be found or executed, or spawning
+            fails.  # audit-ignore: OSError
+            Delegated to :func:`os.posix_spawnp`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> with patch("os.posix_spawnp", return_value=9) as mocked:
+        ...     result = posix_spawnp("true", ["true"], {"PATH": "/bin"})
+        >>> result
+        9
+        >>> mocked.call_args.args
+        ('true', ['true'], {'PATH': '/bin'})
+        >>> posix_spawnp("true", "true", {})
+        Traceback (most recent call last):
+        ...
+        TypeError: argv must be a sequence of strings
+        >>> with patch("os_utils.hasattr", return_value=False):
+        ...     posix_spawnp("true", ["true"], {})
+        Traceback (most recent call last):
+        ...
+        NotImplementedError: posix_spawnp is not available on this platform
+    """
+    kwargs = _spawn_kwargs(
+        file,
+        argv,
+        env,
+        file_actions=file_actions,
+        setpgroup=setpgroup,
+        resetids=resetids,
+        setsid=setsid,
+        setsigmask=setsigmask,
+        setsigdef=setsigdef,
+        scheduler=scheduler,
+    )
+    if not hasattr(os, "posix_spawnp"):
+        raise NotImplementedError("posix_spawnp is not available on this platform")
+    return os.posix_spawnp(file, list(argv), env, **kwargs)
+
+
+def register_at_fork(
+    *,
+    before: Optional[Callable[[], None]] = None,
+    after_in_parent: Optional[Callable[[], None]] = None,
+    after_in_child: Optional[Callable[[], None]] = None,
+) -> None:
+    """Register callables to run around a ``fork`` call.
+
+    Delegates to :func:`os.register_at_fork` (Unix only). The *before*
+    callable runs in both processes before the fork; *after_in_parent* runs
+    in the parent and *after_in_child* runs in the child after the fork.
+    Callables registered later run earlier for *before* and in registration
+    order for the after callbacks.
+
+    Args:
+        before: Optional callable invoked in both processes before the fork.
+        after_in_parent: Optional callable invoked in the parent after the
+            fork.
+        after_in_child: Optional callable invoked in the child after the
+            fork.
+
+    Returns:
+        ``None``.
+
+    Raises:
+        TypeError: If any supplied callable is not callable.
+        NotImplementedError: If the platform does not support
+            ``register_at_fork``.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> before = lambda: calls.append("before")
+        >>> with patch("os.register_at_fork") as mocked:
+        ...     register_at_fork(before=before)
+        >>> mocked.call_args.kwargs["before"] is before
+        True
+        >>> mocked.call_args.kwargs["after_in_parent"] is None
+        True
+        >>> register_at_fork(before=123)  # type: ignore[arg-type]
+        Traceback (most recent call last):
+        ...
+        TypeError: before must be callable or None
+    """
+    for name, callback in (
+        ("before", before),
+        ("after_in_parent", after_in_parent),
+        ("after_in_child", after_in_child),
+    ):
+        if callback is not None and not callable(callback):
+            raise TypeError(f"{name} must be callable or None")
+    if not hasattr(os, "register_at_fork"):
+        raise NotImplementedError("register_at_fork is not available on this platform")
+    os.register_at_fork(
+        before=before,
+        after_in_parent=after_in_parent,
+        after_in_child=after_in_child,
+    )
 
 
 if __name__ == "__main__":

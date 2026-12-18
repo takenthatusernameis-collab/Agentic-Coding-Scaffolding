@@ -1,6 +1,8 @@
 """Unit tests for os_utils module."""
 
 import os
+import signal
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -138,6 +140,8 @@ from os_utils import (
     popen,
     posix_fadvise,
     posix_fallocate,
+    posix_spawn,
+    posix_spawnp,
     pread,
     preadv,
     pwrite,
@@ -146,6 +150,7 @@ from os_utils import (
     readlink,
     readv,
     realpath,
+    register_at_fork,
     relpath,
     remove,
     removedirs,
@@ -6920,3 +6925,200 @@ class TestPopen(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 popen("true")
+
+
+class TestPosixSpawn(unittest.TestCase):
+    def test_posix_spawn_delegates_and_returns_pid(self) -> None:
+        if not hasattr(os, "posix_spawn"):
+            self.skipTest("posix_spawn not available on this platform")
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "posix_spawn", return_value=123) as mocked:
+            self.assertEqual(posix_spawn("/bin/true", ["/bin/true"], env), 123)
+        mocked.assert_called_once_with(
+            "/bin/true",
+            ["/bin/true"],
+            env,
+            file_actions=(),
+            resetids=False,
+            setsid=False,
+            setsigmask=(),
+            setsigdef=(),
+        )
+
+    def test_posix_spawn_passes_optional_arguments(self) -> None:
+        if not hasattr(os, "posix_spawn"):
+            self.skipTest("posix_spawn not available on this platform")
+        file_actions = [(os.POSIX_SPAWN_CLOSE, 1)]
+        scheduler = (os.SCHED_OTHER, os.sched_param(0))
+        with mock.patch.object(os, "posix_spawn", return_value=5) as mocked:
+            posix_spawn(
+                "/bin/true",
+                ["/bin/true"],
+                {"PATH": "/bin"},
+                file_actions=file_actions,
+                setpgroup=0,
+                resetids=True,
+                setsid=True,
+                setsigmask=[signal.SIGINT],
+                setsigdef=[signal.SIGTERM],
+                scheduler=scheduler,
+            )
+        mocked.assert_called_once_with(
+            "/bin/true",
+            ["/bin/true"],
+            {"PATH": "/bin"},
+            file_actions=file_actions,
+            setpgroup=0,
+            resetids=True,
+            setsid=True,
+            setsigmask=[signal.SIGINT],
+            setsigdef=[signal.SIGTERM],
+            scheduler=scheduler,
+        )
+
+    def test_posix_spawn_runs_child(self) -> None:
+        if not hasattr(os, "posix_spawn"):
+            self.skipTest("posix_spawn not available on this platform")
+        pid = posix_spawn(
+            sys.executable,
+            [sys.executable, "-c", "pass"],
+            {"PATH": "/bin"},
+        )
+        self.assertGreater(pid, 0)
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 0)
+
+    def test_posix_spawn_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            posix_spawn(123, ["/bin/true"], {})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", "/bin/true", {})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true", 123], {})  # type: ignore[arg-type, list-item]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {"PATH": 1})  # type: ignore[arg-type, dict-item]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {1: "/bin"})  # type: ignore[arg-type, dict-item]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, file_actions="close")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, file_actions=[("close",)])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, file_actions=[()])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, setpgroup=True)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, setpgroup=-1)
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, resetids=1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, setsid=0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, setsigmask=[True])  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, setsigmask=[-1])
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, scheduler=(os.SCHED_OTHER, 0))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, scheduler=(os.SCHED_OTHER,))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, scheduler="bad")  # type: ignore[arg-type]
+
+    def test_posix_spawn_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                posix_spawn("/bin/true", ["/bin/true"], {})
+
+
+class TestPosixSpawnp(unittest.TestCase):
+    def test_posix_spawnp_delegates_and_returns_pid(self) -> None:
+        if not hasattr(os, "posix_spawnp"):
+            self.skipTest("posix_spawnp not available on this platform")
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "posix_spawnp", return_value=77) as mocked:
+            self.assertEqual(posix_spawnp("true", ["true"], env), 77)
+        mocked.assert_called_once_with(
+            "true",
+            ["true"],
+            env,
+            file_actions=(),
+            resetids=False,
+            setsid=False,
+            setsigmask=(),
+            setsigdef=(),
+        )
+
+    def test_posix_spawnp_resolves_path(self) -> None:
+        if not hasattr(os, "posix_spawnp"):
+            self.skipTest("posix_spawnp not available on this platform")
+        if not (os.path.exists("/bin/true") or os.path.exists("/usr/bin/true")):
+            self.skipTest("true executable not found")
+        pid = posix_spawnp("true", ["true"], {"PATH": "/bin:/usr/bin"})
+        self.assertGreater(pid, 0)
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 0)
+
+    def test_posix_spawnp_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            posix_spawnp(123, ["true"], {})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawnp("true", "true", {})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawnp("true", ["true", 123], {})  # type: ignore[arg-type, list-item]
+        with self.assertRaises(TypeError):
+            posix_spawnp("true", ["true"], {"PATH": 1})  # type: ignore[arg-type, dict-item]
+        with self.assertRaises(TypeError):
+            posix_spawnp("true", ["true"], {}, setpgroup=True)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            posix_spawnp("true", ["true"], {}, setpgroup=-1)
+
+    def test_posix_spawnp_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                posix_spawnp("true", ["true"], {})
+
+
+class TestRegisterAtFork(unittest.TestCase):
+    def test_register_at_fork_delegates_with_keywords(self) -> None:
+        def before() -> None:
+            return None
+
+        def after_parent() -> None:
+            return None
+
+        def after_child() -> None:
+            return None
+
+        with mock.patch.object(os, "register_at_fork") as mocked:
+            register_at_fork(
+                before=before,
+                after_in_parent=after_parent,
+                after_in_child=after_child,
+            )
+        mocked.assert_called_once_with(
+            before=before,
+            after_in_parent=after_parent,
+            after_in_child=after_child,
+        )
+
+    def test_register_at_fork_defaults_to_none(self) -> None:
+        with mock.patch.object(os, "register_at_fork") as mocked:
+            register_at_fork()
+        mocked.assert_called_once_with(
+            before=None,
+            after_in_parent=None,
+            after_in_child=None,
+        )
+
+    def test_register_at_fork_rejects_non_callable(self) -> None:
+        with self.assertRaises(TypeError):
+            register_at_fork(before=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            register_at_fork(after_in_parent="x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            register_at_fork(after_in_child=1.5)  # type: ignore[arg-type]
+
+    def test_register_at_fork_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                register_at_fork()

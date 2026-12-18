@@ -1,3 +1,22 @@
+## This session (2026-12-18, HEAD 66534a69 + working-tree updates)
+
+Board empty (solo session; `board_post` to `main` is a self-post and is refused). The cheap gates were clean at the start except that `.kilo/last_verified.checkpoint` pointed at `4ad4d3a7` while HEAD had advanced to `66534a69` (the CI checkpoint that landed the `execle`/`execlpe` tests, the scaffold re-embed, and the type-ignore commit). The durable handoff's remaining `os` candidates were `os.posix_spawn`/`os.posix_spawnp` and `os.register_at_fork` (`getcwdb`, the `time` clock-ID family, and `execle`/`execlpe` were already wrapped/tested in prior sessions).
+
+This session's work (genuine, additive):
+- `os_utils.py`: added `posix_spawn`, `posix_spawnp`, and `register_at_fork`, plus private validators `_require_file_actions`, `_require_signal_set`, `_require_scheduler`, and shared arg/kwargs builder `_spawn_kwargs`. `posix_spawn`/`posix_spawnp` validate `path`/`file` (str), `argv` (sequence of str), `env` (mapping of str to str), `file_actions` (sequence of tuples starting with an int action), `setpgroup` (non-negative int or None), `resetids`/`setsid` (bool), `setsigmask`/`setsigdef` (sequences of non-negative ints), and `scheduler` (a `(policy, os.sched_param)` pair), raising `TypeError`/`ValueError` otherwise and `NotImplementedError` where the stdlib is unavailable; they then delegate and return the child PID. `register_at_fork` is keyword-only (`before`, `after_in_parent`, `after_in_child`), validates callbacks, and delegates. All three are listed in `__all__` with hermetic doctests (mocked delegation, real child spawn/reap via `waitpid`, and validation/unavailable paths). Note: the stdlib spawners require `list`/`tuple` argv, so the wrappers pass `list(argv)`.
+- `tests/test_os_utils.py`: added `TestPosixSpawn` (6 tests: delegation/default kwargs, optional args incl. file_actions/scheduler, real spawn/reap of `sys.executable`, invalid args, unavailable), `TestPosixSpawnp` (4: delegation/default kwargs, real PATH resolution of `true`, invalid args, unavailable), and `TestRegisterAtFork` (4: keyword delegation, None defaults, non-callable rejection, unavailable); imported the new helpers and added `signal`/`sys` imports.
+- `README.md`: extended the os_utils prose with the new wrappers.
+- `CHANGELOG.md`: prepended an `Unreleased` entry.
+- `scaffold.sh`: re-embedded via `make refresh-scaffold` (`os_utils.py`, `tests/test_os_utils.py`, `README.md`, `CHANGELOG.md`).
+
+Verification: `python -m pytest tests/test_os_utils.py` — 846 passed, 2 skipped; `python -m doctest os_utils.py` — OK; full `python -m pytest tests/` — 16306 passed, 6 skipped, 5742 subtests passed; `python -m unittest discover tests/` — 15526 tests, OK (skipped=6); `make lint` — clean; `make typecheck` — clean (614 files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python tools/verify_state_delta.py --full --record-full-suite` — verification passed and the full suite recorded at `66534a69` (the working tree still carries the uncommitted changes; the CI checkpoint will land them). No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository is green on every gate in the working tree; the three remaining `os` candidates from the durable handoff (`posix_spawn`, `posix_spawnp`, `register_at_fork`) are now wrapped and tested, and `scan_untested`/`refresh_scaffold` are clean. Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`) and act only on a genuine state delta or new gap. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-18, HEAD 4ad4d3a7 + working-tree test/scaffold updates)
 
 Board empty (solo session; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=2 for two real reasons: the checkpoint `.kilo/last_verified.checkpoint` still pointed at `eb4a210d` while HEAD had advanced to `4ad4d3a7` (the CI checkpoint commit that added `# type: ignore[arg-type]` to `os_utils.execle`/`execlpe`), and `python tools/scan_untested.py` reported `execle`/`execlpe` as exported-but-untested callables because `tests/test_os_utils.py` had no `TestExecle`/`TestExeclpe` classes. `scaffold.sh` also carried a stale embedded `os_utils.py` after the type-ignore commit.

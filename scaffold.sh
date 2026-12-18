@@ -97247,6 +97247,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `os_utils.posix_spawn()`, `os_utils.posix_spawnp()`, and `os_utils.register_at_fork()` helpers added (`os_utils.py`, `tests/test_os_utils.py`).** Extended process-creation coverage with validated wrappers around :func:`os.posix_spawn`, :func:`os.posix_spawnp`, and :func:`os.register_at_fork`. `posix_spawn(path, argv, env, *, file_actions=(), setpgroup=None, resetids=False, setsid=False, setsigmask=(), setsigdef=(), scheduler=...)` executes an explicit program path (no `PATH` search) in a new process and returns the child PID without waiting; `posix_spawnp` is the same but resolves a bare name through the `PATH` in *env*. Both validate *path*/*file* (str), *argv* (sequence of str), *env* (mapping of str to str), *file_actions* (sequence of tuples whose first entry is an integer action), *setpgroup* (non-negative int or `None`), *resetids*/*setsid* (bool), *setsigmask*/*setsigdef* (sequences of non-negative ints), and *scheduler* (a `(policy, os.sched_param)` pair), raising `TypeError`/`ValueError` otherwise, then delegate and return the child PID. `register_at_fork(*, before=None, after_in_parent=None, after_in_child=None)` validates that any supplied callbacks are callable and delegates to the stdlib, raising `NotImplementedError` where unavailable. All three are listed in `__all__` with hermetic doctests and covered by new `TestPosixSpawn` (6 tests), `TestPosixSpawnp` (4 tests), and `TestRegisterAtFork` (4 tests) classes (delegation with mocks, optional-argument pass-through, real child spawn/reap via `waitpid`, and type/value/unavailable paths). Updated `README.md` os_utils prose to list the new helpers. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
+- **Functions added:** `os_utils.posix_spawn`, `os_utils.posix_spawnp`, `os_utils.register_at_fork`.
+- **Tests:** `tests/test_os_utils.py` — added the three classes and imported the new helpers; added `signal`/`sys` imports.
+- **Documentation:** `README.md`/`PROJECT_STATUS.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive process-spawning/fork-hook wrappers; no behavior change to any caller).
+- **Validation:** `python -m doctest os_utils.py` — OK; `python -m pytest tests/test_os_utils.py` — 846 passed, 2 skipped; `make lint` — clean; `make typecheck` — Success: no issues found in 614 files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m pytest tests/` — green. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Test coverage for `os_utils.execle()` / `os_utils.execlpe()` (`tests/test_os_utils.py`).** `execle`/`execlpe` were already implemented and listed in `__all__`, but `tests/test_os_utils.py` had no `TestExecle`/`TestExeclpe` classes, so `tools/scan_untested.py` reported both as exported-but-untested callables. This session added `TestExecle` (delegation with variadic argv plus env mapping, invalid file/argv/env-mapping/mapping-value/key `TypeError` paths including the empty-args case, and unavailable-platform `NotImplementedError`) and `TestExeclpe` (same coverage for `os.execlpe`), and imported both helpers. No source-code behavior change; `os_utils.py` retains the `# type: ignore[arg-type]` annotations added in the prior commit. `scan_untested` now reports clean; `scaffold.sh` re-embedded via `make refresh-scaffold` (the embedded `os_utils.py` was stale after the type-ignore commit). No `.github/workflows/**` changes.
 
 
@@ -100832,7 +100842,7 @@ The project includes number utility functions in `number_utils.py` for common nu
 
 ## Operating System Utilities Module
 
-The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `getcwdb` returns the current working directory as bytes, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `expandvars` expands only environment variables (``$var``/``${var}``, unknown variables left unchanged) without expanding ``~`` or making the path absolute, `expanduser` expands only a leading ``~``/``~user`` to the home directory without expanding environment variables or making the path absolute, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `normpath` normalizes a path by collapsing redundant separators and up-level references, `join` joins one or more path components into a single path, `split` divides a path into a directory and file-name pair, `splitext` separates a path into root and extension, `normcase` normalizes the case of a path, `basename` returns the final component of a path, `dirname` returns the directory component of a path, `commonpath` returns the longest common sub-path of a sequence of paths (component-wise, unlike `commonprefix` which compares character by character), `isabs` returns ``True`` if *path* is an absolute path and ``False`` otherwise, `ismount` returns ``True`` if *path* is a mount point and ``False`` otherwise, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `wait` waits for any child process to exit and returns its PID and status, `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `commonprefix` returns the longest common character-wise prefix of a sequence of paths, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `fchmod` changes the permission bits of an open file descriptor (the fd companion to `chmod`), `chown` changes a file's owner and group, `fchown` changes the owner and group of an open file descriptor (the fd companion to `chown`), `lchown` changes the owner and group of a symbolic link itself without following it (the symlink-safe companion to `chown`), `statvfs` returns filesystem statistics for the filesystem containing a path, `fstatvfs` returns filesystem statistics for the filesystem containing an open file descriptor, `fdopen` wraps an open file descriptor in a text or binary file object, `getrandom` returns random bytes from the operating system's generator (the system-call companion to `urandom`, exposing the request flags), `memfd_create` creates an anonymous in-memory file and returns its file descriptor, `fwalk` generates ``(dirpath, dirnames, filenames, dirfd)`` quadruples for a directory tree (the fd-aware companion to `walk`), `pidfd_open` returns a file descriptor referring to a process, `eventfd` creates an event notification descriptor with `eventfd_read`/`eventfd_write` reading and adding to its counter, `sendfile` copies bytes between file descriptors, `posix_fallocate` preallocates a file range on disk, `posix_fadvise` advises the kernel about the expected access pattern for a file range, `copy_file_range` copies bytes between file descriptors with optional explicit offsets, `splice` transfers bytes between a pipe and a file descriptor, `mknod` creates filesystem nodes (regular files, FIFOs, or device specials), `lockf` applies, tests, or removes POSIX locks on an open file, `wait3`/`wait4` return a child's ID, status, and resource usage and `waitid` returns a `waitid_result` (the companions to `waitpid`), `get_exec_path` returns the directories searched for an executable, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `islink` returns ``True`` if *path* is a symbolic link (including a broken one) and ``False`` otherwise, `relpath` returns *path* relative to *start* (defaulting to the current directory), `isdir` returns ``True`` if *path* is an existing directory, `isfile` returns ``True`` if *path* is an existing regular file, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, the setter companions `setuid`/`seteuid`/`setreuid`/`setresuid` and `setgid`/`setegid`/`setregid`/`setresgid` set the current process's user and group IDs (the `setre*`/`setres*` forms accept `-1` to leave the corresponding ID unchanged; Unix-only, raising `NotImplementedError` where unavailable), `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`). All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
+The project includes operating system utilities in `os_utils.py` for inspecting the platform and environment: `get_platform_info` returns system/release/version/machine/processor/Python details, `get_cpu_count` reports the available CPU count, `get_disk_usage` reports total/used/free/percent disk usage, `getcwdb` returns the current working directory as bytes, `get_user_home` and `get_username` return the current user's home and login name, `find_executable` locates an executable on ``PATH``, `expand_path` expands ``~`` and environment variables to an absolute path, `expandvars` expands only environment variables (``$var``/``${var}``, unknown variables left unchanged) without expanding ``~`` or making the path absolute, `expanduser` expands only a leading ``~``/``~user`` to the home directory without expanding environment variables or making the path absolute, `realpath` resolves a path to its canonical absolute form eliminating symlinks, `normpath` normalizes a path by collapsing redundant separators and up-level references, `join` joins one or more path components into a single path, `split` divides a path into a directory and file-name pair, `splitext` separates a path into root and extension, `normcase` normalizes the case of a path, `basename` returns the final component of a path, `dirname` returns the directory component of a path, `commonpath` returns the longest common sub-path of a sequence of paths (component-wise, unlike `commonprefix` which compares character by character), `isabs` returns ``True`` if *path* is an absolute path and ``False`` otherwise, `ismount` returns ``True`` if *path* is a mount point and ``False`` otherwise, `readlink` returns the target of a symbolic link without resolving it, `lstat` returns the status of a path without following symlinks (the no-follow companion to `stat`), `fstat` returns the status of an open file descriptor (the fd companion to `stat`/`lstat`), `symlink` creates a symbolic link at *dst* pointing to *src*, `link` creates a hard link at *dst* pointing to the file *src* (sharing the same inode), `wait` waits for any child process to exit and returns its PID and status, `lseek` sets the current position of an open file descriptor to an offset and returns the new absolute position, `read` reads up to a given number of bytes from an open file descriptor, `write` writes bytes-like data to an open file descriptor and returns the number of bytes written, `pread` reads up to a given number of bytes from an open file descriptor at a given offset without moving the file offset, `pwrite` writes bytes-like data to an open file descriptor at a given offset without moving the file offset, `readv` reads into a sequence of writable buffers from an open file descriptor (filling each buffer in turn), `writev` writes a sequence of bytes-like buffers to an open file descriptor in a single call, `preadv` reads into a sequence of writable buffers from an open file descriptor at a given offset without moving the file offset, `pwritev` writes a sequence of bytes-like buffers to an open file descriptor at a given offset without moving the file offset, `waitpid` waits for a child process to exit and returns its process ID and status, `waitstatus_to_exitcode` converts a ``waitpid`` status to an exit code, `nice` adds an increment to the calling process's niceness and returns the new value, `getpgrp` returns the current process group ID, `getpgid` returns the process group ID of a given process ID (0 for the calling process), `setpgid` sets the process group ID of a given process ID (0, 0 makes the calling process a group leader), `setpgrp` puts the calling process in a new process group (the no-arg companion to `setpgid(0, 0)`), `getsid` returns the session ID of a given process ID (0 for the calling process), `getgroups` returns the list of supplementary group IDs of the calling process, `setgroups` sets the list of supplementary group IDs of the calling process, `getpriority` returns the program scheduling priority of the process selected by *which* (0 for the calling process), `setpriority` sets the program scheduling priority of the process selected by *which* (0 for the calling process), `tcgetpgrp` returns the foreground process group associated with the terminal specified by *fd*, `tcsetpgrp` sets the foreground process group of the terminal specified by *fd* to *pgid*, `setsid` puts the calling process in a new session, `utime` sets a file's access and modification times, `truncate` resizes a file to a given length in bytes, `fsync` flushes buffered writes on an open file descriptor to disk, `fdatasync` flushes buffered data writes on an open file descriptor to disk (metadata excluded), `mkfifo` creates a named pipe (FIFO) at a path, `pipe` creates a pair of connected file descriptors, `pipe2` creates a pair of connected file descriptors with flags (such as `O_NONBLOCK`/`O_CLOEXEC`) applied atomically, `dup` duplicates a file descriptor and returns the new one, `close` closes a file descriptor, `closerange` closes every file descriptor in a range, `commonprefix` returns the longest common character-wise prefix of a sequence of paths, `isatty` checks whether a file descriptor is connected to a tty-like device, `get_blocking`/`set_blocking` query and set a file descriptor's blocking mode, `get_inheritable`/`set_inheritable` query and set whether a file descriptor is preserved across exec into a child process, `major`/`minor` extract the major/minor numbers from a raw device number, `makedev` builds a raw device number from a major/minor pair, `scandir` returns an iterator of directory entries for a path, `walk` generates ``(dirpath, dirnames, filenames)`` triples for every directory in a tree rooted at a path, `replace` atomically replaces a file or directory, `uname` returns system information (sysname, nodename, release, version, machine), `confstr` returns the value of a string-valued system configuration variable identified by name or integer code, `sysconf` returns the value of an integer-valued system configuration variable identified by name or integer code, `pathconf` returns the value of a configuration limit for a path, `fpathconf` returns the value of a configuration limit for an open file descriptor, `chmod` changes a file's permission bits, `fchmod` changes the permission bits of an open file descriptor (the fd companion to `chmod`), `chown` changes a file's owner and group, `fchown` changes the owner and group of an open file descriptor (the fd companion to `chown`), `lchown` changes the owner and group of a symbolic link itself without following it (the symlink-safe companion to `chown`), `statvfs` returns filesystem statistics for the filesystem containing a path, `fstatvfs` returns filesystem statistics for the filesystem containing an open file descriptor, `fdopen` wraps an open file descriptor in a text or binary file object, `getrandom` returns random bytes from the operating system's generator (the system-call companion to `urandom`, exposing the request flags), `memfd_create` creates an anonymous in-memory file and returns its file descriptor, `fwalk` generates ``(dirpath, dirnames, filenames, dirfd)`` quadruples for a directory tree (the fd-aware companion to `walk`), `pidfd_open` returns a file descriptor referring to a process, `eventfd` creates an event notification descriptor with `eventfd_read`/`eventfd_write` reading and adding to its counter, `sendfile` copies bytes between file descriptors, `posix_fallocate` preallocates a file range on disk, `posix_fadvise` advises the kernel about the expected access pattern for a file range, `copy_file_range` copies bytes between file descriptors with optional explicit offsets, `splice` transfers bytes between a pipe and a file descriptor, `mknod` creates filesystem nodes (regular files, FIFOs, or device specials), `lockf` applies, tests, or removes POSIX locks on an open file, `wait3`/`wait4` return a child's ID, status, and resource usage and `waitid` returns a `waitid_result` (the companions to `waitpid`), `get_exec_path` returns the directories searched for an executable, `access` checks whether the current user can access a path in a given mode, `is_executable` checks whether a path exists and is executable, `islink` returns ``True`` if *path* is a symbolic link (including a broken one) and ``False`` otherwise, `relpath` returns *path* relative to *start* (defaulting to the current directory), `isdir` returns ``True`` if *path* is an existing directory, `isfile` returns ``True`` if *path* is an existing regular file, `rmdir` removes an empty directory, `removedirs` removes directories recursively pruning empty parents, `renames` renames a file creating intermediate directories as needed, and `listxattr`/`getxattr`/`setxattr`/`removexattr` read and set extended attributes of a file, and the `sched_*` family (`sched_yield`, `sched_getaffinity`/`sched_setaffinity`, `sched_getscheduler`/`sched_setscheduler`, `sched_getparam`/`sched_setparam`, `sched_rr_get_interval`, and `sched_get_priority_min`/`sched_get_priority_max`) queries and sets the calling process's CPU affinity, scheduler, scheduling parameters, and round-robin interval. The effective-ID accessors `get_uid`, `get_gid`, `get_euid`, and `get_egid` return the current process's effective user and group IDs (Unix-only; they raise `NotImplementedError` where unavailable), `getresuid`/`getresgid` return the real/effective/saved user and group IDs, the setter companions `setuid`/`seteuid`/`setreuid`/`setresuid` and `setgid`/`setegid`/`setregid`/`setresgid` set the current process's user and group IDs (the `setre*`/`setres*` forms accept `-1` to leave the corresponding ID unchanged; Unix-only, raising `NotImplementedError` where unavailable), `times` returns process timing information (`os.times_result`), `device_encoding` returns the encoding of a terminal file descriptor (or `None` for a non-terminal), and the wait-status predicates/decoders `WIFEXITED`, `WIFSIGNALED`, `WIFSTOPPED`, `WIFCONTINUED`, `WCOREDUMP`, `WEXITSTATUS`, `WTERMSIG`, and `WSTOPSIG` decode `waitpid` status integers (companions to `waitstatus_to_exitcode`), and `posix_spawn`/`posix_spawnp` fork-and-exec a program in a new process (the former with an explicit path, the latter resolving the name through `PATH`) and return the child's process ID without waiting, optionally configuring file actions, process group, ID reset, session, signal mask/defaults, and scheduler; `register_at_fork` registers callables to run in the parent before/after `fork` and in the child after `fork`. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_os_utils.py`.
 
 ## Sorting Utilities Module
 
@@ -136939,6 +136949,8 @@ __all__: list[str] = [
     "popen",
     "posix_fadvise",
     "posix_fallocate",
+    "posix_spawn",
+    "posix_spawnp",
     "pread",
     "preadv",
     "pwrite",
@@ -136947,6 +136959,7 @@ __all__: list[str] = [
     "readv",
     "readlink",
     "realpath",
+    "register_at_fork",
     "remove",
     "removedirs",
     "removexattr",
@@ -144702,6 +144715,404 @@ def get_exec_path(env: Optional[Mapping[str, str]] = None) -> list[str]:
     return os.get_exec_path(env)
 
 
+_UNSET: Any = object()
+
+
+def _require_file_actions(file_actions: Sequence[Sequence[Any]]) -> None:
+    """Validate a sequence of :func:`posix_spawn` file-action tuples.
+
+    Args:
+        file_actions: Sequence of file-action tuples, each starting with an
+            integer action such as :data:`os.POSIX_SPAWN_CLOSE`.
+
+    Raises:
+        TypeError: If *file_actions* is not a sequence of tuples, an entry
+            is not a tuple, an entry is empty, or an action does not start
+            with an integer.
+    """
+    if isinstance(file_actions, (str, bytes)) or not isinstance(file_actions, Sequence):
+        raise TypeError("file_actions must be a sequence of tuples")
+    for index, action in enumerate(file_actions):
+        if not isinstance(action, tuple):
+            raise TypeError(f"file_actions[{index}] must be a tuple")
+        if not action:
+            raise TypeError(f"file_actions[{index}] must not be empty")
+        action_type = action[0]
+        if not isinstance(action_type, int) or isinstance(action_type, bool):
+            raise TypeError(f"file_actions[{index}] must start with an integer action")
+
+
+def _require_signal_set(values: Sequence[int], name: str) -> None:
+    """Validate a sequence of non-negative signal numbers.
+
+    Args:
+        values: Sequence of signal numbers.
+        name: Name used in error messages.
+
+    Raises:
+        TypeError: If *values* is not a sequence of integers (including
+            ``bool`` entries) or is a string/bytes.
+        ValueError: If an entry is negative.
+    """
+    if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
+        raise TypeError(f"{name} must be a sequence of integers")
+    for index, value in enumerate(values):
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise TypeError(f"{name}[{index}] must be an integer")
+        if value < 0:
+            raise ValueError(f"{name}[{index}] must be non-negative")
+
+
+def _require_scheduler(scheduler: Sequence[Any]) -> None:
+    """Validate a ``(policy, parameters)`` scheduler pair.
+
+    Args:
+        scheduler: Two-element sequence whose first entry is a scheduling
+            policy integer and whose second is an :class:`os.sched_param`
+            instance (where available).
+
+    Raises:
+        TypeError: If *scheduler* is not a two-element sequence, if the
+            policy is not an int (including ``bool``), or if the parameters
+            are not an :class:`os.sched_param` instance.
+    """
+    if (
+        isinstance(scheduler, (str, bytes))
+        or not isinstance(scheduler, Sequence)
+        or len(scheduler) != 2
+    ):
+        raise TypeError("scheduler must be a (policy, parameters) pair")
+    policy, parameters = scheduler
+    if not isinstance(policy, int) or isinstance(policy, bool):
+        raise TypeError("scheduler policy must be an integer")
+    sched_param = getattr(os, "sched_param", None)
+    if sched_param is not None and not isinstance(parameters, sched_param):
+        raise TypeError("scheduler parameters must be an os.sched_param instance")
+
+
+def _spawn_kwargs(
+    path: str,
+    argv: Sequence[str],
+    env: Mapping[str, str],
+    *,
+    file_actions: Sequence[Sequence[Any]],
+    setpgroup: Optional[int],
+    resetids: bool,
+    setsid: bool,
+    setsigmask: Sequence[int],
+    setsigdef: Sequence[int],
+    scheduler: Any,
+) -> Dict[str, Any]:
+    """Validate shared :func:`posix_spawn` arguments and build its kwargs.
+
+    Args:
+        path: Path of the executable file.
+        argv: Sequence of strings forming the new ``argv``.
+        env: Mapping of strings to strings providing the new environment.
+        file_actions: Sequence of file-action tuples.
+        setpgroup: Process group ID or ``None`` to leave it unchanged.
+        resetids: Whether to reset the child's effective IDs.
+        setsid: Whether to run the child in a new session.
+        setsigmask: Sequence of signal numbers to block in the child.
+        setsigdef: Sequence of signal numbers to reset in the child.
+        scheduler: A scheduler pair or the ``_UNSET`` sentinel.
+
+    Returns:
+        The keyword arguments to pass to the stdlib spawner.
+
+    Raises:
+        TypeError: If any argument has an invalid type.
+        ValueError: If *setpgroup* or a signal number is negative.
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    _require_str_sequence(argv, "argv")
+    _require_str_mapping(env)
+    _require_file_actions(file_actions)
+    if setpgroup is not None:
+        if not isinstance(setpgroup, int) or isinstance(setpgroup, bool):
+            raise TypeError("setpgroup must be an integer or None")
+        if setpgroup < 0:
+            raise ValueError("setpgroup must be non-negative")
+    if not isinstance(resetids, bool):
+        raise TypeError("resetids must be a boolean")
+    if not isinstance(setsid, bool):
+        raise TypeError("setsid must be a boolean")
+    _require_signal_set(setsigmask, "setsigmask")
+    _require_signal_set(setsigdef, "setsigdef")
+    if scheduler is not _UNSET:
+        _require_scheduler(scheduler)
+    kwargs: Dict[str, Any] = {
+        "file_actions": file_actions,
+        "resetids": resetids,
+        "setsid": setsid,
+        "setsigmask": setsigmask,
+        "setsigdef": setsigdef,
+    }
+    if setpgroup is not None:
+        kwargs["setpgroup"] = setpgroup
+    if scheduler is not _UNSET:
+        kwargs["scheduler"] = scheduler
+    return kwargs
+
+
+def posix_spawn(
+    path: str,
+    argv: Sequence[str],
+    env: Mapping[str, str],
+    *,
+    file_actions: Sequence[Sequence[Any]] = (),
+    setpgroup: Optional[int] = None,
+    resetids: bool = False,
+    setsid: bool = False,
+    setsigmask: Sequence[int] = (),
+    setsigdef: Sequence[int] = (),
+    scheduler: Any = _UNSET,
+) -> int:
+    """Execute a program in a new process without searching ``PATH``.
+
+    Delegates to :func:`os.posix_spawn`, which forks and execs *path*
+    directly (no implicit ``PATH`` lookup) in a new process and returns the
+    child's process ID without waiting for it. Use :func:`waitpid` to reap
+    the child.
+
+    Args:
+        path: Path of the executable file (a string).
+        argv: Sequence of strings forming the new ``argv``; the first entry
+            is conventionally the program name.
+        env: Mapping of strings to strings providing the new environment.
+        file_actions: Sequence of file-action tuples performed in the child
+            before exec (default empty). Each tuple starts with one of the
+            ``os.POSIX_SPAWN_*`` action constants, for example
+            ``(os.POSIX_SPAWN_CLOSE, fd)`` or
+            ``(os.POSIX_SPAWN_DUP2, fd, new_fd)``.
+        setpgroup: Process group ID to set in the child, or ``None`` to
+            leave it unchanged (a non-negative int).
+        resetids: If true, set the child's effective user and group IDs to
+            the real ones (a bool).
+        setsid: If true, run the child in a new session (a bool).
+        setsigmask: Sequence of signal numbers to block in the child
+            (default empty).
+        setsigdef: Sequence of signal numbers to reset to default in the
+            child (default empty).
+        scheduler: Optional ``(policy, parameters)`` pair, where *parameters*
+            is an :class:`os.sched_param` instance; the default leaves the
+            scheduler unchanged.
+
+    Returns:
+        The child's process ID (a positive int).
+
+    Raises:
+        TypeError: If *path* is not a string, if *argv* is not a sequence
+            of strings, if *env* is not a mapping of strings to strings, if
+            *file_actions* is not a sequence of well-formed tuples, if
+            *setpgroup* is not a non-negative int or ``None``, if
+            *resetids*/*setsid* are not bools, if *setsigmask*/*setsigdef*
+            are not sequences of non-negative ints, or if *scheduler* is not
+            a well-formed pair.
+        ValueError: If *setpgroup* is negative, or an entry of
+            *setsigmask*/*setsigdef* is negative.
+        NotImplementedError: If the platform does not support
+            ``posix_spawn``.
+        OSError: If the program cannot be executed or spawned.
+            # audit-ignore: OSError
+            Delegated to :func:`os.posix_spawn`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> with patch("os.posix_spawn", return_value=7) as mocked:
+        ...     result = posix_spawn("/bin/true", ["/bin/true"], {"PATH": "/bin"})
+        >>> result
+        7
+        >>> mocked.call_args.args
+        ('/bin/true', ['/bin/true'], {'PATH': '/bin'})
+        >>> mocked.call_args.kwargs["resetids"]
+        False
+        >>> posix_spawn("/bin/true", "/bin/true", {})
+        Traceback (most recent call last):
+        ...
+        TypeError: argv must be a sequence of strings
+        >>> with patch("os_utils.hasattr", return_value=False):
+        ...     posix_spawn("/bin/true", ["/bin/true"], {})
+        Traceback (most recent call last):
+        ...
+        NotImplementedError: posix_spawn is not available on this platform
+    """
+    kwargs = _spawn_kwargs(
+        path,
+        argv,
+        env,
+        file_actions=file_actions,
+        setpgroup=setpgroup,
+        resetids=resetids,
+        setsid=setsid,
+        setsigmask=setsigmask,
+        setsigdef=setsigdef,
+        scheduler=scheduler,
+    )
+    if not hasattr(os, "posix_spawn"):
+        raise NotImplementedError("posix_spawn is not available on this platform")
+    return os.posix_spawn(path, list(argv), env, **kwargs)
+
+
+def posix_spawnp(
+    file: str,
+    argv: Sequence[str],
+    env: Mapping[str, str],
+    *,
+    file_actions: Sequence[Sequence[Any]] = (),
+    setpgroup: Optional[int] = None,
+    resetids: bool = False,
+    setsid: bool = False,
+    setsigmask: Sequence[int] = (),
+    setsigdef: Sequence[int] = (),
+    scheduler: Any = _UNSET,
+) -> int:
+    """Execute a program in a new process, searching ``PATH``.
+
+    Delegates to :func:`os.posix_spawnp`, which is like
+    :func:`posix_spawn` but resolves *file* through the ``PATH`` of *env*
+    when it contains no directory component, then forks and execs it in a
+    new process and returns the child's process ID without waiting. Use
+    :func:`waitpid` to reap the child.
+
+    Args:
+        file: Name or path of the executable to run; when it contains no
+            directory component, ``PATH`` is taken from *env*.
+        argv: Sequence of strings forming the new ``argv``; the first entry
+            is conventionally the program name.
+        env: Mapping of strings to strings providing the new environment,
+            including ``PATH`` when *file* contains no directory component.
+        file_actions: Sequence of file-action tuples performed in the child
+            before exec (default empty). Each tuple starts with one of the
+            ``os.POSIX_SPAWN_*`` action constants.
+        setpgroup: Process group ID to set in the child, or ``None`` to
+            leave it unchanged (a non-negative int).
+        resetids: If true, set the child's effective user and group IDs to
+            the real ones (a bool).
+        setsid: If true, run the child in a new session (a bool).
+        setsigmask: Sequence of signal numbers to block in the child
+            (default empty).
+        setsigdef: Sequence of signal numbers to reset to default in the
+            child (default empty).
+        scheduler: Optional ``(policy, parameters)`` pair, where *parameters*
+            is an :class:`os.sched_param` instance; the default leaves the
+            scheduler unchanged.
+
+    Returns:
+        The child's process ID (a positive int).
+
+    Raises:
+        TypeError: If *file* is not a string, if *argv* is not a sequence
+            of strings, if *env* is not a mapping of strings to strings, if
+            *file_actions* is not a sequence of well-formed tuples, if
+            *setpgroup* is not a non-negative int or ``None``, if
+            *resetids*/*setsid* are not bools, if *setsigmask*/*setsigdef*
+            are not sequences of non-negative ints, or if *scheduler* is not
+            a well-formed pair.
+        ValueError: If *setpgroup* is negative, or an entry of
+            *setsigmask*/*setsigdef* is negative.
+        NotImplementedError: If the platform does not support
+            ``posix_spawnp``.
+        OSError: If the program cannot be found or executed, or spawning
+            fails.  # audit-ignore: OSError
+            Delegated to :func:`os.posix_spawnp`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> with patch("os.posix_spawnp", return_value=9) as mocked:
+        ...     result = posix_spawnp("true", ["true"], {"PATH": "/bin"})
+        >>> result
+        9
+        >>> mocked.call_args.args
+        ('true', ['true'], {'PATH': '/bin'})
+        >>> posix_spawnp("true", "true", {})
+        Traceback (most recent call last):
+        ...
+        TypeError: argv must be a sequence of strings
+        >>> with patch("os_utils.hasattr", return_value=False):
+        ...     posix_spawnp("true", ["true"], {})
+        Traceback (most recent call last):
+        ...
+        NotImplementedError: posix_spawnp is not available on this platform
+    """
+    kwargs = _spawn_kwargs(
+        file,
+        argv,
+        env,
+        file_actions=file_actions,
+        setpgroup=setpgroup,
+        resetids=resetids,
+        setsid=setsid,
+        setsigmask=setsigmask,
+        setsigdef=setsigdef,
+        scheduler=scheduler,
+    )
+    if not hasattr(os, "posix_spawnp"):
+        raise NotImplementedError("posix_spawnp is not available on this platform")
+    return os.posix_spawnp(file, list(argv), env, **kwargs)
+
+
+def register_at_fork(
+    *,
+    before: Optional[Callable[[], None]] = None,
+    after_in_parent: Optional[Callable[[], None]] = None,
+    after_in_child: Optional[Callable[[], None]] = None,
+) -> None:
+    """Register callables to run around a ``fork`` call.
+
+    Delegates to :func:`os.register_at_fork` (Unix only). The *before*
+    callable runs in both processes before the fork; *after_in_parent* runs
+    in the parent and *after_in_child* runs in the child after the fork.
+    Callables registered later run earlier for *before* and in registration
+    order for the after callbacks.
+
+    Args:
+        before: Optional callable invoked in both processes before the fork.
+        after_in_parent: Optional callable invoked in the parent after the
+            fork.
+        after_in_child: Optional callable invoked in the child after the
+            fork.
+
+    Returns:
+        ``None``.
+
+    Raises:
+        TypeError: If any supplied callable is not callable.
+        NotImplementedError: If the platform does not support
+            ``register_at_fork``.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> before = lambda: calls.append("before")
+        >>> with patch("os.register_at_fork") as mocked:
+        ...     register_at_fork(before=before)
+        >>> mocked.call_args.kwargs["before"] is before
+        True
+        >>> mocked.call_args.kwargs["after_in_parent"] is None
+        True
+        >>> register_at_fork(before=123)  # type: ignore[arg-type]
+        Traceback (most recent call last):
+        ...
+        TypeError: before must be callable or None
+    """
+    for name, callback in (
+        ("before", before),
+        ("after_in_parent", after_in_parent),
+        ("after_in_child", after_in_child),
+    ):
+        if callback is not None and not callable(callback):
+            raise TypeError(f"{name} must be callable or None")
+    if not hasattr(os, "register_at_fork"):
+        raise NotImplementedError("register_at_fork is not available on this platform")
+    os.register_at_fork(
+        before=before,
+        after_in_parent=after_in_parent,
+        after_in_child=after_in_child,
+    )
+
+
 if __name__ == "__main__":
     import json
 
@@ -144713,6 +145124,8 @@ cat > "$OUTPUT_DIR/tests/test_os_utils.py" <<'TEST_OS_UTILS'
 """Unit tests for os_utils module."""
 
 import os
+import signal
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -144850,6 +145263,8 @@ from os_utils import (
     popen,
     posix_fadvise,
     posix_fallocate,
+    posix_spawn,
+    posix_spawnp,
     pread,
     preadv,
     pwrite,
@@ -144858,6 +145273,7 @@ from os_utils import (
     readlink,
     readv,
     realpath,
+    register_at_fork,
     relpath,
     remove,
     removedirs,
@@ -151632,6 +152048,203 @@ class TestPopen(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 popen("true")
+
+
+class TestPosixSpawn(unittest.TestCase):
+    def test_posix_spawn_delegates_and_returns_pid(self) -> None:
+        if not hasattr(os, "posix_spawn"):
+            self.skipTest("posix_spawn not available on this platform")
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "posix_spawn", return_value=123) as mocked:
+            self.assertEqual(posix_spawn("/bin/true", ["/bin/true"], env), 123)
+        mocked.assert_called_once_with(
+            "/bin/true",
+            ["/bin/true"],
+            env,
+            file_actions=(),
+            resetids=False,
+            setsid=False,
+            setsigmask=(),
+            setsigdef=(),
+        )
+
+    def test_posix_spawn_passes_optional_arguments(self) -> None:
+        if not hasattr(os, "posix_spawn"):
+            self.skipTest("posix_spawn not available on this platform")
+        file_actions = [(os.POSIX_SPAWN_CLOSE, 1)]
+        scheduler = (os.SCHED_OTHER, os.sched_param(0))
+        with mock.patch.object(os, "posix_spawn", return_value=5) as mocked:
+            posix_spawn(
+                "/bin/true",
+                ["/bin/true"],
+                {"PATH": "/bin"},
+                file_actions=file_actions,
+                setpgroup=0,
+                resetids=True,
+                setsid=True,
+                setsigmask=[signal.SIGINT],
+                setsigdef=[signal.SIGTERM],
+                scheduler=scheduler,
+            )
+        mocked.assert_called_once_with(
+            "/bin/true",
+            ["/bin/true"],
+            {"PATH": "/bin"},
+            file_actions=file_actions,
+            setpgroup=0,
+            resetids=True,
+            setsid=True,
+            setsigmask=[signal.SIGINT],
+            setsigdef=[signal.SIGTERM],
+            scheduler=scheduler,
+        )
+
+    def test_posix_spawn_runs_child(self) -> None:
+        if not hasattr(os, "posix_spawn"):
+            self.skipTest("posix_spawn not available on this platform")
+        pid = posix_spawn(
+            sys.executable,
+            [sys.executable, "-c", "pass"],
+            {"PATH": "/bin"},
+        )
+        self.assertGreater(pid, 0)
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 0)
+
+    def test_posix_spawn_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            posix_spawn(123, ["/bin/true"], {})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", "/bin/true", {})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true", 123], {})  # type: ignore[arg-type, list-item]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {"PATH": 1})  # type: ignore[arg-type, dict-item]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {1: "/bin"})  # type: ignore[arg-type, dict-item]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, file_actions="close")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, file_actions=[("close",)])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, file_actions=[()])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, setpgroup=True)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, setpgroup=-1)
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, resetids=1)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, setsid=0)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, setsigmask=[True])  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, setsigmask=[-1])
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, scheduler=(os.SCHED_OTHER, 0))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, scheduler=(os.SCHED_OTHER,))  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawn("/bin/true", ["/bin/true"], {}, scheduler="bad")  # type: ignore[arg-type]
+
+    def test_posix_spawn_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                posix_spawn("/bin/true", ["/bin/true"], {})
+
+
+class TestPosixSpawnp(unittest.TestCase):
+    def test_posix_spawnp_delegates_and_returns_pid(self) -> None:
+        if not hasattr(os, "posix_spawnp"):
+            self.skipTest("posix_spawnp not available on this platform")
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "posix_spawnp", return_value=77) as mocked:
+            self.assertEqual(posix_spawnp("true", ["true"], env), 77)
+        mocked.assert_called_once_with(
+            "true",
+            ["true"],
+            env,
+            file_actions=(),
+            resetids=False,
+            setsid=False,
+            setsigmask=(),
+            setsigdef=(),
+        )
+
+    def test_posix_spawnp_resolves_path(self) -> None:
+        if not hasattr(os, "posix_spawnp"):
+            self.skipTest("posix_spawnp not available on this platform")
+        if not (os.path.exists("/bin/true") or os.path.exists("/usr/bin/true")):
+            self.skipTest("true executable not found")
+        pid = posix_spawnp("true", ["true"], {"PATH": "/bin:/usr/bin"})
+        self.assertGreater(pid, 0)
+        _, status = os.waitpid(pid, 0)
+        self.assertEqual(os.waitstatus_to_exitcode(status), 0)
+
+    def test_posix_spawnp_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            posix_spawnp(123, ["true"], {})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawnp("true", "true", {})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            posix_spawnp("true", ["true", 123], {})  # type: ignore[arg-type, list-item]
+        with self.assertRaises(TypeError):
+            posix_spawnp("true", ["true"], {"PATH": 1})  # type: ignore[arg-type, dict-item]
+        with self.assertRaises(TypeError):
+            posix_spawnp("true", ["true"], {}, setpgroup=True)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            posix_spawnp("true", ["true"], {}, setpgroup=-1)
+
+    def test_posix_spawnp_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                posix_spawnp("true", ["true"], {})
+
+
+class TestRegisterAtFork(unittest.TestCase):
+    def test_register_at_fork_delegates_with_keywords(self) -> None:
+        def before() -> None:
+            return None
+
+        def after_parent() -> None:
+            return None
+
+        def after_child() -> None:
+            return None
+
+        with mock.patch.object(os, "register_at_fork") as mocked:
+            register_at_fork(
+                before=before,
+                after_in_parent=after_parent,
+                after_in_child=after_child,
+            )
+        mocked.assert_called_once_with(
+            before=before,
+            after_in_parent=after_parent,
+            after_in_child=after_child,
+        )
+
+    def test_register_at_fork_defaults_to_none(self) -> None:
+        with mock.patch.object(os, "register_at_fork") as mocked:
+            register_at_fork()
+        mocked.assert_called_once_with(
+            before=None,
+            after_in_parent=None,
+            after_in_child=None,
+        )
+
+    def test_register_at_fork_rejects_non_callable(self) -> None:
+        with self.assertRaises(TypeError):
+            register_at_fork(before=123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            register_at_fork(after_in_parent="x")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            register_at_fork(after_in_child=1.5)  # type: ignore[arg-type]
+
+    def test_register_at_fork_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                register_at_fork()
 TEST_OS_UTILS
 
 # --- pathlib_utils.py ---
