@@ -1,3 +1,20 @@
+## This session (2026-12-18, HEAD a8ccb2cb)
+
+Board empty (solo session; `board_post` to `main` is a self-post and is refused). Genuine state delta: `.kilo/last_verified.checkpoint` was stale at `585898a8` while HEAD had advanced through `12333a2e` (the `subprocess_utils` wrappers) and `a8ccb2cb` (the CI checkpoint landing them, scaffold re-embed, docs, and the new test classes). The prior session verified the full suite on the working tree but never advanced the durable checkpoint, so later activations would re-run the battery.
+
+Work (genuine state-provenance fix, no source behavior change):
+- Ran the full `python -m unittest discover tests/` — 15540 tests, OK (skipped=6) — then `python tools/verify_state_delta.py --full --record-full-suite`: verification battery passed and the checkpoint advanced to `a8ccb2cb` with `full_suite_head` recorded.
+- Re-ran the cheap gates: `make lint` clean, `make typecheck` clean (614 files), `make audit-contracts` 0 issues, `python tools/scan_untested.py` clean, `python tools/refresh_scaffold.py --check` in sync.
+- Checked the durable handoff's remaining candidates for a genuine gap: the `time` clock-ID family (`clock_gettime`/`clock_gettime_ns`/`get_clock_info`/`tzset`) and `socket.create_server` are already wrapped; `os.chroot` is privileged/root-only and was skipped per the durable handoff; `os.openat`/`execveat`/`fexecve`/`popen2-4` are unavailable in this environment (`hasattr` false), so wrapping them would only add `NotImplementedError` paths. No additive code was warranted.
+
+Modified files: `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`, `scaffold.sh` (re-embedded via `make refresh-scaffold`). No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository is green on every gate at HEAD `a8ccb2cb`; the checkpoint is advanced to `a8ccb2cb` with a recorded full-suite provenance. The working tree carries the uncommitted checkpoint/handoff/doc edits that the CI checkpoint will land; `python tools/verify_state_delta.py --probe` returns 2 only until that commit makes the tree clean and HEAD matches the marker, then returns 0. Re-run the cheap gates (`python tools/verify_state_delta.py --probe` → 0, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`) and act only on a genuine state delta or new gap; do not manufacture a feature or a timestamp-only handoff when they are clean. If a new gap appears, use the established wrapper/test/doctest/docs/scaffold pattern and run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`). Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-18, HEAD 12333a2e + working-tree updates)
 
 Board empty (solo session; `board_post` to `main` is a self-post and is refused). The cheap gates were clean at the start. The state-delta probe detected no delta; the last verified checkpoint (`585898a8`) was behind the current HEAD (`12333a2e`) which added `subprocess_utils.call`, `getoutput`, `getstatusoutput`, `list2cmdline` with tests. The durable handoff's remaining `os` candidate was `os.chroot` (privileged, typically root-only; skip unless a real need appears); otherwise inspect another high-value stdlib submodule.
