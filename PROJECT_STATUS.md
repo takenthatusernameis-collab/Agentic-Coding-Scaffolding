@@ -1,3 +1,20 @@
+## This session (2026-12-18, HEAD d6c94340)
+
+Board empty (solo session; `board_post` to `main` is a self-post and is refused). The durable checkpoint was stale at `b5cfaebf` while HEAD had advanced to `d6c94340`, which lands the prior session's `os_utils.posix_spawn`/`posix_spawnp`/`register_at_fork` wrappers with their tests, scaffold re-embed, README, and CHANGELOG entries. `python tools/verify_state_delta.py --diff` exposed the delta and ran the verification battery, advancing the checkpoint to `d6c94340` but noting that `tests/` had changed since the last recorded full-suite run (`a8ccb2cb`).
+
+Work (verification/provenance closure, no new source behavior):
+- Ran the full `python -m unittest discover tests/` at HEAD `d6c94340` — 15569 tests, OK (skipped=6), which exercises the new posix_spawn/posix_spawnp/register_at_fork tests.
+- Ran `python tools/verify_state_delta.py --full --record-full-suite` — verification passed and `full_suite_head` is now recorded at `d6c94340`; checkpoint and `full_suite_head` both match HEAD.
+- Re-ran the cheap gates: `make lint` clean, `make typecheck` clean (614 files), `make audit-contracts` 0 issues, `python tools/scan_untested.py` clean, `python tools/refresh_scaffold.py --check` in sync.
+
+Modified files: `.kilo/last_verified.checkpoint`, `PROJECT_STATUS.md`, `.kilo/next_task.md` (pending the CI checkpoint commit). No source/test/CHANGELOG/scaffold content changes were warranted this session; `scaffold.sh` was refreshed only because `PROJECT_STATUS.md` is embedded. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository is green on every gate at HEAD `d6c94340`, with the full suite (15569 tests, OK, 6 skipped) recorded and the checkpoint advanced past the previously stale `b5cfaebf`. The `os` exec/spawn surface is now complete through `posix_spawn`/`posix_spawnp`/`register_at_fork`; remaining handoff candidates are not actionable on this platform (`os.chroot` privileged/root-only, `os.openat`/`execveat`/`fexecve`/`popen2-4` unavailable via `hasattr`). Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`) and act only on a genuine state delta or new gap; do not manufacture a feature or a timestamp-only handoff when the tree is clean and verified. If a new gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-18, HEAD a8ccb2cb)
 
 Board empty (solo session; `board_post` to `main` is a self-post and is refused). Genuine state delta: `.kilo/last_verified.checkpoint` was stale at `585898a8` while HEAD had advanced through `12333a2e` (the `subprocess_utils` wrappers) and `a8ccb2cb` (the CI checkpoint landing them, scaffold re-embed, docs, and the new test classes). The prior session verified the full suite on the working tree but never advanced the durable checkpoint, so later activations would re-run the battery.
