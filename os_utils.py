@@ -39,7 +39,9 @@ __all__: list[str] = [
     "expandvars",
     "exists",
     "execl",
+    "execle",
     "execlp",
+    "execlpe",
     "execv",
     "execve",
     "execvp",
@@ -1854,6 +1856,56 @@ def execlp(file: str, *args: str) -> None:
     os.execlp(file, *args)
 
 
+def execle(file: str, *args: str | Mapping[str, str]) -> None:
+    """Replace the current process with an explicit environment.
+
+    Delegates to :func:`os.execle`. This function normally does not return:
+    on success the calling process is replaced by *file* with the last
+    element of *args* as the environment mapping and all preceding elements
+    as ``argv`` (the first of which is conventionally the program name). If
+    the program cannot be executed, the standard library raises
+    :class:`OSError`.
+
+    Args:
+        file: Path to the executable to run.
+        *args: The argument vector entries (including ``argv[0]``) followed
+            by the environment mapping as the final element.
+
+    Raises:
+        TypeError: If *file* is not a string, if *args* is empty (the
+            environment mapping must be supplied as the last argument), if
+            any element before the last is not a string, or if the last
+            element is not a mapping of strings to strings.
+        NotImplementedError: If the platform does not support ``execle``.
+        OSError: If *file* cannot be executed.  # audit-ignore: OSError
+            Delegated to :func:`os.execle`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> env = {"PATH": "/bin"}
+        >>> with patch("os.execle", side_effect=lambda f, *a: calls.append((f, a))):
+        ...     execle("/bin/true", "/bin/true", env)
+        >>> calls
+        [('/bin/true', ('/bin/true', {'PATH': '/bin'}))]
+        >>> execle("/bin/true", "/bin/true", {"PATH": 1})
+        Traceback (most recent call last):
+            ...
+        TypeError: env value for 'PATH' must be a string
+    """
+    if not isinstance(file, str):
+        raise TypeError("file must be a string")
+    if not args:
+        raise TypeError("args must contain the environment mapping as the last argument")
+    env = args[-1]
+    argv = args[:-1]
+    _require_str_mapping(env, "env")
+    _require_str_sequence(argv, "args")
+    if not hasattr(os, "execle"):
+        raise NotImplementedError("execle is not available on this platform")
+    os.execle(file, *args)  # type: ignore[arg-type]
+
+
 def execvp(file: str, args: Sequence[str]) -> None:
     """Replace the current process, searching ``PATH`` for *file*.
 
@@ -1943,6 +1995,59 @@ def execvpe(
     if not hasattr(os, "execvpe"):
         raise NotImplementedError("execvpe is not available on this platform")
     os.execvpe(path, list(args), env)
+
+
+def execlpe(file: str, *args: str | Mapping[str, str]) -> None:
+    """Replace the current process, searching ``PATH`` and using an explicit environment.
+
+    Delegates to :func:`os.execlpe`. This function normally does not return:
+    on success the calling process is replaced by an executable found using
+    the environment's ``PATH`` (or *file* if it contains a directory) with
+    the last element of *args* as the environment mapping and all preceding
+    elements as ``argv`` (the first of which is conventionally the program
+    name). If the program cannot be executed, the standard library raises
+    :class:`OSError`.
+
+    Args:
+        file: Name or path of the executable to run; when it contains no
+            directory component, ``PATH`` is taken from the environment.
+        *args: The argument vector entries (including ``argv[0]``) followed
+            by the environment mapping as the final element.
+
+    Raises:
+        TypeError: If *file* is not a string, if *args* is empty (the
+            environment mapping must be supplied as the last argument), if
+            any element before the last is not a string, or if the last
+            element is not a mapping of strings to strings.
+        NotImplementedError: If the platform does not support ``execlpe``.
+        OSError: If the executable cannot be found or executed.
+            # audit-ignore: OSError
+            Delegated to :func:`os.execlpe`.
+
+    Examples:
+        >>> from unittest.mock import patch
+        >>> calls = []
+        >>> env = {"PATH": "/bin"}
+        >>> with patch("os.execlpe", side_effect=lambda f, *a: calls.append((f, a))):
+        ...     execlpe("true", "true", env)
+        >>> calls
+        [('true', ('true', {'PATH': '/bin'}))]
+        >>> execlpe("true", "true", ["PATH"])
+        Traceback (most recent call last):
+            ...
+        TypeError: env must be a mapping of strings to strings
+    """
+    if not isinstance(file, str):
+        raise TypeError("file must be a string")
+    if not args:
+        raise TypeError("args must contain the environment mapping as the last argument")
+    env = args[-1]
+    argv = args[:-1]
+    _require_str_mapping(env, "env")
+    _require_str_sequence(argv, "args")
+    if not hasattr(os, "execlpe"):
+        raise NotImplementedError("execlpe is not available on this platform")
+    os.execlpe(file, *args)  # type: ignore[arg-type]
 
 
 def fork() -> int:
