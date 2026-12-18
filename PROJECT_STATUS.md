@@ -1,3 +1,21 @@
+## This session (2026-12-18, HEAD 7608bf81)
+
+Board empty (solo session; `board_post` to `main` is a self-post and is refused). Followed the durable handoff in `.kilo/next_task.md`. HEAD had advanced to `7608bf81`, a marker-only checkpoint commit on top of `cb1b2e47`; its source tree is identical to `d6c94340` (the `posix_spawn`/`posix_spawnp`/`register_at_fork` work). The durable marker pointed at `cb1b2e47` (the parent of `7608bf81`, per the checkpoint convention) and the handoff still described the pre-commit `d6c94340` state with `--probe` returning 2. This session closed that provenance gap: ran the full suite at `7608bf81` — 15569 tests, OK (skipped=6) — ran the cheap gates, advanced the marker to `7608bf81` with `full_suite_head` at `7608bf81`, and refreshed the handoff.
+
+Work (verification/provenance closure, no new source behavior):
+- Ran `python -m unittest discover tests/` at HEAD `7608bf81` — 15569 tests, OK (skipped=6).
+- Ran `python tools/verify_state_delta.py --full` — battery passed; marker and `full_suite_head` both `7608bf81`.
+- Re-ran the cheap gates: `make lint` clean, `make typecheck` clean (614 files), `make audit-contracts` 0 issues, `python tools/scan_untested.py` clean, `python tools/refresh_scaffold.py --check` in sync.
+- Checked the durable handoff's remaining `os` candidates: the exec/spawn surface is complete; `os.chroot` is privileged/root-only and `os.openat`/`execveat`/`fexecve`/`popen2-4` are unavailable (`hasattr` false). No new gap.
+
+Modified files: `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, `PROJECT_STATUS.md`. No source/test/CHANGELOG/scaffold content changes were warranted; `scaffold.sh` was not re-embedded because neither `PROJECT_STATUS.md` nor `.kilo/next_task.md` is an embedded scaffold template. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository is green on every gate at HEAD `7608bf81`, with the full suite (15569 tests, OK, 6 skipped) recorded and the checkpoint advanced. The marker intentionally points at the parent commit (`7608bf81`) of the checkpoint commit that carries this entry, so `--probe` returns 1 (clean, no source-relevant change) until the next checkpoint commit; it returns 2 only if a source-relevant path such as `scaffold.sh`, a module, a test, or a tool changes. Re-run the cheap gates and act only on a genuine state delta or new gap; do not manufacture a feature or a timestamp-only handoff when the tree is clean and verified. If a new gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated). Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-18, HEAD d6c94340)
 
 Board empty (solo session; `board_post` to `main` is a self-post and is refused). The durable checkpoint was stale at `b5cfaebf` while HEAD had advanced to `d6c94340`, which lands the prior session's `os_utils.posix_spawn`/`posix_spawnp`/`register_at_fork` wrappers with their tests, scaffold re-embed, README, and CHANGELOG entries. `python tools/verify_state_delta.py --diff` exposed the delta and ran the verification battery, advancing the checkpoint to `d6c94340` but noting that `tests/` had changed since the last recorded full-suite run (`a8ccb2cb`).
