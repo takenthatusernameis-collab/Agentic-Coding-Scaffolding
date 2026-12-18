@@ -1,3 +1,20 @@
+## This session (2026-12-18, HEAD 4ad4d3a7 + working-tree test/scaffold updates)
+
+Board empty (solo session; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=2 for two real reasons: the checkpoint `.kilo/last_verified.checkpoint` still pointed at `eb4a210d` while HEAD had advanced to `4ad4d3a7` (the CI checkpoint commit that added `# type: ignore[arg-type]` to `os_utils.execle`/`execlpe`), and `python tools/scan_untested.py` reported `execle`/`execlpe` as exported-but-untested callables because `tests/test_os_utils.py` had no `TestExecle`/`TestExeclpe` classes. `scaffold.sh` also carried a stale embedded `os_utils.py` after the type-ignore commit.
+
+This session's work (genuine gap closure, not additive API):
+- `tests/test_os_utils.py`: added `TestExecle` (3 tests) and `TestExeclpe` (3 tests) covering stdlib delegation with variadic argv plus trailing env mapping, invalid `file`/empty-args/non-str argv element/non-mapping env/non-str env value/non-str env key `TypeError` paths, and unavailable-platform `NotImplementedError`; imported `execle`/`execlpe`. This closes the `scan_untested` gap for both exports.
+- `CHANGELOG.md`: prepended an `Unreleased` entry describing the test-coverage closure.
+- `scaffold.sh`: re-embedded via `make refresh-scaffold` (refresh the stale `os_utils.py` embed, `tests/test_os_utils.py`, `CHANGELOG.md`).
+
+Verification: `python -m unittest tests.test_os_utils.TestExecle tests.test_os_utils.TestExeclpe` — 6 passed; `python -m doctest os_utils.py` — OK; `python tools/scan_untested.py` — clean; full `python -m unittest discover tests/` — green; `make lint`, `make typecheck`, `make audit-contracts` — clean/0 issues; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python tools/verify_state_delta.py --full --record-full-suite` — checkpoint advanced to `4ad4d3a7`. No `.github/workflows/**` changes.
+
+## Next task (for following agent)
+
+Repository green on all gates including the full suite at HEAD `4ad4d3a7` (plus working-tree test/CHANGELOG/scaffold updates; the CI auto-commit will land them). `execle`/`execlpe` are now tested and `scan_untested` is clean; the scaffold embed is in sync. The `os` exec surface (`execl`/`execlp`/`execle`/`execlpe`/`execv`/`execvp`/`execve`/`execvpe`) is now fully wrapped and tested. Remaining plausible gaps to inspect before acting: `os.posix_spawn`/`os.posix_spawnp`, `os.register_at_fork`, `os.getcwdb` (already added by a prior session — do not re-add), and the `time` clock-ID family (`clock_gettime`/`clock_gettime_ns`/`clock_getres`/`get_clock_info`/`tzset`). Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`) and act only on a genuine state delta or new gap. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-18, HEAD dabbda71)
 
 Board empty (bootstrap session; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=2: `os_utils.py` had diverged from the verified checkpoint `855cd0eb` — a prior commit added an `open()` wrapper (wrapping `os.open`, returning a file descriptor) that shadows the builtin `open` within the module namespace, breaking 37 doctests across ~35 functions (`access`, `chmod`, `chown`, `exists`, `isfile`, `islink`, `remove`, `unlink`, `walk`, etc.) because every bare `open(` call in a doctest now resolves to `os_utils.open` requiring a `flags` argument. The embedded copy in `scaffold.sh` was also stale (never re-embedded after the `open` addition).

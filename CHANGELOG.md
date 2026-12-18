@@ -1,5 +1,10 @@
 ## Unreleased
 
+- **Test coverage for `os_utils.execle()` / `os_utils.execlpe()` (`tests/test_os_utils.py`).** `execle`/`execlpe` were already implemented and listed in `__all__`, but `tests/test_os_utils.py` had no `TestExecle`/`TestExeclpe` classes, so `tools/scan_untested.py` reported both as exported-but-untested callables. This session added `TestExecle` (delegation with variadic argv plus env mapping, invalid file/argv/env-mapping/mapping-value/key `TypeError` paths including the empty-args case, and unavailable-platform `NotImplementedError`) and `TestExeclpe` (same coverage for `os.execlpe`), and imported both helpers. No source-code behavior change; `os_utils.py` retains the `# type: ignore[arg-type]` annotations added in the prior commit. `scan_untested` now reports clean; `scaffold.sh` re-embedded via `make refresh-scaffold` (the embedded `os_utils.py` was stale after the type-ignore commit). No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `os_utils.getcwdb()` helper added (`os_utils.py`, `tests/test_os_utils.py`).** Extended process-wait coverage with a validated wrapper around :func:`os.getcwdb` that returns the current working directory as bytes. It validates platform support (raising ``NotImplementedError`` otherwise) and delegates to the stdlib; the returned bytes decode to match :func:`get_cwd`. Listed in ``__all__`` with a hermetic doctest and covered by a new `TestGetcwdb` class (returns bytes, matches get_cwd decoded, unavailable platform) in `tests/test_os_utils.py`. Updated `README.md` os_utils index/prose to list `getcwdb`. Listed in ``__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `os_utils.getcwdb`.
 - **Tests:** `tests/test_os_utils.py` — added `TestGetcwdb` (3 tests); imported the new helper.

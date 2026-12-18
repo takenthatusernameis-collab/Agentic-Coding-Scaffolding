@@ -37,7 +37,9 @@ from os_utils import (
     eventfd_read,
     eventfd_write,
     execl,
+    execle,
     execlp,
+    execlpe,
     execv,
     execve,
     execvp,
@@ -6712,6 +6714,60 @@ class TestExeclp(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 execlp("true", "true")
+
+
+class TestExecle(unittest.TestCase):
+    def test_execle_delegates_and_returns_result(self) -> None:
+        if not hasattr(os, "execle"):
+            self.skipTest("execle not available on this platform")
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "execle") as mocked:
+            execle("/bin/true", "/bin/true", "arg", env)
+        mocked.assert_called_once_with("/bin/true", "/bin/true", "arg", env)
+
+    def test_execle_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            execle(123, "/bin/true", {"PATH": "/bin"})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execle("/bin/true")
+        with self.assertRaises(TypeError):
+            execle("/bin/true", "/bin/true", 123, {"PATH": "/bin"})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execle("/bin/true", "/bin/true", {"PATH": 1})  # type: ignore[arg-type, dict-item]
+        with self.assertRaises(TypeError):
+            execle("/bin/true", "/bin/true", {1: "/bin"})  # type: ignore[arg-type, dict-item]
+
+    def test_execle_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                execle("/bin/true", "/bin/true", {"PATH": "/bin"})
+
+
+class TestExeclpe(unittest.TestCase):
+    def test_execlpe_delegates_and_returns_result(self) -> None:
+        if not hasattr(os, "execlpe"):
+            self.skipTest("execlpe not available on this platform")
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "execlpe") as mocked:
+            execlpe("true", "true", "arg", env)
+        mocked.assert_called_once_with("true", "true", "arg", env)
+
+    def test_execlpe_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            execlpe(123, "true", {"PATH": "/bin"})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execlpe("true")
+        with self.assertRaises(TypeError):
+            execlpe("true", "true", 123, {"PATH": "/bin"})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execlpe("true", "true", {"PATH": 1})  # type: ignore[arg-type, dict-item]
+        with self.assertRaises(TypeError):
+            execlpe("true", "true", {1: "/bin"})  # type: ignore[arg-type, dict-item]
+
+    def test_execlpe_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                execlpe("true", "true", {"PATH": "/bin"})
 
 
 class TestExecv(unittest.TestCase):

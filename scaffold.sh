@@ -97247,6 +97247,11 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Test coverage for `os_utils.execle()` / `os_utils.execlpe()` (`tests/test_os_utils.py`).** `execle`/`execlpe` were already implemented and listed in `__all__`, but `tests/test_os_utils.py` had no `TestExecle`/`TestExeclpe` classes, so `tools/scan_untested.py` reported both as exported-but-untested callables. This session added `TestExecle` (delegation with variadic argv plus env mapping, invalid file/argv/env-mapping/mapping-value/key `TypeError` paths including the empty-args case, and unavailable-platform `NotImplementedError`) and `TestExeclpe` (same coverage for `os.execlpe`), and imported both helpers. No source-code behavior change; `os_utils.py` retains the `# type: ignore[arg-type]` annotations added in the prior commit. `scan_untested` now reports clean; `scaffold.sh` re-embedded via `make refresh-scaffold` (the embedded `os_utils.py` was stale after the type-ignore commit). No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `os_utils.getcwdb()` helper added (`os_utils.py`, `tests/test_os_utils.py`).** Extended process-wait coverage with a validated wrapper around :func:`os.getcwdb` that returns the current working directory as bytes. It validates platform support (raising ``NotImplementedError`` otherwise) and delegates to the stdlib; the returned bytes decode to match :func:`get_cwd`. Listed in ``__all__`` with a hermetic doctest and covered by a new `TestGetcwdb` class (returns bytes, matches get_cwd decoded, unavailable platform) in `tests/test_os_utils.py`. Updated `README.md` os_utils index/prose to list `getcwdb`. Listed in ``__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `os_utils.getcwdb`.
 - **Tests:** `tests/test_os_utils.py` — added `TestGetcwdb` (3 tests); imported the new helper.
@@ -138716,7 +138721,7 @@ def execle(file: str, *args: str | Mapping[str, str]) -> None:
         raise TypeError("args must contain the environment mapping as the last argument")
     env = args[-1]
     argv = args[:-1]
-    _require_str_mapping(env, "env")
+    _require_str_mapping(env, "env")  # type: ignore[arg-type]
     _require_str_sequence(argv, "args")
     if not hasattr(os, "execle"):
         raise NotImplementedError("execle is not available on this platform")
@@ -138860,7 +138865,7 @@ def execlpe(file: str, *args: str | Mapping[str, str]) -> None:
         raise TypeError("args must contain the environment mapping as the last argument")
     env = args[-1]
     argv = args[:-1]
-    _require_str_mapping(env, "env")
+    _require_str_mapping(env, "env")  # type: ignore[arg-type]
     _require_str_sequence(argv, "args")
     if not hasattr(os, "execlpe"):
         raise NotImplementedError("execlpe is not available on this platform")
@@ -144744,7 +144749,9 @@ from os_utils import (
     eventfd_read,
     eventfd_write,
     execl,
+    execle,
     execlp,
+    execlpe,
     execv,
     execve,
     execvp,
@@ -151419,6 +151426,60 @@ class TestExeclp(unittest.TestCase):
         with mock.patch.object(os_utils, "hasattr", return_value=False):
             with self.assertRaises(NotImplementedError):
                 execlp("true", "true")
+
+
+class TestExecle(unittest.TestCase):
+    def test_execle_delegates_and_returns_result(self) -> None:
+        if not hasattr(os, "execle"):
+            self.skipTest("execle not available on this platform")
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "execle") as mocked:
+            execle("/bin/true", "/bin/true", "arg", env)
+        mocked.assert_called_once_with("/bin/true", "/bin/true", "arg", env)
+
+    def test_execle_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            execle(123, "/bin/true", {"PATH": "/bin"})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execle("/bin/true")
+        with self.assertRaises(TypeError):
+            execle("/bin/true", "/bin/true", 123, {"PATH": "/bin"})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execle("/bin/true", "/bin/true", {"PATH": 1})  # type: ignore[arg-type, dict-item]
+        with self.assertRaises(TypeError):
+            execle("/bin/true", "/bin/true", {1: "/bin"})  # type: ignore[arg-type, dict-item]
+
+    def test_execle_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                execle("/bin/true", "/bin/true", {"PATH": "/bin"})
+
+
+class TestExeclpe(unittest.TestCase):
+    def test_execlpe_delegates_and_returns_result(self) -> None:
+        if not hasattr(os, "execlpe"):
+            self.skipTest("execlpe not available on this platform")
+        env = {"PATH": "/bin"}
+        with mock.patch.object(os, "execlpe") as mocked:
+            execlpe("true", "true", "arg", env)
+        mocked.assert_called_once_with("true", "true", "arg", env)
+
+    def test_execlpe_rejects_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            execlpe(123, "true", {"PATH": "/bin"})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execlpe("true")
+        with self.assertRaises(TypeError):
+            execlpe("true", "true", 123, {"PATH": "/bin"})  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            execlpe("true", "true", {"PATH": 1})  # type: ignore[arg-type, dict-item]
+        with self.assertRaises(TypeError):
+            execlpe("true", "true", {1: "/bin"})  # type: ignore[arg-type, dict-item]
+
+    def test_execlpe_unavailable_raises(self) -> None:
+        with mock.patch.object(os_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                execlpe("true", "true", {"PATH": "/bin"})
 
 
 class TestExecv(unittest.TestCase):
