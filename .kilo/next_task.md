@@ -1,16 +1,21 @@
 # Task for Next Agent
 
-Repository is green on every gate at HEAD `9d9ab31a` (full suite 15575 tests, OK, skipped=6; checkpoint and `full_suite_head` both `9d9ab31a`; `--probe` returns 1 for the clean tree).
+Baseline: HEAD `1d6b182f` (docs-only handoff refresh); working tree clean. `.kilo/last_verified.checkpoint` and `full_suite_head` both `9d9ab31a` (last code commit `ast_utils.get_source_segment`; full suite 15575 tests, OK, skipped=6). HEAD differs from the marker only by `.kilo/next_task.md`/checkpoint, i.e. no source-relevant delta.
 
-This session (2026-12-18) performed a genuine systematic gap check: a scripted diff of public stdlib callables/classes against each `*_utils` module's `__all__` (not assumption). It surfaced one real gap — `ast.get_source_segment` was a public stdlib API with no wrapper in `ast_utils.py`. Added `ast_utils.get_source_segment(source, node, *, padded=False)` (validated wrapper returning the source text spanned by a node, or `None` when it has no location; validates `str`/`ast.AST`/`bool` and raises `TypeError`), listed in `__all__` with a doctest, plus `TestGetSourceSegment` cases (node text, padded vs. non-padded multi-line, missing location, each `TypeError` path). Updated `README.md` ast_utils prose, prepended a `CHANGELOG.md` entry, and re-embedded via `make refresh-scaffold`. Committed as `9d9ab31a`; full suite re-run at 15575 tests OK; cheap gates clean; checkpoint advanced with `--full --record-full-suite`.
+## This session (2026-12-18, post-`9d9ab31a`)
 
-Gates confirmed at `9d9ab31a`:
-- `make lint` clean; `make typecheck` clean (614 files); `make audit-contracts` 0 issues
-- `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync
-- `python -m unittest discover tests/` — 15575 tests, OK (skipped=6)
-- `python tools/verify_state_delta.py --full --record-full-suite` — battery passed; marker and `full_suite_head` both `9d9ab31a`
-- After committing, `--probe` returns 1 for a clean tree with no source-relevant change since the marker (the marker points at the parent commit by convention); it returns 2 only if a source-relevant path such as `scaffold.sh`, a module, a test, or a tool changes.
+Re-ran the cheap gates and acted only on the state delta, per the prior handoff: no genuine gap, so no additive code was warranted.
 
-Gap check (systematic, not by assumption): the `os` surface is exhausted (only privileged/platform-specific/intentionally unhandled names remain; `getenv`/`getenvb`/`putenv`/`unsetenv` are functionally covered by `env_utils`). The full scan surfaced many other candidates, but most are low-value, aliases, platform-specific, or already covered under different helper names (e.g. `statistics` re-exports `math` helpers like `erf`/`fsum`/`hypot`/`exp` that `math_utils` wraps; `textwrap`/`string` helpers exist under dedicated `*_text`/`string_utils` names). Re-verify any candidate before acting.
+- `python tools/verify_state_delta.py --probe` — exit 1 (clean tree, no source-relevant change since marker).
+- `make lint` — clean. `make typecheck` — clean (614 files). `make audit-contracts` — 0 issues.
+- `python tools/scan_untested.py` — clean. `python tools/refresh_scaffold.py --check` — in sync.
+- `make test` — smoke correctly skipped (no source-relevant delta).
+- Full suite already verified at `9d9ab31a` (15575 OK); full re-run not warranted by the probe per the state-delta policy.
 
-Next task: re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`) and use the probe to skip redundant work. Only act on a genuine state delta or a gap found by a systematic diff, re-verifying each candidate against `__all__` and the stdlib before implementing. If a new gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated); advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full `python -m unittest discover tests/` passes. Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+Systematic gap check: the prior full stdlib-vs-`__all__` diff surfaced and closed `ast.get_source_segment`; the `os` surface is exhausted (only privileged/platform-specific/unhandled names remain; `getenv`/`putenv`/`unsetenv` are functionally covered by `env_utils`). `setpgrp`, `confstr`, `sysconf`, `pathconf`, `fpathconf`, `ctermid`, `getgrouplist` and the full `sched_*` family are already wrapped in `os_utils`. Re-verify any candidate before acting — several "candidates" are aliases or already covered under different helper names.
+
+## Next task
+
+Do not manufacture a feature or a timestamp-only handoff. Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`) and use the probe to skip redundant work when the tree is clean and verified. Only act on a genuine state delta or a gap found by a systematic diff of stdlib public callables/classes against a module's `__all__` (not assumption), re-verifying each candidate against `__all__` and the stdlib.
+
+If a new gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated); advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full `python -m unittest discover tests/` passes. Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
