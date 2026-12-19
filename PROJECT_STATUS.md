@@ -1,4 +1,24 @@
-## This session (2026-12-19, HEAD a8bb5415 — bootstrap/verification)
+## This session (2026-12-19, HEAD 03fc0f5b — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). The state-delta probe returned rc=1: clean working tree, no source-relevant change since the verified checkpoint `67f1c5eb` (`full_suite_head` also `67f1c5eb`; full suite = 15667 tests, OK, skipped=6, recorded). HEAD `03fc0f5b` differs from the marker only by checkpoint/handoff commits touching `.kilo/` files and `PROJECT_STATUS.md`; the source/test tree is identical to `67f1c5eb` and the full suite recorded there applies; no full re-run was warranted per the state-delta policy.
+
+Work (verification only, no new source behavior):
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at checkpoint `67f1c5eb`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+- `make lint` — clean.
+- `make typecheck` — clean (614 source files).
+
+No genuine gap identified; no additive source warranted. The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered; `socket` address-conversion closed). Documented trivial delegates (`ipaddress.summarize_address_range`, `os.cpu_count`, `decimal` context functions) remain intentionally un-wrapped per the behavioral-helpers-with-validation convention.
+
+Modified files: `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (next task). No `.github/workflows/` changes; no source/test/scaffold/CHANGELOG content changes were warranted.
+
+## Next task
+
+Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`). With the marker at `67f1c5eb` and a clean tree the probe returns rc=1; skip redundant discovery unless the probe shows a real source delta (rc=2 with a source-relevant path) or the tree is dirty with non-handoff changes. Act only on a genuine state delta or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module — re-verify each candidate, since many hits are re-exports, classes, descriptive-naming differences, platform/privileged names, or data/exception constants intentionally outside the behavioral wrapper surface (e.g. `hashlib.algorithms_available`/`algorithms_guaranteed`, `statistics.StatisticsError`); the `hashlib` surface now includes the generic `new` constructor. If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); commit the feature with a descriptive message and advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module, and module `__all__` lists must stay grouped/alphabetically consistent. Do not modify `.github/workflows/`.
+
+---
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). State-delta probe rc=1: clean tree, no source-relevant change since the verified checkpoint `67f1c5eb` (`full_suite_head` also `67f1c5eb`); `git diff --stat 67f1c5eb HEAD` shows only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to `67f1c5eb` and no full-suite re-run is warranted (state-delta policy).
 
