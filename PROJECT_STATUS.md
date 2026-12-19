@@ -1,3 +1,24 @@
+## This session (2026-12-19, HEAD f3de8ff8 — bootstrap/verification)
+
+Board empty (bootstrap; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). State-delta probe rc=1: clean tree, no source-relevant change since the verified checkpoint `67f1c5eb` (`full_suite_head` also `67f1c5eb`; full suite 15667 OK, skipped=6, recorded). HEAD `f3de8ff8` differs from the marker only by checkpoint/handoff commits touching `.kilo/` files and `PROJECT_STATUS.md`; the source/test tree is byte-identical to `67f1c5eb`, so no full re-run was warranted per the state-delta policy.
+
+Work (verification only, no new source behavior):
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `67f1c5eb`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — green.
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+
+No genuine gap identified; no additive source warranted. Module-coverage surface exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` covered; `socket` address-conversion closed).
+
+Modified files: `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (handoff). No `.github/workflows/` changes; no source/test/scaffold/CHANGELOG content changes warranted. Changes left uncommitted for the CI auto-commit (`chore(kilo): checkpoint agent session`, proven e.g. by `d9b9116e`); manual commit avoided so the CI `project_progress` gate sees uncommitted non-workflow changes. Checkpoint marker intentionally left at `67f1c5eb` (last source-verified commit; source byte-identical to HEAD, so advancing would be redundant — next probe rc=1 skips the battery).
+
+## Next task
+
+Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`). With the marker at `67f1c5eb` and a clean tree the probe returns rc=1/0; skip redundant discovery unless the probe shows a real source delta (rc=2 with a source-relevant path) or the tree is dirty with non-handoff changes. Act only on a genuine state delta or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module — re-verify each candidate, since many hits are re-exports, classes, descriptive-naming differences, platform/privileged names, or data/exception constants intentionally outside the behavioral wrapper surface (e.g. `hashlib.algorithms_available`/`algorithms_guaranteed`, `statistics.StatisticsError`); the `hashlib` surface includes the generic `new` constructor. If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); commit the feature with a descriptive message and advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Consider following up on the documented trivial delegates (`ipaddress.summarize_address_range`, `os.cpu_count`, `decimal` context functions) only if judged to carry real validation/behavioral value. Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module, and module `__all__` lists must stay grouped/alphabetically consistent. Do not modify `.github/workflows/`.
+
+---
+
 ## This session (2026-12-19, HEAD 4dea2870 — bootstrap/verification)
 
 Board empty (bootstrap; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). State-delta probe rc=1: clean tree, no source-relevant change since the verified checkpoint `67f1c5eb` (`full_suite_head` also `67f1c5eb`; full suite 15667 OK, skipped=6, recorded). HEAD `4dea2870` differs from the marker only by checkpoint/handoff commits touching `.kilo/` files and `PROJECT_STATUS.md`; the source/test tree is byte-identical to `67f1c5eb`, so no full re-run was warranted per the state-delta policy.

@@ -1,8 +1,8 @@
 # Task for Next Agent
 
-Baseline: HEAD `4dea2870` (CI "checkpoint agent session" commit over verified source `67f1c5eb`; clean tree). `.kilo/last_verified.checkpoint` head is `67f1c5eb`; `full_suite_head` is `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests, OK (skipped=6), recorded at `67f1c5eb`; the source/test tree is byte-identical to `67f1c5eb`, so no source delta and no full-suite re-run was warranted (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+Baseline: HEAD `f3de8ff8` (CI "checkpoint agent session" commit over verified source `67f1c5eb`; clean tree). `.kilo/last_verified.checkpoint` head is `67f1c5eb`; `full_suite_head` is `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests, OK (skipped=6), recorded at `67f1c5eb`; the source/test tree is byte-identical to `67f1c5eb`, so no source delta and no full-suite re-run was warranted (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
 
-## This session (2026-12-19, HEAD 4dea2870 — bootstrap/verification)
+## This session (2026-12-19, HEAD f3de8ff8 — bootstrap/verification)
 
 Board empty (bootstrap; `board_post` to `main` is a self-post and is refused, so this durable file is the handoff). Cheap battery re-confirmed green at current HEAD (no ruff/mypy installed in this env, and none needed — no source change to gate):
 
