@@ -1,3 +1,21 @@
+## This session (2026-12-19, HEAD 408ac1a1)
+
+Board empty (solo session; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=2: HEAD had advanced to `408ac1a1` (the CI checkpoint that landed the prior session's `socket_utils.has_dualstack_ipv6` and `ipaddress_utils.collapse_addresses` wrappers plus their tests, docs, and scaffold re-embed) while the verified checkpoint was stale at `6aa206b6` — a genuine state delta requiring provenance closure, not a manufactured feature or timestamp-only handoff.
+
+Work (verification/provenance closure, no new source behavior):
+- `python tools/verify_state_delta.py --probe` — rc=2 (checkpoint stale vs HEAD).
+- `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean (no exported-but-untested callables); `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python -m unittest discover tests/` — full suite passed (15640 tests, OK, skipped=6), covering the new `has_dualstack_ipv6`/`collapse_addresses` tests.
+- `python tools/verify_state_delta.py --full --record-full-suite` — verification battery passed; checkpoint and `full_suite_head` advanced to `408ac1a1`.
+
+Modified files: `.kilo/last_verified.checkpoint` (advanced to `408ac1a1`), `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (next task). No `.github/workflows/**` changes; no source/test/CHANGELOG/scaffold content changes were warranted.
+
+## Next task (for following agent)
+
+Repository is green on every gate at HEAD `408ac1a1`, with the checkpoint and `full_suite_head` both `408ac1a1` and the full suite (15640 tests, OK, skipped=6) recorded. Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`) and use the probe to skip redundant work when it returns 0/1; act only on a genuine state delta (probe rc=2) or a new gap found by a fresh stdlib-vs-`__all__` diff, not assumption. The systematic diff is clean for `socket` and `ipaddress` (`has_dualstack_ipv6`/`collapse_addresses` closed). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full `python -m unittest discover tests/` passes. Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module, and module `__all__` lists must stay alphabetically ordered (the public-API test enforces it). Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-19, HEAD 6aa206b6)
 
 Board empty (solo session; `board_post` to `main` is a self-post and is refused). Baseline: clean tree before this session; `--probe` returned 1 (clean, no source-relevant delta vs the verified checkpoint `5ea67ced`) and all cheap gates were green (`make lint`, `make typecheck` 614 files, `make audit-contracts` 0, `python tools/scan_untested.py` clean, `python tools/refresh_scaffold.py --check` in sync; `make test` correctly skipped the smoke test). I then ran the systematic stdlib-vs-`__all__` diff the durable handoff sanctioned, filtering for genuinely missing, non-redundant helpers (most diff hits are covered under helper names such as `json.dump` → `write_json`, `itertools.chain` → `chain_iterables`, `shutil.rmtree` → `remove_tree`).
