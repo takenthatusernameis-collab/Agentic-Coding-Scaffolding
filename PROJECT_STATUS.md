@@ -1,6 +1,6 @@
-## This session (2026-12-19, HEAD c247752f)
+## This session (2026-12-19, HEAD 46ad51b1)
 
-Board empty (bootstrap session; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). The state-delta probe returned rc=1: clean working tree, no source-relevant change since the verified checkpoint `67f1c5eb` (`full_suite_head` also `67f1c5eb`; full suite = 15667 tests, OK, skipped=6, recorded). HEAD `c247752f` differs from the marker only by checkpoint/handoff commits touching `.kilo/` files and `PROJECT_STATUS.md`; the source/test tree is identical to `67f1c5eb` and the full suite recorded there applies; no full re-run was warranted per the state-delta policy.
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). The state-delta probe returned rc=1: clean working tree, no source-relevant change since the verified checkpoint `67f1c5eb` (`full_suite_head` also `67f1c5eb`; full suite = 15667 tests, OK, skipped=6, recorded). HEAD `46ad51b1` differs from the marker only by checkpoint/handoff commits touching `.kilo/` files and `PROJECT_STATUS.md`; the source/test tree is identical to `67f1c5eb` and the full suite recorded there applies; no full re-run was warranted per the state-delta policy.
 
 Work (verification only, no new source behavior):
 - `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at checkpoint `67f1c5eb`).
