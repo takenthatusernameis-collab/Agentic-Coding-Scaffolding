@@ -1,3 +1,15 @@
+## This session (2026-12-19, HEAD 2d78ee5c)
+
+Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=2: `make lint` failed on `signal_utils.py` with 3 E501 errors — the `# audit-ignore: InterruptedError` comments added in checkpoint commit `2d78ee5c` pushed three `Raises:` lines past the 100-char limit. This was a genuine regression: the tree was not green at current HEAD despite the prior session's entry claiming clean gates at `40b9e725`.
+
+Work (genuine gap closure, no new API, no behavior change):
+- `signal_utils.py`: wrapped the three over-long `InterruptedError: ... # audit-ignore: InterruptedError` `Raises:` lines (in `sigwaitinfo`, `sigtimedwait`, `sigwait`) onto a 12-space continuation, matching the existing `Raises:` wrapping convention, so each line is under 100 chars.
+- `scaffold.sh`: re-embedded via `make refresh-scaffold` (`signal_utils.py`).
+
+Verification: `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync; `python -m doctest signal_utils.py` — OK; `python -m pytest tests/test_signal_utils.py` — 74 passed. No `.github/workflows/**` changes.
+
+Modified files: `signal_utils.py`, `scaffold.sh` (re-embedded), `PROJECT_STATUS.md` (this entry), `CHANGELOG.md` (prepended maintenance entry).
+
 ## This session (2026-12-19, HEAD 40b9e725)
 
 Board empty (bootstrap session; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=2: genuine state delta — `signal_utils.py` and `tests/test_signal_utils.py` diverged from verified checkpoint `8e586537` and their `scaffold.sh` embeds were stale (`refresh_scaffold --check` reported 2 stale copies; `tests.test_scaffold_sync` failed). The `signal_utils` extension (13 new signal wrappers plus `_require_signal_set`/`_require_timeout` validators, with tests) was already committed in intervening checkpoint commits; this session closed the remaining gaps.

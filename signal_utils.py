@@ -439,7 +439,8 @@ def sigwaitinfo(
         TypeError: If ``sigset`` is malformed.
         ValueError: If ``sigset`` is empty or contains an invalid signal.
         AttributeError: If the platform lacks ``sigwaitinfo``.
-        InterruptedError: If a signal arrives that is not in ``sigset``.  # audit-ignore: InterruptedError
+        InterruptedError: If a signal arrives that is not in
+            ``sigset``.  # audit-ignore: InterruptedError
     """
     validated = _require_signal_set(sigset)
     if not hasattr(signal, "sigwaitinfo"):
@@ -466,7 +467,8 @@ def sigtimedwait(
         ValueError: If ``sigset`` is empty or contains an invalid signal, or
             ``timeout`` is negative or non-finite.
         AttributeError: If the platform lacks ``sigtimedwait``.
-        InterruptedError: If a signal arrives that is not in ``sigset``.  # audit-ignore: InterruptedError
+        InterruptedError: If a signal arrives that is not in
+            ``sigset``.  # audit-ignore: InterruptedError
     """
     validated = _require_signal_set(sigset)
     limit = _require_timeout(timeout, "timeout", allow_none=False)
@@ -489,7 +491,8 @@ def sigwait(sigset: Iterable[int]) -> int:
         TypeError: If ``sigset`` is malformed.
         ValueError: If ``sigset`` is empty or contains an invalid signal.
         AttributeError: If the platform lacks ``sigwait``.
-        InterruptedError: If a signal arrives that is not in ``sigset``.  # audit-ignore: InterruptedError
+        InterruptedError: If a signal arrives that is not in
+            ``sigset``.  # audit-ignore: InterruptedError
     """
     validated = _require_signal_set(sigset)
     if not hasattr(signal, "sigwait"):

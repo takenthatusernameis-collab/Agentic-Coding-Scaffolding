@@ -97540,6 +97540,14 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Maintenance — fixed `make lint` E501 regressions in `signal_utils.py` (`signal_utils.py`, `scaffold.sh`).** The `# audit-ignore: InterruptedError` triage comments added to three `Raises:` entries (`sigwaitinfo`, `sigtimedwait`, `sigwait`) pushed those lines past the 100-char limit, failing `make lint`. Wrapped each onto a 12-space continuation matching the existing `Raises:` convention so every line is under 100 chars. No behavior change; the six `# audit-ignore:` suppressions remain intact and `make audit-contracts` reports 0 issues. Re-embedded via `make refresh-scaffold`.
+- **Files changed:** `signal_utils.py`, `scaffold.sh` (re-embedded).
+- **Defect class:** maintenance/regression (lint gate red on docstring line length; no runtime behavior change).
+- **Validation:** `make lint` — clean; `make typecheck` — Success: no issues found in 614 source files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; `python -m doctest signal_utils.py` — OK; `python -m pytest tests/test_signal_utils.py` — 74 passed. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `signal_utils` signal wrappers added (`signal_utils.py`, `tests/test_signal_utils.py`).** Extended signal coverage with validated wrappers around :func:`signal.setitimer`, :func:`signal.getitimer`, :func:`signal.siginterrupt`, :func:`signal.sigpending`, :func:`signal.sigwaitinfo`, :func:`signal.sigtimedwait`, :func:`signal.sigwait`, :func:`signal.pthread_sigmask`, :func:`signal.pthread_kill`, :func:`signal.raise_signal`, :func:`signal.set_wakeup_fd`, and :func:`signal.pidfd_send_signal`, plus the shared validators `_require_signal_set` and `_require_timeout`. Each validates its arguments (rejecting ``bool`` where an int is required, non-finite or negative timeouts, empty signal sets, invalid signal numbers, and non-string/bytes/``None`` siginfo payloads) raising ``TypeError`` or ``ValueError`` before delegating; unavailable platform functions raise ``AttributeError`` (or ``NotImplementedError`` for ``pidfd_send_signal``). All thirteen are listed in `__all__` with hermetic doctests and covered by new `TestSetitimer`, `TestGetitimer`, `TestSiginterrupt`, `TestSigpending`, `TestWaitFunctions`, `TestPthreadSigmask`, `TestPthreadKill`, `TestRaiseSignal`, `TestSetWakeupFd`, and `TestPidfdSendSignal` classes plus `TestRealSignalPaths` exercising the real platform where safe. Updated `README.md` signal_utils prose and prepended this entry.
 - **Functions added:** `signal_utils.setitimer`, `signal_utils.getitimer`, `signal_utils.siginterrupt`, `signal_utils.sigpending`, `signal_utils.sigwaitinfo`, `signal_utils.sigtimedwait`, `signal_utils.sigwait`, `signal_utils.pthread_sigmask`, `signal_utils.pthread_kill`, `signal_utils.raise_signal`, `signal_utils.set_wakeup_fd`, `signal_utils.pidfd_send_signal`.
 - **Tests:** `tests/test_signal_utils.py` — added the ten new test classes and imported the new helpers.
@@ -170177,7 +170185,8 @@ def sigwaitinfo(
         TypeError: If ``sigset`` is malformed.
         ValueError: If ``sigset`` is empty or contains an invalid signal.
         AttributeError: If the platform lacks ``sigwaitinfo``.
-        InterruptedError: If a signal arrives that is not in ``sigset``.  # audit-ignore: InterruptedError
+        InterruptedError: If a signal arrives that is not in
+            ``sigset``.  # audit-ignore: InterruptedError
     """
     validated = _require_signal_set(sigset)
     if not hasattr(signal, "sigwaitinfo"):
@@ -170204,7 +170213,8 @@ def sigtimedwait(
         ValueError: If ``sigset`` is empty or contains an invalid signal, or
             ``timeout`` is negative or non-finite.
         AttributeError: If the platform lacks ``sigtimedwait``.
-        InterruptedError: If a signal arrives that is not in ``sigset``.  # audit-ignore: InterruptedError
+        InterruptedError: If a signal arrives that is not in
+            ``sigset``.  # audit-ignore: InterruptedError
     """
     validated = _require_signal_set(sigset)
     limit = _require_timeout(timeout, "timeout", allow_none=False)
@@ -170227,7 +170237,8 @@ def sigwait(sigset: Iterable[int]) -> int:
         TypeError: If ``sigset`` is malformed.
         ValueError: If ``sigset`` is empty or contains an invalid signal.
         AttributeError: If the platform lacks ``sigwait``.
-        InterruptedError: If a signal arrives that is not in ``sigset``.  # audit-ignore: InterruptedError
+        InterruptedError: If a signal arrives that is not in
+            ``sigset``.  # audit-ignore: InterruptedError
     """
     validated = _require_signal_set(sigset)
     if not hasattr(signal, "sigwait"):
