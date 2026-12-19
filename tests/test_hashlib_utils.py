@@ -10,6 +10,7 @@ from hashlib_utils import (
     file_digest,
     file_hash,
     md5_hash,
+    new,
     pbkdf2_hmac,
     scrypt,
     sha1_hash,
@@ -186,6 +187,58 @@ class TestFileDigest(unittest.TestCase):
                 file_digest(fh, algorithm=123)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             file_digest(object())  # type: ignore[arg-type]
+
+
+class TestHashlibNew(unittest.TestCase):
+    def test_matches_re_exported_constructors(self):
+        data = b"agentic scaffolding"
+        for name in (
+            "md5",
+            "sha1",
+            "sha224",
+            "sha256",
+            "sha384",
+            "sha512",
+            "sha3_224",
+            "sha3_256",
+            "sha3_384",
+            "sha3_512",
+            "blake2b",
+            "blake2s",
+        ):
+            self.assertEqual(
+                new(name, data).hexdigest(),
+                getattr(hashlib, name)(data).hexdigest(),
+                name,
+            )
+
+    def test_supports_algorithm_specific_options(self):
+        self.assertEqual(
+            new("blake2b", digest_size=16).hexdigest(),
+            hashlib.blake2b(digest_size=16).hexdigest(),
+        )
+        self.assertEqual(
+            new("blake2b", b"abc", digest_size=16).hexdigest(),
+            hashlib.blake2b(b"abc", digest_size=16).hexdigest(),
+        )
+
+    def test_optional_initial_data_and_update(self):
+        self.assertEqual(new("sha256").hexdigest(), hashlib.sha256().hexdigest())
+        handle = new("sha256")
+        handle.update(b"abc")
+        self.assertEqual(handle.hexdigest(), hashlib.sha256(b"abc").hexdigest())
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            new(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            new("sha256", "abc")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            new("sha256", 123)  # type: ignore[arg-type]
+
+    def test_value_error_for_unknown_algorithm(self):
+        with self.assertRaises(ValueError):
+            new("nosuchhash")
 
 
 class TestPbkdf2Hmac(unittest.TestCase):

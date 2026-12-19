@@ -62775,6 +62775,45 @@ def blake2s_hash(data: bytes, **kwargs) -> bytes:
     return _hash_callable(blake2s, data, **kwargs)
 
 
+def new(name: str, data: bytes | None = None, **kwargs: Any) -> Any:
+    """Create a hash object for the named algorithm.
+
+    This is the generic counterpart to the re-exported constructors
+    (:func:`md5`, :func:`sha256`, and friends) and supports algorithms and
+    constructor options that have no dedicated helper here, such as
+    ``"blake2b"`` with a custom ``digest_size``.
+
+    Args:
+        name: Canonical algorithm name (for example ``"sha256"``).
+        data: Optional initial data; must be bytes-like when provided.
+        **kwargs: Algorithm-specific constructor arguments forwarded to
+            :func:`hashlib.new` (for example ``digest_size`` for BLAKE2).
+
+    Returns:
+        A hash object supporting the usual ``update``, ``digest``, and
+        ``hexdigest`` methods.
+
+    Raises:
+        TypeError: If *name* is not a string or *data* is not bytes-like.
+        ValueError: If *name* is not a supported hash algorithm.  # audit-ignore: ValueError
+
+    Examples:
+        >>> new("sha256", b"abc").hexdigest()
+        'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+        >>> new("blake2b", digest_size=16).hexdigest() == hashlib.blake2b(
+        ...     digest_size=16
+        ... ).hexdigest()
+        True
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a string")
+    if data is not None:
+        _ensure_bytes(data)
+    if data is None:
+        return hashlib.new(name, **kwargs)
+    return hashlib.new(name, data, **kwargs)
+
+
 def file_hash(path: str, algorithm: str = "sha256", chunk_size: int = 8192) -> bytes:
     """Compute hash of file contents using ``algorithm``.
 
@@ -63046,6 +63085,7 @@ __all__ = [
     "sha3_512",
     "blake2b",
     "blake2s",
+    "new",
     "md5_hash",
     "sha1_hash",
     "sha224_hash",
@@ -63079,6 +63119,7 @@ from hashlib_utils import (
     file_digest,
     file_hash,
     md5_hash,
+    new,
     pbkdf2_hmac,
     scrypt,
     sha1_hash,
@@ -63255,6 +63296,58 @@ class TestFileDigest(unittest.TestCase):
                 file_digest(fh, algorithm=123)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             file_digest(object())  # type: ignore[arg-type]
+
+
+class TestHashlibNew(unittest.TestCase):
+    def test_matches_re_exported_constructors(self):
+        data = b"agentic scaffolding"
+        for name in (
+            "md5",
+            "sha1",
+            "sha224",
+            "sha256",
+            "sha384",
+            "sha512",
+            "sha3_224",
+            "sha3_256",
+            "sha3_384",
+            "sha3_512",
+            "blake2b",
+            "blake2s",
+        ):
+            self.assertEqual(
+                new(name, data).hexdigest(),
+                getattr(hashlib, name)(data).hexdigest(),
+                name,
+            )
+
+    def test_supports_algorithm_specific_options(self):
+        self.assertEqual(
+            new("blake2b", digest_size=16).hexdigest(),
+            hashlib.blake2b(digest_size=16).hexdigest(),
+        )
+        self.assertEqual(
+            new("blake2b", b"abc", digest_size=16).hexdigest(),
+            hashlib.blake2b(b"abc", digest_size=16).hexdigest(),
+        )
+
+    def test_optional_initial_data_and_update(self):
+        self.assertEqual(new("sha256").hexdigest(), hashlib.sha256().hexdigest())
+        handle = new("sha256")
+        handle.update(b"abc")
+        self.assertEqual(handle.hexdigest(), hashlib.sha256(b"abc").hexdigest())
+
+    def test_type_errors(self):
+        with self.assertRaises(TypeError):
+            new(123)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            new("sha256", "abc")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            new("sha256", 123)  # type: ignore[arg-type]
+
+    def test_value_error_for_unknown_algorithm(self):
+        with self.assertRaises(ValueError):
+            new("nosuchhash")
 
 
 class TestPbkdf2Hmac(unittest.TestCase):
@@ -97540,6 +97633,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `hashlib_utils.new()` generic constructor added (`hashlib_utils.py`, `tests/test_hashlib_utils.py`, `README.md`).** Added a validated wrapper around :func:`hashlib.new` that creates a hash object for an arbitrary algorithm and constructor options, filling the gap left by the re-exported constructors and the `*_hash` helpers. `new(name, data=None, **kwargs)` validates *name* is a string and *data* is bytes-like when provided, then delegates; when *data* is `None` it forwards only the keyword arguments (because `hashlib.new` interprets an explicit `None` as the buffer for BLAKE2). It raises `TypeError` for a non-string name or non-bytes-like data and propagates the stdlib `ValueError` for an unsupported algorithm. Listed in `__all__` with a hermetic doctest and covered by `TestHashlibNew` (all re-exported constructors, BLAKE2 `digest_size` with/without initial data, optional data and incremental `update`, `TypeError` paths, and unknown-algorithm `ValueError`). Updated `README.md` hashlib index/prose. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
+- **Functions added:** `hashlib_utils.new`.
+- **Tests:** `tests/test_hashlib_utils.py` — added `TestHashlibNew` (5 tests); imported the new helper.
+- **Documentation:** `README.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrapper; no behavior change to any existing caller).
+- **Validation:** `python -m doctest hashlib_utils.py` — OK; `python -m unittest tests.test_hashlib_utils` — 33 passed; `make lint` — clean; `make typecheck` — clean (614 files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m unittest discover tests/` — green. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `socket_utils.inet_pton()` and `socket_utils.inet_ntop()` documented (`socket_utils.py`, `README.md`, `CHANGELOG.md`, `scaffold.sh` re-embed).** The wrappers added in commit `187264f2` — validated around :func:`socket.inet_pton` and :func:`socket.inet_ntop` with family checks (`AF_INET`/`AF_INET6`), exact packed-length validation (4 bytes for IPv4, 16 for IPv6), and propagation of the stdlib :exc:`OSError` for an invalid address — are now documented. `README.md`'s socket_utils line now lists `inet_pton` and `inet_ntop`, and this entry closes the documentation gap left by the feature commit. This session also added `# audit-ignore: OSError` to the two `Raises:` clauses because `make audit-contracts` flagged that the wrappers document a delegating `OSError` they do not raise directly (the stdlib does). No runtime behavior change. Validation: `make audit-contracts` — 0 issues; `python -m doctest socket_utils.py` — OK; `python -m pytest tests/test_socket_utils.py` — 148 passed, 19 subtests; `make lint` clean; `make typecheck` clean; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync after re-embed; full `python -m unittest discover tests/` — 15662 tests, OK (skipped=6). No `.github/workflows/**` changes.
 
 ## Unreleased
@@ -100312,7 +100415,7 @@ timezone_utils.py          # Time zone utilities (IANA lookups, conversion, form
 cli_utils.py               # Command-line interface utilities (argparse parser, argument parsing, exit-code wrapping)
 hash_utils.py              # Hashing and checksum utilities (MD5, SHA1, SHA224, SHA256, SHA384, SHA512, CRC32, file hashing)
 hmac_utils.py              # HMAC-based message authentication utilities (MD5, SHA1, SHA256, SHA512) with constant-time verification
-hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2, PBKDF2, scrypt, SHAKE, file_digest)
+hashlib_utils.py           # Hash utilities wrapping hashlib (MD5, SHA1, SHA256, SHA512, SHA3, BLAKE2, generic new constructor, PBKDF2, scrypt, SHAKE, file_digest)
 platform_utils.py          # Platform utilities wrapping the standard library platform module (system, release, version, machine, processor, node, python build info, architecture, libc, mac version)
 signal_utils.py            # Signal utilities wrapping the standard library signal module
 http_client_utils.py       # Utilities wrapping the standard library http.client module (HTTPConnection, HTTPSConnection, HTTPResponse, HTTPException, BadStatusLine, CannotSendRequest, IncompleteRead, ResponseNotReady, create_connection, get)
@@ -101118,7 +101221,7 @@ The project includes HMAC-based message authentication utilities in `hmac_utils.
 
 ## Hashlib Utilities Module
 
-The project includes hash utilities in `hashlib_utils.py` wrapping the standard library `hashlib` module: `md5_hash`, `sha1_hash`, `sha256_hash`, `sha512_hash`, `sha3_256_hash`, `sha3_512_hash`, `blake2b_hash`, and `blake2s_hash` compute digests of bytes-like input, `pbkdf2_hmac` derives keys with PBKDF2-HMAC, `scrypt` derives memory-hard keys, and `shake_128`/`shake_256` produce extensible-output-function (XOF) bytes. `file_hash` computes the digest of file contents using a specified algorithm with chunked reading. All functions validate inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_hashlib_utils.py`.
+The project includes hash utilities in `hashlib_utils.py` wrapping the standard library `hashlib` module: `md5_hash`, `sha1_hash`, `sha256_hash`, `sha512_hash`, `sha3_256_hash`, `sha3_512_hash`, `blake2b_hash`, and `blake2s_hash` compute digests of bytes-like input, `pbkdf2_hmac` derives keys with PBKDF2-HMAC, `scrypt` derives memory-hard keys, and `shake_128`/`shake_256` produce extensible-output-function (XOF) bytes. `new` is the generic constructor for algorithms and options not bound to a dedicated helper (for example `new("blake2b", digest_size=16)`). `file_hash` computes the digest of file contents using a specified algorithm with chunked reading. All functions validate inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_hashlib_utils.py`.
 
 ## Platform Utilities Module
 

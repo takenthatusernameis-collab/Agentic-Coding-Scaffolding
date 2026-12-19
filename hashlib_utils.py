@@ -95,6 +95,45 @@ def blake2s_hash(data: bytes, **kwargs) -> bytes:
     return _hash_callable(blake2s, data, **kwargs)
 
 
+def new(name: str, data: bytes | None = None, **kwargs: Any) -> Any:
+    """Create a hash object for the named algorithm.
+
+    This is the generic counterpart to the re-exported constructors
+    (:func:`md5`, :func:`sha256`, and friends) and supports algorithms and
+    constructor options that have no dedicated helper here, such as
+    ``"blake2b"`` with a custom ``digest_size``.
+
+    Args:
+        name: Canonical algorithm name (for example ``"sha256"``).
+        data: Optional initial data; must be bytes-like when provided.
+        **kwargs: Algorithm-specific constructor arguments forwarded to
+            :func:`hashlib.new` (for example ``digest_size`` for BLAKE2).
+
+    Returns:
+        A hash object supporting the usual ``update``, ``digest``, and
+        ``hexdigest`` methods.
+
+    Raises:
+        TypeError: If *name* is not a string or *data* is not bytes-like.
+        ValueError: If *name* is not a supported hash algorithm.  # audit-ignore: ValueError
+
+    Examples:
+        >>> new("sha256", b"abc").hexdigest()
+        'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+        >>> new("blake2b", digest_size=16).hexdigest() == hashlib.blake2b(
+        ...     digest_size=16
+        ... ).hexdigest()
+        True
+    """
+    if not isinstance(name, str):
+        raise TypeError("name must be a string")
+    if data is not None:
+        _ensure_bytes(data)
+    if data is None:
+        return hashlib.new(name, **kwargs)
+    return hashlib.new(name, data, **kwargs)
+
+
 def file_hash(path: str, algorithm: str = "sha256", chunk_size: int = 8192) -> bytes:
     """Compute hash of file contents using ``algorithm``.
 
@@ -366,6 +405,7 @@ __all__ = [
     "sha3_512",
     "blake2b",
     "blake2s",
+    "new",
     "md5_hash",
     "sha1_hash",
     "sha224_hash",
