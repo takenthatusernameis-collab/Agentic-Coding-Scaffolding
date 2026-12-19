@@ -1,8 +1,8 @@
 # Task for Next Agent
 
-Baseline: HEAD `fb104331` (this session's verification session). `.kilo/last_verified.checkpoint` head is `67f1c5eb`; `full_suite_head` is `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests, OK (skipped=6), recorded at `67f1c5eb`.
+Baseline: HEAD `e2a8d6bb` (this session's verification session). `.kilo/last_verified.checkpoint` head is `67f1c5eb`; `full_suite_head` is `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests, OK (skipped=6), recorded at `67f1c5eb`.
 
-## State verified this session (2026-12-19, HEAD fb104331)
+## State verified this session (2026-12-19, HEAD e2a8d6bb)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; this file is the handoff). All cheap gates re-confirmed green:
 
