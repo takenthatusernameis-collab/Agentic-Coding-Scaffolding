@@ -5290,3 +5290,22 @@ Verification: `python -m doctest hashlib_utils.py` — OK; `python -m unittest t
 ## Next task (for following agent)
 
 The tree is clean and verified at `67f1c5eb` (feature commit), with `.kilo/last_verified.checkpoint` and `full_suite_head` both at `67f1c5eb`; do not manufacture a feature or a timestamp-only handoff. Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`) and advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only if a source/test delta appears or the checkpoint has moved. The `hashlib` surface now includes the generic `new` constructor; any further gap should be found by a targeted stdlib-vs-`__all__` diff on a specific high-value module (re-verifying each candidate, since many hits are re-exports, classes, or descriptive-naming differences). If a new gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated). Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module, and module `__all__` lists must stay grouped/alphabetically consistent. Do not modify `.github/workflows/**`.
+
+## This session
+
+Followed the durable handoff in `.kilo/next_task.md`: re-ran the cheap gates on HEAD `52b56711` (docs-only over verified source `67f1c5eb`, clean tree) and acted only on the probe result. No genuine state delta or `stdlib`-vs-`__all__` gap surfaced (surface sweep over the `*_utils` wrappers found no additive work), so no source/test/scaffold/CHANGELOG changes were warranted — consistent with the anti-manufacture rule.
+
+Verification this session (all green):
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified source tree unchanged since `67f1c5eb`).
+- `make lint` — clean.
+- `make typecheck` — clean (614 source files).
+- `make audit-contracts` — 0 issues.
+- `python tools/scan_untested.py` — clean.
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python -m unittest discover tests/` — OK (skipped=6), re-confirmed at HEAD `52b56711`; source/test tree identical to `67f1c5eb`.
+
+Modified files (this session): `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (handoff docs, baseline advanced to `52b56711`). No `.github/workflows/` changes.
+
+## Next task (for following agent)
+
+Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`); with a clean tree and marker at HEAD the probe returns rc=1, so skip redundant discovery unless the probe shows a real source delta (rc=2 with a source-relevant path). Act only on a genuine state delta or a new gap found by a targeted `stdlib`-vs-`__all__` diff on a specific high-value module (re-verify each candidate; many hits are re-exports, classes, naming differences, or platform/privileged/data constants outside the behavioral wrapper surface). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated); commit the feature and advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Do not modify `.github/workflows/`.
