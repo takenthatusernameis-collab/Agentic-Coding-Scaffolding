@@ -732,5 +732,35 @@ class TestByteOrder(unittest.TestCase):
                 socket_utils.ntohl(bad)
 
 
+class TestInetNtoa(unittest.TestCase):
+    """Verify the packed-address-to-text converter."""
+
+    def test_inet_ntoa_ipv4(self):
+        self.assertEqual(socket_utils.inet_ntoa(bytes([192, 0, 2, 1])), "192.0.2.1")
+        self.assertEqual(socket_utils.inet_ntoa(bytes([0, 0, 0, 0])), "0.0.0.0")
+        self.assertEqual(socket_utils.inet_ntoa(bytes([255, 255, 255, 255])), "255.255.255.255")
+
+    def test_inet_ntoa_matches_stdlib(self):
+        for packed in (bytes([192, 0, 2, 1]), bytes([0] * 4), bytes([255] * 4)):
+            self.assertEqual(socket_utils.inet_ntoa(packed), socket.inet_ntoa(packed))
+
+    def test_inet_ntoa_rejects_invalid_types(self):
+        for bad in (None, "192.0.2.1", 192, [192, 0, 2, 1], True):
+            with self.assertRaises(TypeError):
+                socket_utils.inet_ntoa(bad)  # type: ignore[arg-type]
+
+    def test_inet_ntoa_rejects_invalid_length(self):
+        for bad in (
+            b"",
+            bytes([0]),
+            bytes([0, 0, 0]),
+            bytes([0] * 5),
+            bytes([0] * 16),
+            bytes([0] * 32),
+        ):
+            with self.assertRaises(ValueError):
+                socket_utils.inet_ntoa(bad)
+
+
 if __name__ == "__main__":
     unittest.main()

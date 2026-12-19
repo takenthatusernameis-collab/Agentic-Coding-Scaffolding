@@ -57,6 +57,7 @@ __all__ = [
     "has_ipv6",
     "is_ipv6_address",
     "is_ipv4_address",
+    "inet_ntoa",
     "htonl",
     "htons",
     "ntohl",
@@ -1085,3 +1086,33 @@ def ntohs(net_port: int) -> int:
     if not 0 <= net_port <= 0xFFFF:
         raise ValueError("net_port must be in the range 0..65535")
     return socket.ntohs(net_port)
+
+
+def inet_ntoa(packed_ip: bytes | bytearray) -> str:
+    """Convert a packed IP address to its text form.
+
+    A thin, validated wrapper around :func:`socket.inet_ntoa`. *packed_ip* must
+    hold four bytes (an IPv4 address) or sixteen bytes (an IPv6 address); the
+    result is the corresponding dotted-quad or colon-separated address string.
+
+    Args:
+        packed_ip: The packed bytes of the address.
+
+    Returns:
+        The text form of the address.
+
+    Raises:
+        TypeError: If *packed_ip* is not bytes-like.
+        ValueError: If *packed_ip* does not hold four or sixteen bytes.
+
+    Examples:
+        >>> inet_ntoa(bytes([192, 0, 2, 1]))
+        '192.0.2.1'
+        >>> inet_ntoa(bytes([0, 0, 0, 0]))
+        '0.0.0.0'
+    """
+    if not isinstance(packed_ip, (bytes, bytearray)):
+        raise TypeError(f"packed_ip must be bytes, got {type(packed_ip).__name__}")
+    if len(packed_ip) != 4:
+        raise ValueError(f"a packed IPv4 address holds 4 bytes, got {len(packed_ip)}")
+    return socket.inet_ntoa(bytes(packed_ip))

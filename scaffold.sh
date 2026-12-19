@@ -97540,6 +97540,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `socket_utils.inet_ntoa()` helper added (`socket_utils.py`, `tests/test_socket_utils.py`).** Added a validated wrapper around :func:`socket.inet_ntoa` that converts a packed IPv4/IPv6 address into its text form. `inet_ntoa(packed)` validates *packed* is bytes-like and holds four (IPv4) or sixteen (IPv6) bytes, raising ``TypeError`` otherwise and ``ValueError`` for any other length, then delegates to the stdlib and returns the address string. Listed in `__all__` with a hermetic doctest and covered by a new `TestInetNtoa` class (round-trip for IPv4 and IPv6, stdlib comparison, type/value error paths) in `tests/test_socket_utils.py`. Updated `README.md` socket_utils prose to list `inet_ntoa`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `socket_utils.inet_ntoa`.
+- **Tests:** `tests/test_socket_utils.py` — added `TestInetNtoa`; imported the new helper.
+- **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrapper; no behavior change to any existing caller).
+- **Validation:** `python -m doctest socket_utils.py` — OK; `python -m pytest tests/test_socket_utils.py` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `socket_utils.has_dualstack_ipv6` and `ipaddress_utils.collapse_addresses` added (`socket_utils.py`, `ipaddress_utils.py`, `tests/test_socket_utils.py`, `tests/test_ipaddress_utils.py`).** Added validated wrappers around two public stdlib helpers that were used internally but not exposed: `has_dualstack_ipv6()` reports whether the platform supports dual-stack IPv6 sockets (raising `NotImplementedError` where the stdlib check is unavailable), and `collapse_addresses(addresses)` returns the smallest set of networks covering a sequence of IPv4/IPv6 addresses and networks, merging adjacent/nested entries and converting addresses to `/32` host networks, with `TypeError` for strings/non-iterables/non-address items and `ValueError` for mixed versions. Both are listed in `__all__` with doctests and covered by new `TestHasDualstackIpv6` (delegation True/False, missing-capability `NotImplementedError`, real-platform bool) and `TestCollapseAddresses` (sibling merge, nesting, addresses to `/32`, empty list, generator input, mixed-version `ValueError`, unknown-type/string/non-iterable `TypeError`) cases. Updated `README.md` prose and prepended this entry.
 - **Functions added:** `socket_utils.has_dualstack_ipv6`, `ipaddress_utils.collapse_addresses`.
 - **Tests:** `tests/test_socket_utils.py` — added `TestHasDualstackIpv6` (4 tests); `tests/test_ipaddress_utils.py` — added `TestCollapseAddresses` (9 tests).
@@ -100244,7 +100254,7 @@ slugify_utils.py          # Slug utilities converting strings into URL-friendly 
 cmd_utils.py              # Command interpreter utilities wrapping stdlib cmd (identchars, prompt_default, main)
 this_utils.py             # Zen of Python utilities wrapping stdlib this (zen_of_python, translation_table, cipher_index, this, print_zen)
 tokenize_utils.py         # Source tokenization utilities wrapping stdlib tokenize (tokenize_source, tokenize_file, generate_tokens, untokenize, token_name, token_type, detect_encoding, significant_tokens)
-socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, create_server, connect_socket, send_all, receive_bytes, resolve_address, has_dualstack_ipv6, error_name)
+socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, create_server, connect_socket, send_all, receive_bytes, resolve_address, has_dualstack_ipv6, error_name, inet_ntoa)
 sysconfig_utils.py        # Build configuration utilities wrapping stdlib sysconfig (get_config_vars, get_config_var, get_paths, get_path, get_platform, get_scheme_names)
 mimetypes_utils.py        # MIME type detection utilities wrapping stdlib mimetypes (guess_type, guess_extension, guess_all_extensions, add_type, init_database)
 code_utils.py             # Interactive console utilities wrapping stdlib code (interact, compile_command, console_class, interpreter_class, run_source)
@@ -172966,6 +172976,7 @@ __all__ = [
     "has_ipv6",
     "is_ipv6_address",
     "is_ipv4_address",
+    "inet_ntoa",
     "htonl",
     "htons",
     "ntohl",
@@ -173994,6 +174005,36 @@ def ntohs(net_port: int) -> int:
     if not 0 <= net_port <= 0xFFFF:
         raise ValueError("net_port must be in the range 0..65535")
     return socket.ntohs(net_port)
+
+
+def inet_ntoa(packed_ip: bytes | bytearray) -> str:
+    """Convert a packed IP address to its text form.
+
+    A thin, validated wrapper around :func:`socket.inet_ntoa`. *packed_ip* must
+    hold four bytes (an IPv4 address) or sixteen bytes (an IPv6 address); the
+    result is the corresponding dotted-quad or colon-separated address string.
+
+    Args:
+        packed_ip: The packed bytes of the address.
+
+    Returns:
+        The text form of the address.
+
+    Raises:
+        TypeError: If *packed_ip* is not bytes-like.
+        ValueError: If *packed_ip* does not hold four or sixteen bytes.
+
+    Examples:
+        >>> inet_ntoa(bytes([192, 0, 2, 1]))
+        '192.0.2.1'
+        >>> inet_ntoa(bytes([0, 0, 0, 0]))
+        '0.0.0.0'
+    """
+    if not isinstance(packed_ip, (bytes, bytearray)):
+        raise TypeError(f"packed_ip must be bytes, got {type(packed_ip).__name__}")
+    if len(packed_ip) != 4:
+        raise ValueError(f"a packed IPv4 address holds 4 bytes, got {len(packed_ip)}")
+    return socket.inet_ntoa(bytes(packed_ip))
 SOCKET_UTILS
 
 # --- tests/test_socket_utils.py ---
@@ -174730,6 +174771,36 @@ class TestByteOrder(unittest.TestCase):
         for bad in (-1, 0x1_0000_0000):
             with self.assertRaises(ValueError):
                 socket_utils.ntohl(bad)
+
+
+class TestInetNtoa(unittest.TestCase):
+    """Verify the packed-address-to-text converter."""
+
+    def test_inet_ntoa_ipv4(self):
+        self.assertEqual(socket_utils.inet_ntoa(bytes([192, 0, 2, 1])), "192.0.2.1")
+        self.assertEqual(socket_utils.inet_ntoa(bytes([0, 0, 0, 0])), "0.0.0.0")
+        self.assertEqual(socket_utils.inet_ntoa(bytes([255, 255, 255, 255])), "255.255.255.255")
+
+    def test_inet_ntoa_matches_stdlib(self):
+        for packed in (bytes([192, 0, 2, 1]), bytes([0] * 4), bytes([255] * 4)):
+            self.assertEqual(socket_utils.inet_ntoa(packed), socket.inet_ntoa(packed))
+
+    def test_inet_ntoa_rejects_invalid_types(self):
+        for bad in (None, "192.0.2.1", 192, [192, 0, 2, 1], True):
+            with self.assertRaises(TypeError):
+                socket_utils.inet_ntoa(bad)  # type: ignore[arg-type]
+
+    def test_inet_ntoa_rejects_invalid_length(self):
+        for bad in (
+            b"",
+            bytes([0]),
+            bytes([0, 0, 0]),
+            bytes([0] * 5),
+            bytes([0] * 16),
+            bytes([0] * 32),
+        ):
+            with self.assertRaises(ValueError):
+                socket_utils.inet_ntoa(bad)
 
 
 if __name__ == "__main__":

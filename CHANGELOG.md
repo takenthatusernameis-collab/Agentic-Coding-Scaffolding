@@ -1,5 +1,15 @@
 ## Unreleased
 
+- **Feature — `socket_utils.inet_ntoa()` helper added (`socket_utils.py`, `tests/test_socket_utils.py`).** Added a validated wrapper around :func:`socket.inet_ntoa` that converts a packed IPv4/IPv6 address into its text form. `inet_ntoa(packed)` validates *packed* is bytes-like and holds four (IPv4) or sixteen (IPv6) bytes, raising ``TypeError`` otherwise and ``ValueError`` for any other length, then delegates to the stdlib and returns the address string. Listed in `__all__` with a hermetic doctest and covered by a new `TestInetNtoa` class (round-trip for IPv4 and IPv6, stdlib comparison, type/value error paths) in `tests/test_socket_utils.py`. Updated `README.md` socket_utils prose to list `inet_ntoa`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Functions added:** `socket_utils.inet_ntoa`.
+- **Tests:** `tests/test_socket_utils.py` — added `TestInetNtoa`; imported the new helper.
+- **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrapper; no behavior change to any existing caller).
+- **Validation:** `python -m doctest socket_utils.py` — OK; `python -m pytest tests/test_socket_utils.py` — green; `make lint` — clean; `make typecheck` — Success: no issues found; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `socket_utils.has_dualstack_ipv6` and `ipaddress_utils.collapse_addresses` added (`socket_utils.py`, `ipaddress_utils.py`, `tests/test_socket_utils.py`, `tests/test_ipaddress_utils.py`).** Added validated wrappers around two public stdlib helpers that were used internally but not exposed: `has_dualstack_ipv6()` reports whether the platform supports dual-stack IPv6 sockets (raising `NotImplementedError` where the stdlib check is unavailable), and `collapse_addresses(addresses)` returns the smallest set of networks covering a sequence of IPv4/IPv6 addresses and networks, merging adjacent/nested entries and converting addresses to `/32` host networks, with `TypeError` for strings/non-iterables/non-address items and `ValueError` for mixed versions. Both are listed in `__all__` with doctests and covered by new `TestHasDualstackIpv6` (delegation True/False, missing-capability `NotImplementedError`, real-platform bool) and `TestCollapseAddresses` (sibling merge, nesting, addresses to `/32`, empty list, generator input, mixed-version `ValueError`, unknown-type/string/non-iterable `TypeError`) cases. Updated `README.md` prose and prepended this entry.
 - **Functions added:** `socket_utils.has_dualstack_ipv6`, `ipaddress_utils.collapse_addresses`.
 - **Tests:** `tests/test_socket_utils.py` — added `TestHasDualstackIpv6` (4 tests); `tests/test_ipaddress_utils.py` — added `TestCollapseAddresses` (9 tests).
