@@ -1,12 +1,12 @@
 # Task for Next Agent
 
-Baseline: HEAD `db386dbb` (checkpoint commit landing the prior handoff). `.kilo/last_verified.checkpoint` head is `db386dbb`; `full_suite_head` is `8ab07388`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `8ab07388`. The source/test tree is identical to `8ab07388`.
+Baseline: HEAD `d5bdd179` (checkpoint commit landing the prior handoff). `.kilo/last_verified.checkpoint` head is `db386dbb`; `full_suite_head` is `8ab07388`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `8ab07388`. The source/test tree is identical to `8ab07388`.
 
-## State verified this session (2026-12-19, HEAD db386dbb)
+## State verified this session (2026-12-19, HEAD d5bdd179)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; this file is the handoff). All cheap gates re-confirmed green:
 
-- `python tools/verify_state_delta.py --probe` — rc=0 on the clean tree with the marker at HEAD.
+- `python tools/verify_state_delta.py --probe` — rc=1 on the clean tree with no source-relevant delta since the verified checkpoint `8ab07388`.
 - `make lint` — clean.
 - `make typecheck` — clean (614 source files).
 - `make audit-contracts` — 0 issues.
@@ -19,4 +19,4 @@ Modified files (this session): `.kilo/last_verified.checkpoint` (advanced to `db
 
 ## Next task
 
-Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`). With the marker at HEAD and a clean tree the probe returns 0; skip redundant discovery unless the probe shows a real source delta or the tree is dirty with non-handoff changes. Act only on a genuine state delta (probe rc=2 with a source-relevant path) or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module — the module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered; `socket` address-conversion closed). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module, and module `__all__` lists must stay alphabetically ordered. Do not modify `.github/workflows/**`.
+Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`). With the marker at HEAD and a clean tree the probe returns 0/1; skip redundant discovery unless the probe shows a real source delta or the tree is dirty with non-handoff changes. Act only on a genuine state delta (probe rc=2 with a source-relevant path) or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module — the module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered; `socket` address-conversion closed). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module, and module `__all__` lists must stay alphabetically ordered. Do not modify `.github/workflows/**`.
