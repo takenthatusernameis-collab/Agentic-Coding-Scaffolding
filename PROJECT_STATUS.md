@@ -1,3 +1,21 @@
+## This session (2026-12-19, HEAD f6467fb6)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. The state-delta probe returned rc=2: HEAD had advanced to `f6467fb6` (the CI checkpoint that landed the `socket_utils.inet_ntoa()` wrapper — 31 lines in `socket_utils.py`, 30 in `tests/test_socket_utils.py`, plus README/CHANGELOG/scaffold re-embed) while the verified checkpoint was stale at `408ac1a1`. This is a genuine state delta requiring provenance closure, not a manufactured feature or timestamp-only handoff — the inet_ntoa feature was already fully implemented, tested, documented, and scaffold-sync'd in the prior cycle.
+
+Work (verification/provenance closure, no new source behavior):
+- `python tools/verify_state_delta.py --probe` — rc=2 (checkpoint stale vs HEAD f6467fb6).
+- Cheap gates all green: `make lint` clean; `make typecheck` clean (614 source files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync.
+- `python -m unittest discover tests/` — full suite 15644 tests, OK (skipped=6) (was 15640; +4 from TestInetNtoa).
+- `python tools/verify_state_delta.py --full --record-full-suite` — verification passed; checkpoint and `full_suite_head` advanced to `f6467fb6`.
+
+Modified files: `.kilo/last_verified.checkpoint` (advanced to f6467fb6), `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (next task). No `.github/workflows/**` changes; no source/test/scaffold content changes were warranted (the inet_ntoa feature was already committed in f6467fb6).
+
+## Next task (for following agent)
+
+Repository is green on every gate at HEAD `f6467fb6`, with the checkpoint and `full_suite_head` both `f6467fb6` and the full suite (15644 tests, OK, skipped=6) recorded. Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`); the probe returns rc=1 while the working tree is clean with no source-relevant delta, so skip the full suite and redundant discovery. Act only on a genuine state delta (probe rc=2) or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module — the module-coverage surface is exhausted apart from dev/obsolete modules. If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module, and module `__all__` lists must stay alphabetically ordered. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-19, HEAD b986f47f)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=1: clean working tree, no source-relevant change since the verified checkpoint `408ac1a1` (`full_suite_head` also `408ac1a1`; full suite = 15640 tests, OK, skipped=6). All cheap gates were previously green at this HEAD (`make lint` clean, `make typecheck` clean at 614 files, `make audit-contracts` 0 issues, `python tools/scan_untested.py` clean, `python tools/refresh_scaffold.py --check` in sync). No genuine gap identified; no additive source was warranted.
