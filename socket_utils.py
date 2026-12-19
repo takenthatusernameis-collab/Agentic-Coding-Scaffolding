@@ -59,6 +59,8 @@ __all__ = [
     "is_ipv4_address",
     "inet_aton",
     "inet_ntoa",
+    "inet_pton",
+    "inet_ntop",
     "htonl",
     "htons",
     "ntohl",
@@ -1144,3 +1146,78 @@ def inet_ntoa(packed_ip: bytes | bytearray) -> str:
     if len(packed_ip) != 4:
         raise ValueError(f"a packed IPv4 address holds 4 bytes, got {len(packed_ip)}")
     return socket.inet_ntoa(bytes(packed_ip))
+
+
+def inet_pton(family: int, ip_string: str) -> bytes:
+    """Convert an IP address from text to packed form for a given family.
+
+    A thin, validated wrapper around :func:`socket.inet_pton`. *family* must be
+    ``AF_INET`` or ``AF_INET6``; *ip_string* must be a valid textual address for
+    that family; the result is the packed binary form (four bytes for IPv4,
+    sixteen bytes for IPv6).
+
+    Args:
+        family: The address family, ``AF_INET`` or ``AF_INET6``.
+        ip_string: The textual IP address.
+
+    Returns:
+        The packed binary form of the address.
+
+    Raises:
+        TypeError: If *family* is not an int or *ip_string* is not a string.
+        ValueError: If *family* is not AF_INET or AF_INET6.
+        OSError: If *ip_string* is not a valid address for *family*.
+
+    Examples:
+        >>> inet_pton(socket.AF_INET, "192.0.2.1")
+        b'\\xc0\\x00\\x02\\x01'
+        >>> inet_pton(socket.AF_INET, "0.0.0.0")
+        b'\\x00\\x00\\x00\\x00'
+        >>> inet_pton(socket.AF_INET6, "::1")
+        b'\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x01'
+    """
+    number = _require_int(family, "family")
+    if number not in (socket.AF_INET, socket.AF_INET6):
+        raise ValueError(f"family must be AF_INET or AF_INET6, got {number}")
+    text = _require_host(ip_string)
+    return socket.inet_pton(number, text)
+
+
+def inet_ntop(family: int, packed_ip: bytes | bytearray) -> str:
+    """Convert a packed IP address to its textual form for a given family.
+
+    A thin, validated wrapper around :func:`socket.inet_ntop`. *family* must be
+    ``AF_INET`` (four bytes) or ``AF_INET6`` (sixteen bytes); *packed_ip* must
+    hold the corresponding packed address; the result is the textual form.
+
+    Args:
+        family: The address family, ``AF_INET`` or ``AF_INET6``.
+        packed_ip: The packed bytes of the address.
+
+    Returns:
+        The textual form of the address.
+
+    Raises:
+        TypeError: If *family* is not an int or *packed_ip* is not bytes-like.
+        ValueError: If *family* is not AF_INET or AF_INET6, or *packed_ip* does
+            not hold the right number of bytes.
+        OSError: If *packed_ip* is not a valid packed address for *family*.
+
+    Examples:
+        >>> inet_ntop(socket.AF_INET, bytes([192, 0, 2, 1]))
+        '192.0.2.1'
+        >>> inet_ntop(socket.AF_INET, bytes([0, 0, 0, 0]))
+        '0.0.0.0'
+        >>> inet_ntop(socket.AF_INET6, bytes([0] * 15 + [1]))
+        '::1'
+    """
+    number = _require_int(family, "family")
+    if number not in (socket.AF_INET, socket.AF_INET6):
+        raise ValueError(f"family must be AF_INET or AF_INET6, got {number}")
+    if not isinstance(packed_ip, (bytes, bytearray)):
+        raise TypeError(f"packed_ip must be bytes, got {type(packed_ip).__name__}")
+    expected = 4 if number == socket.AF_INET else 16
+    if len(packed_ip) != expected:
+        kind = "IPv4" if number == socket.AF_INET else "IPv6"
+        raise ValueError(f"a packed {kind} address holds {expected} bytes, got {len(packed_ip)}")
+    return socket.inet_ntop(number, bytes(packed_ip))

@@ -172989,6 +172989,8 @@ __all__ = [
     "is_ipv4_address",
     "inet_aton",
     "inet_ntoa",
+    "inet_pton",
+    "inet_ntop",
     "htonl",
     "htons",
     "ntohl",
@@ -174074,6 +174076,81 @@ def inet_ntoa(packed_ip: bytes | bytearray) -> str:
     if len(packed_ip) != 4:
         raise ValueError(f"a packed IPv4 address holds 4 bytes, got {len(packed_ip)}")
     return socket.inet_ntoa(bytes(packed_ip))
+
+
+def inet_pton(family: int, ip_string: str) -> bytes:
+    """Convert an IP address from text to packed form for a given family.
+
+    A thin, validated wrapper around :func:`socket.inet_pton`. *family* must be
+    ``AF_INET`` or ``AF_INET6``; *ip_string* must be a valid textual address for
+    that family; the result is the packed binary form (four bytes for IPv4,
+    sixteen bytes for IPv6).
+
+    Args:
+        family: The address family, ``AF_INET`` or ``AF_INET6``.
+        ip_string: The textual IP address.
+
+    Returns:
+        The packed binary form of the address.
+
+    Raises:
+        TypeError: If *family* is not an int or *ip_string* is not a string.
+        ValueError: If *family* is not AF_INET or AF_INET6.
+        OSError: If *ip_string* is not a valid address for *family*.
+
+    Examples:
+        >>> inet_pton(socket.AF_INET, "192.0.2.1")
+        b'\\xc0\\x00\\x02\\x01'
+        >>> inet_pton(socket.AF_INET, "0.0.0.0")
+        b'\\x00\\x00\\x00\\x00'
+        >>> inet_pton(socket.AF_INET6, "::1")
+        b'\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x01'
+    """
+    number = _require_int(family, "family")
+    if number not in (socket.AF_INET, socket.AF_INET6):
+        raise ValueError(f"family must be AF_INET or AF_INET6, got {number}")
+    text = _require_host(ip_string)
+    return socket.inet_pton(number, text)
+
+
+def inet_ntop(family: int, packed_ip: bytes | bytearray) -> str:
+    """Convert a packed IP address to its textual form for a given family.
+
+    A thin, validated wrapper around :func:`socket.inet_ntop`. *family* must be
+    ``AF_INET`` (four bytes) or ``AF_INET6`` (sixteen bytes); *packed_ip* must
+    hold the corresponding packed address; the result is the textual form.
+
+    Args:
+        family: The address family, ``AF_INET`` or ``AF_INET6``.
+        packed_ip: The packed bytes of the address.
+
+    Returns:
+        The textual form of the address.
+
+    Raises:
+        TypeError: If *family* is not an int or *packed_ip* is not bytes-like.
+        ValueError: If *family* is not AF_INET or AF_INET6, or *packed_ip* does
+            not hold the right number of bytes.
+        OSError: If *packed_ip* is not a valid packed address for *family*.
+
+    Examples:
+        >>> inet_ntop(socket.AF_INET, bytes([192, 0, 2, 1]))
+        '192.0.2.1'
+        >>> inet_ntop(socket.AF_INET, bytes([0, 0, 0, 0]))
+        '0.0.0.0'
+        >>> inet_ntop(socket.AF_INET6, bytes([0] * 15 + [1]))
+        '::1'
+    """
+    number = _require_int(family, "family")
+    if number not in (socket.AF_INET, socket.AF_INET6):
+        raise ValueError(f"family must be AF_INET or AF_INET6, got {number}")
+    if not isinstance(packed_ip, (bytes, bytearray)):
+        raise TypeError(f"packed_ip must be bytes, got {type(packed_ip).__name__}")
+    expected = 4 if number == socket.AF_INET else 16
+    if len(packed_ip) != expected:
+        kind = "IPv4" if number == socket.AF_INET else "IPv6"
+        raise ValueError(f"a packed {kind} address holds {expected} bytes, got {len(packed_ip)}")
+    return socket.inet_ntop(number, bytes(packed_ip))
 SOCKET_UTILS
 
 # --- tests/test_socket_utils.py ---
@@ -174870,6 +174947,116 @@ class TestInetAton(unittest.TestCase):
         for bad in ("", "not-an-address", "192.0.2.1.1", "256.0.0.1", "999.999.999.999"):
             with self.assertRaises(OSError):
                 socket_utils.inet_aton(bad)
+
+
+class TestInetPtonNtop(unittest.TestCase):
+    """Verify the family-aware packed-address converters."""
+
+    def test_inet_pton_ipv4(self):
+        self.assertEqual(socket_utils.inet_pton(socket.AF_INET, "192.0.2.1"), bytes([192, 0, 2, 1]))
+        self.assertEqual(socket_utils.inet_pton(socket.AF_INET, "0.0.0.0"), bytes(4))
+        self.assertEqual(socket_utils.inet_pton(socket.AF_INET, "255.255.255.255"), b"\xff" * 4)
+
+    def test_inet_pton_ipv6(self):
+        self.assertEqual(
+            socket_utils.inet_pton(socket.AF_INET6, "::1"),
+            bytes([0] * 15 + [1]),
+        )
+
+    def test_inet_pton_matches_stdlib(self):
+        for family, text in (
+            (socket.AF_INET, "192.0.2.1"),
+            (socket.AF_INET, "0.0.0.0"),
+            (socket.AF_INET6, "::1"),
+            (socket.AF_INET6, "2001:db8::1"),
+        ):
+            with self.subTest(family=family, text=text):
+                self.assertEqual(
+                    socket_utils.inet_pton(family, text),
+                    socket.inet_pton(family, text),
+                )
+
+    def test_inet_pton_round_trips_with_inet_ntop(self):
+        for family, text in (
+            (socket.AF_INET, "192.0.2.1"),
+            (socket.AF_INET, "10.1.2.3"),
+            (socket.AF_INET6, "::1"),
+            (socket.AF_INET6, "2001:db8::1"),
+        ):
+            with self.subTest(family=family, text=text):
+                packed = socket_utils.inet_pton(family, text)
+                self.assertEqual(socket_utils.inet_ntop(family, packed), text)
+
+    def test_inet_pton_rejects_bad_family(self):
+        with self.assertRaises(ValueError):
+            socket_utils.inet_pton(socket.AF_UNIX, "127.0.0.1")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            socket_utils.inet_pton(9999, "127.0.0.1")  # type: ignore[arg-type]
+
+    def test_inet_pton_rejects_invalid_types(self):
+        for bad in (None, 192, b"192.0.2.1", ["192.0.2.1"], True):
+            with self.assertRaises(TypeError):
+                socket_utils.inet_pton(socket.AF_INET, bad)  # type: ignore[arg-type]
+
+    def test_inet_pton_rejects_invalid_address(self):
+        for bad in ("", "not-an-address", "192.0.2.1.1", "256.0.0.1", "999.999.999.999"):
+            with self.assertRaises(OSError):
+                socket_utils.inet_pton(socket.AF_INET, bad)
+
+    def test_inet_ntop_ipv4(self):
+        self.assertEqual(socket_utils.inet_ntop(socket.AF_INET, bytes([192, 0, 2, 1])), "192.0.2.1")
+        self.assertEqual(socket_utils.inet_ntop(socket.AF_INET, bytes([0, 0, 0, 0])), "0.0.0.0")
+        self.assertEqual(
+            socket_utils.inet_ntop(socket.AF_INET, bytes([255, 255, 255, 255])),
+            "255.255.255.255",
+        )
+
+    def test_inet_ntop_ipv6(self):
+        self.assertEqual(socket_utils.inet_ntop(socket.AF_INET6, bytes([0] * 15 + [1])), "::1")
+
+    def test_inet_ntop_matches_stdlib(self):
+        for family, packed in (
+            (socket.AF_INET, bytes([192, 0, 2, 1])),
+            (socket.AF_INET, bytes([0] * 4)),
+            (socket.AF_INET6, bytes([0] * 15 + [1])),
+            (socket.AF_INET6, bytes([0] * 16)),
+        ):
+            with self.subTest(family=family, packed=packed):
+                self.assertEqual(
+                    socket_utils.inet_ntop(family, packed),
+                    socket.inet_ntop(family, packed),
+                )
+
+    def test_inet_ntop_rejects_bad_family(self):
+        with self.assertRaises(ValueError):
+            socket_utils.inet_ntop(socket.AF_UNIX, bytes([0] * 4))  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            socket_utils.inet_ntop(9999, bytes([0] * 4))  # type: ignore[arg-type]
+
+    def test_inet_ntop_rejects_invalid_types(self):
+        for bad in (None, "192.0.2.1", 192, [192, 0, 2, 1], True):
+            with self.assertRaises(TypeError):
+                socket_utils.inet_ntop(socket.AF_INET, bad)  # type: ignore[arg-type]
+
+    def test_inet_ntop_rejects_wrong_length(self):
+        for bad in (
+            b"",
+            bytes([0]),
+            bytes([0, 0, 0]),
+            bytes([0] * 5),
+            bytes([0] * 16),
+        ):
+            with self.assertRaises(ValueError):
+                socket_utils.inet_ntop(socket.AF_INET, bad)
+        for bad in (
+            b"",
+            bytes([0]),
+            bytes([0] * 3),
+            bytes([0] * 4),
+            bytes([0] * 17),
+        ):
+            with self.assertRaises(ValueError):
+                socket_utils.inet_ntop(socket.AF_INET6, bad)
 
 
 if __name__ == "__main__":
