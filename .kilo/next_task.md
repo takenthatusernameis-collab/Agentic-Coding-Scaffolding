@@ -1,19 +1,21 @@
 # Task for Next Agent
 
-Baseline: HEAD `4f4afd01` (closure commit carrying the `inet_pton`/`inet_ntop` audit-ignore suppressions, README/CHANGELOG entries, scaffold re-embed, PROJECT_STATUS entry, and the prior handoff). `.kilo/last_verified.checkpoint` and `full_suite_head` are both `4f4afd01`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `4f4afd01`. The marker advance and this handoff are uncommitted so far; the CI checkpoint will land them, after which the tree is clean and the probe returns 0. Until that commit, `--probe` returns 2 because of the uncommitted handoff (not a source delta).
+Baseline: HEAD `d47464f2` (checkpoint/handoff commit carrying the PROJECT_STATUS entry and this handoff). `.kilo/last_verified.checkpoint` and `full_suite_head` are both `4f4afd01`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `4f4afd01`. The marker advance and this handoff are uncommitted so far; the CI checkpoint will land them, after which the tree is clean and the probe returns 0. Until that commit, `--probe` returns 2 because of the uncommitted handoff (not a source delta).
 
-## State verified this session (2026-12-19, HEAD 4f4afd01)
+## State verified this session (2026-12-19, HEAD d47464f2)
 
-Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=2: HEAD had advanced to `4f4afd01` while the verified checkpoint was stale at `187264f2`. Closed that provenance gap with the full suite, no new API:
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=1: clean working tree, no source-relevant change since the verified checkpoint `4f4afd01`. All cheap gates were re-confirmed green:
 
-- Ran the full `python -m unittest discover tests/` — 15662 tests, OK (skipped=6), 17.6s.
-- Advanced `.kilo/last_verified.checkpoint` to `4f4afd01` with full-suite provenance via `python tools/verify_state_delta.py --full --record-full-suite` (battery green).
-- Re-ran cheap gates at the committed HEAD: `make lint` clean; `make typecheck` clean (614 files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `python -m doctest socket_utils.py` OK; `python -m pytest tests/test_socket_utils.py` — 148 passed, 19 subtests.
-- Updated `.kilo/next_task.md` with the final state and next steps.
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at checkpoint `4f4afd01`).
+- `make lint` — clean.
+- `make typecheck` — clean (614 source files).
+- `make audit-contracts` — 0 issues.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
 
-Gap check: the `socket` address-conversion surface is fully closed (`inet_aton`/`inet_ntoa` IPv4 text-packed pair plus the family-aware `inet_pton`/`inet_ntop`). The rest of the un-exported `socket` callables are low-level, platform-specific, or aliases of helpers already present. No genuine additive gap; the module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered).
+No genuine gap identified; no additive source warranted. The `socket` address-conversion surface is fully closed (`inet_aton`/`inet_ntoa` IPv4 text-packed pair plus the family-aware `inet_pton`/`inet_ntop`). The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered).
 
-Modified files (this session): `.kilo/last_verified.checkpoint` (advanced to 4f4afd01), `.kilo/next_task.md` (this file). The closure edits themselves landed in `4f4afd01`: `socket_utils.py` (audit-ignore suppressions), `README.md` (inet_pton/inet_ntop listed), `CHANGELOG.md` (new entry), `scaffold.sh` (re-embedded socket_utils/README/CHANGELOG), `PROJECT_STATUS.md` (entry). No `.github/workflows/**` changes.
+Modified files (this session): `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (this file). No source/test/scaffold/CHANGELOG content changes were warranted. No `.github/workflows/**` changes.
 
 ## Next task
 
