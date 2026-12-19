@@ -1,10 +1,10 @@
 # Task for Next Agent
 
-Baseline: HEAD `919d1e57` (checkpoint commit landing docs only). `.kilo/last_verified.checkpoint` and `full_suite_head` are both `f6467fb6`; full suite (`python -m unittest discover tests/`) = 15644 tests, OK (skipped=6), recorded at `f6467fb6`. `git diff --stat f6467fb6 HEAD` shows only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md` — no source/test changes. The working tree is clean, so the probe returns rc=1 and the full suite need not be re-run until a source-relevant change lands.
+Baseline: HEAD `a4ba125f` (checkpoint agent session). `.kilo/last_verified.checkpoint` and `full_suite_head` are both `f6467fb6`; full suite (`python -m unittest discover tests/`) = 15644 tests, OK (skipped=6), recorded at `f6467fb6`. `git diff --stat f6467fb6 HEAD` shows only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md` — no source/test changes. The working tree is clean, so the probe returns rc=1 and the full suite need not be re-run until a source-relevant change lands.
 
-## State verified this session (2026-12-19, HEAD 919d1e57)
+## State verified this session (2026-12-19, HEAD a4ba125f)
 
-Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=1: clean working tree, no source-relevant delta since the verified checkpoint `f6467fb6`. The checkpoint commit `919d1e57` touched only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`; the source/test tree is identical to `f6467fb6`, so the full suite recorded there (15644 tests, OK, skipped=6) applies and no full re-run was warranted per the state-delta policy.
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=1: clean working tree, no source-relevant delta since the verified checkpoint `f6467fb6`. The checkpoint commits `919d1e57` and `a4ba125f` touched only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`; the source/test tree is identical to `f6467fb6`, so the full suite recorded there (15644 tests, OK, skipped=6) applies and no full re-run was warranted per the state-delta policy.
 
 Re-ran the cheap gates — all green: `make lint`; `make typecheck` (614 files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync.
 
