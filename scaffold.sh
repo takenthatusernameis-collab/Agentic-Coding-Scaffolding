@@ -97540,6 +97540,10 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `socket_utils.inet_pton()` and `socket_utils.inet_ntop()` documented (`socket_utils.py`, `README.md`, `CHANGELOG.md`, `scaffold.sh` re-embed).** The wrappers added in commit `187264f2` — validated around :func:`socket.inet_pton` and :func:`socket.inet_ntop` with family checks (`AF_INET`/`AF_INET6`), exact packed-length validation (4 bytes for IPv4, 16 for IPv6), and propagation of the stdlib :exc:`OSError` for an invalid address — are now documented. `README.md`'s socket_utils line now lists `inet_pton` and `inet_ntop`, and this entry closes the documentation gap left by the feature commit. This session also added `# audit-ignore: OSError` to the two `Raises:` clauses because `make audit-contracts` flagged that the wrappers document a delegating `OSError` they do not raise directly (the stdlib does). No runtime behavior change. Validation: `make audit-contracts` — 0 issues; `python -m doctest socket_utils.py` — OK; `python -m pytest tests/test_socket_utils.py` — 148 passed, 19 subtests; `make lint` clean; `make typecheck` clean; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync after re-embed; full `python -m unittest discover tests/` — 15662 tests, OK (skipped=6). No `.github/workflows/**` changes.
+
+## Unreleased
+
 - **Feature — `socket_utils.inet_aton()` helper added (`socket_utils.py`, `tests/test_socket_utils.py`).** Added a validated wrapper around :func:`socket.inet_aton` that converts a dotted-quad IPv4 string into its packed four-byte form. `inet_aton(ip_string)` validates *ip_string* is a ``str`` (raising ``TypeError`` otherwise) and delegates to the stdlib, which raises :exc:`OSError` for an invalid address; it is listed in `__all__` with a hermetic doctest and covered by a new `TestInetAton` class (known addresses, round-trip with `inet_ntoa`, stdlib comparison, non-string ``TypeError``, and invalid-address ``OSError`` paths) in `tests/test_socket_utils.py`. Also corrected the `inet_ntoa` docstring, which had claimed sixteen-byte IPv6 support that the implementation (and `socket.inet_ntoa`) does not provide. Updated `README.md` socket_utils prose to list `inet_aton`. Re-embedded via `make refresh-scaffold`.
 - **Functions added:** `socket_utils.inet_aton`.
 - **Doc corrected:** `socket_utils.inet_ntoa` now documents IPv4-only (exactly four bytes) behavior, matching its implementation and tests.
@@ -100265,7 +100269,7 @@ slugify_utils.py          # Slug utilities converting strings into URL-friendly 
 cmd_utils.py              # Command interpreter utilities wrapping stdlib cmd (identchars, prompt_default, main)
 this_utils.py             # Zen of Python utilities wrapping stdlib this (zen_of_python, translation_table, cipher_index, this, print_zen)
 tokenize_utils.py         # Source tokenization utilities wrapping stdlib tokenize (tokenize_source, tokenize_file, generate_tokens, untokenize, token_name, token_type, detect_encoding, significant_tokens)
-socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, create_server, connect_socket, send_all, receive_bytes, resolve_address, has_dualstack_ipv6, error_name, inet_aton, inet_ntoa)
+socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, create_server, connect_socket, send_all, receive_bytes, resolve_address, has_dualstack_ipv6, error_name, inet_aton, inet_ntoa, inet_pton, inet_ntop)
 sysconfig_utils.py        # Build configuration utilities wrapping stdlib sysconfig (get_config_vars, get_config_var, get_paths, get_path, get_platform, get_scheme_names)
 mimetypes_utils.py        # MIME type detection utilities wrapping stdlib mimetypes (guess_type, guess_extension, guess_all_extensions, add_type, init_database)
 code_utils.py             # Interactive console utilities wrapping stdlib code (interact, compile_command, console_class, interpreter_class, run_source)
@@ -174096,7 +174100,7 @@ def inet_pton(family: int, ip_string: str) -> bytes:
     Raises:
         TypeError: If *family* is not an int or *ip_string* is not a string.
         ValueError: If *family* is not AF_INET or AF_INET6.
-        OSError: If *ip_string* is not a valid address for *family*.
+        OSError: If *ip_string* is not a valid address for *family*.  # audit-ignore: OSError
 
     Examples:
         >>> inet_pton(socket.AF_INET, "192.0.2.1")
@@ -174131,7 +174135,7 @@ def inet_ntop(family: int, packed_ip: bytes | bytearray) -> str:
         TypeError: If *family* is not an int or *packed_ip* is not bytes-like.
         ValueError: If *family* is not AF_INET or AF_INET6, or *packed_ip* does
             not hold the right number of bytes.
-        OSError: If *packed_ip* is not a valid packed address for *family*.
+        OSError: If *packed_ip* is not a valid packed address for *family*.  # audit-ignore: OSError
 
     Examples:
         >>> inet_ntop(socket.AF_INET, bytes([192, 0, 2, 1]))

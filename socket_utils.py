@@ -1166,7 +1166,7 @@ def inet_pton(family: int, ip_string: str) -> bytes:
     Raises:
         TypeError: If *family* is not an int or *ip_string* is not a string.
         ValueError: If *family* is not AF_INET or AF_INET6.
-        OSError: If *ip_string* is not a valid address for *family*.
+        OSError: If *ip_string* is not a valid address for *family*.  # audit-ignore: OSError
 
     Examples:
         >>> inet_pton(socket.AF_INET, "192.0.2.1")
@@ -1201,7 +1201,7 @@ def inet_ntop(family: int, packed_ip: bytes | bytearray) -> str:
         TypeError: If *family* is not an int or *packed_ip* is not bytes-like.
         ValueError: If *family* is not AF_INET or AF_INET6, or *packed_ip* does
             not hold the right number of bytes.
-        OSError: If *packed_ip* is not a valid packed address for *family*.
+        OSError: If *packed_ip* is not a valid packed address for *family*.  # audit-ignore: OSError
 
     Examples:
         >>> inet_ntop(socket.AF_INET, bytes([192, 0, 2, 1]))
