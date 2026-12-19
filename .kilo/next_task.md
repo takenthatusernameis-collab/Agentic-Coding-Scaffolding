@@ -1,8 +1,8 @@
 # Task for Next Agent
 
-Baseline: HEAD `4d92533b` (checkpoint commit landing the prior handoff). `.kilo/last_verified.checkpoint` and `full_suite_head` are both `8ab07388`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `8ab07388`. The source/test tree is identical to `8ab07388`; the checkpoint advance is uncommitted and the CI checkpoint will land it.
+Baseline: HEAD `90e4f699` (checkpoint commit landing the prior handoff). `.kilo/last_verified.checkpoint` and `full_suite_head` are both `8ab07388`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `8ab07388`. The source/test tree is identical to `8ab07388`; the checkpoint advance is uncommitted and the CI checkpoint will land it.
 
-## State verified this session (2026-12-19, HEAD 4d92533b)
+## State verified this session (2026-12-19, HEAD 90e4f699)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; this file is the handoff). All cheap gates re-confirmed green:
 
