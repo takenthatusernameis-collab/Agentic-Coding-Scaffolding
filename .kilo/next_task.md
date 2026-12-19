@@ -1,10 +1,10 @@
 # Task for Next Agent
 
-Baseline: HEAD `a2a26f52` (checkpoint agent session). The checkpoint is `408ac1a1` and `full_suite_head` is `408ac1a1`; full suite (`python -m unittest discover tests/`) = 15640 tests, OK (skipped=6). The state-delta probe returns rc=1 (clean tree, no source-relevant change since the verified checkpoint) until the next source-relevant change.
+Baseline: HEAD `c5641496` (checkpoint agent session). The checkpoint is `408ac1a1` and `full_suite_head` is `408ac1a1`; full suite (`python -m unittest discover tests/`) = 15640 tests, OK (skipped=6). The state-delta probe returns rc=1 (clean tree, no source-relevant change since the verified checkpoint) until the next source-relevant change.
 
-## State verified this session (2026-12-19, HEAD a2a26f52)
+## State verified this session (2026-12-19, HEAD c5641496)
 
-Board empty (solo session; `board_post` to `main` is a self-post and is refused). The probe returned rc=1: clean working tree, HEAD `a2a26f52` advanced past the verified checkpoint `408ac1a1` only via `.kilo/` handoff docs (no source-relevant delta). Closed the provenance observation only: no genuine code gap, so no additive source was warranted.
+Board empty (solo session; `board_post` to `main` is a self-post and is refused). The probe returned rc=1: clean working tree, HEAD `c5641496` advanced past the verified checkpoint `408ac1a1` only via `.kilo/` handoff docs (no source-relevant delta). Closed the provenance observation only: no genuine code gap, so no additive source was warranted.
 
 - `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at checkpoint `408ac1a1`).
 - Cheap gates re-confirmed clean: `make lint` clean; `make typecheck` clean (614 files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; full suite previously recorded at `408ac1a1` (15640 tests, OK, skipped=6).
