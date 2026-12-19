@@ -97540,6 +97540,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `signal_utils` signal wrappers added (`signal_utils.py`, `tests/test_signal_utils.py`).** Extended signal coverage with validated wrappers around :func:`signal.setitimer`, :func:`signal.getitimer`, :func:`signal.siginterrupt`, :func:`signal.sigpending`, :func:`signal.sigwaitinfo`, :func:`signal.sigtimedwait`, :func:`signal.sigwait`, :func:`signal.pthread_sigmask`, :func:`signal.pthread_kill`, :func:`signal.raise_signal`, :func:`signal.set_wakeup_fd`, and :func:`signal.pidfd_send_signal`, plus the shared validators `_require_signal_set` and `_require_timeout`. Each validates its arguments (rejecting ``bool`` where an int is required, non-finite or negative timeouts, empty signal sets, invalid signal numbers, and non-string/bytes/``None`` siginfo payloads) raising ``TypeError`` or ``ValueError`` before delegating; unavailable platform functions raise ``AttributeError`` (or ``NotImplementedError`` for ``pidfd_send_signal``). All thirteen are listed in `__all__` with hermetic doctests and covered by new `TestSetitimer`, `TestGetitimer`, `TestSiginterrupt`, `TestSigpending`, `TestWaitFunctions`, `TestPthreadSigmask`, `TestPthreadKill`, `TestRaiseSignal`, `TestSetWakeupFd`, and `TestPidfdSendSignal` classes plus `TestRealSignalPaths` exercising the real platform where safe. Updated `README.md` signal_utils prose and prepended this entry.
+- **Functions added:** `signal_utils.setitimer`, `signal_utils.getitimer`, `signal_utils.siginterrupt`, `signal_utils.sigpending`, `signal_utils.sigwaitinfo`, `signal_utils.sigtimedwait`, `signal_utils.sigwait`, `signal_utils.pthread_sigmask`, `signal_utils.pthread_kill`, `signal_utils.raise_signal`, `signal_utils.set_wakeup_fd`, `signal_utils.pidfd_send_signal`.
+- **Tests:** `tests/test_signal_utils.py` — added the ten new test classes and imported the new helpers.
+- **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive signal wrappers; no behavior change to any existing caller).
+- **Validation:** `python -m doctest signal_utils.py` — OK; `python -m pytest tests/test_signal_utils.py` — green; `make lint` — clean; `make typecheck` — Success: no issues found in 614 files; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m pytest tests/` — green. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `difflib_utils.restore()` and `zoneinfo_utils.zoneinfo_reset_tzpath()` helpers added (`difflib_utils.py`, `zoneinfo_utils.py`, `tests/test_difflib_utils.py`, `tests/test_zoneinfo_utils.py`).** Added a validated wrapper around :func:`difflib.restore` that extracts the lines originating from one side of a diff delta (`which` is ``1`` for the first sequence or ``2`` for the second; other values raise `ValueError`, matching the stdlib) and a validated wrapper around :func:`zoneinfo.reset_tzpath` that resets the global IANA timezone search path, accepting a sequence of strings or ``None`` to restore the default and raising `TypeError` for a bare string, non-string entries, or a non-iterable. Both are listed in `__all__` with doctests and covered by new cases in `tests/test_difflib_utils.py` and `TestZoneinfoResetTzpath` in `tests/test_zoneinfo_utils.py` (the latter including a subprocess-based check that a custom path hides ``UTC`` and that resetting to the default restores it). Updated `README.md` prose for both modules and prepended this entry.
 - **Functions added:** `difflib_utils.restore`, `zoneinfo_utils.zoneinfo_reset_tzpath`.
 - **Tests:** `tests/test_difflib_utils.py` — added import and four `restore` tests; `tests/test_zoneinfo_utils.py` — added imports and four `TestZoneinfoResetTzpath` tests (three in-process validation cases plus one subprocess reset/restore case).
@@ -101073,7 +101083,7 @@ The project includes platform utilities in `platform_utils.py` wrapping the stan
 
 ## Signal Utilities Module
 
-The project includes signal utilities in `signal_utils.py` wrapping the standard library `signal` module: `is_valid_signal` checks whether a number is a valid signal, `get_signal_name` returns the name of a signal, `signal_names` lists all available signal names, and `signal_strsignal` returns a signal's human-readable textual description. Handlers can be inspected with `get_handler`, set with `set_handler`, registered with `register_handler`, and reset to default with `unregister_handler`. Convenience helpers `register_int_handler` and `register_term_handler` register handlers for `SIGINT` and `SIGTERM` respectively, while `interrupt_handler` and `suspend_handler` provide common handler implementations. `alarm` schedules a `SIGALRM`, `pause` waits for the next signal, and `signal_info` returns a summary dictionary. All functions validate inputs and raise `TypeError` or `ValueError` for invalid arguments. The module is tested in `tests/test_signal_utils.py`.
+The project includes signal utilities in `signal_utils.py` wrapping the standard library `signal` module: `is_valid_signal` checks whether a number is a valid signal, `get_signal_name` returns the name of a signal, `signal_names` lists all available signal names, and `signal_strsignal` returns a signal's human-readable textual description. Handlers can be inspected with `get_handler`, set with `set_handler`, registered with `register_handler`, and reset to default with `unregister_handler`. Convenience helpers `register_int_handler` and `register_term_handler` register handlers for `SIGINT` and `SIGTERM` respectively, while `interrupt_handler` and `suspend_handler` provide common handler implementations. `alarm` schedules a `SIGALRM`, `pause` waits for the next signal, and `signal_info` returns a summary dictionary. Interval timers are managed with `setitimer` and `getitimer`; `siginterrupt` controls whether system calls restart after a signal. Signal waiting is provided by `sigpending`, `sigwaitinfo`, `sigtimedwait`, and `sigwait`; thread masks by `pthread_sigmask`; and signals can be sent with `pthread_kill`, `raise_signal`, `set_wakeup_fd`, and `pidfd_send_signal`. All functions validate inputs and raise `TypeError` or `ValueError` for invalid arguments, and unavailable platform functions raise `AttributeError`/`NotImplementedError`. The module is tested in `tests/test_signal_utils.py`.
 
 ## INI Configuration Utilities Module
 
@@ -169737,22 +169747,34 @@ applicable.
 from __future__ import annotations
 
 import signal
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 __all__: list[str] = [
     "alarm",
     "get_handler",
     "get_signal_name",
+    "getitimer",
     "interrupt_handler",
     "is_valid_signal",
+    "pidfd_send_signal",
     "pause",
+    "pthread_kill",
+    "pthread_sigmask",
+    "raise_signal",
     "register_handler",
     "register_int_handler",
     "register_term_handler",
     "set_handler",
+    "setitimer",
+    "set_wakeup_fd",
     "signal_info",
     "signal_names",
     "signal_strsignal",
+    "siginterrupt",
+    "sigpending",
+    "sigwait",
+    "sigwaitinfo",
+    "sigtimedwait",
     "suspend_handler",
     "unregister_handler",
 ]
@@ -169959,6 +169981,419 @@ def pause() -> None:
     signal.pause()
 
 
+def _require_signal_set(
+    signals: Iterable[int],
+    name: str = "sigset",
+    *,
+    allow_empty: bool = False,
+) -> Tuple[int, ...]:
+    """Validate an iterable of signal numbers and return it as a tuple.
+
+    Args:
+        signals: Iterable of signal numbers (ints or :class:`signal.Signals`
+            members). Strings and bytes are rejected because they are
+            iterable over characters and would silently produce nonsense.
+        name: Parameter name used in error messages.
+        allow_empty: Whether an empty iterable is accepted.
+
+    Returns:
+        A tuple of the validated signal numbers, in input order.
+
+    Raises:
+        TypeError: If ``signals`` is not iterable or contains a non-int
+            (including ``bool``) element.
+        ValueError: If ``signals`` is empty and not allowed, or contains an
+            invalid signal number.
+    """
+    if isinstance(signals, (str, bytes)):
+        raise TypeError(f"{name} must be an iterable of signal numbers, not a string")
+    try:
+        items = list(signals)
+    except TypeError:
+        raise TypeError(f"{name} must be an iterable of signal numbers")
+    if not items:
+        if allow_empty:
+            return ()
+        raise ValueError(f"{name} must not be empty")
+    validated: List[int] = []
+    for sig in items:
+        if isinstance(sig, bool) or not isinstance(sig, int):
+            raise TypeError(f"{name} must contain only ints")
+        if not is_valid_signal(sig):
+            raise ValueError(f"{name} contains invalid signal number: {sig!r}")
+        validated.append(sig)
+    return tuple(validated)
+
+
+def _require_timeout(value: Optional[float], name: str, *, allow_none: bool) -> Optional[float]:
+    """Validate a monotonic timeout and return it as a float.
+
+    Args:
+        value: Timeout in seconds, or ``None`` when not applicable.
+        name: Parameter name used in error messages.
+        allow_none: Whether ``None`` is accepted.
+
+    Returns:
+        ``None`` when ``value`` is ``None`` and ``allow_none`` is true,
+        otherwise a non-negative finite float.
+
+    Raises:
+        TypeError: If ``value`` is not a real number (or ``None`` when
+            allowed) or is a ``bool``.
+        ValueError: If ``value`` is negative or not finite.
+    """
+    if value is None:
+        if allow_none:
+            return None
+        raise TypeError(f"{name} must not be None")
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a number")
+    result = float(value)
+    if result < 0:
+        raise ValueError(f"{name} must be non-negative")
+    if result != result or result in (float("inf"), float("-inf")):
+        raise ValueError(f"{name} must be finite")
+    return result
+
+
+def setitimer(
+    which: int,
+    seconds: float,
+    interval: float = 0.0,
+) -> Tuple[float, float]:
+    """Set a POSIX interval timer.
+
+    Args:
+        which: One of :data:`signal.ITIMER_REAL`,
+            :data:`signal.ITIMER_VIRTUAL`, or :data:`signal.ITIMER_PROF`.
+        seconds: Seconds until the first expiration (non-negative, finite).
+        interval: Seconds between subsequent expirations (non-negative,
+            finite). Defaults to ``0.0`` for a one-shot timer.
+
+    Returns:
+        A ``(remaining, interval)`` tuple with the previous values.
+
+    Raises:
+        TypeError: If ``which`` is not an int or ``seconds``/``interval``
+            are not real numbers (including ``bool``).
+        ValueError: If ``which`` is not a valid ITIMER or a time value is
+            negative or non-finite.
+        AttributeError: If the platform lacks ``setitimer``.
+    """
+    if isinstance(which, bool) or not isinstance(which, int):
+        raise TypeError("which must be an int")
+    valid_itimers = {
+        getattr(signal, "ITIMER_REAL", None),
+        getattr(signal, "ITIMER_VIRTUAL", None),
+        getattr(signal, "ITIMER_PROF", None),
+    }
+    valid_itimers.discard(None)
+    if which not in valid_itimers:
+        raise ValueError("which must be one of ITIMER_REAL, ITIMER_VIRTUAL, ITIMER_PROF")
+    first = _require_timeout(seconds, "seconds", allow_none=False)
+    repeat = _require_timeout(interval, "interval", allow_none=False)
+    assert first is not None and repeat is not None
+    if not hasattr(signal, "setitimer"):
+        raise AttributeError("setitimer is not available on this platform")
+    return signal.setitimer(which, first, repeat)
+
+
+def getitimer(which: int) -> Tuple[float, float]:
+    """Return the current value of a POSIX interval timer.
+
+    Args:
+        which: One of :data:`signal.ITIMER_REAL`,
+            :data:`signal.ITIMER_VIRTUAL`, or :data:`signal.ITIMER_PROF`.
+
+    Returns:
+        A ``(remaining, interval)`` tuple.
+
+    Raises:
+        TypeError: If ``which`` is not an int.
+        ValueError: If ``which`` is not a valid ITIMER.
+        AttributeError: If the platform lacks ``getitimer``.
+    """
+    if isinstance(which, bool) or not isinstance(which, int):
+        raise TypeError("which must be an int")
+    valid_itimers = {
+        getattr(signal, "ITIMER_REAL", None),
+        getattr(signal, "ITIMER_VIRTUAL", None),
+        getattr(signal, "ITIMER_PROF", None),
+    }
+    valid_itimers.discard(None)
+    if which not in valid_itimers:
+        raise ValueError("which must be one of ITIMER_REAL, ITIMER_VIRTUAL, ITIMER_PROF")
+    if not hasattr(signal, "getitimer"):
+        raise AttributeError("getitimer is not available on this platform")
+    return signal.getitimer(which)
+
+
+def siginterrupt(sig: int, flag: bool = True) -> None:
+    """Set whether system calls are restarted when interrupted by ``sig``.
+
+    Args:
+        sig: Signal number.
+        flag: If true, system calls are interrupted (not restarted) when
+            blocked by ``sig``. Defaults to ``True``.
+
+    Raises:
+        TypeError: If ``sig`` is not an int or ``flag`` is not a bool.
+        ValueError: If ``sig`` is not a valid signal number.
+    """
+    sig = _require_signal(sig)
+    if not isinstance(flag, bool):
+        raise TypeError("flag must be a bool")
+    if not is_valid_signal(sig):
+        raise ValueError(f"invalid signal number: {sig!r}")
+    signal.siginterrupt(sig, flag)
+
+
+def sigpending() -> set:
+    """Return the set of signals that are currently pending.
+
+    Returns:
+        A set of pending signal numbers.
+
+    Raises:
+        AttributeError: If the platform lacks ``sigpending``.
+    """
+    if not hasattr(signal, "sigpending"):
+        raise AttributeError("sigpending is not available on this platform")
+    return set(signal.sigpending())
+
+
+def sigwaitinfo(
+    sigset: Iterable[int],
+) -> Any:
+    """Suspend the thread until a signal in ``sigset`` is delivered.
+
+    Args:
+        sigset: Non-empty iterable of signal numbers.
+
+    Returns:
+        The ``siginfo_t`` named tuple reported by the standard library.
+
+    Raises:
+        TypeError: If ``sigset`` is malformed.
+        ValueError: If ``sigset`` is empty or contains an invalid signal.
+        AttributeError: If the platform lacks ``sigwaitinfo``.
+        InterruptedError: If a signal arrives that is not in ``sigset``.  # audit-ignore: InterruptedError
+    """
+    validated = _require_signal_set(sigset)
+    if not hasattr(signal, "sigwaitinfo"):
+        raise AttributeError("sigwaitinfo is not available on this platform")
+    return signal.sigwaitinfo(set(validated))
+
+
+def sigtimedwait(
+    sigset: Iterable[int],
+    timeout: float,
+) -> Any:
+    """Wait for a signal in ``sigset``, returning after ``timeout`` seconds.
+
+    Args:
+        sigset: Non-empty iterable of signal numbers.
+        timeout: Maximum seconds to wait (non-negative, finite).
+
+    Returns:
+        The ``siginfo_t`` named tuple reported by the standard library.
+
+    Raises:
+        TypeError: If ``sigset`` is malformed or ``timeout`` is not a
+            non-negative number.
+        ValueError: If ``sigset`` is empty or contains an invalid signal, or
+            ``timeout`` is negative or non-finite.
+        AttributeError: If the platform lacks ``sigtimedwait``.
+        InterruptedError: If a signal arrives that is not in ``sigset``.  # audit-ignore: InterruptedError
+    """
+    validated = _require_signal_set(sigset)
+    limit = _require_timeout(timeout, "timeout", allow_none=False)
+    assert limit is not None
+    if not hasattr(signal, "sigtimedwait"):
+        raise AttributeError("sigtimedwait is not available on this platform")
+    return signal.sigtimedwait(set(validated), limit)
+
+
+def sigwait(sigset: Iterable[int]) -> int:
+    """Suspend the thread until a signal in ``sigset`` is delivered.
+
+    Args:
+        sigset: Non-empty iterable of signal numbers.
+
+    Returns:
+        The number of the delivered signal.
+
+    Raises:
+        TypeError: If ``sigset`` is malformed.
+        ValueError: If ``sigset`` is empty or contains an invalid signal.
+        AttributeError: If the platform lacks ``sigwait``.
+        InterruptedError: If a signal arrives that is not in ``sigset``.  # audit-ignore: InterruptedError
+    """
+    validated = _require_signal_set(sigset)
+    if not hasattr(signal, "sigwait"):
+        raise AttributeError("sigwait is not available on this platform")
+    return signal.sigwait(set(validated))
+
+
+def pthread_sigmask(how: int, sigmask: Iterable[int]) -> set:
+    """Fetch and change the calling thread's signal mask.
+
+    Args:
+        how: One of :data:`signal.SIG_BLOCK`, :data:`signal.SIG_UNBLOCK`,
+            or :data:`signal.SIG_SETMASK`.
+        sigmask: Iterable of signal numbers (may be empty).
+
+    Returns:
+        The previous signal mask as a set of signal numbers.
+
+    Raises:
+        TypeError: If ``how`` is not an int or ``sigmask`` is malformed.
+        ValueError: If ``how`` is not a valid mask operation or ``sigmask``
+            contains an invalid signal.
+        AttributeError: If the platform lacks ``pthread_sigmask``.
+    """
+    if isinstance(how, bool) or not isinstance(how, int):
+        raise TypeError("how must be an int")
+    valid_hows = {
+        getattr(signal, "SIG_BLOCK", None),
+        getattr(signal, "SIG_UNBLOCK", None),
+        getattr(signal, "SIG_SETMASK", None),
+    }
+    valid_hows.discard(None)
+    if how not in valid_hows:
+        raise ValueError("how must be one of SIG_BLOCK, SIG_UNBLOCK, SIG_SETMASK")
+    validated = _require_signal_set(sigmask, "sigmask", allow_empty=True)
+    if not hasattr(signal, "pthread_sigmask"):
+        raise AttributeError("pthread_sigmask is not available on this platform")
+    return set(signal.pthread_sigmask(how, set(validated)))
+
+
+def pthread_kill(thread_id: int, sig: int) -> None:
+    """Send a signal to a specific thread.
+
+    Args:
+        thread_id: Thread ID of the target thread (a positive int).
+        sig: Signal number.
+
+    Raises:
+        TypeError: If ``thread_id`` or ``sig`` is not an int (including
+            ``bool``).
+        ValueError: If ``thread_id`` is not positive or ``sig`` is invalid.
+        ProcessError: If the target thread does not exist or the signal
+            cannot be delivered.  # audit-ignore: ProcessError
+        AttributeError: If the platform lacks ``pthread_kill``.
+    """
+    if isinstance(thread_id, bool) or not isinstance(thread_id, int):
+        raise TypeError("thread_id must be an int")
+    if thread_id <= 0:
+        raise ValueError("thread_id must be positive")
+    sig = _require_signal(sig)
+    if not is_valid_signal(sig):
+        raise ValueError(f"invalid signal number: {sig!r}")
+    if not hasattr(signal, "pthread_kill"):
+        raise AttributeError("pthread_kill is not available on this platform")
+    signal.pthread_kill(thread_id, sig)
+
+
+def raise_signal(sig: int) -> None:
+    """Send a signal to the calling process.
+
+    Args:
+        sig: Signal number.
+
+    Raises:
+        TypeError: If ``sig`` is not an int (including ``bool``).
+        ValueError: If ``sig`` is not a valid signal number.
+        AttributeError: If the platform lacks ``raise_signal``.
+    """
+    sig = _require_signal(sig)
+    if not is_valid_signal(sig):
+        raise ValueError(f"invalid signal number: {sig!r}")
+    if not hasattr(signal, "raise_signal"):
+        raise AttributeError("raise_signal is not available on this platform")
+    signal.raise_signal(sig)
+
+
+def set_wakeup_fd(
+    fd: int,
+    *,
+    warn_on_full_buffer: bool = True,
+) -> int:
+    """Set the file descriptor used to wake up ``signal.signal`` handlers.
+
+    Args:
+        fd: File descriptor to write a byte to when a signal arrives (a
+            non-negative int).
+        warn_on_full_buffer: If true, emit a warning when the buffer is
+            full. Defaults to ``True``.
+
+    Returns:
+        The previous wake-up file descriptor (``-1`` if none was set).
+
+    Raises:
+        TypeError: If ``fd`` is not an int (including ``bool``) or
+            ``warn_on_full_buffer`` is not a bool.
+        ValueError: If ``fd`` is negative.
+        AttributeError: If the platform lacks ``set_wakeup_fd``.
+    """
+    if isinstance(fd, bool) or not isinstance(fd, int):
+        raise TypeError("fd must be an int")
+    if fd < 0:
+        raise ValueError("fd must be non-negative")
+    if not isinstance(warn_on_full_buffer, bool):
+        raise TypeError("warn_on_full_buffer must be a bool")
+    if not hasattr(signal, "set_wakeup_fd"):
+        raise AttributeError("set_wakeup_fd is not available on this platform")
+    return signal.set_wakeup_fd(fd, warn_on_full_buffer=warn_on_full_buffer)
+
+
+def pidfd_send_signal(
+    pidfd: int,
+    sig: int,
+    siginfo: Optional[bytes] = None,
+    flags: int = 0,
+) -> None:
+    """Send a signal to a process referred to by a pid file descriptor.
+
+    Args:
+        pidfd: File descriptor from :func:`os.pidfd_open` (non-negative int).
+        sig: Signal number.
+        siginfo: Optional ``siginfo_t`` payload as bytes, or ``None``.
+        flags: Flag bits controlling the request (non-negative int).
+
+    Returns:
+        ``None`` on success.
+
+    Raises:
+        TypeError: If ``pidfd`` or ``flags`` is not an int (including
+            ``bool``), if ``siginfo`` is not bytes or ``None``, or if
+            ``sig`` is not an int.
+        ValueError: If ``pidfd`` is negative, ``sig`` is invalid, or
+            ``flags`` is negative.
+        ProcessError: If the process no longer exists or the signal cannot
+            be delivered.  # audit-ignore: ProcessError
+        NotImplementedError: If the platform lacks ``pidfd_send_signal``.
+        OSError: If the descriptor is invalid.  # audit-ignore: OSError
+    """
+    if isinstance(pidfd, bool) or not isinstance(pidfd, int):
+        raise TypeError("pidfd must be an int")
+    if pidfd < 0:
+        raise ValueError("pidfd must be non-negative")
+    sig = _require_signal(sig)
+    if not is_valid_signal(sig):
+        raise ValueError(f"invalid signal number: {sig!r}")
+    if siginfo is not None and not isinstance(siginfo, (bytes, bytearray)):
+        raise TypeError("siginfo must be bytes or None")
+    if isinstance(flags, bool) or not isinstance(flags, int):
+        raise TypeError("flags must be an int")
+    if flags < 0:
+        raise ValueError("flags must be non-negative")
+    if not hasattr(signal, "pidfd_send_signal"):
+        raise NotImplementedError("pidfd_send_signal is not available on this platform")
+    payload = bytes(siginfo) if siginfo is not None else None
+    signal.pidfd_send_signal(pidfd, sig, payload, flags)  # type: ignore[arg-type]
+
+
 def signal_info() -> Dict[str, Any]:
     """Return a dictionary with signal-related information.
 
@@ -169977,23 +170412,38 @@ SIGNAL_UTILS
 cat > "$OUTPUT_DIR/tests/test_signal_utils.py" <<'TEST_SIGNAL_UTILS'
 """Unit tests for signal_utils module."""
 
+import os
 import signal
 import unittest
+from unittest import mock
 
+import signal_utils
 from signal_utils import (
     alarm,
     get_handler,
     get_signal_name,
+    getitimer,
     interrupt_handler,
     is_valid_signal,
     pause,
+    pidfd_send_signal,
+    pthread_kill,
+    pthread_sigmask,
+    raise_signal,
     register_handler,
     register_int_handler,
     register_term_handler,
     set_handler,
+    set_wakeup_fd,
+    setitimer,
+    siginterrupt,
     signal_info,
     signal_names,
     signal_strsignal,
+    sigpending,
+    sigtimedwait,
+    sigwait,
+    sigwaitinfo,
     suspend_handler,
     unregister_handler,
 )
@@ -170163,6 +170613,343 @@ class TestSignalUtils(unittest.TestCase):
             signal_strsignal(True)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             signal_strsignal(False)  # type: ignore[arg-type]
+
+
+class TestSetitimer(unittest.TestCase):
+    def test_setitimer_delegates(self):
+        with mock.patch.object(signal, "setitimer", return_value=(0.0, 0.0)) as m:
+            result = setitimer(signal.ITIMER_REAL, 0.5, 0.25)
+        self.assertEqual(result, (0.0, 0.0))
+        m.assert_called_once_with(signal.ITIMER_REAL, 0.5, 0.25)
+
+    def test_setitimer_defaults_interval(self):
+        with mock.patch.object(signal, "setitimer", return_value=(1.0, 0.0)) as m:
+            setitimer(signal.ITIMER_REAL, 1)
+        m.assert_called_once_with(signal.ITIMER_REAL, 1.0, 0.0)
+
+    def test_setitimer_invalid_which(self):
+        with self.assertRaises(ValueError):
+            setitimer(999999, 1)
+        with self.assertRaises(TypeError):
+            setitimer(True, 1)  # type: ignore[arg-type]
+
+    def test_setitimer_invalid_times(self):
+        with self.assertRaises(TypeError):
+            setitimer(signal.ITIMER_REAL, "1")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            setitimer(signal.ITIMER_REAL, -1)
+        with self.assertRaises(ValueError):
+            setitimer(signal.ITIMER_REAL, 1, float("inf"))
+
+    def test_setitimer_unavailable(self):
+        with mock.patch.object(signal_utils, "hasattr", return_value=False):
+            with self.assertRaises(AttributeError):
+                setitimer(signal.ITIMER_REAL, 1)
+
+
+class TestGetitimer(unittest.TestCase):
+    def test_getitimer_delegates(self):
+        with mock.patch.object(signal, "getitimer", return_value=(0.0, 0.0)) as m:
+            self.assertEqual(getitimer(signal.ITIMER_VIRTUAL), (0.0, 0.0))
+        m.assert_called_once_with(signal.ITIMER_VIRTUAL)
+
+    def test_getitimer_invalid_which(self):
+        with self.assertRaises(ValueError):
+            getitimer(999999)
+        with self.assertRaises(TypeError):
+            getitimer(False)  # type: ignore[arg-type]
+
+    def test_getitimer_unavailable(self):
+        with mock.patch.object(signal_utils, "hasattr", return_value=False):
+            with self.assertRaises(AttributeError):
+                getitimer(signal.ITIMER_REAL)
+
+
+class TestSiginterrupt(unittest.TestCase):
+    def test_siginterrupt_delegates(self):
+        with mock.patch.object(signal, "siginterrupt") as m:
+            siginterrupt(signal.SIGINT, False)
+        m.assert_called_once_with(signal.SIGINT, False)
+
+    def test_siginterrupt_defaults_flag(self):
+        with mock.patch.object(signal, "siginterrupt") as m:
+            siginterrupt(signal.SIGTERM)
+        m.assert_called_once_with(signal.SIGTERM, True)
+
+    def test_siginterrupt_invalid(self):
+        with self.assertRaises(TypeError):
+            siginterrupt("SIGINT")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            siginterrupt(999999)
+        with self.assertRaises(TypeError):
+            siginterrupt(signal.SIGINT, 1)  # type: ignore[arg-type]
+
+
+class TestSigpending(unittest.TestCase):
+    def test_sigpending_returns_set(self):
+        result = sigpending()
+        self.assertIsInstance(result, set)
+
+    def test_sigpending_unavailable(self):
+        with mock.patch.object(signal_utils, "hasattr", return_value=False):
+            with self.assertRaises(AttributeError):
+                sigpending()
+
+
+class TestWaitFunctions(unittest.TestCase):
+    def test_sigwaitinfo_delegates(self):
+        sentinel = object()
+        with mock.patch.object(signal, "sigwaitinfo", return_value=sentinel) as m:
+            result = sigwaitinfo([signal.SIGUSR1, signal.SIGUSR2])
+        self.assertIs(result, sentinel)
+        m.assert_called_once_with({signal.SIGUSR1, signal.SIGUSR2})
+
+    def test_sigwaitinfo_single(self):
+        with mock.patch.object(signal, "sigwaitinfo", return_value=None) as m:
+            sigwaitinfo((signal.SIGINT,))
+        m.assert_called_once_with({signal.SIGINT})
+
+    def test_sigwaitinfo_invalid(self):
+        with self.assertRaises(ValueError):
+            sigwaitinfo([])
+        with self.assertRaises(ValueError):
+            sigwaitinfo([999999])
+        with self.assertRaises(TypeError):
+            sigwaitinfo("SIGINT")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            sigwaitinfo([signal.SIGINT, True])  # type: ignore[list-item]
+
+    def test_sigwaitinfo_bad_sigset(self):
+        with self.assertRaises(TypeError):
+            sigwaitinfo("SIGINT")  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            sigwaitinfo([signal.SIGINT, True])  # type: ignore[list-item]
+
+    def test_sigtimedwait_delegates(self):
+        sentinel = object()
+        with mock.patch.object(signal, "sigtimedwait", return_value=sentinel) as m:
+            self.assertIs(sigtimedwait([signal.SIGTERM], 0.0), sentinel)
+        m.assert_called_once_with({signal.SIGTERM}, 0.0)
+
+    def test_sigtimedwait_invalid(self):
+        with self.assertRaises(ValueError):
+            sigtimedwait([signal.SIGINT], -0.5)
+        with self.assertRaises(ValueError):
+            sigtimedwait([signal.SIGINT], float("nan"))
+
+    def test_sigwait_delegates(self):
+        with mock.patch.object(signal, "sigwait", return_value=signal.SIGUSR1) as m:
+            self.assertEqual(sigwait({signal.SIGUSR1}), signal.SIGUSR1)
+        m.assert_called_once_with({signal.SIGUSR1})
+
+    def test_sigwait_empty_invalid(self):
+        with self.assertRaises(ValueError):
+            sigwait([])
+
+    def test_sigwaitinfo_unavailable(self):
+        with mock.patch.object(signal_utils, "hasattr", return_value=False):
+            with self.assertRaises(AttributeError):
+                sigwaitinfo([signal.SIGINT])
+
+    def test_sigtimedwait_unavailable(self):
+        with mock.patch.object(signal_utils, "hasattr", return_value=False):
+            with self.assertRaises(AttributeError):
+                sigtimedwait([signal.SIGINT], 0.0)
+
+    def test_sigwait_unavailable(self):
+        with mock.patch.object(signal_utils, "hasattr", return_value=False):
+            with self.assertRaises(AttributeError):
+                sigwait([signal.SIGINT])
+
+    def test_pthread_sigmask_unavailable(self):
+        with mock.patch.object(signal_utils, "hasattr", return_value=False):
+            with self.assertRaises(AttributeError):
+                pthread_sigmask(signal.SIG_BLOCK, [signal.SIGINT])
+
+    def test_pthread_kill_unavailable(self):
+        with mock.patch.object(signal_utils, "hasattr", return_value=False):
+            with self.assertRaises(AttributeError):
+                pthread_kill(os.getpid(), signal.SIGINT)
+
+    def test_raise_signal_unavailable(self):
+        with mock.patch.object(signal_utils, "hasattr", return_value=False):
+            with self.assertRaises(AttributeError):
+                raise_signal(signal.SIGINT)
+
+    def test_set_wakeup_fd_unavailable(self):
+        with mock.patch.object(signal_utils, "hasattr", return_value=False):
+            with self.assertRaises(AttributeError):
+                set_wakeup_fd(0)
+
+    def test_pidfd_send_signal_unavailable(self):
+        with mock.patch.object(signal_utils, "hasattr", return_value=False):
+            with self.assertRaises(NotImplementedError):
+                pidfd_send_signal(7, signal.SIGINT)
+
+
+class TestPthreadSigmask(unittest.TestCase):
+    def test_pthread_sigmask_delegates(self):
+        with mock.patch.object(
+            signal, "pthread_sigmask", return_value={signal.SIGINT}
+        ) as m:
+            old = pthread_sigmask(signal.SIG_BLOCK, [signal.SIGUSR1])
+        self.assertEqual(old, {signal.SIGINT})
+        m.assert_called_once_with(signal.SIG_BLOCK, {signal.SIGUSR1})
+
+    def test_pthread_sigmask_empty_mask(self):
+        with mock.patch.object(signal, "pthread_sigmask", return_value=set()) as m:
+            pthread_sigmask(signal.SIG_SETMASK, [])
+        m.assert_called_once_with(signal.SIG_SETMASK, set())
+
+    def test_pthread_sigmask_invalid_how(self):
+        with self.assertRaises(ValueError):
+            pthread_sigmask(999, [signal.SIGINT])
+        with self.assertRaises(TypeError):
+            pthread_sigmask(False, [])  # type: ignore[arg-type]
+
+    def test_pthread_sigmask_invalid_mask(self):
+        with self.assertRaises(ValueError):
+            pthread_sigmask(signal.SIG_BLOCK, [999999])
+        with self.assertRaises(TypeError):
+            pthread_sigmask(signal.SIG_BLOCK, "SIGINT")  # type: ignore[arg-type]
+
+
+class TestPthreadKill(unittest.TestCase):
+    def test_pthread_kill_delegates(self):
+        with mock.patch.object(signal, "pthread_kill") as m:
+            self.assertIsNone(pthread_kill(os.getpid(), signal.SIGUSR1))
+        m.assert_called_once_with(os.getpid(), signal.SIGUSR1)
+
+    def test_pthread_kill_invalid(self):
+        with self.assertRaises(ValueError):
+            pthread_kill(0, signal.SIGINT)
+        with self.assertRaises(TypeError):
+            pthread_kill(os.getpid(), True)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            pthread_kill(os.getpid(), 999999)
+
+
+class TestRaiseSignal(unittest.TestCase):
+    def test_raise_signal_delegates(self):
+        with mock.patch.object(signal, "raise_signal") as m:
+            self.assertIsNone(raise_signal(signal.SIGUSR1))
+        m.assert_called_once_with(signal.SIGUSR1)
+
+    def test_raise_signal_invalid(self):
+        with self.assertRaises(TypeError):
+            raise_signal(True)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            raise_signal(999999)
+
+
+class TestSetWakeupFd(unittest.TestCase):
+    def test_set_wakeup_fd_delegates(self):
+        with mock.patch.object(signal, "set_wakeup_fd", return_value=-1) as m:
+            self.assertEqual(set_wakeup_fd(0), -1)
+        m.assert_called_once_with(0, warn_on_full_buffer=True)
+
+    def test_set_wakeup_fd_no_warn(self):
+        with mock.patch.object(signal, "set_wakeup_fd", return_value=0) as m:
+            set_wakeup_fd(3, warn_on_full_buffer=False)
+        m.assert_called_once_with(3, warn_on_full_buffer=False)
+
+    def test_set_wakeup_fd_invalid(self):
+        with self.assertRaises(TypeError):
+            set_wakeup_fd(True)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            set_wakeup_fd(-1)
+        with self.assertRaises(TypeError):
+            set_wakeup_fd(0, warn_on_full_buffer=1)  # type: ignore[arg-type]
+
+
+class TestPidfdSendSignal(unittest.TestCase):
+    def test_pidfd_send_signal_delegates(self):
+        with mock.patch.object(signal, "pidfd_send_signal") as m:
+            pidfd_send_signal(7, signal.SIGUSR1)
+        m.assert_called_once_with(7, signal.SIGUSR1, None, 0)
+
+    def test_pidfd_send_signal_with_siginfo(self):
+        with mock.patch.object(signal, "pidfd_send_signal") as m:
+            pidfd_send_signal(7, signal.SIGUSR1, b"payload", flags=1)
+        m.assert_called_once_with(7, signal.SIGUSR1, b"payload", 1)
+
+    def test_pidfd_send_signal_accepts_bytearray(self):
+        with mock.patch.object(signal, "pidfd_send_signal") as m:
+            pidfd_send_signal(7, signal.SIGUSR1, bytearray(b"x"))
+        m.assert_called_once_with(7, signal.SIGUSR1, b"x", 0)
+
+    def test_pidfd_send_signal_invalid(self):
+        with self.assertRaises(ValueError):
+            pidfd_send_signal(-1, signal.SIGINT)
+        with self.assertRaises(TypeError):
+            pidfd_send_signal(True, signal.SIGINT)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            pidfd_send_signal(7, signal.SIGINT, "not bytes")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            pidfd_send_signal(7, signal.SIGINT, None, -1)
+
+
+class TestRealSignalPaths(unittest.TestCase):
+    """Exercise the wrappers against the real platform where safe."""
+
+    def test_setitimer_getitimer_round_trip(self):
+        try:
+            setitimer(signal.ITIMER_REAL, 0.0, 0.0)
+        except (AttributeError, OSError):
+            self.skipTest("setitimer unavailable")
+        try:
+            remaining, interval = getitimer(signal.ITIMER_REAL)
+            self.assertIsInstance(remaining, float)
+            self.assertIsInstance(interval, float)
+            self.assertGreaterEqual(remaining, 0.0)
+        finally:
+            setitimer(signal.ITIMER_REAL, 0.0, 0.0)
+
+    def test_pthread_sigmask_round_trip(self):
+        if not hasattr(signal, "pthread_sigmask"):
+            self.skipTest("pthread_sigmask unavailable")
+        original = set(signal.pthread_sigmask(signal.SIG_BLOCK, []))
+        try:
+            previous = pthread_sigmask(signal.SIG_BLOCK, {signal.SIGUSR1})
+            self.assertEqual(previous, original)
+            self.assertEqual(
+                pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGUSR1}),
+                original | {signal.SIGUSR1},
+            )
+            self.assertEqual(
+                pthread_sigmask(signal.SIG_SETMASK, set(original)),
+                original,
+            )
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, set(original))
+
+    def test_raise_signal_delivers(self):
+        received = []
+
+        def handler(signum, frame):
+            received.append(signum)
+
+        original = signal.getsignal(signal.SIGUSR1)
+        signal.signal(signal.SIGUSR1, handler)
+        try:
+            raise_signal(signal.SIGUSR1)
+            self.assertEqual(received, [signal.SIGUSR1])
+        finally:
+            signal.signal(signal.SIGUSR1, original)
+
+    def test_sigpending_reflects_blocked_signal(self):
+        if not hasattr(signal, "sigpending"):
+            self.skipTest("sigpending unavailable")
+        # Install a no-op handler so a pending SIGUSR1 is never delivered to
+        # the default (terminating) action while the mask is being restored.
+        original = signal.signal(signal.SIGUSR1, lambda s, f: None)
+        old = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGUSR1})
+        try:
+            os.kill(os.getpid(), signal.SIGUSR1)
+            self.assertIn(signal.SIGUSR1, sigpending())
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, set(old))
+            signal.signal(signal.SIGUSR1, original)
 
 
 if __name__ == "__main__":

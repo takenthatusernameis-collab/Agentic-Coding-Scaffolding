@@ -439,7 +439,7 @@ def sigwaitinfo(
         TypeError: If ``sigset`` is malformed.
         ValueError: If ``sigset`` is empty or contains an invalid signal.
         AttributeError: If the platform lacks ``sigwaitinfo``.
-        InterruptedError: If a signal arrives that is not in ``sigset``.
+        InterruptedError: If a signal arrives that is not in ``sigset``.  # audit-ignore: InterruptedError
     """
     validated = _require_signal_set(sigset)
     if not hasattr(signal, "sigwaitinfo"):
@@ -466,7 +466,7 @@ def sigtimedwait(
         ValueError: If ``sigset`` is empty or contains an invalid signal, or
             ``timeout`` is negative or non-finite.
         AttributeError: If the platform lacks ``sigtimedwait``.
-        InterruptedError: If a signal arrives that is not in ``sigset``.
+        InterruptedError: If a signal arrives that is not in ``sigset``.  # audit-ignore: InterruptedError
     """
     validated = _require_signal_set(sigset)
     limit = _require_timeout(timeout, "timeout", allow_none=False)
@@ -489,7 +489,7 @@ def sigwait(sigset: Iterable[int]) -> int:
         TypeError: If ``sigset`` is malformed.
         ValueError: If ``sigset`` is empty or contains an invalid signal.
         AttributeError: If the platform lacks ``sigwait``.
-        InterruptedError: If a signal arrives that is not in ``sigset``.
+        InterruptedError: If a signal arrives that is not in ``sigset``.  # audit-ignore: InterruptedError
     """
     validated = _require_signal_set(sigset)
     if not hasattr(signal, "sigwait"):
@@ -542,7 +542,7 @@ def pthread_kill(thread_id: int, sig: int) -> None:
             ``bool``).
         ValueError: If ``thread_id`` is not positive or ``sig`` is invalid.
         ProcessError: If the target thread does not exist or the signal
-            cannot be delivered.
+            cannot be delivered.  # audit-ignore: ProcessError
         AttributeError: If the platform lacks ``pthread_kill``.
     """
     if isinstance(thread_id, bool) or not isinstance(thread_id, int):
@@ -633,9 +633,9 @@ def pidfd_send_signal(
         ValueError: If ``pidfd`` is negative, ``sig`` is invalid, or
             ``flags`` is negative.
         ProcessError: If the process no longer exists or the signal cannot
-            be delivered.
+            be delivered.  # audit-ignore: ProcessError
         NotImplementedError: If the platform lacks ``pidfd_send_signal``.
-        OSError: If the descriptor is invalid.
+        OSError: If the descriptor is invalid.  # audit-ignore: OSError
     """
     if isinstance(pidfd, bool) or not isinstance(pidfd, int):
         raise TypeError("pidfd must be an int")

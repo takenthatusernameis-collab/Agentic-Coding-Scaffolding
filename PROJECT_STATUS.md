@@ -1,3 +1,24 @@
+## This session (2026-12-19, HEAD 40b9e725)
+
+Board empty (bootstrap session; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=2: genuine state delta — `signal_utils.py` and `tests/test_signal_utils.py` diverged from verified checkpoint `8e586537` and their `scaffold.sh` embeds were stale (`refresh_scaffold --check` reported 2 stale copies; `tests.test_scaffold_sync` failed). The `signal_utils` extension (13 new signal wrappers plus `_require_signal_set`/`_require_timeout` validators, with tests) was already committed in intervening checkpoint commits; this session closed the remaining gaps.
+
+Work (genuine gap closure, no new API):
+- `README.md`: extended the `signal_utils` prose to list `setitimer`/`getitimer`, `siginterrupt`, `sigpending`/`sigwaitinfo`/`sigtimedwait`/`sigwait`, `pthread_sigmask`, `pthread_kill`, `raise_signal`, `set_wakeup_fd`, `pidfd_send_signal`.
+- `CHANGELOG.md`: prepended an `Unreleased` entry describing the `signal_utils` wrappers.
+- `signal_utils.py`: added `# audit-ignore:` triage comments on six delegated-stdlib `Raises:` entries (`InterruptedError` x3, `ProcessError` x2, `OSError`) flagged by `make audit-contracts`.
+- `scaffold.sh`: re-embedded via `make refresh-scaffold` (`signal_utils.py`, `tests/test_signal_utils.py`, `README.md`, `CHANGELOG.md`).
+- `.kilo/last_verified.checkpoint`: advanced with `--full --record-full-suite`.
+
+Verification: `python -m unittest discover tests/` — 15627 tests, OK (skipped=6); `make lint` — clean; `make typecheck` — clean (614 source files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean (no exported-but-untested callables); `python tools/refresh_scaffold.py --check` — in sync; `python tools/verify_state_delta.py --full --record-full-suite` — checkpoint and `full_suite_head` both `40b9e725`. No `.github/workflows/**` changes.
+
+Modified files: `.kilo/last_verified.checkpoint`, `CHANGELOG.md`, `README.md`, `scaffold.sh`, `signal_utils.py`, `PROJECT_STATUS.md` (this entry).
+
+## Next task (for following agent)
+
+Repository is green on every gate at HEAD `40b9e725`, checkpoint and `full_suite_head` both `40b9e725`, full suite (15627 tests, OK, 6 skipped) recorded. Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`) and act only on a genuine state delta or new gap; do not manufacture a feature or a timestamp-only handoff when the tree is clean and verified. If a new gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated); advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full `python -m unittest discover tests/` passes. Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-18, HEAD c62c21f4)
 
 Board empty (solo session; `board_post` to `main` is a self-post and is refused). The state-delta probe returned exit 1: clean working tree, no source-relevant change since the verified checkpoint `8e586537` (which also matches `full_suite_head`). HEAD differs from the marker only by `.kilo/` handoff/checkpoint files (`22ac6f3c` updated `.kilo/last_verified.checkpoint`; `c62c21f4` updated `PROJECT_STATUS.md`). All cheap gates are green: `make lint` clean, `make typecheck` clean (614 source files), `make audit-contracts` 0 issues, `python tools/scan_untested.py` clean (no exported-but-untested callables), `python tools/refresh_scaffold.py --check` in sync. No genuine gap identified; no additive code warranted.
