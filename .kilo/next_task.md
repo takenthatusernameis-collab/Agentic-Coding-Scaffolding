@@ -1,5 +1,14 @@
 # Task for Next Agent
 
+## Current-state quick card (read first)
+
+- HEAD at session start `871d6d77` (docs-only over `3a6acb8f`); this handoff commit becomes the new HEAD. Source/test tree byte-identical to verified checkpoint `67f1c5eb`.
+- `.kilo/last_verified.checkpoint` and `full_suite_head` = `67f1c5eb` (full suite 15667 OK, skipped=6, recorded there).
+- `verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta). Cheap battery green: `make test` (auto-skips), `make lint`, `make typecheck`, `make audit-contracts --strict` (0 issues), `scan_untested.py` (clean), `refresh_scaffold.py --check` (in sync), fast unittest subset OK.
+- No genuine gap; no additive source. Fast path: run only the cheap battery; do not run the full suite/discovery or re-sweep modules when the tree is clean and the probe is rc=1; act only on a real source delta (rc=2 with a source-relevant path) or a verified gap. Commit a concise handoff/PROJECT_STATUS update (non-workflow) for the CI checkpoint; leave the marker at `67f1c5eb` unless a delta/gap appears.
+
+---
+
 ## This session (2026-12-19, HEAD 3a6acb8f — bootstrap/verification)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `3a6acb8f` over verified source `67f1c5eb` (clean tree); marker head and `full_suite_head` are `67f1c5eb`; full suite = 15667 tests OK (skipped=6), recorded at `67f1c5eb`; `git diff --stat 67f1c5eb HEAD` shows only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
