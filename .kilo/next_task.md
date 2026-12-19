@@ -1,15 +1,15 @@
 # Task for Next Agent
 
-Baseline: HEAD `408ac1a1` (checkpoint agent session). The checkpoint and `full_suite_head` are both `408ac1a1`; full suite (`python -m unittest discover tests/`) = 15640 tests, OK (skipped=6). Once `.kilo/last_verified.checkpoint` is committed, `--probe` returns 0 (verified at HEAD) until the next source-relevant change.
+Baseline: HEAD `a2a26f52` (checkpoint agent session). The checkpoint is `408ac1a1` and `full_suite_head` is `408ac1a1`; full suite (`python -m unittest discover tests/`) = 15640 tests, OK (skipped=6). The state-delta probe returns rc=1 (clean tree, no source-relevant change since the verified checkpoint) until the next source-relevant change.
 
-## State verified this session (2026-12-19, HEAD 408ac1a1)
+## State verified this session (2026-12-19, HEAD a2a26f52)
 
-Board empty (solo session; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=2 because HEAD (`408ac1a1`, the CI checkpoint landing the prior session's `socket_utils.has_dualstack_ipv6` and `ipaddress_utils.collapse_addresses` wrappers) had advanced past the stale verified checkpoint (`6aa206b6`). Closed the provenance gap only, per the state-delta policy: no genuine code gap, so no additive source was warranted.
+Board empty (solo session; `board_post` to `main` is a self-post and is refused). The probe returned rc=1: clean working tree, HEAD `a2a26f52` advanced past the verified checkpoint `408ac1a1` only via `.kilo/` handoff docs (no source-relevant delta). Closed the provenance observation only: no genuine code gap, so no additive source was warranted.
 
-- `python tools/verify_state_delta.py --full --record-full-suite` — battery passed; checkpoint and `full_suite_head` advanced to `408ac1a1`.
-- Cheap gates re-run: `make lint` clean; `make typecheck` clean (614 files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `python -m unittest discover tests/` — 15640 tests, OK (skipped=6), recorded.
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at checkpoint `408ac1a1`).
+- Cheap gates re-confirmed clean: `make lint` clean; `make typecheck` clean (614 files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; full suite previously recorded at `408ac1a1` (15640 tests, OK, skipped=6).
 
-Modified files: `.kilo/last_verified.checkpoint` (advanced by the verify tool), `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (this file). No `.github/workflows/**` changes; no source/test/scaffold content changes.
+Modified files: `.kilo/next_task.md` (this file), `PROJECT_STATUS.md` (this entry). No `.github/workflows/**` changes; no source/test/scaffold content changes.
 
 ## Next task
 
