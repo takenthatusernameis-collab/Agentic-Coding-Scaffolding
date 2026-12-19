@@ -1,3 +1,23 @@
+## This session (2026-12-19, HEAD b986f47f)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=1: clean working tree, no source-relevant change since the verified checkpoint `408ac1a1` (`full_suite_head` also `408ac1a1`; full suite = 15640 tests, OK, skipped=6). All cheap gates were previously green at this HEAD (`make lint` clean, `make typecheck` clean at 614 files, `make audit-contracts` 0 issues, `python tools/scan_untested.py` clean, `python tools/refresh_scaffold.py --check` in sync). No genuine gap identified; no additive source was warranted.
+
+Work (verification only, no new source behavior):
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at checkpoint `408ac1a1`).
+- `make lint` — clean.
+- `make typecheck` — clean (614 source files).
+- `make audit-contracts` — 0 issues.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+
+Modified files: `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (next task). No `.github/workflows/**` changes; no source/test/scaffold content changes were warranted.
+
+## Next task (for following agent)
+
+Repository is green on every gate at HEAD `b986f47f`; checkpoint and `full_suite_head` are `408ac1a1`, with source/test identical to that verified commit (15640-test full suite OK, skipped=6). Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`); while the probe returns rc=1 there is no source-relevant delta, so skip the full suite and redundant discovery. Act only on a genuine state delta (probe rc=2) or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module — the module-coverage surface is exhausted apart from dev/obsolete modules. If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module, and module `__all__` lists must stay alphabetically ordered. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-19, HEAD a28b29ef)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. Baseline: clean tree at HEAD `a28b29ef`; checkpoint and `full_suite_head` both `408ac1a1`.
