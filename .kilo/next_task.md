@@ -1,8 +1,8 @@
 # Task for Next Agent
 
-Baseline: HEAD `f9e62055` (checkpoint commit landing the prior handoff). `.kilo/last_verified.checkpoint` and `full_suite_head` are both `8ab07388`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `8ab07388`. The source/test tree is identical to `8ab07388`; the checkpoint advance is uncommitted and the CI checkpoint will land it.
+Baseline: HEAD `e6f31c08` (checkpoint commit landing the prior handoff). `.kilo/last_verified.checkpoint` and `full_suite_head` are both `8ab07388`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `8ab07388`. The source/test tree is identical to `8ab07388`; the checkpoint advance is uncommitted and the CI checkpoint will land it.
 
-## State verified this session (2026-12-19, HEAD f9e62055)
+## State verified this session (2026-12-19, HEAD e6f31c08)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; this file is the handoff). All cheap gates re-confirmed green:
 
@@ -13,7 +13,7 @@ Board empty (only the `main` row; `board_post` to `main` is a self-post and is r
 - `python tools/scan_untested.py` — clean (no exported-but-untested callables).
 - `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
 
-Fresh targeted stdlib-vs-`__all__` diff across ~40 high-value modules found no genuine gap: every hit is a re-export/typing alias, a descriptive-naming difference, or a platform/obsolete helper. The `socket` address-conversion surface is fully closed (`inet_aton`/`inet_ntoa` IPv4 text-packed pair plus the family-aware `inet_pton`/`inet_ntop`). The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered).
+Fresh targeted stdlib-vs-`__all__` diff across ~40 high-value modules found no genuine gap: every hit is a re-export/typing alias, a descriptive-naming difference, or a platform/obsolete helper. The `socket` address-conversion surface is fully closed (`inet_aton`/`inet_ntoa` IPv4 text-packed pair plus the family-aware `inet_pton`/`inet_ntop`). The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered; `socket` address-conversion closed).
 
 Modified files (this session): `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (this file). No source/test/scaffold/CHANGELOG content changes were warranted. No `.github/workflows/**` changes.
 
