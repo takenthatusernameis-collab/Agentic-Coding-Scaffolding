@@ -1,3 +1,16 @@
+## This session (2026-12-19, HEAD 5ea67ced)
+
+Board empty (solo session; `board_post` to `main` is a self-post and is refused). The durable checkpoint was stale at `40b9e725` while HEAD had advanced to `5ea67ced` (the `signal_utils.py` E501 wrap fix), so `--probe` returned 2. Closed the provenance gap only, per the state-delta policy: no genuine code gap, so no additive source was warranted.
+
+- `python tools/verify_state_delta.py --full --record-full-suite` — battery passed; checkpoint and `full_suite_head` advanced to `5ea67ced`.
+- Cheap gates re-run: `make lint` clean; `make typecheck` clean (614 files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `python -m pytest tests/test_public_api.py` 4 passed; full `python -m unittest discover tests/` — 15627 tests, OK (skipped=6), recorded.
+- Re-verified the durable handoff's remaining candidates: `os.chroot` exists but is privileged/root-only (skip); `os.execveat`/`os.fexecve`/`os.openat`/`os.popen2-4` unavailable (`hasattr` false, skip); the `time` clock-ID family (`clock_gettime`, `clock_gettime_ns`, `clock_getres`, `get_clock_info`, `tzset`) and `socket.create_server` are all in their modules' `__all__`. No actionable gap.
+
+Modified files: `.kilo/last_verified.checkpoint` (advanced by the verify tool), `.kilo/next_task.md` (refreshed to HEAD `5ea67ced`). No `.github/workflows/**` changes; no source/test/scaffold content changes.
+
+## Next task (for following agent)
+
+Repository is green on every gate at HEAD `5ea67ced`, checkpoint and `full_suite_head` both `5ea67ced`, full suite (15627 tests, OK, 6 skipped) recorded, and `--probe` returns 0. Re-run the cheap gates and use the probe to skip redundant work when it returns 0; act only on a genuine state delta (probe rc=2) or a new gap found by a systematic stdlib-vs-`__all__` diff (not assumption). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, and `python tools/refresh_scaffold.py --check`; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full `python -m unittest discover tests/` passes. Watch `tools/scan_untested.py`: every name in a module's `__all__` must be referenced by a whole word in `tests/test_<module>.py`. Do not modify `.github/workflows/**`.
 ## This session (2026-12-19, HEAD 2d78ee5c)
 
 Board empty (no peer task found via `board_read`; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=2: `make lint` failed on `signal_utils.py` with 3 E501 errors — the `# audit-ignore: InterruptedError` comments added in checkpoint commit `2d78ee5c` pushed three `Raises:` lines past the 100-char limit. This was a genuine regression: the tree was not green at current HEAD despite the prior session's entry claiming clean gates at `40b9e725`.
