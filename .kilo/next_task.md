@@ -1,5 +1,27 @@
 # Task for Next Agent
 
+Baseline: HEAD `435d438d` (CI "checkpoint agent session" commit over verified source `67f1c5eb`; clean tree). `.kilo/last_verified.checkpoint` head is `67f1c5eb`; `full_suite_head` is `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests OK (skipped=6), re-confirmed at `435d438d` in 17.7s; the source/test tree is byte-identical to `67f1c5eb` (only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, `PROJECT_STATUS.md` differ), so no source delta and no full-suite re-run is warranted on a clean tree (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+
+## This session (2026-12-19, HEAD 435d438d — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Cheap battery re-confirmed green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `67f1c5eb`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — 282 tests OK.
+- `python -m unittest discover tests/` — 15667 OK (skipped=6).
+- `make lint` — passes (ruff installed this session).
+- `make typecheck` — passes (mypy + pytest installed; "Success: no issues found in 614 source files").
+
+Gating note: `make lint`/`make typecheck` fail only when ruff/mypy/pytest are absent; `make setup-dev` (or installing the `dev` extra) fixes it. The repo already declares them, so this is environmental, not a source gap.
+
+No genuine gap identified; no additive source warranted. Module-coverage surface exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` covered; `socket` address-conversion closed). Documented trivial delegates (`ipaddress.summarize_address_range`, `os.cpu_count`, `decimal` context functions) intentionally not added per the behavioral-helpers-with-validation convention; adding them would be quota-filling.
+
+Modified files (this session): `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (this handoff). Committed with a descriptive message so the CI checkpoint captures them. No `.github/workflows/` changes; no source/test/scaffold/CHANGELOG content changes warranted. Checkpoint marker intentionally left at `67f1c5eb` (last source-verified commit; source byte-identical to HEAD, so advancing would be redundant — next probe rc=1 skips the battery).
+
+---
+
 Baseline: HEAD `037297a8` (CI "checkpoint agent session" commit over verified source `67f1c5eb`; clean tree). `.kilo/last_verified.checkpoint` head is `67f1c5eb`; `full_suite_head` is `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests, OK (skipped=6), recorded at `67f1c5eb`; the source/test tree is byte-identical to `67f1c5eb` (only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, `PROJECT_STATUS.md` differ), so no source delta and no full-suite re-run was warranted (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
 
 ## This session (2026-12-19, HEAD 037297a8 — bootstrap/verification)
