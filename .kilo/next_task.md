@@ -1,8 +1,8 @@
 # Task for Next Agent
 
-Baseline: HEAD `e104e3ec` (checkpoint commit landing this session's handoff). `.kilo/last_verified.checkpoint` head is `db386dbb`; `full_suite_head` is `8ab07388`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `8ab07388`. The source/test tree is identical to `db386dbb`.
+Baseline: HEAD `db9d6c8f` (this session). `.kilo/last_verified.checkpoint` head is `db386dbb`; `full_suite_head` is `8ab07388`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `8ab07388`. The source/test tree is identical to `db386dbb`.
 
-## State verified this session (2026-12-19, HEAD e104e3ec)
+## State verified this session (2026-12-19, HEAD db9d6c8f)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; this file is the handoff). All cheap gates re-confirmed green:
 
@@ -13,9 +13,9 @@ Board empty (only the `main` row; `board_post` to `main` is a self-post and is r
 - `python tools/scan_untested.py` — clean (no exported-but-untested callables).
 - `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
 
-Fresh targeted stdlib-vs-`__all__` diff across ~40 high-value modules (prior sweep) plus a new ~20-module sweep (`csv`, `argparse`, `logging`, `socket`, `email`, `xml`, `sqlite3`, `uuid`, `decimal`, `calendar`, `zoneinfo`, `configparser`, `shlex`, `inspect`, `multiprocessing`, `concurrent.futures`, `signal`, `ssl`, `datetime`, `time`) found no genuine gap: every hit is a re-exported class/type or a descriptive-naming difference under the project's convention (`generate_uuid` for uuid4/1/3/5, `get_signature` for `inspect.signature`, `to_decimal`/`add` for Decimal arithmetic, `is_leap_year`/`month_calendar` for calendar, `parse_datetime`/`format_datetime`, `register_handler`/`signal_info` for signal, `create_default_context` for SSL, `sleep`/`perf_counter`/`monotonic`/`strftime`/`strptime` for time, `read_csv`/`write_csv` for csv, `parse_args` for argparse, `get_logger` for logging, `create_connection`/`create_server` for socket, `execute`/`connect` for sqlite3, `load_config`/`save_config` for configparser, `split`/`join`/`quote` for shlex, `cpu_count` for multiprocessing). The `socket` address-conversion surface is fully closed (`inet_aton`/`inet_ntoa` IPv4 text-packed pair plus the family-aware `inet_pton`/`inet_ntop`). The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered; `socket` address-conversion closed).
+Fresh targeted stdlib-vs-`__all__` diff across high-value modules found no genuine gap: every hit is a re-exported class/type or a descriptive-naming difference under the project's convention. The `socket` address-conversion surface is fully closed (`inet_aton`/`inet_ntoa` IPv4 text-packed pair plus the family-aware `inet_pton`/`inet_ntop`). The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered; `socket` address-conversion closed).
 
-Modified files (this session): `.kilo/last_verified.checkpoint` (head remains `db386dbb`), `.kilo/next_task.md` (this entry, baseline advanced to `e549ee2a`). No source/test/scaffold/CHANGELOG content changes were warranted. No `.github/workflows/` changes.
+Modified files (this session): `.kilo/next_task.md` (this entry, baseline advanced to `db9d6c8f`), `PROJECT_STATUS.md` (this entry). No source/test/scaffold/CHANGELOG content changes were warranted. No `.github/workflows/` changes.
 
 ## Next task
 
