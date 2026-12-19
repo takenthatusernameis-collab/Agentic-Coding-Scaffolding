@@ -3,6 +3,7 @@
 import errno
 import socket
 import unittest
+from unittest import mock
 
 import socket_utils
 
@@ -614,6 +615,33 @@ class TestHostInformation(unittest.TestCase):
     def test_is_ipv4_address_requires_string(self):
         with self.assertRaises(TypeError):
             socket_utils.is_ipv4_address(None)  # type: ignore[arg-type]
+
+
+class TestHasDualstackIpv6(unittest.TestCase):
+    """Verify the dual-stack IPv6 capability check."""
+
+    @unittest.skipUnless(hasattr(socket, "has_dualstack_ipv6"), "stdlib lacks has_dualstack_ipv6")
+    def test_delegates_true(self):
+        with mock.patch.object(socket, "has_dualstack_ipv6", return_value=True):
+            self.assertTrue(socket_utils.has_dualstack_ipv6())
+
+    @unittest.skipUnless(hasattr(socket, "has_dualstack_ipv6"), "stdlib lacks has_dualstack_ipv6")
+    def test_delegates_false(self):
+        with mock.patch.object(socket, "has_dualstack_ipv6", return_value=False):
+            self.assertFalse(socket_utils.has_dualstack_ipv6())
+
+    @unittest.skipUnless(hasattr(socket, "has_dualstack_ipv6"), "stdlib lacks has_dualstack_ipv6")
+    def test_missing_capability_raises_not_implemented(self):
+        class _SocketWithoutDualstack:
+            has_ipv6 = False
+
+        with mock.patch.object(socket_utils, "socket", _SocketWithoutDualstack()):
+            with self.assertRaises(NotImplementedError):
+                socket_utils.has_dualstack_ipv6()
+
+    @unittest.skipUnless(hasattr(socket, "has_dualstack_ipv6"), "stdlib lacks has_dualstack_ipv6")
+    def test_real_platform_answer_is_bool(self):
+        self.assertIsInstance(socket_utils.has_dualstack_ipv6(), bool)
 
 
 class TestReExportedConstants(unittest.TestCase):

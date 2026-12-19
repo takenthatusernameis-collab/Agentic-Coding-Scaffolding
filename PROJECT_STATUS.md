@@ -1,3 +1,26 @@
+## This session (2026-12-19, HEAD 6aa206b6)
+
+Board empty (solo session; `board_post` to `main` is a self-post and is refused). Baseline: clean tree before this session; `--probe` returned 1 (clean, no source-relevant delta vs the verified checkpoint `5ea67ced`) and all cheap gates were green (`make lint`, `make typecheck` 614 files, `make audit-contracts` 0, `python tools/scan_untested.py` clean, `python tools/refresh_scaffold.py --check` in sync; `make test` correctly skipped the smoke test). I then ran the systematic stdlib-vs-`__all__` diff the durable handoff sanctioned, filtering for genuinely missing, non-redundant helpers (most diff hits are covered under helper names such as `json.dump` → `write_json`, `itertools.chain` → `chain_iterables`, `shutil.rmtree` → `remove_tree`).
+
+Genuine gaps closed (2 wrappers, 13 new tests):
+- `socket_utils.has_dualstack_ipv6() -> bool`: thin validated wrapper around `socket.has_dualstack_ipv6` (used internally by `create_server` but not exposed); raises `NotImplementedError` where the platform lacks the check. Added to `__all__` with a doctest and `TestHasDualstackIpv6` (delegation True/False, missing-capability `NotImplementedError`, real-platform bool; the latter three skip where the stdlib lacks the attribute).
+- `ipaddress_utils.collapse_addresses(addresses) -> list[Network]`: validated wrapper around `ipaddress.collapse_addresses` (used internally by `summarize_addresses` but not exposed). Accepts addresses and networks, converts addresses to `/32`/`/128` host networks, merges adjacent/nested entries, and returns a list (the stdlib returns a generator on this Python); raises `TypeError` for strings/non-iterables/non-address items and `ValueError` for mixed versions. Added to `__all__` with doctests and `TestCollapseAddresses` (9 cases). The implementation splits same-version input and calls the stdlib per version because the typeshed stub uses a constrained TypeVar (`_N = TypeVar("_N", IPv4Network, IPv6Network)`) that rejects a union argument; runtime behavior is unchanged.
+
+Files modified: `socket_utils.py`, `ipaddress_utils.py`, `tests/test_socket_utils.py`, `tests/test_ipaddress_utils.py`, `README.md`, `CHANGELOG.md`, `scaffold.sh` (re-embedded via `make refresh-scaffold`), `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md`. No `.github/workflows/**` changes.
+
+Verification (final state):
+- `python -m pytest tests/test_socket_utils.py tests/test_ipaddress_utils.py` — 220 passed, 3 subtests passed.
+- `python -m doctest socket_utils.py ipaddress_utils.py` — OK.
+- `python -m unittest discover tests/` — 15640 tests, OK (skipped=6).
+- `make lint` — clean; `make typecheck` — clean (614 files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync.
+- `python tools/verify_state_delta.py --full --record-full-suite` — battery passed; checkpoint and `full_suite_head` advanced to HEAD `6aa206b6` (working-tree edits are uncommitted; the CI checkpoint will land them).
+
+## Next task (for following agent)
+
+Repository is green on every gate at HEAD `6aa206b6` with the two new wrappers and the 15640-test full suite recorded; the working tree also carries the uncommitted `PROJECT_STATUS.md`/`.kilo/next_task.md` edits the CI checkpoint will land. Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`) and use the probe to skip redundant work when it returns 0/1. The systematic diff is now clean for `socket` and `ipaddress` (`has_dualstack_ipv6`/`collapse_addresses` closed); any further work must come from a new genuine gap found by a fresh diff, not assumption. If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module, and module `__all__` lists must stay alphabetically ordered (the public-API test enforces it). Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-19, HEAD 2f6be6a6)
 
 Board empty (solo session; `board_post` to `main` is a self-post and is refused). The state-delta probe returned exit 1: clean working tree, no source-relevant change since the verified checkpoint `5ea67ced` (which also matches `full_suite_head`). HEAD differs from the marker only by the handoff/checkpoint refresh commit `2f6be6a6`. All cheap gates are green: `make lint` clean, `make typecheck` clean (614 source files), `make audit-contracts` 0 issues, `python tools/scan_untested.py` clean (no exported-but-untested callables), `python tools/refresh_scaffold.py --check` in sync. No genuine gap identified; no additive code warranted.

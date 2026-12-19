@@ -1,5 +1,15 @@
 ## Unreleased
 
+- **Feature — `socket_utils.has_dualstack_ipv6` and `ipaddress_utils.collapse_addresses` added (`socket_utils.py`, `ipaddress_utils.py`, `tests/test_socket_utils.py`, `tests/test_ipaddress_utils.py`).** Added validated wrappers around two public stdlib helpers that were used internally but not exposed: `has_dualstack_ipv6()` reports whether the platform supports dual-stack IPv6 sockets (raising `NotImplementedError` where the stdlib check is unavailable), and `collapse_addresses(addresses)` returns the smallest set of networks covering a sequence of IPv4/IPv6 addresses and networks, merging adjacent/nested entries and converting addresses to `/32` host networks, with `TypeError` for strings/non-iterables/non-address items and `ValueError` for mixed versions. Both are listed in `__all__` with doctests and covered by new `TestHasDualstackIpv6` (delegation True/False, missing-capability `NotImplementedError`, real-platform bool) and `TestCollapseAddresses` (sibling merge, nesting, addresses to `/32`, empty list, generator input, mixed-version `ValueError`, unknown-type/string/non-iterable `TypeError`) cases. Updated `README.md` prose and prepended this entry.
+- **Functions added:** `socket_utils.has_dualstack_ipv6`, `ipaddress_utils.collapse_addresses`.
+- **Tests:** `tests/test_socket_utils.py` — added `TestHasDualstackIpv6` (4 tests); `tests/test_ipaddress_utils.py` — added `TestCollapseAddresses` (9 tests).
+- **Documentation:** `README.md` updated for both modules; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrappers; no behavior change to any existing caller).
+- **Validation:** `python -m pytest tests/test_socket_utils.py tests/test_ipaddress_utils.py` — 220 passed, 3 subtests passed; `python -m doctest socket_utils.py ipaddress_utils.py` — OK; full `python -m unittest discover tests/` — 15640 tests, OK (skipped=6); `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Maintenance — fixed `make lint` E501 regressions in `signal_utils.py` (`signal_utils.py`, `scaffold.sh`).** The `# audit-ignore: InterruptedError` triage comments added to three `Raises:` entries (`sigwaitinfo`, `sigtimedwait`, `sigwait`) pushed those lines past the 100-char limit, failing `make lint`. Wrapped each onto a 12-space continuation matching the existing `Raises:` convention so every line is under 100 chars. No behavior change; the six `# audit-ignore:` suppressions remain intact and `make audit-contracts` reports 0 issues. Re-embedded via `make refresh-scaffold`.
 - **Files changed:** `signal_utils.py`, `scaffold.sh` (re-embedded).
 - **Defect class:** maintenance/regression (lint gate red on docstring line length; no runtime behavior change).

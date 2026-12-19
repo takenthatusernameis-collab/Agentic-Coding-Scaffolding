@@ -14,6 +14,7 @@ from ipaddress_utils import (
     NetmaskValueError,
     address_version,
     address_within,
+    collapse_addresses,
     common_prefix_length,
     from_packed,
     ip_address,
@@ -319,6 +320,50 @@ class TestSummarizeAddresses(unittest.TestCase):
     def test_summarize_addresses_rejects_an_unknown_type(self):
         with self.assertRaises(TypeError):
             summarize_addresses(["192.0.2.0/24"])  # type: ignore[list-item]
+
+
+class TestCollapseAddresses(unittest.TestCase):
+    """Verify the collapse of a sequence of addresses and networks."""
+
+    def test_collapse_addresses_merges_two_sibling_networks(self):
+        found = collapse_addresses([ip_network("192.0.2.0/25"), ip_network("192.0.2.128/25")])
+        self.assertEqual([str(network) for network in found], ["192.0.2.0/24"])
+
+    def test_collapse_addresses_replaces_a_network_that_holds_another(self):
+        found = collapse_addresses([ip_network("192.0.2.0/24"), ip_network("192.0.2.0/25")])
+        self.assertEqual([str(network) for network in found], ["192.0.2.0/24"])
+
+    def test_collapse_addresses_turns_addresses_into_host_networks(self):
+        found = collapse_addresses([ip_address("192.0.2.1"), ip_address("192.0.2.2")])
+        self.assertEqual(
+            [str(network) for network in found],
+            ["192.0.2.1/32", "192.0.2.2/32"],
+        )
+
+    def test_collapse_addresses_of_an_empty_list_holds_nothing(self):
+        self.assertEqual(collapse_addresses([]), [])
+
+    def test_collapse_addresses_accepts_a_generator(self):
+        found = collapse_addresses(
+            network for network in [ip_network("192.0.2.0/25"), ip_network("192.0.2.128/25")]
+        )
+        self.assertEqual([str(network) for network in found], ["192.0.2.0/24"])
+
+    def test_collapse_addresses_rejects_mixed_versions(self):
+        with self.assertRaises(ValueError):
+            collapse_addresses([ip_network("192.0.2.0/24"), ip_network("2001:db8::/32")])
+
+    def test_collapse_addresses_rejects_an_unknown_type(self):
+        with self.assertRaises(TypeError):
+            collapse_addresses(["192.0.2.0/24"])  # type: ignore[list-item]
+
+    def test_collapse_addresses_rejects_a_string(self):
+        with self.assertRaises(TypeError):
+            collapse_addresses("192.0.2.0/24")  # type: ignore[arg-type]
+
+    def test_collapse_addresses_rejects_a_non_iterable(self):
+        with self.assertRaises(TypeError):
+            collapse_addresses(123)  # type: ignore[arg-type]
 
 
 class TestComparisons(unittest.TestCase):

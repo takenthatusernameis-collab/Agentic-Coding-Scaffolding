@@ -97540,6 +97540,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `socket_utils.has_dualstack_ipv6` and `ipaddress_utils.collapse_addresses` added (`socket_utils.py`, `ipaddress_utils.py`, `tests/test_socket_utils.py`, `tests/test_ipaddress_utils.py`).** Added validated wrappers around two public stdlib helpers that were used internally but not exposed: `has_dualstack_ipv6()` reports whether the platform supports dual-stack IPv6 sockets (raising `NotImplementedError` where the stdlib check is unavailable), and `collapse_addresses(addresses)` returns the smallest set of networks covering a sequence of IPv4/IPv6 addresses and networks, merging adjacent/nested entries and converting addresses to `/32` host networks, with `TypeError` for strings/non-iterables/non-address items and `ValueError` for mixed versions. Both are listed in `__all__` with doctests and covered by new `TestHasDualstackIpv6` (delegation True/False, missing-capability `NotImplementedError`, real-platform bool) and `TestCollapseAddresses` (sibling merge, nesting, addresses to `/32`, empty list, generator input, mixed-version `ValueError`, unknown-type/string/non-iterable `TypeError`) cases. Updated `README.md` prose and prepended this entry.
+- **Functions added:** `socket_utils.has_dualstack_ipv6`, `ipaddress_utils.collapse_addresses`.
+- **Tests:** `tests/test_socket_utils.py` — added `TestHasDualstackIpv6` (4 tests); `tests/test_ipaddress_utils.py` — added `TestCollapseAddresses` (9 tests).
+- **Documentation:** `README.md` updated for both modules; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrappers; no behavior change to any existing caller).
+- **Validation:** `python -m pytest tests/test_socket_utils.py tests/test_ipaddress_utils.py` — 220 passed, 3 subtests passed; `python -m doctest socket_utils.py ipaddress_utils.py` — OK; full `python -m unittest discover tests/` — 15640 tests, OK (skipped=6); `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Maintenance — fixed `make lint` E501 regressions in `signal_utils.py` (`signal_utils.py`, `scaffold.sh`).** The `# audit-ignore: InterruptedError` triage comments added to three `Raises:` entries (`sigwaitinfo`, `sigtimedwait`, `sigwait`) pushed those lines past the 100-char limit, failing `make lint`. Wrapped each onto a 12-space continuation matching the existing `Raises:` convention so every line is under 100 chars. No behavior change; the six `# audit-ignore:` suppressions remain intact and `make audit-contracts` reports 0 issues. Re-embedded via `make refresh-scaffold`.
 - **Files changed:** `signal_utils.py`, `scaffold.sh` (re-embedded).
 - **Defect class:** maintenance/regression (lint gate red on docstring line length; no runtime behavior change).
@@ -100234,7 +100244,7 @@ slugify_utils.py          # Slug utilities converting strings into URL-friendly 
 cmd_utils.py              # Command interpreter utilities wrapping stdlib cmd (identchars, prompt_default, main)
 this_utils.py             # Zen of Python utilities wrapping stdlib this (zen_of_python, translation_table, cipher_index, this, print_zen)
 tokenize_utils.py         # Source tokenization utilities wrapping stdlib tokenize (tokenize_source, tokenize_file, generate_tokens, untokenize, token_name, token_type, detect_encoding, significant_tokens)
-socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, create_server, connect_socket, send_all, receive_bytes, resolve_address, error_name)
+socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, create_server, connect_socket, send_all, receive_bytes, resolve_address, has_dualstack_ipv6, error_name)
 sysconfig_utils.py        # Build configuration utilities wrapping stdlib sysconfig (get_config_vars, get_config_var, get_paths, get_path, get_platform, get_scheme_names)
 mimetypes_utils.py        # MIME type detection utilities wrapping stdlib mimetypes (guess_type, guess_extension, guess_all_extensions, add_type, init_database)
 code_utils.py             # Interactive console utilities wrapping stdlib code (interact, compile_command, console_class, interpreter_class, run_source)
@@ -100367,7 +100377,7 @@ nturl2path_utils.py         # URL to pathname conversions wrapping stdlib nturl2
 curses_utils.py             # Terminal handling utilities wrapping stdlib curses (initscr, endwin, cbreak, echo, raw, colors)
 bdb_utils.py                 # Debugger framework utilities wrapping stdlib bdb (create_bdb, set_breakpoint, clear_breakpoint, get_breakpoints, effective_breakpoint, checkfuncname)
 pdb_utils.py                 # Interactive debugger utilities wrapping stdlib pdb (create_pdb, set_trace, post_mortem, pm, run, runeval, runctx, runcall)
-ipaddress_utils.py           # IP address utilities wrapping stdlib ipaddress (ip_address, ip_network, ip_interface, is_valid_address, network_hosts, subnets, summarize_addresses)
+ipaddress_utils.py           # IP address utilities wrapping stdlib ipaddress (ip_address, ip_network, ip_interface, is_valid_address, network_hosts, subnets, summarize_addresses, collapse_addresses)
 pydoc_utils.py               # Documentation utilities wrapping stdlib pydoc (render_doc, doc, writedoc, writedocs, apropos, locate, resolve, safeimport, importfile, getdoc, synopsis, source_synopsis, describe, classify_class_attrs, classname, parentname, visiblename, isdata, ispackage, ispath, allmethods, splitdoc, stripid, replace, cram, plain, cli, help, getpager, browse) with input validation
 pydoc_data_utils.py          # Documentation topic utilities wrapping stdlib pydoc_data (count_topics, has_topics, get_topic, get_topic_names, get_topic_section, get_topic_sections, get_topic_title, get_topics, get_topics_subset, has_topic, search_topics, wrap_topic) with input validation
 antigravity_utils.py         # Antigravity utilities wrapping the standard library antigravity module (geohash, fly, get_xkcd_url) with input validation
@@ -101463,7 +101473,7 @@ The project includes source tokenization utilities in `tokenize_utils.py` wrappi
 
 ## Socket Utilities Module
 
-The project includes low-level socket utilities in `socket_utils.py` wrapping the standard library `socket` module: `create_socket` creates a socket for a given address family and socket type, `create_tcp_socket` and `create_udp_socket` create stream and datagram sockets, `socket_address` validates a `(host, port)` pair, `resolve_address` resolves a host and port into candidate addresses, `connect_socket` and `create_connection` establish client connections, `create_server` creates a listening server socket, and `bind_socket`, `listen_socket` and `accept_connection` set up servers individually, `send_all`, `send_to`, `receive_bytes` and `receive_from` move data over sockets, `set_timeout`, `get_timeout`, `set_nonblocking`, `set_reuse_address` and `set_keepalive` configure socket options, `shutdown_socket` and `close_socket` release sockets, `get_socket_name` and `get_peer_name` inspect bound and peer addresses, `socket_family_name` and `socket_type_name` translate numeric constants into readable names, `error_name` maps operating system error codes to their symbolic names,     `get_hostname` returns the local hostname, `has_ipv6` reports IPv6 support, `is_ipv6_address` / `is_ipv4_address` check IPv6 and IPv4 address strings, and `htonl` / `htons` / `ntohl` / `ntohs` convert integers between host and network byte order. The module is tested in `tests/test_socket_utils.py`.
+The project includes low-level socket utilities in `socket_utils.py` wrapping the standard library `socket` module: `create_socket` creates a socket for a given address family and socket type, `create_tcp_socket` and `create_udp_socket` create stream and datagram sockets, `socket_address` validates a `(host, port)` pair, `resolve_address` resolves a host and port into candidate addresses, `connect_socket` and `create_connection` establish client connections, `create_server` creates a listening server socket, and `bind_socket`, `listen_socket` and `accept_connection` set up servers individually, `send_all`, `send_to`, `receive_bytes` and `receive_from` move data over sockets, `set_timeout`, `get_timeout`, `set_nonblocking`, `set_reuse_address` and `set_keepalive` configure socket options, `shutdown_socket` and `close_socket` release sockets, `get_socket_name` and `get_peer_name` inspect bound and peer addresses, `socket_family_name` and `socket_type_name` translate numeric constants into readable names, `error_name` maps operating system error codes to their symbolic names,     `get_hostname` returns the local hostname, `has_dualstack_ipv6` reports whether the platform supports dual-stack IPv6 sockets, `has_ipv6` reports IPv6 support, `is_ipv6_address` / `is_ipv4_address` check IPv6 and IPv4 address strings, and `htonl` / `htons` / `ntohl` / `ntohs` convert integers between host and network byte order. The module is tested in `tests/test_socket_utils.py`.
 
 ## Build Configuration Utilities Module
 
@@ -101825,7 +101835,7 @@ The project includes URL-to-pathname conversion utilities in `nturl2path_utils.p
 
 The project includes terminal handling utilities in `curses_utils.py` wrapping the standard library `curses` module: `initscr` initializes the standard screen, `endwin` restores the terminal, `isendwin` reports whether the terminal was restored, `cbreak` and `nocbreak` switch cbreak mode, `echo` and `noecho` switch echoing, `raw` and `noraw` switch raw mode, `nl` and `nonl` switch newline translation, `qiflush` and `noqiflush` switch queue flushing on interrupt, `intrflush` configures interrupt flushing, `meta` switches the meta key, `halfdelay` sets a half-delay read, `curs_set` sets the cursor visibility, `getsyx` and `setsyx` read and set the virtual cursor, `start_color` initializes color support, `has_colors` and `can_change_color` report color capabilities, `init_pair` and `init_color` define colors and pairs, `color_content` and `pair_content` report colors, `color_pair` returns the attribute of a pair, `pair_number` returns the pair of an attribute, `use_default_colors` assigns the default colors, `baudrate` returns the baud rate, `beep` and `flash` signal the user, `delay_output` and `napms` delay output, `flushinp` discards pending input, `ungetch` and `unget_wch` push characters back onto the input queue, `newwin` creates a window, `doupdate` updates the physical screen, `erasechar` and `killchar` return the control characters, `keyname` names a key, `longname` and `termname` name the terminal, `termattrs` reports the supported attributes, `has_ic` and `has_il` report insert/delete capabilities, `has_key` reports whether a key is recognized, `filter` restricts the terminal to the current line, `typeahead` sets the typeahead descriptor, `mouseinterval` and `mousemask` configure mouse reporting, `resize_term` and `resizeterm` resize the screen, `is_term_resized` reports a resize, `update_lines_cols` updates the size, `setupterm` reads terminal capabilities, `putp` writes a string, and `use_env` selects the source of the terminal size. The constants `OK`, `ERR`, the `A_*` video attributes, the `COLOR_*` colors, the `KEY_*` special keys, and the `window` class are re-exported. All functions validate their inputs and raise :class:`TypeError` or :class:`ValueError` on invalid arguments. The :mod:`curses` module only exists on Unix-like platforms, so the import degrades gracefully and the helpers raise :class:`RuntimeError` when the module is missing. The module is tested in `tests/test_curses_utils.py`.
 
-The project includes IP address utilities in `ipaddress_utils.py` wrapping the standard library `ipaddress` module: `ip_address` returns the address object of a text, an integer, or a packed byte string, `ip_network` returns the network object of a network, `ip_interface` returns the interface object of an address that carries a prefix length, `is_valid_address` reports whether a value names a valid address, `is_valid_network` reports whether a value names a valid network, `is_valid_interface` reports whether a value names a valid interface, `address_version` returns the version of an address, `to_packed` returns the packed bytes of an address, `from_packed` returns the address that a packed byte string holds, `network_hosts` returns the usable hosts of a network, `subnets` splits a network into its subnets, `summarize_addresses` returns the smallest set of networks that still covers a list of networks, `network_overlaps` reports whether two networks overlap, `address_within` reports whether an address lies inside a network, `common_prefix_length` returns the length of the common prefix of a list of addresses, `next_address` returns the address that follows an address, `previous_address` returns the address that precedes an address, and `sort_addresses` returns the addresses of a list in ascending order. The classes `IPv4Address`, `IPv6Address`, `IPv4Network`, `IPv6Network`, `IPv4Interface`, and `IPv6Interface` are re-exported from the standard library, and so are the errors `AddressValueError` and `NetmaskValueError`. All functions validate their inputs and raise :class:`TypeError` or :class:`ValueError` on invalid arguments. The module is pure computation, so it works on every platform and never touches the file system, the network, or a process. The module is tested in `tests/test_ipaddress_utils.py`.
+The project includes IP address utilities in `ipaddress_utils.py` wrapping the standard library `ipaddress` module: `ip_address` returns the address object of a text, an integer, or a packed byte string, `ip_network` returns the network object of a network, `ip_interface` returns the interface object of an address that carries a prefix length, `is_valid_address` reports whether a value names a valid address, `is_valid_network` reports whether a value names a valid network, `is_valid_interface` reports whether a value names a valid interface, `address_version` returns the version of an address, `to_packed` returns the packed bytes of an address, `from_packed` returns the address that a packed byte string holds, `network_hosts` returns the usable hosts of a network, `subnets` splits a network into its subnets, `summarize_addresses` returns the smallest set of networks that still covers a list of networks, `collapse_addresses` returns the smallest set of networks that still covers a list of addresses and networks, `network_overlaps` reports whether two networks overlap, `address_within` reports whether an address lies inside a network, `common_prefix_length` returns the length of the common prefix of a list of addresses, `next_address` returns the address that follows an address, `previous_address` returns the address that precedes an address, and `sort_addresses` returns the addresses of a list in ascending order. The classes `IPv4Address`, `IPv6Address`, `IPv4Network`, `IPv6Network`, `IPv4Interface`, and `IPv6Interface` are re-exported from the standard library, and so are the errors `AddressValueError` and `NetmaskValueError`. All functions validate their inputs and raise :class:`TypeError` or :class:`ValueError` on invalid arguments. The module is pure computation, so it works on every platform and never touches the file system, the network, or a process. The module is tested in `tests/test_ipaddress_utils.py`.
 
 The project includes documentation utilities in `pydoc_utils.py` wrapping the standard library `pydoc` module: `render_doc`, `doc`, `writedoc`, `writedocs`, `apropos`, `locate`, `resolve`, `safeimport`, `importfile`, `getdoc`, `synopsis`, `source_synopsis`, `describe`, `classify_class_attrs`, `classname`, `parentname`, `visiblename`, `isdata`, `ispackage`, `ispath`, `allmethods`, `splitdoc`, `stripid`, `replace`, `cram`, `plain`, `cli`, `help`, `getpager`, `plainpager`, and `browse` render, resolve, page, and browse documentation, `format_exception_only` formats exceptions, and the classes `Doc`, `HTMLDoc`, `HTMLRepr`, `Helper`, `ModuleScanner`, `Repr`, `TextDoc`, and `TextRepr` together with the error `ErrorDuringImport` are re-exported from the standard library. All functions validate their inputs and raise :class:`TypeError` or :class:`ValueError` on invalid arguments. The module is pure computation, so it works on every platform and never touches the network. The module is tested in `tests/test_pydoc_utils.py`.
 
@@ -122826,6 +122836,7 @@ __all__: list[str] = [
     "NetmaskValueError",
     "address_version",
     "address_within",
+    "collapse_addresses",
     "common_prefix_length",
     "from_packed",
     "ip_address",
@@ -123302,6 +123313,65 @@ def common_prefix_length(addresses: Iterable[Address]) -> int:
     return width - difference.bit_length()
 
 
+def collapse_addresses(addresses: Iterable[Address | Network]) -> list[Network]:
+    """Return the smallest set of networks that still covers *addresses*.
+
+    A thin, validated wrapper around :func:`ipaddress.collapse_addresses`.
+    Adjacent or nested networks are merged, and an address becomes the
+    single-host network that holds it.  The result is a list (the stdlib
+    helper returns a generator on some versions).
+
+    Args:
+        addresses: The addresses and networks to collapse.  IPv4 and IPv6
+            values may not be mixed.
+
+    Returns:
+        The minimal covering networks, in the order produced by the stdlib.
+
+    Raises:
+        TypeError: If *addresses* is a string or bytes, is not iterable, or
+            holds a value that is neither an address nor a network.
+        ValueError: If the sequence holds IPv4 and IPv6 values together.
+
+    Examples:
+        >>> collapse_addresses([ip_network("192.0.2.0/25"), ip_network("192.0.2.128/25")])
+        [IPv4Network('192.0.2.0/24')]
+        >>> collapse_addresses([ip_address("192.0.2.1"), ip_address("192.0.2.2")])
+        [IPv4Network('192.0.2.1/32'), IPv4Network('192.0.2.2/32')]
+        >>> collapse_addresses([])
+        []
+    """
+    if isinstance(addresses, (str, bytes)):
+        raise TypeError("addresses must be an iterable of addresses or networks, not a string")
+    try:
+        collected = list(addresses)
+    except TypeError as exc:
+        raise TypeError("addresses must be an iterable of addresses or networks") from exc
+    networks: list[Network] = []
+    versions: set[int] = set()
+    for item in collected:
+        if isinstance(item, (IPv4Network, IPv6Network)):
+            networks.append(item)
+        elif isinstance(item, (IPv4Address, IPv6Address)):
+            networks.append(_ipaddress.ip_network(f"{item}/{item.max_prefixlen}"))
+        else:
+            raise TypeError(
+                "addresses must hold addresses or networks, "
+                f"got {type(item).__name__}"
+            )
+        versions.add(item.version)
+    if len(versions) > 1:
+        raise ValueError("addresses of different versions cannot be collapsed together")
+    ipv4_networks = [network for network in networks if isinstance(network, IPv4Network)]
+    ipv6_networks = [network for network in networks if isinstance(network, IPv6Network)]
+    collapsed: list[Network] = []
+    if versions == {4}:
+        collapsed.extend(_ipaddress.collapse_addresses(ipv4_networks))
+    else:
+        collapsed.extend(_ipaddress.collapse_addresses(ipv6_networks))
+    return collapsed
+
+
 def next_address(address: Address) -> Address:
     """Return the address that follows *address*.
 
@@ -123385,6 +123455,7 @@ from ipaddress_utils import (
     NetmaskValueError,
     address_version,
     address_within,
+    collapse_addresses,
     common_prefix_length,
     from_packed,
     ip_address,
@@ -123690,6 +123761,50 @@ class TestSummarizeAddresses(unittest.TestCase):
     def test_summarize_addresses_rejects_an_unknown_type(self):
         with self.assertRaises(TypeError):
             summarize_addresses(["192.0.2.0/24"])  # type: ignore[list-item]
+
+
+class TestCollapseAddresses(unittest.TestCase):
+    """Verify the collapse of a sequence of addresses and networks."""
+
+    def test_collapse_addresses_merges_two_sibling_networks(self):
+        found = collapse_addresses([ip_network("192.0.2.0/25"), ip_network("192.0.2.128/25")])
+        self.assertEqual([str(network) for network in found], ["192.0.2.0/24"])
+
+    def test_collapse_addresses_replaces_a_network_that_holds_another(self):
+        found = collapse_addresses([ip_network("192.0.2.0/24"), ip_network("192.0.2.0/25")])
+        self.assertEqual([str(network) for network in found], ["192.0.2.0/24"])
+
+    def test_collapse_addresses_turns_addresses_into_host_networks(self):
+        found = collapse_addresses([ip_address("192.0.2.1"), ip_address("192.0.2.2")])
+        self.assertEqual(
+            [str(network) for network in found],
+            ["192.0.2.1/32", "192.0.2.2/32"],
+        )
+
+    def test_collapse_addresses_of_an_empty_list_holds_nothing(self):
+        self.assertEqual(collapse_addresses([]), [])
+
+    def test_collapse_addresses_accepts_a_generator(self):
+        found = collapse_addresses(
+            network for network in [ip_network("192.0.2.0/25"), ip_network("192.0.2.128/25")]
+        )
+        self.assertEqual([str(network) for network in found], ["192.0.2.0/24"])
+
+    def test_collapse_addresses_rejects_mixed_versions(self):
+        with self.assertRaises(ValueError):
+            collapse_addresses([ip_network("192.0.2.0/24"), ip_network("2001:db8::/32")])
+
+    def test_collapse_addresses_rejects_an_unknown_type(self):
+        with self.assertRaises(TypeError):
+            collapse_addresses(["192.0.2.0/24"])  # type: ignore[list-item]
+
+    def test_collapse_addresses_rejects_a_string(self):
+        with self.assertRaises(TypeError):
+            collapse_addresses("192.0.2.0/24")  # type: ignore[arg-type]
+
+    def test_collapse_addresses_rejects_a_non_iterable(self):
+        with self.assertRaises(TypeError):
+            collapse_addresses(123)  # type: ignore[arg-type]
 
 
 class TestComparisons(unittest.TestCase):
@@ -172847,6 +172962,7 @@ __all__ = [
     "socket_type_name",
     "error_name",
     "get_hostname",
+    "has_dualstack_ipv6",
     "has_ipv6",
     "is_ipv6_address",
     "is_ipv4_address",
@@ -173683,6 +173799,29 @@ def has_ipv6() -> bool:
     return bool(socket.has_ipv6)
 
 
+def has_dualstack_ipv6() -> bool:
+    """Report whether the platform supports dual-stack IPv6 sockets.
+
+    A thin, validated wrapper around :func:`socket.has_dualstack_ipv6`.  The
+    stdlib check takes no arguments and reports whether an IPv6 socket bound
+    to ``::`` also accepts IPv4 connections.
+
+    Returns:
+        ``True`` when dual-stack IPv6 sockets are supported, otherwise
+        ``False``.
+
+    Raises:
+        NotImplementedError: If the platform does not provide the check.
+
+    Examples:
+        >>> has_dualstack_ipv6() in (True, False)
+        True
+    """
+    if not hasattr(socket, "has_dualstack_ipv6"):
+        raise NotImplementedError("socket.has_dualstack_ipv6 is unavailable on this platform")
+    return socket.has_dualstack_ipv6()
+
+
 def is_ipv6_address(host: str) -> bool:
     """Return ``True`` when *host* is a valid IPv6 address.
 
@@ -173864,6 +174003,7 @@ cat > "$OUTPUT_DIR/tests/test_socket_utils.py" <<'TEST_SOCKET_UTILS'
 import errno
 import socket
 import unittest
+from unittest import mock
 
 import socket_utils
 
@@ -174475,6 +174615,33 @@ class TestHostInformation(unittest.TestCase):
     def test_is_ipv4_address_requires_string(self):
         with self.assertRaises(TypeError):
             socket_utils.is_ipv4_address(None)  # type: ignore[arg-type]
+
+
+class TestHasDualstackIpv6(unittest.TestCase):
+    """Verify the dual-stack IPv6 capability check."""
+
+    @unittest.skipUnless(hasattr(socket, "has_dualstack_ipv6"), "stdlib lacks has_dualstack_ipv6")
+    def test_delegates_true(self):
+        with mock.patch.object(socket, "has_dualstack_ipv6", return_value=True):
+            self.assertTrue(socket_utils.has_dualstack_ipv6())
+
+    @unittest.skipUnless(hasattr(socket, "has_dualstack_ipv6"), "stdlib lacks has_dualstack_ipv6")
+    def test_delegates_false(self):
+        with mock.patch.object(socket, "has_dualstack_ipv6", return_value=False):
+            self.assertFalse(socket_utils.has_dualstack_ipv6())
+
+    @unittest.skipUnless(hasattr(socket, "has_dualstack_ipv6"), "stdlib lacks has_dualstack_ipv6")
+    def test_missing_capability_raises_not_implemented(self):
+        class _SocketWithoutDualstack:
+            has_ipv6 = False
+
+        with mock.patch.object(socket_utils, "socket", _SocketWithoutDualstack()):
+            with self.assertRaises(NotImplementedError):
+                socket_utils.has_dualstack_ipv6()
+
+    @unittest.skipUnless(hasattr(socket, "has_dualstack_ipv6"), "stdlib lacks has_dualstack_ipv6")
+    def test_real_platform_answer_is_bool(self):
+        self.assertIsInstance(socket_utils.has_dualstack_ipv6(), bool)
 
 
 class TestReExportedConstants(unittest.TestCase):

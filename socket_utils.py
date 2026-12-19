@@ -53,6 +53,7 @@ __all__ = [
     "socket_type_name",
     "error_name",
     "get_hostname",
+    "has_dualstack_ipv6",
     "has_ipv6",
     "is_ipv6_address",
     "is_ipv4_address",
@@ -887,6 +888,29 @@ def get_hostname() -> str:
 def has_ipv6() -> bool:
     """Return ``True`` when the platform supports IPv6."""
     return bool(socket.has_ipv6)
+
+
+def has_dualstack_ipv6() -> bool:
+    """Report whether the platform supports dual-stack IPv6 sockets.
+
+    A thin, validated wrapper around :func:`socket.has_dualstack_ipv6`.  The
+    stdlib check takes no arguments and reports whether an IPv6 socket bound
+    to ``::`` also accepts IPv4 connections.
+
+    Returns:
+        ``True`` when dual-stack IPv6 sockets are supported, otherwise
+        ``False``.
+
+    Raises:
+        NotImplementedError: If the platform does not provide the check.
+
+    Examples:
+        >>> has_dualstack_ipv6() in (True, False)
+        True
+    """
+    if not hasattr(socket, "has_dualstack_ipv6"):
+        raise NotImplementedError("socket.has_dualstack_ipv6 is unavailable on this platform")
+    return socket.has_dualstack_ipv6()
 
 
 def is_ipv6_address(host: str) -> bool:

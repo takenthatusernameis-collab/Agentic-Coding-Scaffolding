@@ -33,6 +33,7 @@ __all__: list[str] = [
     "NetmaskValueError",
     "address_version",
     "address_within",
+    "collapse_addresses",
     "common_prefix_length",
     "from_packed",
     "ip_address",
@@ -507,6 +508,65 @@ def common_prefix_length(addresses: Iterable[Address]) -> int:
     for item in collected[1:]:
         difference |= base ^ int(item)
     return width - difference.bit_length()
+
+
+def collapse_addresses(addresses: Iterable[Address | Network]) -> list[Network]:
+    """Return the smallest set of networks that still covers *addresses*.
+
+    A thin, validated wrapper around :func:`ipaddress.collapse_addresses`.
+    Adjacent or nested networks are merged, and an address becomes the
+    single-host network that holds it.  The result is a list (the stdlib
+    helper returns a generator on some versions).
+
+    Args:
+        addresses: The addresses and networks to collapse.  IPv4 and IPv6
+            values may not be mixed.
+
+    Returns:
+        The minimal covering networks, in the order produced by the stdlib.
+
+    Raises:
+        TypeError: If *addresses* is a string or bytes, is not iterable, or
+            holds a value that is neither an address nor a network.
+        ValueError: If the sequence holds IPv4 and IPv6 values together.
+
+    Examples:
+        >>> collapse_addresses([ip_network("192.0.2.0/25"), ip_network("192.0.2.128/25")])
+        [IPv4Network('192.0.2.0/24')]
+        >>> collapse_addresses([ip_address("192.0.2.1"), ip_address("192.0.2.2")])
+        [IPv4Network('192.0.2.1/32'), IPv4Network('192.0.2.2/32')]
+        >>> collapse_addresses([])
+        []
+    """
+    if isinstance(addresses, (str, bytes)):
+        raise TypeError("addresses must be an iterable of addresses or networks, not a string")
+    try:
+        collected = list(addresses)
+    except TypeError as exc:
+        raise TypeError("addresses must be an iterable of addresses or networks") from exc
+    networks: list[Network] = []
+    versions: set[int] = set()
+    for item in collected:
+        if isinstance(item, (IPv4Network, IPv6Network)):
+            networks.append(item)
+        elif isinstance(item, (IPv4Address, IPv6Address)):
+            networks.append(_ipaddress.ip_network(f"{item}/{item.max_prefixlen}"))
+        else:
+            raise TypeError(
+                "addresses must hold addresses or networks, "
+                f"got {type(item).__name__}"
+            )
+        versions.add(item.version)
+    if len(versions) > 1:
+        raise ValueError("addresses of different versions cannot be collapsed together")
+    ipv4_networks = [network for network in networks if isinstance(network, IPv4Network)]
+    ipv6_networks = [network for network in networks if isinstance(network, IPv6Network)]
+    collapsed: list[Network] = []
+    if versions == {4}:
+        collapsed.extend(_ipaddress.collapse_addresses(ipv4_networks))
+    else:
+        collapsed.extend(_ipaddress.collapse_addresses(ipv6_networks))
+    return collapsed
 
 
 def next_address(address: Address) -> Address:
