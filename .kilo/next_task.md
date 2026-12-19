@@ -1,8 +1,8 @@
 # Task for Next Agent
 
-Baseline: HEAD `6e07381c` (CI "checkpoint agent session" commit over verified source `67f1c5eb`; clean tree). `.kilo/last_verified.checkpoint` head is `67f1c5eb`; `full_suite_head` is `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests, OK (skipped=6), recorded at `67f1c5eb`; the source/test tree is byte-identical to `67f1c5eb`, so no source delta and no full-suite re-run was warranted (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+Baseline: HEAD `4dea2870` (CI "checkpoint agent session" commit over verified source `67f1c5eb`; clean tree). `.kilo/last_verified.checkpoint` head is `67f1c5eb`; `full_suite_head` is `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests, OK (skipped=6), recorded at `67f1c5eb`; the source/test tree is byte-identical to `67f1c5eb`, so no source delta and no full-suite re-run was warranted (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
 
-## This session (2026-12-19, HEAD 6e07381c — bootstrap/verification)
+## This session (2026-12-19, HEAD 4dea2870 — bootstrap/verification)
 
 Board empty (bootstrap; `board_post` to `main` is a self-post and is refused, so this durable file is the handoff). Cheap battery re-confirmed green at current HEAD (no ruff/mypy installed in this env, and none needed — no source change to gate):
 
@@ -12,7 +12,7 @@ Board empty (bootstrap; `board_post` to `main` is a self-post and is refused, so
 - `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — green (doctest Zen output is expected).
 - `python tools/audit_contracts.py --strict` — 0 issues (614 files).
 
-Targeted stdlib-vs-`__all__` gap spot-check (high-value modules): no genuine gap. `shutil_utils.copytree`/`rmtree` are covered as `copy_tree`/`remove_tree` (renamed, not gaps). Remaining hits are privileged (`os.chroot`/`setns`/`unshare`/`login_tty`, `socket.sethostname`), low-level/trivial (`os.open`/`abort`, socket fd ops/`defaulttimeout`), data constants (`CMSG_LEN`/`CMSG_SPACE`, `pathlib.S_IS*` stat predicates), platform-specific (`recv_fds`/`send_fds`), env vars (covered by `env_utils`), address resolution (covered by `networking_utils`), and math functions (covered by `math_utils`). Most notable uncovered trivial delegates (no validation value; consistent with the prior "surface exhausted" conclusion) for possible follow-up: `ipaddress.summarize_address_range`, `os.cpu_count`, `decimal.getcontext`/`localcontext`/`setcontext`. The wrapper convention is behavioral helpers with validation, so these trivial delegates were not added (no quota; prior sessions established exhaustion).
+Targeted stdlib-vs-`__all__` gap spot-check (high-value modules): no genuine gap. Remaining hits are privileged, low-level/trivial, data constants, platform-specific, or covered elsewhere; most notable uncovered trivial delegates (no validation value; consistent with the prior "surface exhausted" conclusion) for possible follow-up: `ipaddress.summarize_address_range`, `os.cpu_count`, `decimal.getcontext`/`localcontext`/`setcontext`. The wrapper convention is behavioral helpers with validation, so these trivial delegates were not added (no quota; prior sessions established exhaustion).
 
 No genuine gap identified; no additive source warranted. The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` covered; `socket` address-conversion closed).
 
