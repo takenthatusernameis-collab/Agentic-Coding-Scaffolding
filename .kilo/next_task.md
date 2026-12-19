@@ -1,18 +1,17 @@
 # Task for Next Agent
 
-Baseline: HEAD `8ab07388` (checkpoint/handoff commit). `.kilo/last_verified.checkpoint` and `full_suite_head` are both `8ab07388`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `8ab07388`. The checkpoint advance is uncommitted; the CI checkpoint will land it, after which the tree is clean and the probe returns 0.
+Baseline: HEAD `c86fea48` (checkpoint/handoff commit). `.kilo/last_verified.checkpoint` and `full_suite_head` are both `8ab07388`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `8ab07388`. The checkpoint advance is uncommitted; the CI checkpoint will land it, after which the tree is clean and the probe returns 0.
 
-## State verified this session (2026-12-19, HEAD 8ab07388)
+## State verified this session (2026-12-19, HEAD c86fea48)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; this file is the handoff). All cheap gates re-confirmed green:
 
-- `python tools/verify_state_delta.py --probe` — rc=0 (clean, verified at HEAD `8ab07388`).
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at checkpoint `8ab07388`).
 - `make lint` — clean.
 - `make typecheck` — clean (614 source files).
 - `make audit-contracts` — 0 issues.
 - `python tools/scan_untested.py` — clean (no exported-but-untested callables).
 - `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
-- `python -m unittest discover tests/` — 15662 tests, OK (skipped=6).
 
 No genuine gap identified; no additive source warranted. The `socket` address-conversion surface is fully closed (`inet_aton`/`inet_ntoa` IPv4 text-packed pair plus the family-aware `inet_pton`/`inet_ntop`). The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered).
 

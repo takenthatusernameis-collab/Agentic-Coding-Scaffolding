@@ -1,3 +1,23 @@
+## This session (2026-12-19, HEAD c86fea48)
+
+Board empty (bootstrap session; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). The state-delta probe returned rc=1: clean working tree, no source-relevant change since the verified checkpoint `8ab07388` (`full_suite_head` also `8ab07388`; full suite = 15662 tests, OK, skipped=6, recorded). HEAD `c86fea48` is two checkpoint/handoff commits ahead of the marker and touches only `.kilo/` files, so the source/test tree is identical to `8ab07388` and the full suite recorded there applies; no full re-run was warranted per the state-delta policy.
+
+Work (verification only, no new source behavior):
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at checkpoint `8ab07388`).
+- `make lint` — clean.
+- `make typecheck` — clean (614 source files).
+- `make audit-contracts` — 0 issues.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+
+No genuine gap identified; no additive source warranted. The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules; `socket` address-conversion is closed.
+
+Modified files: `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (next task). No `.github/workflows/**` changes; no source/test/scaffold/CHANGELOG content changes were warranted.
+
+## Next task
+
+Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`). The probe returns rc=1 while the tree is clean with no source-relevant delta, so skip the full suite and redundant discovery. Act only on a genuine state delta (probe rc=2 with a source-relevant path) or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module — the module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered; `socket` address-conversion closed). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module, and module `__all__` lists must stay alphabetically ordered. Do not modify `.github/workflows/**`.
+
 ## This session (2026-12-19, HEAD d47464f2)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused). The state-delta probe returned rc=1: clean working tree, no source-relevant change since the verified checkpoint `4f4afd01` (`full_suite_head` also `4f4afd01`; full suite = 15662 tests, OK, skipped=6, recorded). HEAD differs from the marker only by the checkpoint/handoff commit `d47464f2`, which touches only `.kilo/` handoff/checkpoint files and `PROJECT_STATUS.md`; the source/test tree is identical to `4f4afd01`, so the full suite recorded there applies and no full re-run was warranted per the state-delta policy.
