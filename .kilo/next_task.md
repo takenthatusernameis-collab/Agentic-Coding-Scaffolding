@@ -1,22 +1,21 @@
 # Task for Next Agent
 
-Baseline: HEAD `f03740be` (CI "checkpoint agent session" commit over verified source `67f1c5eb`; clean tree). `.kilo/last_verified.checkpoint` head is `67f1c5eb`; `full_suite_head` is `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests, OK (skipped=6), recorded at `67f1c5eb`; the source/test tree is byte-identical to `67f1c5eb`, so no source delta and no full-suite re-run was warranted (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+Baseline: HEAD `d399a7fd` (CI "checkpoint agent session" commit over verified source `67f1c5eb`; clean tree). `.kilo/last_verified.checkpoint` head is `67f1c5eb`; `full_suite_head` is `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests, OK (skipped=6), recorded at `67f1c5eb`; the source/test tree is byte-identical to `67f1c5eb`, so no source delta and no full-suite re-run was warranted (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
 
-## This session (2026-12-19, HEAD f03740be — bootstrap/verification)
+## This session (2026-12-19, HEAD d399a7fd — bootstrap/verification)
 
-Board empty (bootstrap; `board_post` to `main` is a self-post and is refused, so this durable file is the handoff). Cheap battery re-confirmed green at current HEAD (no ruff/mypy installed in this env, and none needed — no source change to gate):
-
+Board empty (bootstrap; `board_post` to `main` is a self-post and is refused, so this durable file is the handoff). Cheap battery re-confirmed green at current HEAD:
 - `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `67f1c5eb`).
 - `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
 - `python tools/scan_untested.py` — clean (no exported-but-untested callables).
-- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — green (doctest Zen output is expected).
+- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — green.
 - `python tools/audit_contracts.py --strict` — 0 issues (614 files).
 
 Targeted stdlib-vs-`__all__` gap spot-check (high-value modules): no genuine gap. Remaining hits are privileged, low-level/trivial, data constants, platform-specific, or covered elsewhere; most notable uncovered trivial delegates (no validation value; consistent with the prior "surface exhausted" conclusion) for possible follow-up: `ipaddress.summarize_address_range`, `os.cpu_count`, `decimal.getcontext`/`localcontext`/`setcontext`. The wrapper convention is behavioral helpers with validation, so these trivial delegates were not added (no quota; prior sessions established exhaustion).
 
 No genuine gap identified; no additive source warranted. The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` covered; `socket` address-conversion closed).
 
-Modified files (this session): `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (this handoff). No `.github/workflows/` changes; no source/test/scaffold/CHANGELOG content changes were warranted. Changes are left uncommitted for the CI auto-commit (`chore(kilo): checkpoint agent session`, the proven mechanism — e.g. `d9b9116e`); a manual commit was intentionally avoided so the CI `project_progress` gate still sees uncommitted non-workflow changes to commit. `.kilo/last_verified.checkpoint` is intentionally left at `67f1c5eb` (the last source-verified commit; source is byte-identical to HEAD, so advancing it would be redundant — the next probe returns rc=1 and skips the battery).
+Modified files (this session): `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (this handoff). Committed non-workflow changes for the CI checkpoint. No `.github/workflows/` changes; no source/test/scaffold/CHANGELOG content changes were warranted. `.kilo/last_verified.checkpoint` is intentionally left at `67f1c5eb` (the last source-verified commit; source is byte-identical to HEAD, so advancing it would be redundant — the next probe returns rc=1 and skips the battery).
 
 ## Next task
 

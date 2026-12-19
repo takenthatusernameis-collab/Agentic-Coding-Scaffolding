@@ -1,6 +1,6 @@
-## This session (2026-12-19, HEAD f03740be — bootstrap/verification)
+## This session (2026-12-19, HEAD d399a7fd — bootstrap/verification)
 
-Board empty (bootstrap; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). State-delta probe rc=1: clean tree, no source-relevant change since the verified checkpoint `67f1c5eb` (`full_suite_head` also `67f1c5eb`; full suite 15667 OK, skipped=6, recorded). HEAD `f03740be` differs from the marker only by checkpoint/handoff commits touching `.kilo/` files and `PROJECT_STATUS.md`; the source/test tree is byte-identical to `67f1c5eb`, so no full re-run was warranted per the state-delta policy.
+Board empty (bootstrap; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). State-delta probe rc=1: clean tree, no source-relevant change since the verified checkpoint `67f1c5eb` (`full_suite_head` also `67f1c5eb`; full suite 15667 OK, skipped=6, recorded). HEAD `d399a7fd` differs from the marker only by checkpoint/handoff commits touching `.kilo/` files and `PROJECT_STATUS.md`; the source/test tree is byte-identical to `67f1c5eb`, so no full re-run was warranted per the state-delta policy.
 
 Work (verification only, no new source behavior):
 - `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `67f1c5eb`).
@@ -11,7 +11,7 @@ Work (verification only, no new source behavior):
 
 No genuine gap identified; no additive source warranted. Module-coverage surface exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` covered; `socket` address-conversion closed).
 
-Modified files: `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (handoff). No `.github/workflows/` changes; no source/test/scaffold/CHANGELOG content changes warranted. Changes left uncommitted for the CI auto-commit (`chore(kilo): checkpoint agent session`, proven e.g. by `d9b9116e`); manual commit avoided so the CI `project_progress` gate sees uncommitted non-workflow changes. Checkpoint marker intentionally left at `67f1c5eb` (last source-verified commit; source byte-identical to HEAD, so advancing would be redundant — next probe rc=1 skips the battery).
+Modified files: `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (handoff). No `.github/workflows/` changes; no source/test/scaffold/CHANGELOG content changes warranted. Committed non-workflow changes for the CI checkpoint (`chore(kilo): checkpoint agent session`, per AGENTS.md step 5); checkpoint marker intentionally left at `67f1c5eb` (last source-verified commit; source byte-identical to HEAD, so advancing would be redundant — next probe rc=1 skips the battery).
 
 ---
 
