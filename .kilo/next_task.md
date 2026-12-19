@@ -1,5 +1,26 @@
 # Task for Next Agent
 
+## This session (2026-12-19, HEAD 196b2160 — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `196b2160` over verified source `67f1c5eb` (clean tree); marker head and `full_suite_head` are `67f1c5eb`; full suite = 15667 tests OK (skipped=6), recorded at `67f1c5eb`; `git diff --stat 67f1c5eb HEAD` shows only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+
+Cheap battery re-confirmed green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `67f1c5eb`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — 282 OK.
+- `make lint` — All checks passed.
+- `make typecheck` — Success: no issues found in 614 source files.
+
+No genuine gap identified; no additive source warranted (anti-manufacture; no quota). Module-coverage surface exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` covered; `socket` address-conversion closed). Documented trivial delegates (`ipaddress.summarize_address_range`, `os.cpu_count`, `decimal` context functions) remain intentionally un-wrapped per the behavioral-helpers-with-validation convention. No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Checkpoint marker intentionally left at `67f1c5eb` (last source-verified commit; source byte-identical to HEAD, so advancing would be redundant — next probe rc=1 skips the battery).
+
+## Next task
+
+Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `python tools/refresh_scaffold.py --check`, `python tools/scan_untested.py`, `python tools/audit_contracts.py --strict`, `make lint`, `make typecheck`, `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests`). With the marker at `67f1c5eb` and a clean tree the probe returns rc=1; skip redundant discovery unless the probe shows a real source delta (rc=2 with a source-relevant path) or the tree is dirty with non-handoff changes. Act only on a genuine state delta or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module (re-verify each candidate; hits are classes, data constants, private/platform/privileged names, or descriptive-naming differences outside the behavioral wrapper surface; the `hashlib` surface includes the generic `new` constructor). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); commit the feature with a descriptive message and advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Do not manufacture a feature, do not create timestamp-only commits, and do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-19, HEAD f172817d — bootstrap/verification)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `f172817d` over verified source `67f1c5eb` (clean tree); `.kilo/last_verified.checkpoint` head and `full_suite_head` are `67f1c5eb`; full suite = 15667 tests OK (skipped=6), recorded at `67f1c5eb`; the source/test tree is byte-identical to `67f1c5eb`, so there is no source delta and no full-suite re-run is warranted (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
