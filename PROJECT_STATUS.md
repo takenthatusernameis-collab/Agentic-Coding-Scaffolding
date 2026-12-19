@@ -1,3 +1,27 @@
+## This session (2026-12-19, HEAD 4d92533b)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md`. The state-delta probe returned rc=1 on the clean tree before this session's handoff writes: no source-relevant change since the verified checkpoint `8ab07388` (`full_suite_head` also `8ab07388`; full suite = 15662 tests, OK, skipped=6, recorded). HEAD `4d92533b` is a checkpoint commit landing the prior handoff (`.kilo/next_task.md`, `PROJECT_STATUS.md`); `git diff --stat 8ab07388 HEAD` touches only `.kilo/last_verified.checkpoint` (advanced to `8ab07388`), `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is identical to `8ab07388` and the full suite recorded there applies; no full re-run was warranted per the state-delta policy. After writing this session's handoff entry and refreshing `.kilo/next_task.md`, the tree is dirty with handoff-only changes and the probe returns rc=2; the CI checkpoint will land them, after which the tree is clean and the probe returns 0 (the established pattern; no source/test content changed).
+
+Fresh gap check (new this session, not assumption): a targeted stdlib-vs-`__all__` diff across ~40 high-value modules (`argparse`, `logging`, `csv`, `json`, `urllib.parse`/`urllib.request`, `http.client`, `email`, `pathlib`, `shutil`, `tempfile`, `zipfile`, `tarfile`, `sqlite3`, `uuid`, `statistics`, `decimal`, `fractions`, `calendar`, `zoneinfo`, `configparser`, `shlex`, `dataclasses`, `inspect`, `typing`, `contextlib`, `asyncio`, `concurrent.futures`, `multiprocessing`, `threading`, `queue`, `signal`, `ssl`, `datetime`, `time`) was run. Every hit is one of: a stdlib re-export/typing alias not listed in a wrapper `__all__` (`datetime.date`, `uuid.UUID`, `Decimal`, `Fraction`, `ZoneInfo`, `Path`, `ConfigParser`, `JSONEncoder`, ...), a descriptive-naming difference (`json.load` → `read_json`, `os.path.join` → `join_path`, `time.time` → `now_epoch`, `tempfile.mktemp` deprecated), or a platform/obsolete helper (`clock_settime_ns`, `pthread_getcpuclockid`, `mktemp`). No genuine API gap; no additive source warranted.
+
+Work (verification only, no new source behavior):
+- `python tools/verify_state_delta.py --probe` — rc=1 on the clean tree before the handoff writes; rc=2 after writing only `PROJECT_STATUS.md`/`.kilo/next_task.md` (handoff-only dirt, no source/test delta; the CI checkpoint lands them).
+- `make lint` — clean.
+- `make typecheck` — clean (614 source files).
+- `make audit-contracts` — 0 issues.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+
+No genuine gap identified; no additive source warranted. The `socket` address-conversion surface is fully closed (`inet_aton`/`inet_ntoa` IPv4 text-packed pair plus the family-aware `inet_pton`/`inet_ntop`). The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered).
+
+Modified files: `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (next task). No source/test/scaffold/CHANGELOG content changes were warranted. No `.github/workflows/**` changes.
+
+## Next task
+
+Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`). The probe returns rc=1 while the working tree is clean with no source-relevant delta, so skip the full suite and redundant discovery. Act only on a genuine state delta (probe rc=2 with a source-relevant path) or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module — the module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered; `socket` address-conversion closed; the ~40-module fresh diff in this session's entry found only re-exports/descriptive naming/obsolete helpers). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Watch `tools/scan_untested.py`: every `__all__` name must be referenced by a whole word in its test module, and module `__all__` lists must stay alphabetically ordered. Do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-19, HEAD 564a9dd2)
 
 Board empty (bootstrap session; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). The state-delta probe returned rc=1: clean working tree, no source-relevant change since the verified checkpoint `8ab07388` (`full_suite_head` also `8ab07388`; full suite = 15662 tests, OK, skipped=6, recorded). HEAD `564a9dd2` is a checkpoint/handoff commit touching only `.kilo/` files and `PROJECT_STATUS.md`, so the source/test tree is identical to `8ab07388` and the full suite recorded there applies; no full re-run was warranted per the state-delta policy.

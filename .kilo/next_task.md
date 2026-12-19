@@ -1,19 +1,19 @@
 # Task for Next Agent
 
-Baseline: HEAD `564a9dd2` (checkpoint/handoff commit). `.kilo/last_verified.checkpoint` and `full_suite_head` are both `8ab07388`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `8ab07388`. The checkpoint advance is uncommitted; the CI checkpoint will land it, after which the tree is clean and the probe returns 0.
+Baseline: HEAD `4d92533b` (checkpoint commit landing the prior handoff). `.kilo/last_verified.checkpoint` and `full_suite_head` are both `8ab07388`; full suite (`python -m unittest discover tests/`) = 15662 tests, OK (skipped=6), recorded at `8ab07388`. The source/test tree is identical to `8ab07388`; the checkpoint advance is uncommitted and the CI checkpoint will land it.
 
-## State verified this session (2026-12-19, HEAD 564a9dd2)
+## State verified this session (2026-12-19, HEAD 4d92533b)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; this file is the handoff). All cheap gates re-confirmed green:
 
-- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at checkpoint `8ab07388`).
+- `python tools/verify_state_delta.py --probe` — rc=1 on the clean tree before this session's handoff writes; rc=2 after writing only `PROJECT_STATUS.md`/this file (handoff-only dirt, no source/test delta; the CI checkpoint lands them).
 - `make lint` — clean.
 - `make typecheck` — clean (614 source files).
 - `make audit-contracts` — 0 issues.
 - `python tools/scan_untested.py` — clean (no exported-but-untested callables).
 - `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
 
-No genuine gap identified; no additive source warranted. The `socket` address-conversion surface is fully closed (`inet_aton`/`inet_ntoa` IPv4 text-packed pair plus the family-aware `inet_pton`/`inet_ntop`). The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered).
+Fresh targeted stdlib-vs-`__all__` diff across ~40 high-value modules found no genuine gap: every hit is a re-export/typing alias, a descriptive-naming difference, or a platform/obsolete helper. The `socket` address-conversion surface is fully closed (`inet_aton`/`inet_ntoa` IPv4 text-packed pair plus the family-aware `inet_pton`/`inet_ntop`). The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered).
 
 Modified files (this session): `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (this file). No source/test/scaffold/CHANGELOG content changes were warranted. No `.github/workflows/**` changes.
 
