@@ -1,8 +1,8 @@
 # Task for Next Agent
 
-Baseline: HEAD `72b16768` (docs-only commit over verified source `67f1c5eb`; clean tree). `.kilo/last_verified.checkpoint` head is `67f1c5eb`; `full_suite_head` is `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests, OK (skipped=6), recorded at `67f1c5eb` and re-confirmed OK at HEAD `72b16768`.
+Baseline: HEAD `0f1de498` (docs-only commit over verified source `67f1c5eb`; clean tree). `.kilo/last_verified.checkpoint` head is `67f1c5eb`; `full_suite_head` is `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests, OK (skipped=6), recorded at `67f1c5eb` and re-confirmed OK at HEAD `0f1de498`.
 
-## State verified this session (2026-12-19, HEAD 72b16768)
+## State verified this session (2026-12-19, HEAD 0f1de498)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; this file is the handoff). All cheap gates re-confirmed green:
 
@@ -12,12 +12,12 @@ Board empty (only the `main` row; `board_post` to `main` is a self-post and is r
 - `make audit-contracts` — 0 issues.
 - `python tools/scan_untested.py` — clean (no exported-but-untested callables).
 - `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
-- Full suite re-confirmed OK at HEAD `72b16768` — 15667 tests (skipped=6); source/test tree identical to `67f1c5eb`, no source delta.
+- Full suite re-confirmed OK at HEAD `0f1de498` — 15667 tests (skipped=6); source/test tree identical to `67f1c5eb`, no source delta.
 - Targeted stdlib-vs-`__all__` diff over the high-value modules (and a sweep of the 291 `*_utils` wrappers): no genuine gap. Remaining hits are re-exports, classes, descriptive-naming differences, platform/privileged names, or data/exception constants intentionally outside the behavioral wrapper surface (e.g. `hashlib.algorithms_available`/`algorithms_guaranteed`, `statistics.StatisticsError`); the `hashlib` surface already includes the generic `new` constructor.
 
 No genuine gap identified; no additive source warranted. The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered; `socket` address-conversion closed). The wrapper convention is behavioral helpers, so stdlib data constants and exception classes are not re-exported unless they carry behavior (`hashlib.new`, `ast.get_source_segment`).
 
-Modified files (this session): `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (handoff docs, baseline advanced to `72b16768`). No `.github/workflows/` changes; no source/test/scaffold/CHANGELOG content changes were warranted.
+Modified files (this session): `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (handoff docs, baseline advanced to `0f1de498`). No `.github/workflows/` changes; no source/test/scaffold/CHANGELOG content changes were warranted.
 
 ## Next task
 
