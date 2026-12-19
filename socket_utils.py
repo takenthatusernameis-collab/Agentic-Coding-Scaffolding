@@ -57,6 +57,7 @@ __all__ = [
     "has_ipv6",
     "is_ipv6_address",
     "is_ipv4_address",
+    "inet_aton",
     "inet_ntoa",
     "htonl",
     "htons",
@@ -1088,22 +1089,49 @@ def ntohs(net_port: int) -> int:
     return socket.ntohs(net_port)
 
 
+def inet_aton(ip_string: str) -> bytes:
+    """Convert a dotted-quad IPv4 address to its packed four-byte form.
+
+    A thin, validated wrapper around :func:`socket.inet_aton`. *ip_string* must
+    be a string holding a dotted-quad IPv4 address; the result is the
+    corresponding four packed bytes.
+
+    Args:
+        ip_string: The dotted-quad IPv4 address.
+
+    Returns:
+        The packed four-byte IPv4 address.
+
+    Raises:
+        TypeError: If *ip_string* is not a string.
+        OSError: If *ip_string* is not a valid IPv4 address.  # audit-ignore: OSError
+
+    Examples:
+        >>> inet_aton("192.0.2.1")
+        b'\\xc0\\x00\\x02\\x01'
+        >>> inet_aton("0.0.0.0")
+        b'\\x00\\x00\\x00\\x00'
+    """
+    text = _require_host(ip_string)
+    return socket.inet_aton(text)
+
+
 def inet_ntoa(packed_ip: bytes | bytearray) -> str:
-    """Convert a packed IP address to its text form.
+    """Convert a packed IPv4 address to its dotted-quad text form.
 
     A thin, validated wrapper around :func:`socket.inet_ntoa`. *packed_ip* must
-    hold four bytes (an IPv4 address) or sixteen bytes (an IPv6 address); the
-    result is the corresponding dotted-quad or colon-separated address string.
+    hold exactly four bytes (an IPv4 address); the result is the corresponding
+    dotted-quad address string.
 
     Args:
         packed_ip: The packed bytes of the address.
 
     Returns:
-        The text form of the address.
+        The dotted-quad text form of the address.
 
     Raises:
         TypeError: If *packed_ip* is not bytes-like.
-        ValueError: If *packed_ip* does not hold four or sixteen bytes.
+        ValueError: If *packed_ip* does not hold exactly four bytes.
 
     Examples:
         >>> inet_ntoa(bytes([192, 0, 2, 1]))

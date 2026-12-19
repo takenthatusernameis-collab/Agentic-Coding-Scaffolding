@@ -1,6 +1,17 @@
 ## Unreleased
 
-- **Feature — `socket_utils.inet_ntoa()` helper added (`socket_utils.py`, `tests/test_socket_utils.py`).** Added a validated wrapper around :func:`socket.inet_ntoa` that converts a packed IPv4/IPv6 address into its text form. `inet_ntoa(packed)` validates *packed* is bytes-like and holds four (IPv4) or sixteen (IPv6) bytes, raising ``TypeError`` otherwise and ``ValueError`` for any other length, then delegates to the stdlib and returns the address string. Listed in `__all__` with a hermetic doctest and covered by a new `TestInetNtoa` class (round-trip for IPv4 and IPv6, stdlib comparison, type/value error paths) in `tests/test_socket_utils.py`. Updated `README.md` socket_utils prose to list `inet_ntoa`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Feature — `socket_utils.inet_aton()` helper added (`socket_utils.py`, `tests/test_socket_utils.py`).** Added a validated wrapper around :func:`socket.inet_aton` that converts a dotted-quad IPv4 string into its packed four-byte form. `inet_aton(ip_string)` validates *ip_string* is a ``str`` (raising ``TypeError`` otherwise) and delegates to the stdlib, which raises :exc:`OSError` for an invalid address; it is listed in `__all__` with a hermetic doctest and covered by a new `TestInetAton` class (known addresses, round-trip with `inet_ntoa`, stdlib comparison, non-string ``TypeError``, and invalid-address ``OSError`` paths) in `tests/test_socket_utils.py`. Also corrected the `inet_ntoa` docstring, which had claimed sixteen-byte IPv6 support that the implementation (and `socket.inet_ntoa`) does not provide. Updated `README.md` socket_utils prose to list `inet_aton`. Re-embedded via `make refresh-scaffold`.
+- **Functions added:** `socket_utils.inet_aton`.
+- **Doc corrected:** `socket_utils.inet_ntoa` now documents IPv4-only (exactly four bytes) behavior, matching its implementation and tests.
+- **Tests:** `tests/test_socket_utils.py` — added `TestInetAton` (5 tests); imported the new helper.
+- **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrapper) plus documentation correction (no behavior change to any existing caller).
+- **Validation:** `python -m doctest socket_utils.py` — OK; `python -m pytest tests/test_socket_utils.py` — green; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
+- **Feature — `socket_utils.inet_ntoa()` helper added (`socket_utils.py`, `tests/test_socket_utils.py`).** Added a validated wrapper around :func:`socket.inet_ntoa` that converts a packed IPv4 address into its text form. `inet_ntoa(packed)` validates *packed* is bytes-like and holds exactly four bytes, raising ``TypeError`` otherwise and ``ValueError`` for any other length, then delegates to the stdlib and returns the address string. Listed in `__all__` with a hermetic doctest and covered by a new `TestInetNtoa` class (IPv4 round-trip, stdlib comparison, type/value error paths) in `tests/test_socket_utils.py`. Updated `README.md` socket_utils prose to list `inet_ntoa`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `socket_utils.inet_ntoa`.
 - **Tests:** `tests/test_socket_utils.py` — added `TestInetNtoa`; imported the new helper.
 - **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.

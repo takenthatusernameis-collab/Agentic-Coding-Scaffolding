@@ -97540,7 +97540,18 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
-- **Feature — `socket_utils.inet_ntoa()` helper added (`socket_utils.py`, `tests/test_socket_utils.py`).** Added a validated wrapper around :func:`socket.inet_ntoa` that converts a packed IPv4/IPv6 address into its text form. `inet_ntoa(packed)` validates *packed* is bytes-like and holds four (IPv4) or sixteen (IPv6) bytes, raising ``TypeError`` otherwise and ``ValueError`` for any other length, then delegates to the stdlib and returns the address string. Listed in `__all__` with a hermetic doctest and covered by a new `TestInetNtoa` class (round-trip for IPv4 and IPv6, stdlib comparison, type/value error paths) in `tests/test_socket_utils.py`. Updated `README.md` socket_utils prose to list `inet_ntoa`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
+- **Feature — `socket_utils.inet_aton()` helper added (`socket_utils.py`, `tests/test_socket_utils.py`).** Added a validated wrapper around :func:`socket.inet_aton` that converts a dotted-quad IPv4 string into its packed four-byte form. `inet_aton(ip_string)` validates *ip_string* is a ``str`` (raising ``TypeError`` otherwise) and delegates to the stdlib, which raises :exc:`OSError` for an invalid address; it is listed in `__all__` with a hermetic doctest and covered by a new `TestInetAton` class (known addresses, round-trip with `inet_ntoa`, stdlib comparison, non-string ``TypeError``, and invalid-address ``OSError`` paths) in `tests/test_socket_utils.py`. Also corrected the `inet_ntoa` docstring, which had claimed sixteen-byte IPv6 support that the implementation (and `socket.inet_ntoa`) does not provide. Updated `README.md` socket_utils prose to list `inet_aton`. Re-embedded via `make refresh-scaffold`.
+- **Functions added:** `socket_utils.inet_aton`.
+- **Doc corrected:** `socket_utils.inet_ntoa` now documents IPv4-only (exactly four bytes) behavior, matching its implementation and tests.
+- **Tests:** `tests/test_socket_utils.py` — added `TestInetAton` (5 tests); imported the new helper.
+- **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrapper) plus documentation correction (no behavior change to any existing caller).
+- **Validation:** `python -m doctest socket_utils.py` — OK; `python -m pytest tests/test_socket_utils.py` — green; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m unittest discover tests/` — exit 0. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
+- **Feature — `socket_utils.inet_ntoa()` helper added (`socket_utils.py`, `tests/test_socket_utils.py`).** Added a validated wrapper around :func:`socket.inet_ntoa` that converts a packed IPv4 address into its text form. `inet_ntoa(packed)` validates *packed* is bytes-like and holds exactly four bytes, raising ``TypeError`` otherwise and ``ValueError`` for any other length, then delegates to the stdlib and returns the address string. Listed in `__all__` with a hermetic doctest and covered by a new `TestInetNtoa` class (IPv4 round-trip, stdlib comparison, type/value error paths) in `tests/test_socket_utils.py`. Updated `README.md` socket_utils prose to list `inet_ntoa`. Listed in `__all__`; `scan_untested` stays clean. No behavior change to any caller.
 - **Functions added:** `socket_utils.inet_ntoa`.
 - **Tests:** `tests/test_socket_utils.py` — added `TestInetNtoa`; imported the new helper.
 - **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
@@ -100254,7 +100265,7 @@ slugify_utils.py          # Slug utilities converting strings into URL-friendly 
 cmd_utils.py              # Command interpreter utilities wrapping stdlib cmd (identchars, prompt_default, main)
 this_utils.py             # Zen of Python utilities wrapping stdlib this (zen_of_python, translation_table, cipher_index, this, print_zen)
 tokenize_utils.py         # Source tokenization utilities wrapping stdlib tokenize (tokenize_source, tokenize_file, generate_tokens, untokenize, token_name, token_type, detect_encoding, significant_tokens)
-socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, create_server, connect_socket, send_all, receive_bytes, resolve_address, has_dualstack_ipv6, error_name, inet_ntoa)
+socket_utils.py           # Low-level socket utilities wrapping stdlib socket (create_socket, create_server, connect_socket, send_all, receive_bytes, resolve_address, has_dualstack_ipv6, error_name, inet_aton, inet_ntoa)
 sysconfig_utils.py        # Build configuration utilities wrapping stdlib sysconfig (get_config_vars, get_config_var, get_paths, get_path, get_platform, get_scheme_names)
 mimetypes_utils.py        # MIME type detection utilities wrapping stdlib mimetypes (guess_type, guess_extension, guess_all_extensions, add_type, init_database)
 code_utils.py             # Interactive console utilities wrapping stdlib code (interact, compile_command, console_class, interpreter_class, run_source)
@@ -172976,6 +172987,7 @@ __all__ = [
     "has_ipv6",
     "is_ipv6_address",
     "is_ipv4_address",
+    "inet_aton",
     "inet_ntoa",
     "htonl",
     "htons",
@@ -174007,22 +174019,49 @@ def ntohs(net_port: int) -> int:
     return socket.ntohs(net_port)
 
 
+def inet_aton(ip_string: str) -> bytes:
+    """Convert a dotted-quad IPv4 address to its packed four-byte form.
+
+    A thin, validated wrapper around :func:`socket.inet_aton`. *ip_string* must
+    be a string holding a dotted-quad IPv4 address; the result is the
+    corresponding four packed bytes.
+
+    Args:
+        ip_string: The dotted-quad IPv4 address.
+
+    Returns:
+        The packed four-byte IPv4 address.
+
+    Raises:
+        TypeError: If *ip_string* is not a string.
+        OSError: If *ip_string* is not a valid IPv4 address.  # audit-ignore: OSError
+
+    Examples:
+        >>> inet_aton("192.0.2.1")
+        b'\\xc0\\x00\\x02\\x01'
+        >>> inet_aton("0.0.0.0")
+        b'\\x00\\x00\\x00\\x00'
+    """
+    text = _require_host(ip_string)
+    return socket.inet_aton(text)
+
+
 def inet_ntoa(packed_ip: bytes | bytearray) -> str:
-    """Convert a packed IP address to its text form.
+    """Convert a packed IPv4 address to its dotted-quad text form.
 
     A thin, validated wrapper around :func:`socket.inet_ntoa`. *packed_ip* must
-    hold four bytes (an IPv4 address) or sixteen bytes (an IPv6 address); the
-    result is the corresponding dotted-quad or colon-separated address string.
+    hold exactly four bytes (an IPv4 address); the result is the corresponding
+    dotted-quad address string.
 
     Args:
         packed_ip: The packed bytes of the address.
 
     Returns:
-        The text form of the address.
+        The dotted-quad text form of the address.
 
     Raises:
         TypeError: If *packed_ip* is not bytes-like.
-        ValueError: If *packed_ip* does not hold four or sixteen bytes.
+        ValueError: If *packed_ip* does not hold exactly four bytes.
 
     Examples:
         >>> inet_ntoa(bytes([192, 0, 2, 1]))
@@ -174801,6 +174840,36 @@ class TestInetNtoa(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 socket_utils.inet_ntoa(bad)
+
+
+class TestInetAton(unittest.TestCase):
+    """Verify the text-to-packed IPv4 converter."""
+
+    def test_inet_aton_known_addresses(self):
+        self.assertEqual(socket_utils.inet_aton("192.0.2.1"), bytes([192, 0, 2, 1]))
+        self.assertEqual(socket_utils.inet_aton("0.0.0.0"), bytes(4))
+        self.assertEqual(socket_utils.inet_aton("255.255.255.255"), b"\xff" * 4)
+
+    def test_inet_aton_round_trips_with_inet_ntoa(self):
+        for text in ("192.0.2.1", "0.0.0.0", "255.255.255.255", "10.1.2.3"):
+            with self.subTest(text=text):
+                packed = socket_utils.inet_aton(text)
+                self.assertEqual(len(packed), 4)
+                self.assertEqual(socket_utils.inet_ntoa(packed), text)
+
+    def test_inet_aton_matches_stdlib(self):
+        for text in ("192.0.2.1", "0.0.0.0", "255.255.255.255"):
+            self.assertEqual(socket_utils.inet_aton(text), socket.inet_aton(text))
+
+    def test_inet_aton_rejects_non_string(self):
+        for bad in (None, 192, b"192.0.2.1", ["192.0.2.1"], True):
+            with self.assertRaises(TypeError):
+                socket_utils.inet_aton(bad)  # type: ignore[arg-type]
+
+    def test_inet_aton_rejects_invalid_address(self):
+        for bad in ("", "not-an-address", "192.0.2.1.1", "256.0.0.1", "999.999.999.999"):
+            with self.assertRaises(OSError):
+                socket_utils.inet_aton(bad)
 
 
 if __name__ == "__main__":

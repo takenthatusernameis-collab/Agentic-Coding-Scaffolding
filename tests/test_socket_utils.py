@@ -762,5 +762,35 @@ class TestInetNtoa(unittest.TestCase):
                 socket_utils.inet_ntoa(bad)
 
 
+class TestInetAton(unittest.TestCase):
+    """Verify the text-to-packed IPv4 converter."""
+
+    def test_inet_aton_known_addresses(self):
+        self.assertEqual(socket_utils.inet_aton("192.0.2.1"), bytes([192, 0, 2, 1]))
+        self.assertEqual(socket_utils.inet_aton("0.0.0.0"), bytes(4))
+        self.assertEqual(socket_utils.inet_aton("255.255.255.255"), b"\xff" * 4)
+
+    def test_inet_aton_round_trips_with_inet_ntoa(self):
+        for text in ("192.0.2.1", "0.0.0.0", "255.255.255.255", "10.1.2.3"):
+            with self.subTest(text=text):
+                packed = socket_utils.inet_aton(text)
+                self.assertEqual(len(packed), 4)
+                self.assertEqual(socket_utils.inet_ntoa(packed), text)
+
+    def test_inet_aton_matches_stdlib(self):
+        for text in ("192.0.2.1", "0.0.0.0", "255.255.255.255"):
+            self.assertEqual(socket_utils.inet_aton(text), socket.inet_aton(text))
+
+    def test_inet_aton_rejects_non_string(self):
+        for bad in (None, 192, b"192.0.2.1", ["192.0.2.1"], True):
+            with self.assertRaises(TypeError):
+                socket_utils.inet_aton(bad)  # type: ignore[arg-type]
+
+    def test_inet_aton_rejects_invalid_address(self):
+        for bad in ("", "not-an-address", "192.0.2.1.1", "256.0.0.1", "999.999.999.999"):
+            with self.assertRaises(OSError):
+                socket_utils.inet_aton(bad)
+
+
 if __name__ == "__main__":
     unittest.main()
