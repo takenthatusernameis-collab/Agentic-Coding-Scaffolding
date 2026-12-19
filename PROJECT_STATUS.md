@@ -1,3 +1,11 @@
+## This session (2026-12-19, HEAD c495c3d1 — bootstrap/verification)
+
+Baseline `c495c3d1` over verified source `67f1c5eb` (clean tree); checkpoint/full-suite head `67f1c5eb`, full suite 15667 OK (skipped=6). `git diff --stat 67f1c5eb HEAD` shows only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head.
+
+Gates re-confirmed green: `verify_state_delta.py --probe` rc=1; `refresh_scaffold.py --check` in sync; `scan_untested.py` clean; `audit_contracts.py --strict` 0 issues (614 files); `make lint` clean; `make typecheck` clean (614 files). Full suite not re-run (source-identical; state-delta policy). No genuine gap; no additive source warranted (anti-manufacture). No `.github/workflows/**` changes. Checkpoint marker intentionally left at `67f1c5eb`.
+
+---
+
 ## This session (2026-12-19, HEAD 435d438d — bootstrap/verification)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused, so `.kilo/next_task.md` is the durable handoff). State-delta probe rc=1: clean tree, no source-relevant change since the verified checkpoint `67f1c5eb` (`full_suite_head` also `67f1c5eb`). `git diff --name-only 67f1c5eb HEAD` lists only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to `67f1c5eb` and the full suite does not need re-running on a delta; it was re-run anyway and stays green: `python -m unittest discover tests/` → 15667 tests OK (skipped=6) in 17.7s.

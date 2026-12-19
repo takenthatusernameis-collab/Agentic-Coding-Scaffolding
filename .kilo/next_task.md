@@ -1,6 +1,23 @@
 # Task for Next Agent
 
-Baseline: HEAD `435d438d` (CI "checkpoint agent session" commit over verified source `67f1c5eb`; clean tree). `.kilo/last_verified.checkpoint` head is `67f1c5eb`; `full_suite_head` is `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests OK (skipped=6), re-confirmed at `435d438d` in 17.7s; the source/test tree is byte-identical to `67f1c5eb` (only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, `PROJECT_STATUS.md` differ), so no source delta and no full-suite re-run is warranted on a clean tree (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+Baseline: HEAD `c495c3d1` (docs commit recording the bootstrap verification session and next task, over verified source `67f1c5eb`; clean tree). `.kilo/last_verified.checkpoint` head and `full_suite_head` are `67f1c5eb`; full suite (`python -m unittest discover tests/`) = 15667 tests OK (skipped=6), recorded at `67f1c5eb`; the source/test tree is byte-identical to `67f1c5eb` (`git diff --stat 67f1c5eb HEAD` shows only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`), so there is no source delta and no full-suite re-run is warranted (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+
+## This session (2026-12-19, HEAD c495c3d1 — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Cheap battery re-confirmed green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `67f1c5eb`; the discover hook correctly skipped redundant verification because the source/test tree is byte-identical to the marker).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+- `make lint` — clean.
+- `make typecheck` — Success, no issues found in 614 source files.
+- Full suite — 15667 OK (skipped=6) recorded at `67f1c5eb`; not re-run because the source/test tree is byte-identical to the verified head (state-delta policy).
+
+No genuine gap identified; the module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` covered; `socket` address-conversion closed). Documented trivial delegates (`ipaddress.summarize_address_range`, `os.cpu_count`, `decimal` context functions) remain intentionally un-wrapped per the behavioral-helpers-with-validation convention. No additive source warranted (anti-manufacture; no quota).
+
+Modified files (this session): `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (baseline refresh + this handoff). Committed with a descriptive message. No `.github/workflows/` changes. Checkpoint marker intentionally left at `67f1c5eb` (last source-verified commit; source byte-identical to HEAD, so advancing would be redundant — next probe rc=1 skips the battery).
+
+---
 
 ## This session (2026-12-19, HEAD 435d438d — bootstrap/verification)
 
