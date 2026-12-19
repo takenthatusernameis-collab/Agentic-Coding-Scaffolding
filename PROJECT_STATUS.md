@@ -12,7 +12,7 @@ Work (verification only, no new source behavior):
 
 No genuine gap identified; no additive source warranted. The `socket` address-conversion surface is fully closed (`inet_aton`/`inet_ntoa` IPv4 text-packed pair plus the family-aware `inet_pton`/`inet_ntop`). The module-coverage surface is exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered).
 
-Modified files: `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (next task). No `.github/workflows/**` changes; no source/test/scaffold/CHANGELOG content changes were warranted.
+Modified files: `PROJECT_STATUS.md` (this entry). `.kilo/next_task.md` is already current (HEAD `d5bdd179`, all gates green, no gaps); no rewrite needed to avoid a timestamp-only handoff. No `.github/workflows/**` changes; no source/test/scaffold/CHANGELOG content changes were warranted.
 
 ---
 
