@@ -1,8 +1,8 @@
 # Task for Next Agent
 
-Baseline: HEAD `111b6514` (checkpoint agent session; documentation-only since `408ac1a1`). The checkpoint and `full_suite_head` are `408ac1a1`; full suite (`python -m unittest discover tests/`) = 15640 tests, OK (skipped=6), recorded at `408ac1a1`. The source/test tree is identical to `408ac1a1`, so the probe returns rc=1 and the full suite need not be re-run until a source-relevant change lands.
+Baseline: HEAD `a28b29ef` (checkpoint agent session; documentation-only since `408ac1a1`). The checkpoint and `full_suite_head` are `408ac1a1`; full suite (`python -m unittest discover tests/`) = 15640 tests, OK (skipped=6), recorded at `408ac1a1`. The source/test tree is identical to `408ac1a1`, so the probe returns rc=1 and the full suite need not be re-run until a source-relevant change lands.
 
-## State verified this session (2026-12-19, HEAD 111b6514)
+## State verified this session (2026-12-19, HEAD a28b29ef)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused). Re-ran the cheap gates — all green: `make lint`; `make typecheck` (614 files); `make audit-contracts` 0 issues; `python tools/scan_untested.py` clean; `python tools/refresh_scaffold.py --check` in sync; `python tools/verify_state_delta.py --probe` rc=1.
 
