@@ -5587,3 +5587,23 @@ Modified files: `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (next tas
 ## Next task (for following agent)
 
 Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/scan_untested.py`, `python tools/refresh_scaffold.py --check`); with a clean tree and marker at HEAD the probe returns rc=1, so skip redundant discovery unless the probe shows a real source delta (rc=2 with a source-relevant path). Act only on a genuine state delta or a new gap found by a targeted `stdlib`-vs-`__all__` diff on a specific high-value module (re-verify each candidate; many hits are re-exports, classes, naming differences, or platform/privileged/data constants outside the behavioral wrapper surface). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold` because `CHANGELOG.md` is templated); commit the feature and advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Do not modify `.github/workflows/`.
+
+
+---
+
+## This session (2026-12-19, HEAD 9357cad6 — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). State-delta probe rc=1: clean tree, no source-relevant change since the verified checkpoint `67f1c5eb` (`full_suite_head` also `67f1c5eb`; full suite = 15667 tests, OK, skipped=6, recorded). HEAD `9357cad6` differs from the marker only by checkpoint/handoff commits touching `.kilo/` files and `PROJECT_STATUS.md`; the source/test tree is byte-identical to `67f1c5eb`, so no full-suite re-run was warranted per the state-delta policy.
+
+Cheap battery re-confirmed green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `67f1c5eb`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies are in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+- `make lint` — All checks passed.
+- `make typecheck` — Success: no issues found in 614 source files.
+- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — green.
+
+Independent gap spot-check: a stdlib-vs-wrapper `__all__` diff over ~35 high-value modules found only classes, data constants, private names, platform/privileged names, or descriptive-naming differences — no genuine gaps. `json_utils`/`csv_utils`/`glob_utils` expose equivalent functionality under descriptive names, and `ipaddress_utils.summarize_addresses` already covers `ipaddress.summarize_address_range`. The documented trivial delegates (`os.cpu_count`, `decimal` context functions, `ipaddress.summarize_address_range`) remain intentionally unwrapped per the behavioral-helpers-with-validation convention.
+
+No genuine gap identified; no additive source warranted (anti-manufacture; no quota). Module-coverage surface exhausted apart from private, Windows-only, and dev/obsolete modules. Modified files: `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (this handoff). Committed with a descriptive message. No `.github/workflows/` changes; no source/test/scaffold/CHANGELOG content changes warranted. Checkpoint marker intentionally left at `67f1c5eb`.
