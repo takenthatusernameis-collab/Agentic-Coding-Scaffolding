@@ -1,10 +1,28 @@
 ## Current-state quick card (read first)
 
-- HEAD at session start `7d98869e` (handoff refresh over `09195170`, checkpoint agent session over `47bd2a77` and `a9b6169b`, over `c486623e`, over `43281733`, over `18293635` over `1eab438f` over `8d17f6d9` over `f5b6b10a` over `eb10a0bc` over `a7795160` over `c1120d78` over verified checkpoint `c51e5ef9`). Clean tree; source/test tree matches verified checkpoint `c51e5ef9` (full suite 16459 OK, skipped=6, recorded there); no pending source delta. `git diff --stat c51e5ef9 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`.
+- HEAD at session start `0832bf17` (handoff refresh over `7d98869e`, checkpoint agent session over `09195170`, checkpoint agent session over `47bd2a77` and `a9b6169b`, over `c486623e`, over `43281733`, over `18293635` over `1eab438f` over `8d17f6d9` over `f5b6b10a` over `eb10a0bc` over `a7795160` over `c1120d78` over verified checkpoint `c51e5ef9`). Clean tree; source/test tree matches verified checkpoint `c51e5ef9` (full suite 16459 OK, skipped=6, recorded there); no pending source delta. `git diff --stat c51e5ef9 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`.
 - `.kilo/last_verified.checkpoint` and `full_suite_head` = `c51e5ef9`.
 - `verify_state_delta.py --probe` → rc=1 (clean tree, HEAD ahead of verified checkpoint by handoff-only commits); skip redundant verification unless the tree changes.
 - Coverage: `tkinter`/`turtle` are intentionally unwrapped (optional GUI; the `tk` bindings are not installed, so they are not importable here), consistent with `idlelib`/`lib2to3`; `cProfile` is covered by `cprofile_utils`. The prior "tkinter covered" phrasing is corrected: no `tkinter` wrapper or test exists.
-- Handoff: quick card/next task refreshed to `7d98869e`; no source/test/scaffold/CHANGELOG change; module-level surface re-confirmed exhausted (only `cProfile`/`turtle`/`sitecustomize` lack wrappers, all accounted for).
+- Handoff: quick card/next task refreshed to `0832bf17`; no source/test/scaffold/CHANGELOG change; module-level surface re-confirmed exhausted (only `cProfile`/`turtle`/`sitecustomize` lack wrappers, all accounted for).
+
+## This session (2026-12-20, HEAD 0832bf17 — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `0832bf17` (handoff refresh over `7d98869e`) over verified checkpoint `c51e5ef9` (clean tree); `git diff --stat c51e5ef9 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). Full suite 16459 OK (skipped=6) is recorded at `c51e5ef9`; no full re-run warranted. `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+
+Cheap battery re-confirmed green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `c51e5ef9`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — 282 tests OK.
+- `make lint` — clean (ruff); `make typecheck` — no issues in 614 source files (mypy).
+
+Fresh targeted scans this session: a stdlib-module scan shows only `cProfile` (covered by `cprofile_utils`), `turtle` (intentional optional GUI), and `sitecustomize` (startup hook, not a library) lack a wrapper — all accounted for. A callable spot-check on `json`/`datetime`/`pathlib`/`os`/`collections`/`re` confirms the curated-helper design: unlisted stdlib names are classes, platform/privileged symbols, or trivial re-exports outside the behavioral wrapper surface. No genuine gap identified; the module-coverage surface remains exhausted.
+
+No additive source warranted (anti-manufacture; no quota). No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `0832bf17`; checkpoint intentionally left at `c51e5ef9` (source byte-identical to HEAD); no duplicate checkpoint created.
+
+Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (quick card, this handoff).
 
 ## This session (2026-12-20, HEAD 7d98869e — bootstrap/verification)
 
@@ -6792,4 +6810,4 @@ Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.k
 
 ## Next task
 
-Cheap gates are green and the quick card is current at HEAD `09195170` over verified checkpoint `c51e5ef9`; re-running them is redundant unless the tree changes. Act only on a genuine state delta (probe rc=2 with a source-relevant path) or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module (re-verify each candidate; hits are classes, data constants, private/platform/privileged names, or descriptive-naming differences outside the behavioral wrapper surface). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); commit the feature and advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Do not manufacture a feature, do not create timestamp-only commits, and do not modify `.github/workflows/**`.
+Cheap gates are green and the quick card is current at HEAD `0832bf17` over verified checkpoint `c51e5ef9`; re-running them is redundant unless the tree changes. Act only on a genuine state delta (probe rc=2 with a source-relevant path) or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module (re-verify each candidate; hits are classes, data constants, private/platform/privileged names, or descriptive-naming differences outside the behavioral wrapper surface). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); commit the feature and advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Do not manufacture a feature, do not create timestamp-only commits, and do not modify `.github/workflows/**`.
