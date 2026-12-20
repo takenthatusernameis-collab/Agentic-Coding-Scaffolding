@@ -27,6 +27,29 @@ Cheap gates are green and the quick card is current at HEAD `62936902` over veri
 
 ---
 
+## This session (2026-12-20, HEAD 62936902 — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `62936902` (docs-only handoff commit over `efea55c8`) over verified checkpoint `3085ac88` (clean tree); `git diff --stat 3085ac88 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+
+Cheap battery re-confirmed green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `3085ac88`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — 282 tests OK.
+- `make lint` — All checks passed (ruff 0.17.8).
+- `make typecheck` — Success: no issues found in 614 source files (mypy 2.5.0; notes only).
+
+No genuine gap identified; no additive source warranted (anti-manufacture; no quota). Module-coverage surface exhausted apart from private, Windows-only, and dev/obsolete modules. No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `62936902`.
+
+Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (quick card, this entry).
+
+## Next task
+
+Cheap gates are green and the quick card is current at HEAD `62936902` over verified checkpoint `3085ac88`; re-running them is redundant unless the tree changes. Act only on a genuine state delta (probe rc=2 with a source-relevant path) or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module (re-verify each candidate; hits are classes, data constants, private/platform/privileged names, or descriptive-naming differences outside the behavioral wrapper surface). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); commit the feature and advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Do not manufacture a feature, do not create timestamp-only commits, and do not modify `.github/workflows/**`.
+
+---
+
 ## This session (2026-12-20, HEAD efea55c8 — bootstrap/verification)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `efea55c8` (docs-only handoff commit over `17363ceb`) over verified checkpoint `3085ac88` (clean tree); `git diff --stat 3085ac88 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
