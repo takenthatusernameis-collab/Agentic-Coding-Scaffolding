@@ -2,9 +2,27 @@
 
 ## Current-state quick card (read first)
 
-- HEAD at session start `c1120d78` (checkpoint agent session over `c51e5ef9`). Clean tree. Source/test tree matches verified checkpoint `c51e5ef9` (full suite 16459 OK, skipped=6); no pending source delta.
+- HEAD at session start `a7795160` (handoff maintenance over `c1120d78` over verified checkpoint `c51e5ef9`). Clean tree. Source/test tree matches verified checkpoint `c51e5ef9` (full suite 16459 OK, skipped=6); no pending source delta.
 - `.kilo/last_verified.checkpoint` and `full_suite_head` = `c51e5ef9`.
-- `verify_state_delta.py --probe` → rc=0 (clean tree, HEAD matches the verified checkpoint); skip redundant verification unless the tree changes.
+- `verify_state_delta.py --probe` → rc=1 (clean tree, HEAD ahead of verified checkpoint by handoff-only commits); skip redundant verification unless the tree changes.
+
+## This session (2026-12-20, HEAD a7795160 — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `a7795160` (handoff maintenance over `c1120d78` over verified checkpoint `c51e5ef9`). Clean tree; source/test tree matches verified checkpoint `c51e5ef9` (full suite 16459 OK, skipped=6); no pending source delta. `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+
+Cheap battery green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `c51e5ef9`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — rc=0 (282 tests OK).
+- `make lint` — All checks passed (ruff 0.17.8).
+- `make typecheck` — Success: no issues found in 614 source files (mypy 2.5.0).
+- `python -m pytest tests/` — 16459 passed, 6 skipped (full suite).
+
+No new feature manufactured (anti-manufacture; no quota); no genuine stdlib-vs-`__all__` gap identified; no source/test/scaffold/CHANGELOG content changes warranted beyond the already-bundled feature; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `a7795160`.
+
+Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (this handoff).
 
 ## This session (2026-12-20, HEAD c1120d78 — bootstrap/verification)
 
