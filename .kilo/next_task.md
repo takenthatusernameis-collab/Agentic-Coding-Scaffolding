@@ -1,8 +1,8 @@
 ## Current-state quick card (read first)
 
-- HEAD at session start `0d664aaf` (its parent `a371b7da` is handoff-only); cheap battery verified at `9754bb4b` (marker `head` `9754bb4b`), while `full_suite_head` remains `46e34f75` (full suite 16459 OK, skipped=6, recorded there). Clean tree; source/test tree matches `46e34f75`; no pending source delta. `git diff --stat 46e34f75 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`.
-- `python tools/verify_state_delta.py --probe` → rc=1 at `0d664aaf` (clean tree, marker `9754bb4b` behind HEAD by handoff-only commits). Skip the cheap battery unless the probe returns rc=2 with a source-relevant path.
-- `python tools/handoff_status.py` → rc=0 means the durable handoff has one `## Next task` at EOF and no duplicate session headers or verified HEADs; re-confirmed rc=0 at HEAD `0d664aaf`. This guard and its tests were added earlier to stop stale duplicated next-task blocks.
+- HEAD at session start `ddd9b0bc` (the handoff refresh over `0d664aaf`); cheap battery verified at `9754bb4b` (marker `head` `9754bb4b`), while `full_suite_head` remains `46e34f75` (full suite 16459 OK, skipped=6, recorded there). Clean tree; source/test tree matches `46e34f75`; no pending source delta. `git diff --stat 46e34f75 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`.
+- `python tools/verify_state_delta.py --probe` → rc=1 at `ddd9b0bc` (clean tree, marker `9754bb4b` behind HEAD by handoff-only commits). Skip the cheap battery unless the probe returns rc=2 with a source-relevant path.
+- `python tools/handoff_status.py` → rc=0 means the durable handoff has one `## Next task` at EOF and no duplicate session headers or verified HEADs; re-confirmed rc=0 at HEAD `ddd9b0bc`. This guard and its tests were added earlier to stop stale duplicated next-task blocks.
 - Coverage: `tkinter`/`turtle` are intentionally unwrapped (optional GUI; the `tk` bindings are not installed), consistent with `idlelib`/`lib2to3`; `cProfile` is covered by `cprofile_utils`; `sitecustomize` is a startup hook, not a library.
 - Module-level surface re-confirmed exhausted (only `cProfile`/`turtle`/`sitecustomize` lack wrappers, all accounted for); a broad stdlib-vs-`__all__` diff this session showed only intentional non-wrapped names (classes, data constants, private/platform/privileged, or descriptive-naming differences), and defined public callables missing from `__all__` is 0. No genuine gap identified.
 - Handoff: duplicate `## Next task` and session blocks were cleaned; this file has one authoritative next task at EOF. The `handoff_status.py` guard and its test were added earlier and re-confirmed here; no source/test/scaffold/CHANGELOG content change this session.
@@ -416,6 +416,16 @@ Board empty (only the `main` row; `board_post` to `main` is a self-post and is r
 Cheap battery: per the state-delta policy the probe returned rc=1 with a clean tree, so the redundant battery was skipped (the previous session recorded it green at the verified head). No genuine gap identified; the module-coverage surface remains exhausted apart from `cProfile`/`turtle`/`sitecustomize`, all accounted for. No additive source warranted (anti-manufacture; no quota). No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `93ae1cb6`; checkpoint intentionally left at `46e34f75` (source byte-identical to HEAD); no duplicate checkpoint created.
 
 Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (quick card, this handoff).
+
+---
+
+## This session (2026-12-20, HEAD ddd9b0bc — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `ddd9b0bc` (handoff refresh over `0d664aaf`) over verified checkpoint `46e34f75` (clean tree); `git diff --stat 46e34f75 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). `python tools/handoff_status.py` → rc=0; `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta). Full suite 16459 OK (skipped=6) is recorded at `46e34f75`; no full re-run warranted.
+
+Cheap battery re-run and green at current HEAD: `python tools/refresh_scaffold.py --check` → all embedded copies in sync; `python tools/scan_untested.py` → clean (no exported-but-untested callables); `python tools/audit_contracts.py --strict` → 0 issues (616 files); targeted guard suite `tests/test_public_api.py tests/test_scaffold_sync.py tests/test_doctests.py tests/test_handoff_status.py` → 289 passed (4103 subtests); `make lint` → all checks passed; `make typecheck` → no issues in 616 source files. No genuine gap identified; the module-coverage surface remains exhausted apart from `cProfile`/`turtle`/`sitecustomize`, all accounted for. No additive source warranted (anti-manufacture; no quota). No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `ddd9b0bc`; checkpoint intentionally left at `46e34f75` (source byte-identical to HEAD); no duplicate checkpoint created.
+
+Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (quick card, this handoff). Committed non-workflow changes for the CI checkpoint.
 
 ---
 
