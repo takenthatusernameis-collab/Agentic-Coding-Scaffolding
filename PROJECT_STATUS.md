@@ -1,6 +1,6 @@
 ## Current-state quick card (read first)
 
-- HEAD at session start `b3e11ae1` (handoff refresh over `96aecbaa`); verified checkpoint `46e34f75` (`full_suite_head` also `46e34f75`; full suite verified OK, skipped=6, recorded there). Clean tree; source/test tree matches the verified checkpoint; no pending source delta. `git diff --stat 46e34f75 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`.
+- HEAD at session start `f5d4e8c2`; verified checkpoint `46e34f75` (`full_suite_head` also `46e34f75`; full suite verified OK, skipped=6, recorded there). Clean tree; source/test tree matches the verified checkpoint; no pending source delta. `git diff --stat 46e34f75 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`.
 - `python tools/verify_state_delta.py --probe` → rc=1 (clean tree, no source-relevant change since the checkpoint); skip the battery unless the tree changes or the probe returns rc=2 with a source-relevant path.
 - `python tools/handoff_status.py` → rc=0 means the durable handoff has one `## Next task` at EOF and no duplicate session headers or verified HEADs; re-confirmed rc=0 at HEAD `b3e11ae1`. This guard and its tests were added in this session to stop stale duplicated next-task blocks.
 - Coverage: `tkinter`/`turtle` are intentionally unwrapped (optional GUI; the `tk` bindings are not installed), consistent with `idlelib`/`lib2to3`; `cProfile` is covered by `cprofile_utils`; `sitecustomize` is a startup hook, not a library.
@@ -165,6 +165,16 @@ Board empty (only the `main` row; a `board_post` to `main` is a self-post and is
 Cheap battery: per the state-delta policy the probe returned rc=1 with a clean tree, so the redundant battery was skipped (the previous session recorded it green at the verified head). No genuine gap identified; the module-coverage surface remains exhausted apart from `cProfile`/`turtle`/`sitecustomize`, all accounted for. No additive source warranted (anti-manufacture; no quota). No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `b3e11ae1`; checkpoint intentionally left at `46e34f75` (source byte-identical to HEAD); no duplicate checkpoint created.
 
 Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (quick card, this handoff). Committed non-workflow changes for the CI checkpoint.
+
+---
+
+## This session (2026-12-20, HEAD f5d4e8c2 — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `f5d4e8c2` over verified checkpoint `46e34f75` (clean tree); `python tools/handoff_status.py` → rc=0; `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta). No source delta; module-coverage surface exhausted apart from `cProfile`/`turtle`/`sitecustomize`, all accounted for.
+
+No genuine gap identified; no additive source warranted (anti-manufacture; no quota). No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `f5d4e8c2`; checkpoint intentionally left at `46e34f75` (source byte-identical to HEAD). Committed non-workflow changes for the CI checkpoint.
+
+Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (quick card, this handoff).
 
 ---
 
