@@ -2,9 +2,11 @@
 
 ## Current-state quick card (read first)
 
-- HEAD at session start `43281733` (checkpoint agent session over `18293635` over `1eab438f` over `8d17f6d9` over `f5b6b10a` over `eb10a0bc` over `a7795160` over `c1120d78` over verified checkpoint `c51e5ef9`). Clean tree. Source/test tree matches verified checkpoint `c51e5ef9` (full suite 16459 OK, skipped=6, recorded there); no pending source delta.
+- HEAD at session start `c486623e` (handoff maintenance over `43281733`, over `18293635` over `1eab438f` over `8d17f6d9` over `f5b6b10a` over `eb10a0bc` over `a7795160` over `c1120d78` over verified checkpoint `c51e5ef9`). Clean tree. Source/test tree matches verified checkpoint `c51e5ef9` (full suite 16459 OK, skipped=6, recorded there); no pending source delta.
 - `.kilo/last_verified.checkpoint` and `full_suite_head` = `c51e5ef9`.
 - `verify_state_delta.py --probe` → rc=1 (clean tree, HEAD ahead of verified checkpoint by handoff-only commits); skip redundant verification unless the tree changes.
+- Coverage: `tkinter`/`turtle` are intentionally unwrapped (optional GUI; the `tk` bindings are not installed, so they are not importable here), consistent with `idlelib`/`lib2to3`; `cProfile` is covered by `cprofile_utils`. The prior "tkinter covered" phrasing is corrected: no `tkinter` wrapper or test exists.
+- Handoff: quick card/next task refreshed to `c486623e`; tkinter coverage note corrected; no source/test/scaffold/CHANGELOG change.
 
 ## This session (2026-12-20, HEAD 1eab438f — bootstrap/verification)
 
@@ -59,7 +61,7 @@ Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.k
 
 ## Next task
 
-Cheap gates are green and the quick card is current at HEAD `43281733` over verified checkpoint `c51e5ef9`; re-running them is redundant unless the tree changes. Act only on a genuine state delta (probe rc=2 with a source-relevant path) or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module (re-verify each candidate; hits are classes, data constants, private/platform/privileged names, or descriptive-naming differences outside the behavioral wrapper surface). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); commit the feature and advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Do not manufacture a feature, do not create timestamp-only commits, and do not modify `.github/workflows/**`.
+Cheap gates are green and the quick card is current at HEAD `c486623e` over verified checkpoint `c51e5ef9`; re-running them is redundant unless the tree changes. `tkinter`/`turtle` are intentionally unwrapped (optional GUI, Tk bindings unavailable here, like `idlelib`/`lib2to3`), so they are not a gap. Act only on a genuine state delta (probe rc=2 with a source-relevant path) or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module (re-verify each candidate; hits are classes, data constants, private/platform/privileged names, or descriptive-naming differences outside the behavioral wrapper surface). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); commit the feature and advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Do not manufacture a feature, do not create timestamp-only commits, and do not modify `.github/workflows/**`.
 
 ## This session (2026-12-20, HEAD f5b6b10a — bootstrap/verification)
 
