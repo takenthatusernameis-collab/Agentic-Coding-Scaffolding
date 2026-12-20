@@ -1,6 +1,6 @@
 ## Current-state quick card (read first)
 
-- HEAD at session start `70cddaee`; verified checkpoint `46e34f75` (`full_suite_head` also `46e34f75`; full suite verified OK, skipped=6, recorded there). Clean tree; source/test tree matches the verified checkpoint; no pending source delta. `git diff --stat 46e34f75 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`.
+- HEAD at session start `967824b1`; verified checkpoint `46e34f75` (`full_suite_head` also `46e34f75`; full suite verified OK, skipped=6, recorded there). Clean tree; source/test tree matches the verified checkpoint; no pending source delta. `git diff --stat 46e34f75 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`.
 - `python tools/verify_state_delta.py --probe` → rc=1 (clean tree, no source-relevant change since the checkpoint); skip the battery unless the tree changes or the probe returns rc=2 with a source-relevant path.
 - `python tools/handoff_status.py` → rc=0 means the durable handoff has one `## Next task` at EOF and no duplicate session headers or verified HEADs; re-confirmed rc=0 at HEAD `b3e11ae1`. This guard and its tests were added in this session to stop stale duplicated next-task blocks.
 - Coverage: `tkinter`/`turtle` are intentionally unwrapped (optional GUI; the `tk` bindings are not installed), consistent with `idlelib`/`lib2to3`; `cProfile` is covered by `cprofile_utils`; `sitecustomize` is a startup hook, not a library.
