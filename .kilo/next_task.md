@@ -2,7 +2,7 @@
 
 ## Current-state quick card (read first)
 
-- HEAD at session start `cb534620` (docs-only handoff commit over `f0fb412f`). Clean tree. Source/test tree byte-identical to verified checkpoint `3085ac88`; no source delta.
+- HEAD at session start `e9c75a12` (docs-only handoff commit over `cb534620`). Clean tree. Source/test tree byte-identical to verified checkpoint `3085ac88`; no source delta.
 - `.kilo/last_verified.checkpoint` and `full_suite_head` = `3085ac88` (full suite 15667 OK, skipped=6, recorded at `82dd2788`; tree byte-identical to verified head).
 - `verify_state_delta.py --probe` → rc=1 (clean; no source-relevant path since `3085ac88`), so redundant verification is skipped. Cheap battery green: `make lint`, `make typecheck`, `make audit-contracts --strict` (0 issues), `scan_untested.py` (clean), `refresh_scaffold.py --check` (in sync), fast unittest subset OK (282 OK). `make setup-dev` installed ruff/mypy/pytest (was missing), so lint/typecheck now gate directly.
 
