@@ -1,8 +1,25 @@
 ## Current-state quick card (read first)
 
-- HEAD at session start `56fc1838` (docs-only handoff after `82dd2788`). Clean tree. Source/test tree byte-identical to verified source `67f1c5eb`; no source delta.
+- HEAD at session start `08215547` (docs-only handoff after `82dd2788`). Clean tree. Source/test tree byte-identical to verified source `67f1c5eb`; no source delta.
 - `.kilo/last_verified.checkpoint` and `full_suite_head` = `82dd2788` (full suite 15667 OK, skipped=6, recorded there).
 - `verify_state_delta.py --probe` → rc=1 (clean; no source-relevant path since `82dd2788`), so redundant verification is skipped. Cheap battery green: `make lint`, `make typecheck`, `make audit-contracts --strict` (0 issues), `scan_untested.py` (clean), `refresh_scaffold.py --check` (in sync), fast unittest subset OK.
+
+## This session (2026-12-20, HEAD 08215547 — bootstrap/verification)
+
+Board empty (bootstrap; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `08215547` (16 docs-only handoff commits after verified checkpoint `82dd2788`; source/test tree byte-identical to verified source `67f1c5eb`; no source delta). `git diff --stat 82dd2788 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`; `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta). Confirmed `git diff 67f1c5eb 82dd2788` touches no source/test files, so the full suite recorded at `82dd2788` (15667 OK, skipped=6) still applies; no full re-run warranted.
+
+Cheap battery re-confirmed green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `82dd2788`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — 282 tests OK.
+- `make lint` — All checks passed (ruff 0.17.8).
+- `make typecheck` — Success: no issues found in 614 source files (mypy 2.5.0; notes only).
+
+No genuine gap identified; no additive source warranted (anti-manufacture; no quota). Module-coverage surface exhausted apart from private, Windows-only, and dev/obsolete modules. No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `08215547` (the previous entry said `56fc1838`).
+
+Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (quick card, this entry).
 
 ## This session (2026-12-20, HEAD 3002d769 — bootstrap/verification)
 
