@@ -1,8 +1,25 @@
 ## Current-state quick card (read first)
 
-- HEAD at session start `f5b6b10a` (checkpoint agent session over `eb10a0bc` over `a7795160` over `c1120d78` over verified checkpoint `c51e5ef9`). Clean tree; source/test tree matches verified checkpoint `c51e5ef9` (full suite 16459 OK, skipped=6, recorded there); no pending source delta.
+- HEAD at session start `8d17f6d9` (handoff maintenance over `f5b6b10a` over `eb10a0bc` over `a7795160` over `c1120d78` over verified checkpoint `c51e5ef9`). Clean tree; source/test tree matches verified checkpoint `c51e5ef9` (full suite 16459 OK, skipped=6, recorded there); no pending source delta.
 - `.kilo/last_verified.checkpoint` and `full_suite_head` = `c51e5ef9`.
 - `verify_state_delta.py --probe` → rc=1 (clean tree, HEAD ahead of verified checkpoint by handoff-only commits); skip redundant verification unless the tree changes.
+
+## This session (2026-12-20, HEAD 8d17f6d9 — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `8d17f6d9` (handoff maintenance over `f5b6b10a`) over verified checkpoint `c51e5ef9` (clean tree); `git diff --stat c51e5ef9 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). Full suite 16459 OK (skipped=6) is recorded at `c51e5ef9`; no full re-run warranted. `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+
+Cheap battery re-confirmed green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `c51e5ef9`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — rc=0 (282 tests OK).
+- `make lint` — All checks passed (ruff).
+- `make typecheck` — Success: no issues found in 614 source files (mypy; notes only).
+
+No genuine gap identified; no additive source warranted (anti-manufacture; no quota). Module-coverage surface exhausted apart from private, Windows-only, and dev/obsolete modules. No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `8d17f6d9`; checkpoint intentionally left at `c51e5ef9` (source byte-identical to HEAD).
+
+Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (quick card, this handoff).
 
 ## This session (2026-12-20, HEAD f5b6b10a — bootstrap/verification)
 
