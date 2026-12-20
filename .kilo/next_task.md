@@ -2,9 +2,9 @@
 
 ## Current-state quick card (read first)
 
-- HEAD at session start `08215547` (docs-only handoff after `82dd2788`). Clean tree. Source/test tree byte-identical to verified source `67f1c5eb`; no source delta.
+- HEAD at session start `be1889fe` (docs-only handoff after `82dd2788`). Clean tree. Source/test tree byte-identical to verified source `67f1c5eb`; no source delta.
 - `.kilo/last_verified.checkpoint` and `full_suite_head` = `82dd2788` (full suite 15667 OK, skipped=6, recorded there).
-- `verify_state_delta.py --probe` → rc=1 (clean; no source-relevant path since `82dd2788`), so redundant verification is skipped. Cheap battery green: `make lint`, `make typecheck`, `make audit-contracts --strict` (0 issues), `scan_untested.py` (clean), `refresh_scaffold.py --check` (in sync), fast unittest subset OK.
+- `verify_state_delta.py --probe` → rc=1 (clean; no source-relevant path since `82dd2788`), so redundant verification is skipped. Cheap battery green: `make lint`, `make typecheck`, `make audit-contracts --strict` (0 issues), `scan_untested.py` (clean), `refresh_scaffold.py --check` (in sync), fast unittest subset OK (282 OK).
 
 ## This session (2026-12-20, HEAD 08215547 — bootstrap/verification)
 
