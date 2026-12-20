@@ -97633,6 +97633,17 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `ssl_utils.pem_to_der()` and `ssl_utils.der_to_pem()` added (`ssl_utils.py`, `tests/test_ssl_utils.py`, `README.md`).** Added validated wrappers around the stdlib :func:`ssl.PEM_cert_to_DER_cert` and :func:`ssl.DER_cert_to_PEM_cert` conversions, which were used by certificate handling but not exposed. `pem_to_der(cert)` accepts a PEM string (``TypeError`` otherwise, ``ValueError`` for empty or invalid PEM) and returns DER bytes; `der_to_pem(der)` accepts bytes-like data (``TypeError`` otherwise) and returns a PEM string. Both are listed in `__all__` with hermetic doctests and covered by `TestPemDerConversion` (stdlib comparison, exact PEM/DER round-trip, `bytearray`/`memoryview` acceptance, parseable output, and `TypeError`/`ValueError` paths). The `README.md` prose for `get_server_certificate` also corrected from "DER-encoded" to PEM-encoded, matching its implementation and tests. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
+- **Functions added:** `ssl_utils.pem_to_der`, `ssl_utils.der_to_pem`.
+- **Doc corrected:** `README.md` now states `get_server_certificate` returns PEM-encoded bytes.
+- **Tests:** `tests/test_ssl_utils.py` — added `TestPemDerConversion` (8 tests) and a `TEST_CERT_PEM` fixture; imported the new helpers via `ssl_utils`.
+- **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrapper) plus documentation correction (no behavior change to any existing caller).
+- **Validation:** `python -m doctest ssl_utils.py` — OK; `python -m unittest tests.test_ssl_utils` — 57 passed; `make lint` — clean; `make typecheck` — clean (614 files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m unittest discover tests/` — 15675 tests, OK (skipped=6). No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `hashlib_utils.new()` generic constructor added (`hashlib_utils.py`, `tests/test_hashlib_utils.py`, `README.md`).** Added a validated wrapper around :func:`hashlib.new` that creates a hash object for an arbitrary algorithm and constructor options, filling the gap left by the re-exported constructors and the `*_hash` helpers. `new(name, data=None, **kwargs)` validates *name* is a string and *data* is bytes-like when provided, then delegates; when *data* is `None` it forwards only the keyword arguments (because `hashlib.new` interprets an explicit `None` as the buffer for BLAKE2). It raises `TypeError` for a non-string name or non-bytes-like data and propagates the stdlib `ValueError` for an unsupported algorithm. Listed in `__all__` with a hermetic doctest and covered by `TestHashlibNew` (all re-exported constructors, BLAKE2 `digest_size` with/without initial data, optional data and incremental `update`, `TypeError` paths, and unknown-algorithm `ValueError`). Updated `README.md` hashlib index/prose. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
 - **Functions added:** `hashlib_utils.new`.
 - **Tests:** `tests/test_hashlib_utils.py` — added `TestHashlibNew` (5 tests); imported the new helper.
@@ -101525,7 +101536,7 @@ The project includes internationalization utilities in `gettext_utils.py` wrappi
 
 ## SSL Utilities Module
 
-The project includes SSL/TLS utilities in `ssl_utils.py` wrapping the standard library `ssl` module: `create_default_context` and `create_context` create SSL contexts with protocol validation, `match_hostname` verifies a certificate against a hostname (with fallback for Python 3.12+ where `ssl.match_hostname` is removed), `get_server_certificate` and `get_server_certificate_tuple` retrieve DER-encoded certificates from a connected socket, `cert_time_to_seconds` converts ASN.1 GENERALIZEDTIME strings to epoch seconds, `verify_cert_chain` validates a certificate chain, `get_default_verify_paths` returns the system's default CA paths, `is_tls_version_supported` checks TLS version support, `get_cert_subject`, `get_cert_issuer`, and `get_cert_san` extract certificate fields, and `cert_is_valid_at_time` checks whether a certificate is valid at a given time. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_ssl_utils.py`.
+The project includes SSL/TLS utilities in `ssl_utils.py` wrapping the standard library `ssl` module: `create_default_context` and `create_context` create SSL contexts with protocol validation, `match_hostname` verifies a certificate against a hostname (with fallback for Python 3.12+ where `ssl.match_hostname` is removed), `get_server_certificate` and `get_server_certificate_tuple` retrieve PEM-encoded certificates from a connected socket, `pem_to_der` and `der_to_pem` convert between PEM and DER encodings, `cert_time_to_seconds` converts ASN.1 GENERALIZEDTIME strings to epoch seconds, `verify_cert_chain` validates a certificate chain, `get_default_verify_paths` returns the system's default CA paths, `is_tls_version_supported` checks TLS version support, `get_cert_subject`, `get_cert_issuer`, and `get_cert_san` extract certificate fields, and `cert_is_valid_at_time` checks whether a certificate is valid at a given time. All functions validate their inputs and raise `TypeError` or `ValueError` on invalid arguments. The module is tested in `tests/test_ssl_utils.py`.
 
 ## Pkgutil Utilities Module
 
@@ -176436,6 +176447,7 @@ __all__: list[str] = [
     "cert_time_to_seconds",
     "create_context",
     "create_default_context",
+    "der_to_pem",
     "get_cert_issuer",
     "get_cert_san",
     "get_cert_subject",
@@ -176444,6 +176456,7 @@ __all__: list[str] = [
     "get_server_certificate_tuple",
     "is_tls_version_supported",
     "match_hostname",
+    "pem_to_der",
     "verify_cert_chain",
 ]
 
@@ -176624,6 +176637,55 @@ def get_server_certificate_tuple(sock: Any, **kwargs: Any) -> Tuple[bytes, ...]:
     """
     cert = get_server_certificate(sock, **kwargs)
     return (cert,)
+
+
+def der_to_pem(der: bytes) -> str:
+    """Convert DER-encoded certificate bytes to a PEM string.
+
+    Args:
+        der: The DER-encoded certificate as bytes-like data.
+
+    Returns:
+        The certificate in PEM format as a string.
+
+    Raises:
+        TypeError: If ``der`` is not bytes-like.
+
+    Examples:
+        >>> der_to_pem(b"\\x30\\x82\\x01\\x00").startswith(
+        ...     "-----BEGIN CERTIFICATE-----"
+        ... )
+        True
+    """
+    if not isinstance(der, (bytes, bytearray, memoryview)):
+        raise TypeError("der must be bytes-like")
+    return ssl.DER_cert_to_PEM_cert(bytes(der))
+
+
+def pem_to_der(cert: str) -> bytes:
+    """Convert a PEM-encoded certificate to DER-encoded bytes.
+
+    Args:
+        cert: The certificate in PEM format as a string.
+
+    Returns:
+        The DER-encoded certificate as bytes.
+
+    Raises:
+        TypeError: If ``cert`` is not a string.
+        ValueError: If ``cert`` is not valid PEM.
+
+    Examples:
+        >>> pem_to_der(
+        ...     "-----BEGIN CERTIFICATE-----\\nAAAA\\n-----END CERTIFICATE-----\\n"
+        ... )
+        b'\\x00\\x00\\x00'
+    """
+    if not isinstance(cert, str):
+        raise TypeError("cert must be a string")
+    if not cert.strip():
+        raise ValueError("cert must not be empty")
+    return ssl.PEM_cert_to_DER_cert(cert)
 
 
 def cert_time_to_seconds(cert_time: str) -> int:
@@ -177180,6 +177242,70 @@ class TestReexportedConstants(unittest.TestCase):
         self.assertIsInstance(paths, ssl_utils.DefaultVerifyPaths)
         self.assertTrue(hasattr(paths, "cafile"))
         self.assertTrue(hasattr(paths, "openssl_cafile"))
+
+
+TEST_CERT_PEM = (
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIDDTCCAfWgAwIBAgIUKnVg5cPZ11IazkWR4y4h6NXpJwYwDQYJKoZIhvcNAQEL\n"
+    "BQAwFjEUMBIGA1UEAwwLZXhhbXBsZS5jb20wHhcNMjYxMjIwMTEyMzAzWhcNMzYx\n"
+    "MjE3MTEyMzAzWjAWMRQwEgYDVQQDDAtleGFtcGxlLmNvbTCCASIwDQYJKoZIhvcN\n"
+    "AQEBBQADggEPADCCAQoCggEBAL3Nnev2J/sQMGbTPE/Ox7emaaz2oYrizSa717lV\n"
+    "KPv8EMskNZ8ATISUKlewC8ZKU4fMaib2FDkIYOPXbWQFxHpKGTR5yMWDxA2cfN3p\n"
+    "2QUmm4Vkf1S6LMHmSDZIfwJtDWd+fk8HN2xVRIz3Gb16c+S0UGb2I9Ft2GxKKL3K\n"
+    "/gktbo0Z67A/qjPIgU+rLB7hHDHTAsqyyEAqpeN6RoCegZEbTOBc78Jnhzi39mbc\n"
+    "yBjf6rhXl3E2UiriC0ZV2PR7F9ozF9eJWSn8eRXGhejRkWORKhXZjZA11tq146QL\n"
+    "+/0YZlVhVTQe0hTFMWWNcYAxmw3EfyX/ISPvuAFUr718FWkCAwEAAaNTMFEwHQYD\n"
+    "VR0OBBYEFFLd2Rk+THe8ZKsrlTB+tXRgqPriMB8GA1UdIwQYMBaAFFLd2Rk+THe8\n"
+    "ZKsrlTB+tXRgqPriMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEB\n"
+    "ABfi+PCCMy+e8WEr9MgkNCSP8owpsTbxDHjx48+z7G4dNLN6qrdm15BvblWZY32D\n"
+    "xg7rTgxU4NAEB05BjqXjpbKYiBod367a50XGkp/xNV+cUd3sIb0dPkBs6b6rPOXM\n"
+    "Pbi6up93QseJbwiSj8TQLjZMzQjQZDYJt1YnfdqgHk5Mm/tK01UFPg0oqO95cd5j\n"
+    "enMUmcujhv0tpN4EEGsKwEe++DSrFKqGc73jzBybi4lhQScaYl7e0DJVczSvHi6I\n"
+    "xRUu5ryTWdUsi22ivtGPZ5Vqin+g+zLMCmCLNLmWcIWw1+TG76v4VoEvZelRk/AI\n"
+    "aJsTpXvilw59Fj5ZPTG6xK8=\n"
+    "-----END CERTIFICATE-----\n"
+)
+
+
+class TestPemDerConversion(unittest.TestCase):
+    def test_pem_to_der_matches_stdlib(self):
+        der = ssl_utils.pem_to_der(TEST_CERT_PEM)
+        self.assertIsInstance(der, bytes)
+        self.assertEqual(der, ssl.PEM_cert_to_DER_cert(TEST_CERT_PEM))
+        self.assertTrue(der.startswith(b"\x30"))  # DER SEQUENCE tag
+
+    def test_der_to_pem_round_trip(self):
+        der = ssl_utils.pem_to_der(TEST_CERT_PEM)
+        self.assertEqual(ssl_utils.der_to_pem(der), TEST_CERT_PEM)
+        self.assertEqual(ssl_utils.der_to_pem(der), ssl.DER_cert_to_PEM_cert(der))
+
+    def test_der_to_pem_accepts_bytearray_and_memoryview(self):
+        der = ssl_utils.pem_to_der(TEST_CERT_PEM)
+        self.assertEqual(ssl_utils.der_to_pem(bytearray(der)), TEST_CERT_PEM)
+        self.assertEqual(ssl_utils.der_to_pem(memoryview(der)), TEST_CERT_PEM)
+
+    def test_der_to_pem_produces_parseable_pem(self):
+        pem = ssl_utils.der_to_pem(b"\x30\x82\x01\x00")
+        self.assertTrue(pem.startswith("-----BEGIN CERTIFICATE-----\n"))
+        self.assertTrue(pem.endswith("-----END CERTIFICATE-----\n"))
+
+    def test_pem_to_der_rejects_non_string(self):
+        for value in (b"-----BEGIN CERTIFICATE-----", 123, None, ["x"]):
+            with self.assertRaises(TypeError):
+                ssl_utils.pem_to_der(value)
+
+    def test_der_to_pem_rejects_non_bytes(self):
+        for value in ("-----BEGIN CERTIFICATE-----", 123, None):
+            with self.assertRaises(TypeError):
+                ssl_utils.der_to_pem(value)
+
+    def test_pem_to_der_invalid_pem_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            ssl_utils.pem_to_der("not a certificate")
+
+    def test_pem_to_der_empty_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            ssl_utils.pem_to_der("   \n")
 TEST_SSL_UTILS
 
 # --- stat_utils.py ---

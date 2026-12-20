@@ -292,3 +292,67 @@ class TestReexportedConstants(unittest.TestCase):
         self.assertIsInstance(paths, ssl_utils.DefaultVerifyPaths)
         self.assertTrue(hasattr(paths, "cafile"))
         self.assertTrue(hasattr(paths, "openssl_cafile"))
+
+
+TEST_CERT_PEM = (
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIDDTCCAfWgAwIBAgIUKnVg5cPZ11IazkWR4y4h6NXpJwYwDQYJKoZIhvcNAQEL\n"
+    "BQAwFjEUMBIGA1UEAwwLZXhhbXBsZS5jb20wHhcNMjYxMjIwMTEyMzAzWhcNMzYx\n"
+    "MjE3MTEyMzAzWjAWMRQwEgYDVQQDDAtleGFtcGxlLmNvbTCCASIwDQYJKoZIhvcN\n"
+    "AQEBBQADggEPADCCAQoCggEBAL3Nnev2J/sQMGbTPE/Ox7emaaz2oYrizSa717lV\n"
+    "KPv8EMskNZ8ATISUKlewC8ZKU4fMaib2FDkIYOPXbWQFxHpKGTR5yMWDxA2cfN3p\n"
+    "2QUmm4Vkf1S6LMHmSDZIfwJtDWd+fk8HN2xVRIz3Gb16c+S0UGb2I9Ft2GxKKL3K\n"
+    "/gktbo0Z67A/qjPIgU+rLB7hHDHTAsqyyEAqpeN6RoCegZEbTOBc78Jnhzi39mbc\n"
+    "yBjf6rhXl3E2UiriC0ZV2PR7F9ozF9eJWSn8eRXGhejRkWORKhXZjZA11tq146QL\n"
+    "+/0YZlVhVTQe0hTFMWWNcYAxmw3EfyX/ISPvuAFUr718FWkCAwEAAaNTMFEwHQYD\n"
+    "VR0OBBYEFFLd2Rk+THe8ZKsrlTB+tXRgqPriMB8GA1UdIwQYMBaAFFLd2Rk+THe8\n"
+    "ZKsrlTB+tXRgqPriMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEB\n"
+    "ABfi+PCCMy+e8WEr9MgkNCSP8owpsTbxDHjx48+z7G4dNLN6qrdm15BvblWZY32D\n"
+    "xg7rTgxU4NAEB05BjqXjpbKYiBod367a50XGkp/xNV+cUd3sIb0dPkBs6b6rPOXM\n"
+    "Pbi6up93QseJbwiSj8TQLjZMzQjQZDYJt1YnfdqgHk5Mm/tK01UFPg0oqO95cd5j\n"
+    "enMUmcujhv0tpN4EEGsKwEe++DSrFKqGc73jzBybi4lhQScaYl7e0DJVczSvHi6I\n"
+    "xRUu5ryTWdUsi22ivtGPZ5Vqin+g+zLMCmCLNLmWcIWw1+TG76v4VoEvZelRk/AI\n"
+    "aJsTpXvilw59Fj5ZPTG6xK8=\n"
+    "-----END CERTIFICATE-----\n"
+)
+
+
+class TestPemDerConversion(unittest.TestCase):
+    def test_pem_to_der_matches_stdlib(self):
+        der = ssl_utils.pem_to_der(TEST_CERT_PEM)
+        self.assertIsInstance(der, bytes)
+        self.assertEqual(der, ssl.PEM_cert_to_DER_cert(TEST_CERT_PEM))
+        self.assertTrue(der.startswith(b"\x30"))  # DER SEQUENCE tag
+
+    def test_der_to_pem_round_trip(self):
+        der = ssl_utils.pem_to_der(TEST_CERT_PEM)
+        self.assertEqual(ssl_utils.der_to_pem(der), TEST_CERT_PEM)
+        self.assertEqual(ssl_utils.der_to_pem(der), ssl.DER_cert_to_PEM_cert(der))
+
+    def test_der_to_pem_accepts_bytearray_and_memoryview(self):
+        der = ssl_utils.pem_to_der(TEST_CERT_PEM)
+        self.assertEqual(ssl_utils.der_to_pem(bytearray(der)), TEST_CERT_PEM)
+        self.assertEqual(ssl_utils.der_to_pem(memoryview(der)), TEST_CERT_PEM)
+
+    def test_der_to_pem_produces_parseable_pem(self):
+        pem = ssl_utils.der_to_pem(b"\x30\x82\x01\x00")
+        self.assertTrue(pem.startswith("-----BEGIN CERTIFICATE-----\n"))
+        self.assertTrue(pem.endswith("-----END CERTIFICATE-----\n"))
+
+    def test_pem_to_der_rejects_non_string(self):
+        for value in (b"-----BEGIN CERTIFICATE-----", 123, None, ["x"]):
+            with self.assertRaises(TypeError):
+                ssl_utils.pem_to_der(value)
+
+    def test_der_to_pem_rejects_non_bytes(self):
+        for value in ("-----BEGIN CERTIFICATE-----", 123, None):
+            with self.assertRaises(TypeError):
+                ssl_utils.der_to_pem(value)
+
+    def test_pem_to_der_invalid_pem_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            ssl_utils.pem_to_der("not a certificate")
+
+    def test_pem_to_der_empty_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            ssl_utils.pem_to_der("   \n")

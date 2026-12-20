@@ -1,10 +1,27 @@
 ## Current-state quick card (read first)
 
-- HEAD at session start `157266a9` (checkpoint agent session over `89883f7a`). Clean tree. Source/test tree byte-identical to verified checkpoint `3085ac88`; no source delta.
-- `.kilo/last_verified.checkpoint` and `full_suite_head` = `3085ac88` (full suite 15667 OK, skipped=6, recorded at `82dd2788`; tree byte-identical to verified head).
-- `verify_state_delta.py --probe` → rc=1 (clean; no source-relevant path since `3085ac88`), so redundant verification is skipped. Cheap battery green: `make lint`, `make typecheck`, `make audit-contracts --strict` (0 issues), `scan_untested.py` (clean), `refresh_scaffold.py --check` (in sync), fast unittest subset OK (282 OK). `make setup-dev` installed ruff/mypy/pytest (was missing), so lint/typecheck now gate directly.
+- HEAD at session start `384875fe` (docs-only handoff over `157266a9`). Clean tree; the feature commit below (`ssl_utils.pem_to_der`/`der_to_pem`) is this session's source delta over `3085ac88`.
+- `.kilo/last_verified.checkpoint` and `full_suite_head` = `3085ac88` before this session; after the feature and full-suite verification the checkpoint advances to the feature commit (full suite 15675 OK, skipped=6).
+- `verify_state_delta.py --probe` → rc=1 at session start (clean, verified at `3085ac88`), so redundant verification is skipped until the feature delta appears. Cheap battery green: `make lint`, `make typecheck`, `make audit-contracts --strict` (0 issues), `scan_untested.py` (clean), `refresh_scaffold.py --check` (in sync).
 
-## This session (2026-12-20, HEAD 157266a9 — bootstrap/verification)
+## This session (2026-12-20, HEAD 384875fe — feature: ssl PEM/DER conversions)
+
+Board empty (only the `main` row; a `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md` and ran a systematic stdlib-public-callable-vs-`__all__` diff instead of assuming the surface was exhausted.
+
+Baseline at HEAD `384875fe` (docs-only handoff over `157266a9`) over verified checkpoint `3085ac88`; clean tree. `python tools/verify_state_delta.py --probe` → rc=1 (clean, no source delta). Cheap battery green before the change (`make lint`, `make typecheck` 614 files, `make audit-contracts --strict` 0 issues, `scan_untested.py` clean, `refresh_scaffold.py --check` in sync).
+
+Genuine additive work found by the diff: `ssl.PEM_cert_to_DER_cert` and `ssl.DER_cert_to_PEM_cert` were public stdlib APIs with no wrapper (no `*_utils.py` referenced them), adjacent to the existing certificate helpers in `ssl_utils.py`. Added:
+
+- `ssl_utils.pem_to_der(cert)` — accepts a PEM string (`TypeError` otherwise, `ValueError` for empty/invalid PEM), delegates to `ssl.PEM_cert_to_DER_cert`, returns DER bytes.
+- `ssl_utils.der_to_pem(der)` — accepts bytes-like data (`TypeError` otherwise), delegates to `ssl.DER_cert_to_PEM_cert`, returns a PEM string.
+
+Both are listed in `__all__` (alphabetical positions) with hermetic doctests. Added `TestPemDerConversion` (8 tests) in `tests/test_ssl_utils.py` using a real self-signed cert fixture: stdlib equality, exact PEM/DER round-trip, `bytearray`/`memoryview` acceptance, parseable output, and `TypeError`/`ValueError` paths. Corrected the README claim that `get_server_certificate` returns "DER-encoded" certificates (it returns PEM-encoded bytes, matching its implementation and existing tests).
+
+Verification: `python -m doctest ssl_utils.py` — OK; `python -m unittest tests.test_ssl_utils` — 57 passed; full `python -m unittest discover tests/` — 15675 tests OK (skipped=6); `make lint` — clean; `make typecheck` — clean (614 files); `make audit-contracts --strict` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed (4 copies: CHANGELOG, README, ssl_utils, test). No `.github/workflows/**` changes.
+
+Modified files: `ssl_utils.py`, `tests/test_ssl_utils.py`, `README.md`, `CHANGELOG.md`, `scaffold.sh` (re-embed), `PROJECT_STATUS.md`, `.kilo/next_task.md`.
+
+## Next task
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `157266a9` (checkpoint agent session over `89883f7a`) over verified checkpoint `3085ac88` (clean tree); `git diff --stat 3085ac88 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
 

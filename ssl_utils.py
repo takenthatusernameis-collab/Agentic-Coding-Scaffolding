@@ -42,6 +42,7 @@ __all__: list[str] = [
     "cert_time_to_seconds",
     "create_context",
     "create_default_context",
+    "der_to_pem",
     "get_cert_issuer",
     "get_cert_san",
     "get_cert_subject",
@@ -50,6 +51,7 @@ __all__: list[str] = [
     "get_server_certificate_tuple",
     "is_tls_version_supported",
     "match_hostname",
+    "pem_to_der",
     "verify_cert_chain",
 ]
 
@@ -230,6 +232,55 @@ def get_server_certificate_tuple(sock: Any, **kwargs: Any) -> Tuple[bytes, ...]:
     """
     cert = get_server_certificate(sock, **kwargs)
     return (cert,)
+
+
+def der_to_pem(der: bytes) -> str:
+    """Convert DER-encoded certificate bytes to a PEM string.
+
+    Args:
+        der: The DER-encoded certificate as bytes-like data.
+
+    Returns:
+        The certificate in PEM format as a string.
+
+    Raises:
+        TypeError: If ``der`` is not bytes-like.
+
+    Examples:
+        >>> der_to_pem(b"\\x30\\x82\\x01\\x00").startswith(
+        ...     "-----BEGIN CERTIFICATE-----"
+        ... )
+        True
+    """
+    if not isinstance(der, (bytes, bytearray, memoryview)):
+        raise TypeError("der must be bytes-like")
+    return ssl.DER_cert_to_PEM_cert(bytes(der))
+
+
+def pem_to_der(cert: str) -> bytes:
+    """Convert a PEM-encoded certificate to DER-encoded bytes.
+
+    Args:
+        cert: The certificate in PEM format as a string.
+
+    Returns:
+        The DER-encoded certificate as bytes.
+
+    Raises:
+        TypeError: If ``cert`` is not a string.
+        ValueError: If ``cert`` is not valid PEM.
+
+    Examples:
+        >>> pem_to_der(
+        ...     "-----BEGIN CERTIFICATE-----\\nAAAA\\n-----END CERTIFICATE-----\\n"
+        ... )
+        b'\\x00\\x00\\x00'
+    """
+    if not isinstance(cert, str):
+        raise TypeError("cert must be a string")
+    if not cert.strip():
+        raise ValueError("cert must not be empty")
+    return ssl.PEM_cert_to_DER_cert(cert)
 
 
 def cert_time_to_seconds(cert_time: str) -> int:

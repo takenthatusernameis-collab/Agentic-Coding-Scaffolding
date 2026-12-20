@@ -1,5 +1,16 @@
 ## Unreleased
 
+- **Feature — `ssl_utils.pem_to_der()` and `ssl_utils.der_to_pem()` added (`ssl_utils.py`, `tests/test_ssl_utils.py`, `README.md`).** Added validated wrappers around the stdlib :func:`ssl.PEM_cert_to_DER_cert` and :func:`ssl.DER_cert_to_PEM_cert` conversions, which were used by certificate handling but not exposed. `pem_to_der(cert)` accepts a PEM string (``TypeError`` otherwise, ``ValueError`` for empty or invalid PEM) and returns DER bytes; `der_to_pem(der)` accepts bytes-like data (``TypeError`` otherwise) and returns a PEM string. Both are listed in `__all__` with hermetic doctests and covered by `TestPemDerConversion` (stdlib comparison, exact PEM/DER round-trip, `bytearray`/`memoryview` acceptance, parseable output, and `TypeError`/`ValueError` paths). The `README.md` prose for `get_server_certificate` also corrected from "DER-encoded" to PEM-encoded, matching its implementation and tests. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
+- **Functions added:** `ssl_utils.pem_to_der`, `ssl_utils.der_to_pem`.
+- **Doc corrected:** `README.md` now states `get_server_certificate` returns PEM-encoded bytes.
+- **Tests:** `tests/test_ssl_utils.py` — added `TestPemDerConversion` (8 tests) and a `TEST_CERT_PEM` fixture; imported the new helpers via `ssl_utils`.
+- **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrapper) plus documentation correction (no behavior change to any existing caller).
+- **Validation:** `python -m doctest ssl_utils.py` — OK; `python -m unittest tests.test_ssl_utils` — 57 passed; `make lint` — clean; `make typecheck` — clean (614 files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed; full `python -m unittest discover tests/` — 15675 tests, OK (skipped=6). No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `hashlib_utils.new()` generic constructor added (`hashlib_utils.py`, `tests/test_hashlib_utils.py`, `README.md`).** Added a validated wrapper around :func:`hashlib.new` that creates a hash object for an arbitrary algorithm and constructor options, filling the gap left by the re-exported constructors and the `*_hash` helpers. `new(name, data=None, **kwargs)` validates *name* is a string and *data* is bytes-like when provided, then delegates; when *data* is `None` it forwards only the keyword arguments (because `hashlib.new` interprets an explicit `None` as the buffer for BLAKE2). It raises `TypeError` for a non-string name or non-bytes-like data and propagates the stdlib `ValueError` for an unsupported algorithm. Listed in `__all__` with a hermetic doctest and covered by `TestHashlibNew` (all re-exported constructors, BLAKE2 `digest_size` with/without initial data, optional data and incremental `update`, `TypeError` paths, and unknown-algorithm `ValueError`). Updated `README.md` hashlib index/prose. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
 - **Functions added:** `hashlib_utils.new`.
 - **Tests:** `tests/test_hashlib_utils.py` — added `TestHashlibNew` (5 tests); imported the new helper.
