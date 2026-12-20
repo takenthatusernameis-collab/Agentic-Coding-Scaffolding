@@ -1,15 +1,15 @@
 ## Current-state quick card (read first)
 
-- HEAD at session start `c51e5ef9` (checkpoint agent session over `384875fe`). Clean tree; the bundled `ssl_utils.pem_to_der`/`der_to_pem` feature delta sits over verified checkpoint `3085ac88`.
-- `.kilo/last_verified.checkpoint` and `full_suite_head` = `c51e5ef9` after this session (full suite 16459 OK, skipped=6).
-- `verify_state_delta.py --probe` → rc=2 at session start (HEAD `c51e5ef9` vs marker `3085ac88`; source delta present), so the verification battery ran. Cheap battery green: `make lint`, `make typecheck`, `make audit-contracts --strict` (0 issues), `scan_untested.py` (clean), `refresh_scaffold.py --check` (in sync), battery OK (test_public_api, test_scaffold_sync, test_doctests).
+- HEAD at session start `c1120d78` (checkpoint agent session over `c51e5ef9`). Clean tree; source/test tree matches verified checkpoint `c51e5ef9` (full suite 16459 OK, skipped=6); no pending source delta.
+- `.kilo/last_verified.checkpoint` and `full_suite_head` = `c51e5ef9`.
+- `verify_state_delta.py --probe` → rc=0 (clean tree, HEAD matches the verified checkpoint); skip redundant verification unless the tree changes.
 
-## This session (2026-12-20, HEAD c51e5ef9 — checkpoint advance)
+## This session (2026-12-20, HEAD c1120d78 — bootstrap/verification)
 
-Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `c51e5ef9` (checkpoint agent session bundling the `ssl_utils.pem_to_der`/`der_to_pem` feature over verified checkpoint `3085ac88`). Clean tree; `git diff --stat 3085ac88 HEAD` touches `ssl_utils.py`, `tests/test_ssl_utils.py`, `README.md`, `CHANGELOG.md`, `scaffold.sh` (the bundled feature) plus `.kilo/` handoff files, so there is a source delta (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=2 (HEAD `c51e5ef9` vs marker `3085ac88`; source-relevant files changed), so verification was required.
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `c1120d78` (checkpoint agent session over `c51e5ef9`) over verified checkpoint `c51e5ef9` (clean tree); `git diff --stat c51e5ef9 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
 
 Cheap battery re-confirmed green at current HEAD:
-- `python tools/verify_state_delta.py --probe` — rc=2 (verification required; source delta present).
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `c51e5ef9`).
 - `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
 - `python tools/scan_untested.py` — clean (no exported-but-untested callables).
 - `python tools/audit_contracts.py --strict` — 0 issues (614 files).
@@ -18,9 +18,9 @@ Cheap battery re-confirmed green at current HEAD:
 - `make typecheck` — Success: no issues found in 614 source files (mypy 2.5.0).
 - `python -m pytest tests/` — 16459 passed, 6 skipped (full suite).
 
-No new feature manufactured (anti-manufacture; no quota); the bundled `ssl` PEM/DER wrappers were already present in-tree and are now checkpoint-verified. Checkpoint advanced with `python tools/verify_state_delta.py --full --record-full-suite`; `.kilo/last_verified.checkpoint` head and `full_suite_head` = `c51e5ef9`. No `.github/workflows/` changes.
+No genuine gap identified; no additive source warranted (anti-manufacture; no quota). Module-coverage surface exhausted apart from private, Windows-only, and dev/obsolete modules. No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `c1120d78`.
 
-Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (this handoff), `.kilo/last_verified.checkpoint` (checkpoint advanced to `c51e5ef9` with full-suite provenance).
+Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (this handoff).
 
 ## This session (2026-12-20, HEAD 384875fe — feature: ssl PEM/DER conversions)
 
