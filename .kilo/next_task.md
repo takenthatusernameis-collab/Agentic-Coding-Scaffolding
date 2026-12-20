@@ -2,9 +2,32 @@
 
 ## Current-state quick card (read first)
 
-- HEAD at session start `f5d58664` (docs-only handoff after `3085ac88`). Clean tree. Source/test tree byte-identical to verified source `67f1c5eb`; no source delta.
+- HEAD at session start `dfdf2eec` (docs-only handoff after `f5d58664`). Clean tree. Source/test tree byte-identical to verified source `67f1c5eb`; no source delta.
 - `.kilo/last_verified.checkpoint` and `full_suite_head` = `3085ac88` (full suite 15667 OK, skipped=6, recorded at `82dd2788`; tree byte-identical to verified head).
 - `verify_state_delta.py --probe` → rc=1 (clean; no source-relevant path since `3085ac88`), so redundant verification is skipped. Cheap battery green: `make lint`, `make typecheck`, `make audit-contracts --strict` (0 issues), `scan_untested.py` (clean), `refresh_scaffold.py --check` (in sync), fast unittest subset OK (282 OK).
+
+## This session (2026-12-20, HEAD dfdf2eec — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `dfdf2eec` (docs-only handoff after `f5d58664`) over verified checkpoint `3085ac88` (clean tree); `git diff --stat 3085ac88 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+
+Cheap battery re-confirmed green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `3085ac88`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — 282 tests OK.
+- `make lint` — All checks passed (ruff).
+- `make typecheck` — Success: no issues found in 614 source files (mypy; notes only).
+
+Targeted gap scan over ~110 stdlib-to-`*_utils` pairs (ad hoc script) found no genuine gap: every flagged stdlib name is a class/data constant, a CLI/platform/introspection entry point, a lower-level fd call, or a trivial passthrough with no validation value, and each behavioral helper is present under its descriptive wrapper name (`random.choice/shuffle/sample/randint` → `random_choice`/`random_shuffle`/`random_sample`/`random_int`, `socket.getaddrinfo/create_connection` → `resolve_address`/`create_connection`, `subprocess.run` → `run_command`/`check_output`, `json.load/dumps` → `load_json_string`/`dump_json_string`, `shutil.copytree/rmtree` → `copy_tree`/`remove_tree`, `base64.*` → `base64_*`, `re.compile/findall` → `compile_regex`/`find_all`, `copy.copy/deepcopy` → `shallow_copy`/`deep_copy`, `textwrap.wrap/dedent` → `wrap_text`/`dedent_text`, `fnmatch.fnmatch` → `match`).
+
+No additive source warranted (anti-manufacture; no quota). No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `dfdf2eec`.
+
+Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (quick card, this entry).
+
+## Next task
+
+Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `python tools/refresh_scaffold.py --check`, `python tools/scan_untested.py`, `python tools/audit_contracts.py --strict`, `make lint`, `make typecheck`, `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests`). With the marker at `3085ac88`, a clean tree, and the source/test tree byte-identical to the verified source, the probe returns rc=1; skip redundant discovery unless the probe shows a real source delta (rc=2 with a source-relevant path) or the tree is dirty with non-handoff changes. Act only on a genuine state delta or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module (re-verify each candidate; many hits are classes, data constants, descriptive-naming differences, CLI/platform/privileged names, or trivial passthroughs intentionally outside the behavioral wrapper surface — e.g. `socket.getfqdn`/`socketpair`/`fromfd`, `subprocess.run` (covered by `run_command`/`check_output`), `os.cpu_count`, `decimal` context functions, `ipaddress.summarize_address_range`). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); commit the feature and advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Do not manufacture a feature, do not create timestamp-only commits, and do not modify `.github/workflows/**`.
 
 ## This session (2026-12-20, HEAD f5d58664 — bootstrap/verification)
 
