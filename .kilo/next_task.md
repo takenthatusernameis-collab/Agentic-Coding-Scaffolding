@@ -8,6 +8,22 @@
 - Coverage: `tkinter`/`turtle` are intentionally unwrapped (optional GUI; the `tk` bindings are not installed, so they are not importable here), consistent with `idlelib`/`lib2to3`; `cProfile` is covered by `cprofile_utils`. The prior "tkinter covered" phrasing is corrected: no `tkinter` wrapper or test exists.
 - Handoff: quick card/next task refreshed to `a9b6169b`; tkinter coverage note corrected; no source/test/scaffold/CHANGELOG change.
 
+## This session (2026-12-20, HEAD a9b6169b — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `a9b6169b` over verified checkpoint `c51e5ef9` (clean tree); `git diff --stat c51e5ef9 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). Full suite 16459 OK (skipped=6) is recorded at `c51e5ef9`; no full re-run warranted. `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+
+Cheap battery re-confirmed green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `c51e5ef9`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+
+No genuine gap identified; no additive source warranted (anti-manufacture; no quota). Module-coverage surface exhausted apart from private, Windows-only, and dev/obsolete modules. No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `a9b6169b`; checkpoint intentionally left at `c51e5ef9` (source byte-identical to HEAD).
+
+Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (quick card, this handoff).
+
+## Next task
+
 ## This session (2026-12-20, HEAD 1eab438f — bootstrap/verification)
 
 Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `1eab438f` over verified checkpoint `c51e5ef9` (clean tree); `git diff --stat c51e5ef9 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). Full suite 16459 OK (skipped=6) is recorded at `c51e5ef9`; no full re-run warranted. `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
