@@ -1,8 +1,8 @@
 ## Current-state quick card (read first)
 
-- HEAD at session start `93ae1cb6` (its parent `0a83b4a5` is handoff-only); cheap battery verified at `9754bb4b` (marker `head` `9754bb4b`), while `full_suite_head` remains `46e34f75` (full suite 16459 OK, skipped=6, recorded there). Clean tree; source/test tree matches `46e34f75`; no pending source delta. `git diff --stat 46e34f75 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`.
-- `python tools/verify_state_delta.py --probe` → rc=1 at `93ae1cb6` (clean tree, marker one commit behind HEAD). Skip the cheap battery unless the probe returns rc=2 with a source-relevant path.
-- `python tools/handoff_status.py` → rc=0 means the durable handoff has one `## Next task` at EOF and no duplicate session headers or verified HEADs; re-confirmed rc=0 at HEAD `0a83b4a5`. This guard and its tests were added earlier to stop stale duplicated next-task blocks.
+- HEAD at session start `dd2bd6be` (its parent `93ae1cb6` is handoff-only); cheap battery verified at `9754bb4b` (marker `head` `9754bb4b`), while `full_suite_head` remains `46e34f75` (full suite 16459 OK, skipped=6, recorded there). Clean tree; source/test tree matches `46e34f75`; no pending source delta. `git diff --stat 46e34f75 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`.
+- `python tools/verify_state_delta.py --probe` → rc=1 at `dd2bd6be` (clean tree, marker one commit behind HEAD). Skip the cheap battery unless the probe returns rc=2 with a source-relevant path.
+- `python tools/handoff_status.py` → rc=0 means the durable handoff has one `## Next task` at EOF and no duplicate session headers or verified HEADs; re-confirmed rc=0 at HEAD `93ae1cb6`. This guard and its tests were added earlier to stop stale duplicated next-task blocks.
 - Coverage: `tkinter`/`turtle` are intentionally unwrapped (optional GUI; the `tk` bindings are not installed), consistent with `idlelib`/`lib2to3`; `cProfile` is covered by `cprofile_utils`; `sitecustomize` is a startup hook, not a library.
 - Module-level surface re-confirmed exhausted (only `cProfile`/`turtle`/`sitecustomize` lack wrappers, all accounted for); a broad stdlib-vs-`__all__` diff this session showed only intentional non-wrapped names (classes, data constants, private/platform/privileged, or descriptive-naming differences), and defined public callables missing from `__all__` is 0. No genuine gap identified.
 - Handoff: duplicate `## Next task` and session blocks were cleaned; this file has one authoritative next task at EOF. The `handoff_status.py` guard and its test were added earlier and re-confirmed here; no source/test/scaffold/CHANGELOG content change this session.
@@ -19,7 +19,13 @@ entry, and leaving exactly one `## Next task` last.
 
 ---
 
-## This session
+## This session (2026-12-20, HEAD dd2bd6be — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `dd2bd6be` over verified checkpoint `46e34f75` (clean tree); `git diff --stat 46e34f75 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). `python tools/handoff_status.py` → rc=0; `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta). Full suite 16459 OK (skipped=6) is recorded at `46e34f75`; no full re-run warranted.
+
+Cheap battery: per the state-delta policy the probe returned rc=1 with a clean tree, so the redundant battery was skipped (the previous session recorded it green at the verified head). No genuine gap identified; the module-coverage surface remains exhausted apart from `cProfile`/`turtle`/`sitecustomize`, all accounted for. No additive source warranted (anti-manufacture; no quota). No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `dd2bd6be`; checkpoint intentionally left at `46e34f75` (source byte-identical to HEAD); no duplicate checkpoint created.
+
+Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (quick card, this handoff).
 
 Board empty (only the `main` row; a `board_post` to `main` is a self-post and is refused), so this session followed the durable handoff in `.kilo/next_task.md` (re-run the cheap gates and act only on a genuine state delta or new gap). Baseline at HEAD `7608bf81`: clean tree; `.kilo/last_verified.checkpoint` and `full_suite_head` both at `7608bf81`; `python tools/verify_state_delta.py --probe` returns 1 (clean, no source-relevant change since the marker); `make test` reports that the smoke test is skipped for the same reason. No source/test/behavior change was warranted.
 
