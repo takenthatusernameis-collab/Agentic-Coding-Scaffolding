@@ -2,9 +2,30 @@
 
 ## Current-state quick card (read first)
 
-- HEAD at session start `157266a9` (checkpoint agent session over `89883f7a`). Clean tree. Source/test tree byte-identical to verified checkpoint `3085ac88`; no source delta.
-- `.kilo/last_verified.checkpoint` and `full_suite_head` = `3085ac88` (full suite 15667 OK, skipped=6, recorded at `82dd2788`; tree byte-identical to verified head).
-- `verify_state_delta.py --probe` → rc=1 (clean; no source-relevant path since `3085ac88`), so redundant verification is skipped. Cheap battery green: `make lint`, `make typecheck`, `make audit-contracts --strict` (0 issues), `scan_untested.py` (clean), `refresh_scaffold.py --check` (in sync), fast unittest subset OK (282 OK). `make setup-dev` installed ruff/mypy/pytest (was missing), so lint/typecheck now gate directly.
+- HEAD at session start `c51e5ef9` (checkpoint agent session over `384875fe`). Clean tree. Source/test tree matches verified checkpoint `c51e5ef9` (full suite 16459 OK, skipped=6); no pending source delta.
+- `.kilo/last_verified.checkpoint` and `full_suite_head` = `c51e5ef9`.
+- `verify_state_delta.py --probe` → rc=0 (clean tree, HEAD matches the verified checkpoint); skip redundant verification unless the tree changes.
+
+## This session (2026-12-20, HEAD c51e5ef9 — checkpoint advance)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `c51e5ef9` over verified checkpoint `3085ac88`; `git diff --stat 3085ac88 HEAD` touches `ssl_utils.py`, `tests/test_ssl_utils.py`, `README.md`, `CHANGELOG.md`, `scaffold.sh` (the bundled `ssl` PEM/DER feature) plus `.kilo/` handoff files, so a source delta existed. `python tools/verify_state_delta.py --probe` → rc=2, so the verification battery ran and passed, then `verify_state_delta.py --full --record-full-suite` advanced the marker to `c51e5ef9` with `full_suite_head` = `c51e5ef9` (full suite 16459 OK, skipped=6).
+
+Cheap battery green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=0 (clean, verified at `c51e5ef9`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — rc=0 (282 tests OK).
+- `make lint` — All checks passed (ruff 0.17.8).
+- `make typecheck` — Success: no issues found in 614 source files (mypy 2.5.0).
+
+No new feature manufactured (anti-manufacture; no quota); no genuine stdlib-vs-`__all__` gap identified; no source/test/scaffold/CHANGELOG content changes warranted beyond the already-bundled feature; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `c51e5ef9`.
+
+Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry), `.kilo/next_task.md` (this handoff), `.kilo/last_verified.checkpoint` (advanced to `c51e5ef9`).
+
+## Next task
+
+Cheap gates are green and the quick card is current at HEAD `c51e5ef9` over verified checkpoint `c51e5ef9`; re-running them is redundant unless the tree changes. Act only on a genuine state delta (probe rc=2 with a source-relevant path) or a new gap found by a targeted stdlib-vs-`__all__` diff on a specific high-value module (re-verify each candidate; hits are classes, data constants, private/platform/privileged names, or descriptive-naming differences outside the behavioral wrapper surface). If a gap appears, use the established wrapper/test/doctest/docs/scaffold pattern, run `make test`, `make lint`, `make typecheck`, `make audit-contracts`, `python tools/refresh_scaffold.py --check`, and the full suite; update `PROJECT_STATUS.md` and prepend a `CHANGELOG.md` entry (then re-run `make refresh-scaffold`); commit the feature and advance the checkpoint with `tools/verify_state_delta.py --full --record-full-suite` only after the full suite passes. Do not manufacture a feature, do not create timestamp-only commits, and do not modify `.github/workflows/**`.
 
 ## This session (2026-12-20, HEAD 157266a9 — bootstrap/verification)
 
