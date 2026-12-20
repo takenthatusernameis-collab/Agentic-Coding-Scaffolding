@@ -1,0 +1,151 @@
+"""Tests for the durable-handoff structural guard.
+
+The guard catches the regression that repeated handoffs left multiple
+``## Next task`` sections and duplicate session headers behind, which can send
+the next agent to a stale task from an older HEAD.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOL = Path(__file__).resolve().parent.parent / "tools" / "handoff_status.py"
+
+
+def load_check():
+    spec = importlib.util.spec_from_file_location("handoff_status", TOOL)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.check
+
+
+check = load_check()
+
+
+def write_handoff(
+    path: Path,
+    *,
+    sessions: int = 1,
+    next_tasks: int = 1,
+    trailing_session: bool = False,
+    heads: list[str] | None = None,
+    descriptors: list[str] | None = None,
+) -> None:
+    parts = [
+        "## Current-state quick card (read first)\n",
+        "- HEAD at session start `abc1234`.\n",
+    ]
+    for index in range(sessions):
+        head = heads[index] if heads else f"abc123{index}"
+        descriptor = (
+            descriptors[index] if descriptors else "bootstrap/verification"
+        )
+        parts.append(
+            f"## This session (2026-12-20, HEAD {head} — {descriptor})\n\n"
+            f"Body {index}.\n"
+        )
+    for _ in range(next_tasks):
+        parts.append("## Next task\n\nAct on a genuine state delta.\n")
+    if trailing_session:
+        parts.append(
+            "## This session (2026-12-20, HEAD def5678 — bootstrap/verification)\n\n"
+            "After the next task.\n"
+        )
+    path.write_text("\n".join(parts), encoding="utf-8")
+
+
+class HandoffStatusTests(unittest.TestCase):
+    def test_valid_handoff_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_handoff(handoff)
+            marker.write_text(json.dumps({"head": "abc1234", "full_suite_head": "abc1234"}))
+            self.assertEqual(check(handoff, marker), [])
+
+    def test_duplicate_next_task_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_handoff(handoff, next_tasks=2)
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            problems = check(handoff, marker)
+            self.assertTrue(
+                any("exactly one '## Next task'" in problem for problem in problems),
+                problems,
+            )
+
+    def test_next_task_must_be_last(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_handoff(handoff, trailing_session=True)
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            problems = check(handoff, marker)
+            self.assertTrue(
+                any("not the last section" in problem for problem in problems),
+                problems,
+            )
+
+    def test_duplicate_session_headers_are_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_handoff(handoff, sessions=2, heads=["abc1234", "abc1234"])
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            problems = check(handoff, marker)
+            self.assertTrue(
+                any("duplicate session headers" in problem for problem in problems),
+                problems,
+            )
+
+    def test_duplicate_head_in_sessions_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_handoff(
+                handoff,
+                sessions=2,
+                heads=["abc1234", "abc1234"],
+                descriptors=["bootstrap/verification", "correction"],
+            )
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            problems = check(handoff, marker)
+            self.assertTrue(
+                any("duplicate verified HEADs" in problem for problem in problems),
+                problems,
+            )
+
+    def test_invalid_marker_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_handoff(handoff)
+            marker.write_text(json.dumps({"full_suite_head": "abc1234"}))
+            problems = check(handoff, marker)
+            self.assertTrue(any("'head'" in problem for problem in problems), problems)
+
+    def test_missing_quick_card_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            handoff.write_text("## Next task\n\nAct.\n", encoding="utf-8")
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            problems = check(handoff, marker)
+            self.assertTrue(any("quick card" in problem for problem in problems), problems)
+
+
+if __name__ == "__main__":
+    unittest.main()
