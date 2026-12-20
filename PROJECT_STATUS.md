@@ -6036,10 +6036,29 @@ Re-run the cheap gates (`python tools/verify_state_delta.py --probe`, `python to
 
 ## This session (2026-12-20, HEAD 2d14b528 — bootstrap/verification)
 
-Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). State-delta probe rc=1: clean tree, no source-relevant change since the verified checkpoint `67f1c5eb` (`full_suite_head` also `67f1c5eb`; full suite = 15667 tests OK, skipped=6, recorded). HEAD `2d14b528` differs from the marker only by checkpoint/handoff commits touching `.kilo/` files and `PROJECT_STATUS.md`; the source/test tree is byte-identical to `67f1c5eb` and the full suite recorded there applies; no full re-run was warranted per the state-delta policy.
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `2d14b528` over verified source `67f1c5eb` (clean tree); `git diff --stat 67f1c5eb HEAD` shows only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
 
-Cheap battery re-confirmed green:
-- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at checkpoint `67f1c5eb`).
+Cheap battery re-confirmed green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `67f1c5eb`).
+- `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
+- `python tools/scan_untested.py` — clean (no exported-but-untested callables).
+- `python tools/audit_contracts.py --strict` — 0 issues (614 files).
+- `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests` — rc=0 (282 tests OK).
+- `make lint` — All checks passed.
+- `make typecheck` — Success: no issues found in 614 source files.
+
+No genuine gap identified; no additive source warranted (anti-manufacture; no quota). Module-coverage surface exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `msilib`, `msvcrt`, `nis`, `nt`, `tkinter` — not importable here, GUI/dev — `turtle`/`turtledemo`, `winreg`, `winsound`; `cProfile` covered by `cprofile_utils.py`). Documented trivial delegates (`ipaddress.summarize_address_range` covered by `ipaddress_utils.summarize_addresses`, `os.cpu_count`, `decimal` context functions) remain intentionally un-wrapped per the behavioral-helpers-with-validation convention. No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Checkpoint marker intentionally left at `67f1c5eb` (last source-verified commit; source byte-identical to HEAD — next probe rc=1 skips the battery).
+
+Modified files (this session): `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (this handoff). Committed with a descriptive message for the CI checkpoint.
+
+---
+
+## This session (2026-12-20, HEAD eaa51d92 — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `eaa51d92` over verified source `67f1c5eb` (clean tree); `git diff --stat 67f1c5eb HEAD` shows only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md`, so the source/test tree is byte-identical to the verified head and there is no source delta (state-delta policy). `python tools/verify_state_delta.py --probe` → rc=1 (clean, verified, no source delta).
+
+Cheap battery re-confirmed green at current HEAD:
+- `python tools/verify_state_delta.py --probe` — rc=1 (clean, verified at `67f1c5eb`).
 - `python tools/refresh_scaffold.py --check` — all embedded copies in sync.
 - `python tools/scan_untested.py` — clean (no exported-but-untested callables).
 - `python tools/audit_contracts.py --strict` — 0 issues (614 files).
@@ -6047,9 +6066,9 @@ Cheap battery re-confirmed green:
 - `make lint` — All checks passed.
 - `make typecheck` — Success: no issues found in 614 source files.
 
-No genuine gap identified; no additive source warranted (anti-manufacture; no quota). Module-coverage surface exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` already covered; `socket` address-conversion closed). Documented trivial delegates (`ipaddress.summarize_address_range`, `os.cpu_count`, `decimal` context functions) remain intentionally un-wrapped per the behavioral-helpers-with-validation convention.
+No genuine gap identified; no additive source warranted (anti-manufacture; no quota). Module-coverage surface exhausted apart from private, Windows-only, and dev/obsolete modules (`idlelib`, `lib2to3`, `turtle`/`turtledemo`; `cProfile`/`tkinter` covered; `socket` address-conversion closed). Documented trivial delegates (`ipaddress.summarize_address_range`, `os.cpu_count`, `decimal` context functions) remain intentionally un-wrapped per the behavioral-helpers-with-validation convention. No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Checkpoint marker intentionally left at `67f1c5eb` (last source-verified commit; source byte-identical to HEAD — next probe rc=1 skips the battery).
 
-Modified files: `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (handoff). No `.github/workflows/` changes; no source/test/scaffold/CHANGELOG content changes were warranted. Committed for the CI checkpoint; checkpoint marker intentionally left at `67f1c5eb` (last source-verified commit; source byte-identical to HEAD, so advancing would be redundant — next probe rc=1 skips the battery).
+Modified files (this session): `PROJECT_STATUS.md` (this entry), `.kilo/next_task.md` (this handoff). No `.github/workflows/` changes; no source/test/scaffold/CHANGELOG content changes warranted. Committed non-workflow changes for the CI checkpoint.
 
 ## Next task
 
