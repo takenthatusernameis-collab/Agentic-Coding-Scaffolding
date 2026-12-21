@@ -35,10 +35,11 @@ def write_handoff(
     trailing_session: bool = False,
     heads: list[str] | None = None,
     descriptors: list[str] | None = None,
+    quick_head: str = "abc1234",
 ) -> None:
     parts = [
         "## Current-state quick card (read first)\n",
-        "- HEAD at session start `abc1234`.\n",
+        f"- HEAD at session start `{quick_head}`.\n",
     ]
     for index in range(sessions):
         head = heads[index] if heads else f"abc123{index}"
@@ -123,6 +124,53 @@ class HandoffStatusTests(unittest.TestCase):
             problems = check(handoff, marker)
             self.assertTrue(
                 any("duplicate verified HEADs" in problem for problem in problems),
+                problems,
+            )
+
+    def test_current_quick_card_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_handoff(handoff)
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            self.assertEqual(
+                check(handoff, marker, current_head="abc1234"),
+                [],
+            )
+
+    def test_one_commit_behind_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_handoff(handoff)
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            self.assertEqual(
+                check(
+                    handoff,
+                    marker,
+                    current_head="def5678",
+                    parent_head="abc1234",
+                ),
+                [],
+            )
+
+    def test_stale_quick_card_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_handoff(handoff, quick_head="abc1234")
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            problems = check(
+                handoff,
+                marker,
+                current_head="def5678",
+                parent_head="9999999",
+            )
+            self.assertTrue(
+                any("quick card HEAD" in problem and "stale" in problem for problem in problems),
                 problems,
             )
 

@@ -17,9 +17,10 @@ It also validates the JSON checkpoint written by
 ``tools/verify_state_delta.py``: ``head`` must be a non-empty string and the
 optional ``full_suite_head``, when present, must be a string.
 
-The quick card legitimately records the session-start HEAD, so it normally sits
-one commit behind the commit that carries the refreshed card. That difference
-is reported as information, not as a failure.
+The quick card records the session-start HEAD, so it normally equals the
+current HEAD or its first parent (the handoff commit that carries the refresh).
+A quick card older than the first parent is reported as a stale refresh, since
+it can send the next agent to a task from an older HEAD.
 
 Usage:
     python tools/handoff_status.py [--file PATH] [--marker PATH]
@@ -30,6 +31,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -41,6 +43,7 @@ QUICK_CARD = re.compile(r"^## Current-state quick card\b", re.M)
 NEXT_TASK = re.compile(r"^## Next task\b", re.M)
 SESSION = re.compile(r"^## This session\b", re.M)
 HEAD = re.compile(r"HEAD\s+`?([0-9a-f]{7,40})`?")
+QUICK_CARD_HEAD = re.compile(r"HEAD at session start\s+`?([0-9a-f]{7,40})`?")
 
 
 def _blocks(text: str) -> list[tuple[str, str]]:
@@ -73,8 +76,37 @@ def _marker_problems(marker: Path) -> list[str]:
     return []
 
 
-def check(handoff: Path = DEFAULT_HANDOFF, marker: Path = DEFAULT_MARKER) -> list[str]:
-    """Return a list of human-readable problems; empty means the handoff is current."""
+def _git_rev(*args: str) -> str | None:
+    try:
+        result = subprocess.run(
+            ["git", *args],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    value = result.stdout.strip()
+    return value or None
+
+
+def _same_commit(left: str, right: str) -> bool:
+    return left.startswith(right) or right.startswith(left)
+
+
+def check(
+    handoff: Path = DEFAULT_HANDOFF,
+    marker: Path = DEFAULT_MARKER,
+    current_head: str | None = None,
+    parent_head: str | None = None,
+) -> list[str]:
+    """Return a list of human-readable problems; empty means the handoff is current.
+
+    When ``current_head`` is supplied, the quick card's session-start HEAD must
+    be that commit or its first parent; anything older is a stale refresh.
+    """
     problems: list[str] = []
     if not handoff.is_file():
         return [f"handoff missing: {handoff}", *_marker_problems(marker)]
@@ -114,6 +146,24 @@ def check(handoff: Path = DEFAULT_HANDOFF, marker: Path = DEFAULT_MARKER) -> lis
 
     if not re.search(r"HEAD at session start", text):
         problems.append("quick card does not record 'HEAD at session start'")
+    else:
+        quick_head = None
+        for heading, body in blocks:
+            if QUICK_CARD.match(heading):
+                match = QUICK_CARD_HEAD.search(body)
+                quick_head = match.group(1) if match else None
+                break
+        if quick_head and current_head:
+            allowed = [current_head]
+            if parent_head:
+                allowed.append(parent_head)
+            if not any(_same_commit(quick_head, head) for head in allowed):
+                problems.append(
+                    f"quick card HEAD `{quick_head}` is stale "
+                    f"(current HEAD `{current_head}`, parent "
+                    f"`{parent_head or 'none'}`; expected the current HEAD "
+                    "or its first parent)"
+                )
 
     problems.extend(_marker_problems(marker))
     return problems
@@ -125,13 +175,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--marker", type=Path, default=DEFAULT_MARKER)
     ns = parser.parse_args(argv)
 
-    problems = check(ns.file, ns.marker)
-    current_head = ""
+    git_head = _git_rev("rev-parse", "HEAD")
+    git_parent = _git_rev("rev-parse", "HEAD~1") if git_head else None
+    problems = check(ns.file, ns.marker, git_head, git_parent)
+    handoff_head = ""
     if ns.file.is_file():
         headings = [heading for heading, _ in _blocks(ns.file.read_text(encoding="utf-8"))]
         for heading in headings:
             if SESSION.match(heading) and (match := HEAD.search(heading)):
-                current_head = match.group(1)
+                handoff_head = match.group(1)
                 break
     if problems:
         for problem in problems:
@@ -139,8 +191,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     print(f"handoff_status: OK ({ns.file})")
-    if current_head:
-        print(f"handoff_status: first HEAD in handoff: {current_head}")
+    if git_head:
+        print(f"handoff_status: git HEAD: {git_head}")
+    if handoff_head:
+        print(f"handoff_status: first HEAD in handoff: {handoff_head}")
     if ns.marker.is_file():
         try:
             marker_head = json.loads(ns.marker.read_text(encoding="utf-8")).get("head")
