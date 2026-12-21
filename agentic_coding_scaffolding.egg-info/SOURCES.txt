@@ -414,6 +414,7 @@ tests/test_graphlib_utils.py
 tests/test_greeting_utils.py
 tests/test_grp_utils.py
 tests/test_gzip_utils.py
+tests/test_handoff_status.py
 tests/test_hash_utils.py
 tests/test_hashlib_utils.py
 tests/test_heapq_utils.py
