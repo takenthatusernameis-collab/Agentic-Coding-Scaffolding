@@ -1,6 +1,6 @@
 ## Current-state quick card (read first)
 
-- HEAD at session start `fed6dfdc` (handoff maintenance commit over verified checkpoint `1a2945b6`; clean tree); source/test tree byte-identical to full_suite_head `1a2945b6`; checkpoint marker `head` and `full_suite_head` both `1a2945b6`; clean tree; no pending source delta. `git diff --stat 1a2945b6 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md` (checkpoint/handoff commits only), so there is no source delta (state-delta policy).
+- HEAD at session start `a1fe42c2` (handoff maintenance commit over verified checkpoint `1a2945b6`; clean tree); source/test tree byte-identical to full_suite_head `1a2945b6`; checkpoint marker `head` and `full_suite_head` both `1a2945b6`; clean tree; no pending source delta. `git diff --stat 1a2945b6 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md` (checkpoint/handoff commits only), so there is no source delta (state-delta policy).
 - `python tools/verify_state_delta.py --probe` → rc=1 at `fed6dfdc` (clean tree, marker `1a2945b6` behind HEAD by the checkpoint/handoff commits only, no source-relevant delta). Dev deps installed via `make setup-dev`; cheap battery re-confirmed green (`refresh_scaffold --check` in sync, `scan_untested` clean, `audit_contracts --strict` 0 issues, guard suite 292 passed / 4103 subtests, `make lint` clean, `make typecheck` clean in 616 files). Full suite 16459 OK (skipped=6) is recorded at `1a2945b6` and the source/test tree is byte-identical, so no full re-run was warranted.
 - `python tools/handoff_status.py` → rc=0 means the durable handoff has one `## Next task` at EOF and no duplicate session headers or verified HEADs; re-confirmed rc=0 at HEAD `fed6dfdc`. This guard and its tests were added earlier to stop stale duplicated next-task blocks.
 - Coverage: `tkinter`/`turtle` are intentionally unwrapped (optional GUI; the `tk` bindings are not installed), consistent with `idlelib`/`lib2to3`; `cProfile` is covered by `cprofile_utils`; `sitecustomize` is a startup hook, not a library.
@@ -17,6 +17,16 @@ headers or verified HEADs. Refresh this file at the end of a session by
 updating the quick card to the session-start HEAD, inserting this session's
 entry below the first separator (newest first), and leaving exactly one
 `## Next task` last.
+
+---
+
+## This session (2026-12-22, HEAD a1fe42c2 — bootstrap/verification)
+
+Board empty (only the `main` row; `board_post` to `main` is a self-post and is refused; `.kilo/next_task.md` is the durable handoff). Baseline at HEAD `a1fe42c2` (handoff maintenance commit over verified checkpoint `1a2945b6`, clean tree); source/test tree byte-identical to full_suite_head `1a2945b6`; checkpoint marker `head` and `full_suite_head` both `1a2945b6`; clean tree; no pending source delta. `git diff --stat 1a2945b6 HEAD` touches only `.kilo/last_verified.checkpoint`, `.kilo/next_task.md`, and `PROJECT_STATUS.md` (checkpoint/handoff commits only), so there is no source delta (state-delta policy). `python tools/handoff_status.py` → rc=0 (one `## Next task` at EOF, no duplicate session headers or verified HEADs; quick card named `fed6dfdc`, the first parent of HEAD `a1fe42c2`, before this refresh). `python tools/verify_state_delta.py --probe` → rc=1 (clean tree, marker `1a2945b6` behind HEAD by the checkpoint/handoff commits only, no source-relevant delta). Full suite 16459 OK (skipped=6) is recorded at `1a2945b6` (`full_suite_head`), and the source/test tree is byte-identical to it, so no full re-run was warranted.
+
+Cheap battery re-confirmed green at current HEAD: `python tools/refresh_scaffold.py --check` → all embedded copies in sync; `python tools/scan_untested.py` → clean (no exported-but-untested callables); `python tools/audit_contracts.py --strict` → 0 issues (616 files); targeted guard suite `tests.test_public_api tests.test_scaffold_sync tests.test_doctests tests.test_handoff_status` → 292 passed, 4103 subtests, OK; `make lint` → all checks passed; `make typecheck` → no issues in 616 source files. Board post to `main` refused (self-post); `.kilo/next_task.md` is the durable handoff. No genuine gap identified; the module-coverage surface remains exhausted apart from `cProfile`/`turtle`/`sitecustomize`, all accounted for. No additive source warranted (anti-manufacture; no quota). No source/test/scaffold/CHANGELOG content changes warranted; no `.github/workflows/` changes. Handoff maintenance: refreshed the quick card to HEAD `a1fe42c2`, appended this entry, and updated the next task to name `a1fe42c2`; checkpoint intentionally left at `1a2945b6` (source/test tree byte-identical to the verified head); no duplicate checkpoint created.
+
+Modified files (this session): `PROJECT_STATUS.md` (quick card, this entry, next task), `.kilo/next_task.md` (quick card, this entry, next task). Committed non-workflow changes for the CI checkpoint.
 
 ---
 
