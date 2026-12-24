@@ -215,6 +215,7 @@ fnmatch_utils.py          # Filename pattern matching utilities wrapping stdlib 
 future_utils.py           # Future feature utilities wrapping stdlib __future__ (feature_names, get_feature, all_features, has_feature, compiler_flag, compiler_flags, enabled_features, optional_release, mandatory_release, is_mandatory, FutureFeature, CO_* constants)
 getpass_utils.py          # Secure password input utilities wrapping stdlib getpass (getpass, getuser)
 pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent, mkdir, touch, unlink, rename, replace, resolve, absolute, expanduser, match, iterdir, with_name, with_suffix, with_stem, with_segments, relative_to, is_relative_to, stat, is_symlink, readlink, symlink_to, owner, group, cwd, home, chmod, rmdir, is_absolute, lstat, samefile, hardlink_to, open)
+pathlib_extensions_utils.py        # Higher-level path helpers extending stdlib pathlib with file-content operations (ensure_file, append_text, prepend_text, replace_text, clear_file, file_size, list_files, list_dirs, walk_files, copy, move, read_json, write_json, read_toml)
 runpy_utils.py            # Python module execution utilities wrapping stdlib runpy (run_module, run_path)
 tarfile_utils.py          # Tar archive utilities wrapping stdlib tarfile (tarfile_open, tarfile_add, tarfile_list, tarfile_extract, tarfile_extractall, tarfile_create)
 types_utils.py            # Dynamic type creation utilities wrapping stdlib types (new_class, new_function, is_function, is_method, is_generator, is_coroutine, is_lambda, simple_namespace)
@@ -442,6 +443,7 @@ test_markdown_utils.py      # Tests for markdown_utils.py
   test_os_utils.py            # Tests for os_utils.py
 test_path_utils.py          # Tests for path_utils.py
   test_pathlib_utils.py       # Tests for pathlib_utils.py
+test_pathlib_extensions_utils.py   # Tests for pathlib_extensions_utils.py
 poplib_utils.py            # Poplib utilities wrapping stdlib poplib (POP3, POP3_SSL, create_pop3, create_pop3_ssl, connect_pop3)
 asynchat_utils.py         # Asynchronous chat utilities wrapping stdlib asynchat (async_chat, find_prefix_at_end, simple_producer, deque, is_available)
 asyncore_utils.py         # Asynchronous socket services utilities wrapping stdlib asyncore (dispatcher, loop, socket_map, read/write helpers, create_dispatcher, is_available)

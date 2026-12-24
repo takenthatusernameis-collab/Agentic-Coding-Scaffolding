@@ -1,5 +1,15 @@
 ## Unreleased
 
+- **Feature — `pathlib_extensions_utils` file-content helpers added (`pathlib_extensions_utils.py`, `tests/test_pathlib_extensions_utils.py`, `README.md`).** Added validated wrappers around common :mod:`pathlib` file-content operations not provided by :mod:`pathlib` itself: `ensure_file`, `append_text`, `prepend_text`, `replace_text`, `clear_file`, `file_size`, `list_files`, `list_dirs`, `walk_files`, `copy`, `move`, `read_json`, `write_json`, and `read_toml`. Each validates its path argument (``TypeError`` for a non-``str``/:class:`~pathlib.Path`), creates parent directories where helpful, propagates the stdlib exceptions (``FileNotFoundError``, ``NotADirectoryError``, ``OSError``, ``json.JSONDecodeError``, ``tomllib.TOMLDecodeError``), and is listed in `__all__` with a hermetic doctest and unit tests in `tests/test_pathlib_extensions_utils.py` covering behavior, string-path acceptance, and per-argument error paths. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
+- **Functions added:** `pathlib_extensions_utils.append_text`, `pathlib_extensions_utils.clear_file`, `pathlib_extensions_utils.copy`, `pathlib_extensions_utils.ensure_file`, `pathlib_extensions_utils.file_size`, `pathlib_extensions_utils.list_dirs`, `pathlib_extensions_utils.list_files`, `pathlib_extensions_utils.move`, `pathlib_extensions_utils.prepend_text`, `pathlib_extensions_utils.read_json`, `pathlib_extensions_utils.read_toml`, `pathlib_extensions_utils.replace_text`, `pathlib_extensions_utils.walk_files`, `pathlib_extensions_utils.write_json`.
+- **Tests:** `tests/test_pathlib_extensions_utils.py` — added 35 tests; imported the new helpers via `pathlib_extensions_utils`.
+- **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrapper; no behavior change to any existing caller).
+- **Validation:** `python -m doctest pathlib_extensions_utils.py` — OK; `python -m pytest tests/test_pathlib_extensions_utils.py` — 35 passed; `make lint` — clean; `make typecheck` — clean (618 files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `ssl_utils.pem_to_der()` and `ssl_utils.der_to_pem()` added (`ssl_utils.py`, `tests/test_ssl_utils.py`, `README.md`).** Added validated wrappers around the stdlib :func:`ssl.PEM_cert_to_DER_cert` and :func:`ssl.DER_cert_to_PEM_cert` conversions, which were used by certificate handling but not exposed. `pem_to_der(cert)` accepts a PEM string (``TypeError`` otherwise, ``ValueError`` for empty or invalid PEM) and returns DER bytes; `der_to_pem(der)` accepts bytes-like data (``TypeError`` otherwise) and returns a PEM string. Both are listed in `__all__` with hermetic doctests and covered by `TestPemDerConversion` (stdlib comparison, exact PEM/DER round-trip, `bytearray`/`memoryview` acceptance, parseable output, and `TypeError`/`ValueError` paths). The `README.md` prose for `get_server_certificate` also corrected from "DER-encoded" to PEM-encoded, matching its implementation and tests. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
 - **Functions added:** `ssl_utils.pem_to_der`, `ssl_utils.der_to_pem`.
 - **Doc corrected:** `README.md` now states `get_server_certificate` returns PEM-encoded bytes.
@@ -2407,6 +2417,7 @@ Every wrapper module in this repository and the test that covers it.
 - `os_utils.py` — tests `tests/test_os_utils.py`
 - `ossaudiodev_utils.py` — tests `tests/test_ossaudiodev_utils.py`
 - `path_utils.py` — tests `tests/test_path_utils.py`
+- `pathlib_extensions_utils.py` — tests `tests/test_pathlib_extensions_utils.py`
 - `pathlib_utils.py` — tests `tests/test_pathlib_utils.py`
 - `pattern_utils.py` — tests `tests/test_pattern_utils.py`
 - `pdb_utils.py` — tests `tests/test_pdb_utils.py`

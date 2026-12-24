@@ -140,6 +140,7 @@ py-modules = [
     "retry_utils",
     "tree_utils",
     "path_utils",
+    "pathlib_extensions_utils",
     "pathlib_utils",
     "posixpath_utils",
     "pattern_utils",

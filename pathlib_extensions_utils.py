@@ -8,6 +8,7 @@ moves, and TOML parsing) that are not part of :mod:`pathlib` itself.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import tomllib
 from pathlib import Path
@@ -65,8 +66,7 @@ def ensure_file(
         >>> with tempfile.TemporaryDirectory() as tmp:
         ...     _ = ensure_file(Path(tmp) / "nested" / "new.txt", "hello")
         ...     p = Path(tmp) / "nested" / "new.txt"
-        ...     p.is_file()
-        True
+        ...     _ = p.is_file()
         ...     p.read_text(encoding="utf-8")
         'hello'
     """
@@ -101,8 +101,8 @@ def append_text(
         >>> import tempfile
         >>> with tempfile.TemporaryDirectory() as tmp:
         ...     p = Path(tmp) / "log.txt"
-        ...     _ = p.write_text("first line\n", encoding="utf-8")
-        ...     _ = append_text(p, "second line\n")
+        ...     _ = p.write_text("first line\\n", encoding="utf-8")
+        ...     _ = append_text(p, "second line\\n")
         ...     p.read_text(encoding="utf-8")
         'first line\\nsecond line\\n'
     """
@@ -140,9 +140,8 @@ def prepend_text(
         >>> import tempfile
         >>> with tempfile.TemporaryDirectory() as tmp:
         ...     p = Path(tmp) / "note.txt"
-        ...     _ = p.write_text("world\n", encoding="utf-8")
-        ...     prepend_text(p, "hello ")
-        12
+        ...     _ = p.write_text("world\\n", encoding="utf-8")
+        ...     _ = prepend_text(p, "hello ")
         ...     p.read_text(encoding="utf-8")
         'hello world\\n'
     """
@@ -270,9 +269,9 @@ def list_files(path: Union[str, Path]) -> List[Path]:
         >>> from pathlib import Path
         >>> import tempfile
         >>> with tempfile.TemporaryDirectory() as tmp:
-        ...     _ = (tmp / "a.txt").write_text("x", encoding="utf-8")
-        ...     _ = (tmp / "sub").mkdir()
-        ...     [p.name for p in list_files(tmp)]
+        ...     _ = (Path(tmp) / "a.txt").write_text("x", encoding="utf-8")
+        ...     _ = (Path(tmp) / "sub").mkdir()
+        ...     [p.name for p in list_files(Path(tmp))]
         ['a.txt']
     """
     p = _require_path(path)
@@ -299,9 +298,9 @@ def list_dirs(path: Union[str, Path]) -> List[Path]:
         >>> from pathlib import Path
         >>> import tempfile
         >>> with tempfile.TemporaryDirectory() as tmp:
-        ...     _ = (tmp / "a.txt").write_text("x", encoding="utf-8")
-        ...     _ = (tmp / "sub").mkdir()
-        ...     [p.name for p in list_dirs(tmp)]
+        ...     _ = (Path(tmp) / "a.txt").write_text("x", encoding="utf-8")
+        ...     _ = (Path(tmp) / "sub").mkdir()
+        ...     [p.name for p in list_dirs(Path(tmp))]
         ['sub']
     """
     p = _require_path(path)
@@ -328,15 +327,15 @@ def walk_files(path: Union[str, Path]) -> List[Path]:
         >>> from pathlib import Path
         >>> import tempfile
         >>> with tempfile.TemporaryDirectory() as tmp:
-        ...     _ = (tmp / "a.txt").write_text("x", encoding="utf-8")
-        ...     _ = (tmp / "sub").mkdir()
-        ...     _ = (tmp / "sub" / "b.txt").write_text("y", encoding="utf-8")
-        ...     sorted(p.name for p in walk_files(tmp))
+        ...     _ = (Path(tmp) / "a.txt").write_text("x", encoding="utf-8")
+        ...     _ = (Path(tmp) / "sub").mkdir()
+        ...     _ = (Path(tmp) / "sub" / "b.txt").write_text("y", encoding="utf-8")
+        ...     sorted(p.name for p in walk_files(Path(tmp)))
         ['a.txt', 'b.txt']
     """
     p = _require_path(path)
     result: List[Path] = []
-    for root, _dirs, files in p.walk():
+    for root, _dirs, files in os.walk(p):
         for name in files:
             result.append(Path(root) / name)
     return sorted(result)

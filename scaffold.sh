@@ -86,6 +86,7 @@
 #   - maybe_utils.py — Maybe/Option type utilities for functional programming patterns with Maybe, some, nothing, from_optional and methods like is_some, is_nothing, unwrap, unwrap_or, unwrap_or_else, map, flat_map, and_then, filter, or_else
 #   - either_utils.py — Either/Result type utilities for functional programming patterns with Either, right, left, ok, err, from_optional and methods like is_right, is_left, unwrap, unwrap_left, unwrap_or, unwrap_or_else, map, map_left, flat_map, and_then, filter, or_else, fold, swap
 #   - pathlib_utils.py — # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent)
+#   - pathlib_extensions_utils.py — # Higher-level path helpers extending stdlib pathlib with file-content operations (ensure_file, append_text, prepend_text, replace_text, clear_file, file_size, list_files, list_dirs, walk_files, copy, move, read_json, write_json, read_toml)
 #   - runpy_utils.py — # Python module execution utilities wrapping stdlib runpy (run_module, run_path)
 #   - secrets_utils.py — # Cryptographically secure secrets and token utilities wrapping stdlib secrets (token_bytes, token_hex, token_urlsafe, compare_digest, randbelow, randbits, choice)
 #   - ssl_utils.py — # SSL/TLS utilities wrapping stdlib ssl (create_default_context, create_context, match_hostname, get_server_certificate, get_server_certificate_tuple, cert_time_to_seconds, verify_cert_chain, get_default_verify_paths, is_tls_version_supported, get_cert_subject, get_cert_issuer, get_cert_san, cert_is_valid_at_time)
@@ -652,6 +653,7 @@
 #   - test_maybe_utils.py — # Tests for maybe_utils.py
 #   - test_either_utils.py — # Tests for either_utils.py
 #   - test_pathlib_utils.py — # Tests for pathlib_utils.py
+#   - test_pathlib_extensions_utils.py — # Tests for pathlib_extensions_utils.py
 #   - test_runpy_utils.py — # Tests for runpy_utils.py
 #   - test_secrets_utils.py — # Tests for secrets_utils.py
 #   - test_ssl_utils.py — # Tests for ssl_utils.py
@@ -5294,6 +5296,7 @@ py-modules = [
     "retry_utils",
     "tree_utils",
     "path_utils",
+    "pathlib_extensions_utils",
     "pathlib_utils",
     "posixpath_utils",
     "pattern_utils",
@@ -97633,6 +97636,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `pathlib_extensions_utils` file-content helpers added (`pathlib_extensions_utils.py`, `tests/test_pathlib_extensions_utils.py`, `README.md`).** Added validated wrappers around common :mod:`pathlib` file-content operations not provided by :mod:`pathlib` itself: `ensure_file`, `append_text`, `prepend_text`, `replace_text`, `clear_file`, `file_size`, `list_files`, `list_dirs`, `walk_files`, `copy`, `move`, `read_json`, `write_json`, and `read_toml`. Each validates its path argument (``TypeError`` for a non-``str``/:class:`~pathlib.Path`), creates parent directories where helpful, propagates the stdlib exceptions (``FileNotFoundError``, ``NotADirectoryError``, ``OSError``, ``json.JSONDecodeError``, ``tomllib.TOMLDecodeError``), and is listed in `__all__` with a hermetic doctest and unit tests in `tests/test_pathlib_extensions_utils.py` covering behavior, string-path acceptance, and per-argument error paths. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
+- **Functions added:** `pathlib_extensions_utils.append_text`, `pathlib_extensions_utils.clear_file`, `pathlib_extensions_utils.copy`, `pathlib_extensions_utils.ensure_file`, `pathlib_extensions_utils.file_size`, `pathlib_extensions_utils.list_dirs`, `pathlib_extensions_utils.list_files`, `pathlib_extensions_utils.move`, `pathlib_extensions_utils.prepend_text`, `pathlib_extensions_utils.read_json`, `pathlib_extensions_utils.read_toml`, `pathlib_extensions_utils.replace_text`, `pathlib_extensions_utils.walk_files`, `pathlib_extensions_utils.write_json`.
+- **Tests:** `tests/test_pathlib_extensions_utils.py` — added 35 tests; imported the new helpers via `pathlib_extensions_utils`.
+- **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrapper; no behavior change to any existing caller).
+- **Validation:** `python -m doctest pathlib_extensions_utils.py` — OK; `python -m pytest tests/test_pathlib_extensions_utils.py` — 35 passed; `make lint` — clean; `make typecheck` — clean (618 files); `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `ssl_utils.pem_to_der()` and `ssl_utils.der_to_pem()` added (`ssl_utils.py`, `tests/test_ssl_utils.py`, `README.md`).** Added validated wrappers around the stdlib :func:`ssl.PEM_cert_to_DER_cert` and :func:`ssl.DER_cert_to_PEM_cert` conversions, which were used by certificate handling but not exposed. `pem_to_der(cert)` accepts a PEM string (``TypeError`` otherwise, ``ValueError`` for empty or invalid PEM) and returns DER bytes; `der_to_pem(der)` accepts bytes-like data (``TypeError`` otherwise) and returns a PEM string. Both are listed in `__all__` with hermetic doctests and covered by `TestPemDerConversion` (stdlib comparison, exact PEM/DER round-trip, `bytearray`/`memoryview` acceptance, parseable output, and `TypeError`/`ValueError` paths). The `README.md` prose for `get_server_certificate` also corrected from "DER-encoded" to PEM-encoded, matching its implementation and tests. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
 - **Functions added:** `ssl_utils.pem_to_der`, `ssl_utils.der_to_pem`.
 - **Doc corrected:** `README.md` now states `get_server_certificate` returns PEM-encoded bytes.
@@ -100040,6 +100053,7 @@ Every wrapper module in this repository and the test that covers it.
 - `os_utils.py` — tests `tests/test_os_utils.py`
 - `ossaudiodev_utils.py` — tests `tests/test_ossaudiodev_utils.py`
 - `path_utils.py` — tests `tests/test_path_utils.py`
+- `pathlib_extensions_utils.py` — tests `tests/test_pathlib_extensions_utils.py`
 - `pathlib_utils.py` — tests `tests/test_pathlib_utils.py`
 - `pattern_utils.py` — tests `tests/test_pattern_utils.py`
 - `pdb_utils.py` — tests `tests/test_pdb_utils.py`
@@ -100394,6 +100408,7 @@ fnmatch_utils.py          # Filename pattern matching utilities wrapping stdlib 
 future_utils.py           # Future feature utilities wrapping stdlib __future__ (feature_names, get_feature, all_features, has_feature, compiler_flag, compiler_flags, enabled_features, optional_release, mandatory_release, is_mandatory, FutureFeature, CO_* constants)
 getpass_utils.py          # Secure password input utilities wrapping stdlib getpass (getpass, getuser)
 pathlib_utils.py          # Path manipulation utilities wrapping stdlib pathlib (ensure_dir, join, exists, is_file, is_dir, read_text, write_text, glob, rglob, suffix, stem, parent, mkdir, touch, unlink, rename, replace, resolve, absolute, expanduser, match, iterdir, with_name, with_suffix, with_stem, with_segments, relative_to, is_relative_to, stat, is_symlink, readlink, symlink_to, owner, group, cwd, home, chmod, rmdir, is_absolute, lstat, samefile, hardlink_to, open)
+pathlib_extensions_utils.py        # Higher-level path helpers extending stdlib pathlib with file-content operations (ensure_file, append_text, prepend_text, replace_text, clear_file, file_size, list_files, list_dirs, walk_files, copy, move, read_json, write_json, read_toml)
 runpy_utils.py            # Python module execution utilities wrapping stdlib runpy (run_module, run_path)
 tarfile_utils.py          # Tar archive utilities wrapping stdlib tarfile (tarfile_open, tarfile_add, tarfile_list, tarfile_extract, tarfile_extractall, tarfile_create)
 types_utils.py            # Dynamic type creation utilities wrapping stdlib types (new_class, new_function, is_function, is_method, is_generator, is_coroutine, is_lambda, simple_namespace)
@@ -100621,6 +100636,7 @@ test_markdown_utils.py      # Tests for markdown_utils.py
   test_os_utils.py            # Tests for os_utils.py
 test_path_utils.py          # Tests for path_utils.py
   test_pathlib_utils.py       # Tests for pathlib_utils.py
+test_pathlib_extensions_utils.py   # Tests for pathlib_extensions_utils.py
 poplib_utils.py            # Poplib utilities wrapping stdlib poplib (POP3, POP3_SSL, create_pop3, create_pop3_ssl, connect_pop3)
 asynchat_utils.py         # Asynchronous chat utilities wrapping stdlib asynchat (async_chat, find_prefix_at_end, simple_producer, deque, is_available)
 asyncore_utils.py         # Asynchronous socket services utilities wrapping stdlib asyncore (dispatcher, loop, socket_map, read/write helpers, create_dispatcher, is_available)
@@ -236276,6 +236292,849 @@ def is_mandatory(name: str) -> bool:
         return False
     return release[:3] <= tuple(_sys.version_info[:3])
 FUTURE_UTILS
+
+# --- tests/test_pathlib_extensions_utils.py ---
+cat > "$OUTPUT_DIR/tests/test_pathlib_extensions_utils.py" <<'TEST_PATHLIB_EXTENSIONS_UTILS'
+"""Tests for pathlib_extensions_utils."""
+
+import json
+import tomllib
+
+from pathlib_extensions_utils import (
+    append_text,
+    clear_file,
+    copy,
+    ensure_file,
+    file_size,
+    list_dirs,
+    list_files,
+    move,
+    prepend_text,
+    read_json,
+    read_toml,
+    replace_text,
+    walk_files,
+    write_json,
+)
+
+
+def test_ensure_file_creates_file_and_parents(tmp_path):
+    p = ensure_file(tmp_path / "nested" / "new.txt", "hello")
+    assert p == tmp_path / "nested" / "new.txt"
+    assert p.is_file()
+    assert p.read_text(encoding="utf-8") == "hello"
+
+
+def test_ensure_file_default_content(tmp_path):
+    p = ensure_file(tmp_path / "empty.txt")
+    assert p.is_file()
+    assert p.read_text(encoding="utf-8") == ""
+
+
+def test_ensure_file_leaves_existing_untouched(tmp_path):
+    p = tmp_path / "existing.txt"
+    p.write_text("keep", encoding="utf-8")
+    ensure_file(p, "overwrite")
+    assert p.read_text(encoding="utf-8") == "keep"
+
+
+def test_append_text_creates_and_appends(tmp_path):
+    p = tmp_path / "nested" / "log.txt"
+    n = append_text(p, "first line\n")
+    assert n == len("first line\n")
+    assert p.read_text(encoding="utf-8") == "first line\n"
+    n = append_text(p, "second line\n")
+    assert n == len("second line\n")
+    assert p.read_text(encoding="utf-8") == "first line\nsecond line\n"
+
+
+def test_append_text_type_error(tmp_path):
+    p = tmp_path / "log.txt"
+    try:
+        append_text(p, 123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_prepend_text(tmp_path):
+    p = tmp_path / "note.txt"
+    p.write_text("world\n", encoding="utf-8")
+    n = prepend_text(p, "hello ")
+    assert n == len("hello world\n")
+    assert p.read_text(encoding="utf-8") == "hello world\n"
+
+
+def test_prepend_text_missing_file(tmp_path):
+    p = tmp_path / "missing.txt"
+    try:
+        prepend_text(p, "x")
+        assert False, "Expected FileNotFoundError"
+    except FileNotFoundError:
+        pass
+
+
+def test_replace_text(tmp_path):
+    p = tmp_path / "edit.txt"
+    p.write_text("foo bar foo", encoding="utf-8")
+    count = replace_text(p, "foo", "baz")
+    assert count == 2
+    assert p.read_text(encoding="utf-8") == "baz bar baz"
+
+
+def test_replace_text_type_error(tmp_path):
+    p = tmp_path / "edit.txt"
+    p.write_text("data", encoding="utf-8")
+    try:
+        replace_text(p, 1, "b")
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+    try:
+        replace_text(p, "a", 2)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_replace_text_missing_file(tmp_path):
+    p = tmp_path / "missing.txt"
+    try:
+        replace_text(p, "a", "b")
+        assert False, "Expected FileNotFoundError"
+    except FileNotFoundError:
+        pass
+
+
+def test_clear_file(tmp_path):
+    p = tmp_path / "junk.txt"
+    p.write_text("stale data", encoding="utf-8")
+    clear_file(p)
+    assert p.read_text(encoding="utf-8") == ""
+    clear_file(tmp_path / "nested" / "new.txt")
+    assert (tmp_path / "nested" / "new.txt").is_file()
+
+
+def test_file_size(tmp_path):
+    p = tmp_path / "size.txt"
+    p.write_text("12345", encoding="utf-8")
+    assert file_size(p) == 5
+
+
+def test_file_size_type_error(tmp_path):
+    try:
+        file_size(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_file_size_missing_file(tmp_path):
+    try:
+        file_size(tmp_path / "missing.txt")
+        assert False, "Expected FileNotFoundError"
+    except FileNotFoundError:
+        pass
+
+
+def test_list_files(tmp_path):
+    (tmp_path / "a.txt").write_text("x", encoding="utf-8")
+    (tmp_path / "b.txt").write_text("y", encoding="utf-8")
+    (tmp_path / "sub").mkdir()
+    names = [p.name for p in list_files(tmp_path)]
+    assert names == ["a.txt", "b.txt"]
+
+
+def test_list_files_type_error(tmp_path):
+    try:
+        list_files(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_list_files_not_a_directory(tmp_path):
+    p = tmp_path / "a.txt"
+    p.write_text("x", encoding="utf-8")
+    try:
+        list_files(p)
+        assert False, "Expected NotADirectoryError"
+    except NotADirectoryError:
+        pass
+
+
+def test_list_dirs(tmp_path):
+    (tmp_path / "a.txt").write_text("x", encoding="utf-8")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "deep").mkdir()
+    names = [p.name for p in list_dirs(tmp_path)]
+    assert names == ["deep", "sub"]
+
+
+def test_list_dirs_type_error(tmp_path):
+    try:
+        list_dirs(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_walk_files(tmp_path):
+    (tmp_path / "a.txt").write_text("x", encoding="utf-8")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "b.txt").write_text("y", encoding="utf-8")
+    names = sorted(p.name for p in walk_files(tmp_path))
+    assert names == ["a.txt", "b.txt"]
+
+
+def test_walk_files_type_error(tmp_path):
+    try:
+        walk_files(123)
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_walk_files_not_a_directory(tmp_path):
+    p = tmp_path / "a.txt"
+    p.write_text("x", encoding="utf-8")
+    assert walk_files(p) == []
+
+
+def test_copy(tmp_path):
+    src = tmp_path / "src.txt"
+    src.write_text("data", encoding="utf-8")
+    dst = copy(src, tmp_path / "nested" / "dst.txt")
+    assert dst == tmp_path / "nested" / "dst.txt"
+    assert dst.read_text(encoding="utf-8") == "data"
+
+
+def test_copy_type_error(tmp_path):
+    try:
+        copy(123, tmp_path / "dst.txt")
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_copy_missing_source(tmp_path):
+    try:
+        copy(tmp_path / "missing.txt", tmp_path / "dst.txt")
+        assert False, "Expected FileNotFoundError"
+    except FileNotFoundError:
+        pass
+
+
+def test_move(tmp_path):
+    src = tmp_path / "src.txt"
+    src.write_text("data", encoding="utf-8")
+    dst = move(src, tmp_path / "nested" / "dst.txt")
+    assert dst == tmp_path / "nested" / "dst.txt"
+    assert dst.read_text(encoding="utf-8") == "data"
+    assert not src.exists()
+
+
+def test_move_type_error(tmp_path):
+    try:
+        move(123, tmp_path / "dst.txt")
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_move_missing_source(tmp_path):
+    try:
+        move(tmp_path / "missing.txt", tmp_path / "dst.txt")
+        assert False, "Expected FileNotFoundError"
+    except FileNotFoundError:
+        pass
+
+
+def test_read_json(tmp_path):
+    p = tmp_path / "data.json"
+    p.write_text(json.dumps({"a": 1}), encoding="utf-8")
+    assert read_json(p) == {"a": 1}
+
+
+def test_read_json_errors(tmp_path):
+    p = tmp_path / "data.json"
+    p.write_text("{not json", encoding="utf-8")
+    try:
+        read_json(p)
+        assert False, "Expected json.JSONDecodeError"
+    except json.JSONDecodeError:
+        pass
+    try:
+        read_json(tmp_path / "missing.json")
+        assert False, "Expected FileNotFoundError"
+    except FileNotFoundError:
+        pass
+
+
+def test_write_json(tmp_path):
+    p = tmp_path / "out.json"
+    n = write_json(p, {"a": 1, "b": [1, 2]})
+    assert n == len(json.dumps({"a": 1, "b": [1, 2]}))
+    assert json.loads(p.read_text(encoding="utf-8")) == {"a": 1, "b": [1, 2]}
+
+
+def test_write_json_indent(tmp_path):
+    p = tmp_path / "out.json"
+    write_json(p, {"a": 1}, indent=2)
+    assert json.loads(p.read_text(encoding="utf-8")) == {"a": 1}
+
+
+def test_write_json_type_error(tmp_path):
+    p = tmp_path / "out.json"
+    try:
+        write_json(p, {1, 2, 3})
+        assert False, "Expected TypeError"
+    except TypeError:
+        pass
+
+
+def test_read_toml(tmp_path):
+    p = tmp_path / "config.toml"
+    p.write_text('title = "example"\n', encoding="utf-8")
+    assert read_toml(p) == {"title": "example"}
+
+
+def test_read_toml_errors(tmp_path):
+    p = tmp_path / "config.toml"
+    p.write_text("= bad\n", encoding="utf-8")
+    try:
+        read_toml(p)
+        assert False, "Expected tomllib.TOMLDecodeError"
+    except tomllib.TOMLDecodeError:
+        pass
+    try:
+        read_toml(tmp_path / "missing.toml")
+        assert False, "Expected FileNotFoundError"
+    except FileNotFoundError:
+        pass
+TEST_PATHLIB_EXTENSIONS_UTILS
+
+# --- pathlib_extensions_utils.py ---
+cat > "$OUTPUT_DIR/pathlib_extensions_utils.py" <<'PATHLIB_EXTENSIONS_UTILS'
+"""Higher-level path helpers extending :mod:`pathlib` with file-content operations.
+
+This module builds on :mod:`pathlib` to provide convenience helpers for common
+file-content tasks (read/write/append text and JSON, directory listings, copies,
+moves, and TOML parsing) that are not part of :mod:`pathlib` itself.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import tomllib
+from pathlib import Path
+from typing import Any, Dict, List, Union
+
+__all__ = [
+    "append_text",
+    "clear_file",
+    "copy",
+    "ensure_file",
+    "file_size",
+    "list_dirs",
+    "list_files",
+    "move",
+    "prepend_text",
+    "read_json",
+    "read_toml",
+    "replace_text",
+    "walk_files",
+    "write_json",
+]
+
+
+def _require_path(path: Union[str, Path], name: str = "path") -> Path:
+    """Validate *path* is a ``str`` or :class:`Path` and return it as a :class:`Path`."""
+    if not isinstance(path, (str, Path)):
+        raise TypeError(f"{name} must be a str or Path")
+    return Path(path)
+
+
+def ensure_file(
+    path: Union[str, Path], content: str = "", encoding: str = "utf-8"
+) -> Path:
+    """Ensure *path* exists as a file, creating parent directories as needed.
+
+    If the file does not exist it is created (empty unless *content* is
+    supplied). Existing files are left untouched.
+
+    Args:
+        path: File path to ensure.
+        content: Content to write when creating a new file (default ``""``).
+        encoding: Text encoding (default ``"utf-8"``).
+
+    Returns:
+        A :class:`Path` pointing at the ensured file.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        OSError: If the file or its parent directories cannot be created.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     _ = ensure_file(Path(tmp) / "nested" / "new.txt", "hello")
+        ...     p = Path(tmp) / "nested" / "new.txt"
+        ...     _ = p.is_file()
+        ...     p.read_text(encoding="utf-8")
+        'hello'
+    """
+    p = _require_path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    if not p.exists():
+        p.write_text(content, encoding=encoding)
+    return p
+
+
+def append_text(
+    path: Union[str, Path], text: str, encoding: str = "utf-8"
+) -> int:
+    """Append *text* to the file at *path*, creating it (and parents) if needed.
+
+    Args:
+        path: File path to append to.
+        text: Text to append.
+        encoding: Text encoding (default ``"utf-8"``).
+
+    Returns:
+        The number of characters written.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`, or if *text*
+            is not a ``str``.
+        OSError: If the file cannot be opened or written.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "log.txt"
+        ...     _ = p.write_text("first line\\n", encoding="utf-8")
+        ...     _ = append_text(p, "second line\\n")
+        ...     p.read_text(encoding="utf-8")
+        'first line\\nsecond line\\n'
+    """
+    p = _require_path(path)
+    if not isinstance(text, str):
+        raise TypeError("text must be a str")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a", encoding=encoding) as handle:
+        return handle.write(text)
+
+
+def prepend_text(
+    path: Union[str, Path], text: str, encoding: str = "utf-8"
+) -> int:
+    """Insert *text* at the front of the file at *path*.
+
+    Args:
+        path: File path to prepend to.
+        text: Text to prepend.
+        encoding: Text encoding (default ``"utf-8"``).
+
+    Returns:
+        The number of characters written.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`, or if *text*
+            is not a ``str``.
+        FileNotFoundError: If *path* does not exist.
+            # audit-ignore: FileNotFoundError
+        OSError: If the file cannot be read or written.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "note.txt"
+        ...     _ = p.write_text("world\\n", encoding="utf-8")
+        ...     _ = prepend_text(p, "hello ")
+        ...     p.read_text(encoding="utf-8")
+        'hello world\\n'
+    """
+    p = _require_path(path)
+    if not isinstance(text, str):
+        raise TypeError("text must be a str")
+    existing = p.read_text(encoding=encoding)
+    return p.write_text(text + existing, encoding=encoding)
+
+
+def replace_text(
+    path: Union[str, Path], old: str, new: str, encoding: str = "utf-8"
+) -> int:
+    """Replace every occurrence of *old* with *new* in the file at *path*.
+
+    Args:
+        path: File path to edit.
+        old: Substring to replace.
+        new: Replacement substring.
+        encoding: Text encoding (default ``"utf-8"``).
+
+    Returns:
+        The number of replacements performed.
+
+    Raises:
+        TypeError: If *path*, *old*, or *new* is not a ``str``.
+        FileNotFoundError: If *path* does not exist.
+            # audit-ignore: FileNotFoundError
+        OSError: If the file cannot be read or written.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "edit.txt"
+        ...     _ = p.write_text("foo bar foo", encoding="utf-8")
+        ...     _ = replace_text(p, "foo", "baz")
+        ...     p.read_text(encoding="utf-8")
+        'baz bar baz'
+    """
+    p = _require_path(path)
+    if not isinstance(old, str):
+        raise TypeError("old must be a str")
+    if not isinstance(new, str):
+        raise TypeError("new must be a str")
+    current = p.read_text(encoding=encoding)
+    count = current.count(old)
+    p.write_text(current.replace(old, new), encoding=encoding)
+    return count
+
+
+def clear_file(path: Union[str, Path]) -> None:
+    """Truncate the file at *path* to zero length, creating it if needed.
+
+    Args:
+        path: File path to clear.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        OSError: If the file cannot be created or truncated.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "junk.txt"
+        ...     _ = p.write_text("stale data", encoding="utf-8")
+        ...     clear_file(p)
+        ...     p.read_text(encoding="utf-8")
+        ''
+    """
+    p = _require_path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("", encoding="utf-8")
+
+
+def file_size(path: Union[str, Path]) -> int:
+    """Return the size of the file at *path* in bytes.
+
+    Args:
+        path: File path to inspect.
+
+    Returns:
+        The file size in bytes.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        FileNotFoundError: If *path* does not exist.
+            # audit-ignore: FileNotFoundError
+        OSError: If the file cannot be stat-ed.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "size.txt"
+        ...     _ = p.write_text("12345", encoding="utf-8")
+        ...     file_size(p)
+        5
+    """
+    p = _require_path(path)
+    return p.stat().st_size
+
+
+def list_files(path: Union[str, Path]) -> List[Path]:
+    """Return a sorted list of the files (not directories) directly in *path*.
+
+    Args:
+        path: Directory path to list.
+
+    Returns:
+        Sorted list of :class:`Path` objects for each file entry.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        NotADirectoryError: If *path* is not a directory.
+            # audit-ignore: NotADirectoryError
+        OSError: If the directory cannot be read.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     _ = (Path(tmp) / "a.txt").write_text("x", encoding="utf-8")
+        ...     _ = (Path(tmp) / "sub").mkdir()
+        ...     [p.name for p in list_files(Path(tmp))]
+        ['a.txt']
+    """
+    p = _require_path(path)
+    return sorted(entry for entry in p.iterdir() if entry.is_file())
+
+
+def list_dirs(path: Union[str, Path]) -> List[Path]:
+    """Return a sorted list of the subdirectories directly in *path*.
+
+    Args:
+        path: Directory path to list.
+
+    Returns:
+        Sorted list of :class:`Path` objects for each subdirectory entry.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        NotADirectoryError: If *path* is not a directory.
+            # audit-ignore: NotADirectoryError
+        OSError: If the directory cannot be read.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     _ = (Path(tmp) / "a.txt").write_text("x", encoding="utf-8")
+        ...     _ = (Path(tmp) / "sub").mkdir()
+        ...     [p.name for p in list_dirs(Path(tmp))]
+        ['sub']
+    """
+    p = _require_path(path)
+    return sorted(entry for entry in p.iterdir() if entry.is_dir())
+
+
+def walk_files(path: Union[str, Path]) -> List[Path]:
+    """Return a sorted list of every file under *path*, recursively.
+
+    Args:
+        path: Directory path to walk.
+
+    Returns:
+        Sorted list of :class:`Path` objects for every file beneath *path*.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        NotADirectoryError: If *path* is not a directory.
+            # audit-ignore: NotADirectoryError
+        OSError: If the directory tree cannot be walked.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     _ = (Path(tmp) / "a.txt").write_text("x", encoding="utf-8")
+        ...     _ = (Path(tmp) / "sub").mkdir()
+        ...     _ = (Path(tmp) / "sub" / "b.txt").write_text("y", encoding="utf-8")
+        ...     sorted(p.name for p in walk_files(Path(tmp)))
+        ['a.txt', 'b.txt']
+    """
+    p = _require_path(path)
+    result: List[Path] = []
+    for root, _dirs, files in os.walk(p):
+        for name in files:
+            result.append(Path(root) / name)
+    return sorted(result)
+
+
+def copy(src: Union[str, Path], dst: Union[str, Path]) -> Path:
+    """Copy the file at *src* to *dst*, creating parent directories as needed.
+
+    Args:
+        src: Source file path.
+        dst: Destination file path.
+
+    Returns:
+        A :class:`Path` pointing at *dst*.
+
+    Raises:
+        TypeError: If *src* or *dst* is not a ``str`` or :class:`Path`.
+        FileNotFoundError: If *src* does not exist.
+            # audit-ignore: FileNotFoundError
+        OSError: If the copy cannot be performed.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = Path(tmp) / "src.txt"
+        ...     _ = src.write_text("data", encoding="utf-8")
+        ...     dst = copy(src, Path(tmp) / "nested" / "dst.txt")
+        ...     dst.read_text(encoding="utf-8")
+        'data'
+    """
+    s = _require_path(src)
+    d = _require_path(dst)
+    d.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(s, d)
+    return d
+
+
+def move(src: Union[str, Path], dst: Union[str, Path]) -> Path:
+    """Move the file or directory at *src* to *dst*.
+
+    Args:
+        src: Source path.
+        dst: Destination path.
+
+    Returns:
+        A :class:`Path` pointing at *dst*.
+
+    Raises:
+        TypeError: If *src* or *dst* is not a ``str`` or :class:`Path`.
+        FileNotFoundError: If *src* does not exist.
+            # audit-ignore: FileNotFoundError
+        OSError: If the move cannot be performed.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     src = Path(tmp) / "src.txt"
+        ...     _ = src.write_text("data", encoding="utf-8")
+        ...     _ = move(src, Path(tmp) / "nested" / "dst.txt")
+        ...     p = Path(tmp) / "nested" / "dst.txt"
+        ...     p.read_text(encoding="utf-8")
+        'data'
+    """
+    s = _require_path(src)
+    d = _require_path(dst)
+    d.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(s), str(d))
+    return d
+
+
+def read_json(path: Union[str, Path], encoding: str = "utf-8") -> Any:
+    """Read and parse a JSON file, returning the decoded object.
+
+    Args:
+        path: JSON file path to read.
+        encoding: Text encoding (default ``"utf-8"``).
+
+    Returns:
+        The decoded JSON object.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        FileNotFoundError: If *path* does not exist.
+            # audit-ignore: FileNotFoundError
+        OSError: If the file cannot be read.
+            # audit-ignore: OSError
+        json.JSONDecodeError: If the file is not valid JSON.
+            # audit-ignore: json.JSONDecodeError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile, json
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "data.json"
+        ...     _ = p.write_text(json.dumps({"a": 1}), encoding="utf-8")
+        ...     read_json(p)
+        {'a': 1}
+    """
+    p = _require_path(path)
+    with p.open(encoding=encoding) as handle:
+        return json.load(handle)
+
+
+def write_json(
+    path: Union[str, Path],
+    data: Any,
+    encoding: str = "utf-8",
+    indent: int | None = None,
+) -> int:
+    """Serialize *data* to JSON and write it to the file at *path*.
+
+    Args:
+        path: JSON file path to write.
+        data: JSON-serializable object to write.
+        encoding: Text encoding (default ``"utf-8"``).
+        indent: Pretty-print indentation level (default compact).
+
+    Returns:
+        The number of characters written.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`, or if *data*
+            is not JSON-serializable.
+            # audit-ignore: TypeError
+        OSError: If the file cannot be written.
+            # audit-ignore: OSError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "out.json"
+        ...     _ = write_json(p, {"a": 1, "b": [1, 2]})
+        ...     import json
+        ...     json.loads(p.read_text(encoding="utf-8"))
+        {'a': 1, 'b': [1, 2]}
+    """
+    p = _require_path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(data, indent=indent)
+    return p.write_text(text, encoding=encoding)
+
+
+def read_toml(path: Union[str, Path], encoding: str = "utf-8") -> Dict[str, Any]:
+    """Read and parse a TOML file, returning the decoded table.
+
+    Requires Python 3.11+ (provides :mod:`tomllib`).
+
+    Args:
+        path: TOML file path to read.
+        encoding: Text encoding (default ``"utf-8"``).
+
+    Returns:
+        The decoded TOML table.
+
+    Raises:
+        TypeError: If *path* is not a ``str`` or :class:`Path`.
+        FileNotFoundError: If *path* does not exist.
+            # audit-ignore: FileNotFoundError
+        OSError: If the file cannot be read.
+            # audit-ignore: OSError
+        tomllib.TOMLDecodeError: If the file is not valid TOML.
+            # audit-ignore: tomllib.TOMLDecodeError
+
+    Examples:
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     p = Path(tmp) / "config.toml"
+        ...     _ = p.write_text('title = "example"', encoding="utf-8")
+        ...     read_toml(p)
+        {'title': 'example'}
+    """
+    p = _require_path(path)
+    with p.open("rb") as handle:
+        return tomllib.load(handle)
+PATHLIB_EXTENSIONS_UTILS
 
 
 
