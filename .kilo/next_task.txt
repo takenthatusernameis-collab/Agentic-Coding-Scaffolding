@@ -1,1 +1,1 @@
-Run handoff_status then verify_state_delta; no genuine work expected; do not manufacture.
+Run `python tools/handoff_status.py` then `python tools/verify_state_delta.py --probe`; HEAD `30b79fb9`, verified checkpoint `3aae382a`, cheap battery green, no genuine gap — do not manufacture work.
