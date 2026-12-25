@@ -93815,6 +93815,8 @@ The following modules and their tests are included:
 - `tests/test_ossaudiodev_utils.py` —
 - `path_utils.py` —
 - `tests/test_path_utils.py` —
+- `pathlib_extensions_utils.py` —
+- `tests/test_pathlib_extensions_utils.py` —
 - `pathlib_utils.py` —
 - `tests/test_pathlib_utils.py` —
 - `pattern_utils.py` —
