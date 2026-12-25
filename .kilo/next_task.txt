@@ -1,1 +1,1 @@
-Next task: add pathlib_extensions_utils.py with tests; run make test-full/lint/typecheck.
+Next task: verify foundation remains solid (`python tools/handoff_status.py` rc=0, `python tools/verify_state_delta.py --probe` clean, `python tools/refresh_scaffold.py --check` in sync, guard suite `python -m unittest tests.test_public_api tests.test_scaffold_sync tests.test_doctests tests.test_handoff_status` 292 OK); no source changes expected unless a genuine gap appears.
