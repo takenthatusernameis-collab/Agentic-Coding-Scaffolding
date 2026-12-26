@@ -11,7 +11,10 @@ Checks performed on ``.kilo/next_task.md``:
 * a ``## Current-state quick card`` section exists;
 * there is exactly one ``## Next task`` section and it is the last section in
   the file (nothing but blank lines may follow it);
-* no two session sections share a header or a verified HEAD.
+* no two session sections share a header or a verified HEAD;
+* the quick card's `git diff --stat` range ends at the quick-card HEAD or
+  the current HEAD, catching a refresh that swaps only the HEAD hash and
+  leaves the diff range from an older commit.
 
 It also validates the JSON checkpoint written by
 ``tools/verify_state_delta.py``: ``head`` must be a non-empty string and the
@@ -44,6 +47,9 @@ NEXT_TASK = re.compile(r"^## Next task\b", re.M)
 SESSION = re.compile(r"^## This session\b", re.M)
 HEAD = re.compile(r"HEAD\s+`?([0-9a-f]{7,40})`?")
 QUICK_CARD_HEAD = re.compile(r"HEAD at session start\s+`?([0-9a-f]{7,40})`?")
+DIFF_RANGE = re.compile(
+    r"git diff --stat\s+`?([0-9a-f]{7,40})`?\s+`?([0-9a-f]{7,40})`?"
+)
 
 
 def _blocks(text: str) -> list[tuple[str, str]]:
@@ -148,10 +154,12 @@ def check(
         problems.append("quick card does not record 'HEAD at session start'")
     else:
         quick_head = None
+        quick_body = ""
         for heading, body in blocks:
             if QUICK_CARD.match(heading):
                 match = QUICK_CARD_HEAD.search(body)
                 quick_head = match.group(1) if match else None
+                quick_body = body
                 break
         if quick_head and current_head:
             allowed = [current_head]
@@ -164,6 +172,16 @@ def check(
                     f"`{parent_head or 'none'}`; expected the current HEAD "
                     "or its first parent)"
                 )
+            range_match = DIFF_RANGE.search(quick_body)
+            if range_match:
+                range_end = range_match.group(2)
+                range_allowed = [quick_head, current_head]
+                if not any(_same_commit(range_end, head) for head in range_allowed):
+                    problems.append(
+                        f"quick card diff range ends at `{range_end}` but the "
+                        f"quick card HEAD is `{quick_head}` (current HEAD "
+                        f"`{current_head}`); stale refresh"
+                    )
 
     problems.extend(_marker_problems(marker))
     return problems

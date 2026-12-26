@@ -36,10 +36,11 @@ def write_handoff(
     heads: list[str] | None = None,
     descriptors: list[str] | None = None,
     quick_head: str = "abc1234",
+    quick_note: str = "",
 ) -> None:
     parts = [
         "## Current-state quick card (read first)\n",
-        f"- HEAD at session start `{quick_head}`.\n",
+        f"- HEAD at session start `{quick_head}`.{quick_note}\n",
     ]
     for index in range(sessions):
         head = heads[index] if heads else f"abc123{index}"
@@ -172,6 +173,52 @@ class HandoffStatusTests(unittest.TestCase):
             self.assertTrue(
                 any("quick card HEAD" in problem and "stale" in problem for problem in problems),
                 problems,
+            )
+
+    def test_quick_card_diff_range_mismatch_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_handoff(
+                handoff,
+                quick_head="abc1234",
+                quick_note=" `git diff --stat 1111111 2222222` touches files.",
+            )
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            problems = check(
+                handoff,
+                marker,
+                current_head="def5678",
+                parent_head="9999999",
+            )
+            self.assertTrue(
+                any(
+                    "diff range ends at" in problem and "stale refresh" in problem
+                    for problem in problems
+                ),
+                problems,
+            )
+
+    def test_quick_card_diff_range_matching_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_handoff(
+                handoff,
+                quick_head="abc1234",
+                quick_note=" `git diff --stat 1111111 abc1234` touches files.",
+            )
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            self.assertEqual(
+                check(
+                    handoff,
+                    marker,
+                    current_head="def5678",
+                    parent_head="abc1234",
+                ),
+                [],
             )
 
     def test_invalid_marker_is_rejected(self) -> None:
