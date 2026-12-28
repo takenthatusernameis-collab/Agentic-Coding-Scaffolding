@@ -31,7 +31,7 @@ A quick card older than the first parent is reported as a stale refresh, since
 it can send the next agent to a task from an older HEAD.
 
 Usage:
-    python tools/handoff_status.py [--file PATH] [--marker PATH]
+    python tools/handoff_status.py [--file PATH] [--marker PATH] [--status PATH]
 """
 
 from __future__ import annotations
@@ -108,22 +108,18 @@ def _same_commit(left: str, right: str) -> bool:
     return left.startswith(right) or right.startswith(left)
 
 
-def check(
-    handoff: Path = DEFAULT_HANDOFF,
-    marker: Path = DEFAULT_MARKER,
-    current_head: str | None = None,
-    parent_head: str | None = None,
-) -> list[str]:
-    """Return a list of human-readable problems; empty means the handoff is current.
+def _quick_card_head(text: str) -> str | None:
+    """Return the quick card's session-start HEAD, or ``None`` when absent."""
+    for heading, body in _blocks(text):
+        if QUICK_CARD.match(heading):
+            match = QUICK_CARD_HEAD.search(body)
+            return match.group(1) if match else None
+    return None
 
-    When ``current_head`` is supplied, the quick card's session-start HEAD must
-    be that commit or its first parent; anything older is a stale refresh.
-    """
+
+def _structural_problems(text: str, label: str = "handoff") -> list[str]:
+    """Return shape problems for a durable handoff/status document."""
     problems: list[str] = []
-    if not handoff.is_file():
-        return [f"handoff missing: {handoff}", *_marker_problems(marker)]
-
-    text = handoff.read_text(encoding="utf-8")
     blocks = _blocks(text)
     headings = [heading for heading, _ in blocks]
 
@@ -143,7 +139,7 @@ def check(
     session_heads = [heading for heading in headings if SESSION.match(heading)]
     if len(session_heads) != len(set(session_heads)):
         duplicates = sorted({h for h in session_heads if session_heads.count(h) > 1})
-        problems.append(f"duplicate session headers: {duplicates}")
+        problems.append(f"duplicate session headers in {label}: {duplicates}")
 
     session_heads_with_sha = [
         match.group(1)
@@ -154,42 +150,106 @@ def check(
         {head for head in session_heads_with_sha if session_heads_with_sha.count(head) > 1}
     )
     if duplicated_heads:
-        problems.append(f"duplicate verified HEADs in handoff: {duplicated_heads}")
+        problems.append(f"duplicate verified HEADs in {label}: {duplicated_heads}")
 
+    return problems
+
+
+def _quick_card_problems(
+    text: str,
+    current_head: str | None,
+    parent_head: str | None,
+    expected_quick_head: str | None = None,
+) -> list[str]:
+    """Return quick-card staleness problems for one durable document.
+
+    When ``expected_quick_head`` is supplied (the secondary status copy), its
+    quick card must also name the same HEAD as the primary handoff.
+    """
+    problems: list[str] = []
     if not re.search(r"HEAD at session start", text):
         problems.append("quick card does not record 'HEAD at session start'")
-    else:
-        quick_head = None
-        quick_body = ""
-        for heading, body in blocks:
-            if QUICK_CARD.match(heading):
-                match = QUICK_CARD_HEAD.search(body)
-                quick_head = match.group(1) if match else None
-                quick_body = body
-                break
-        if quick_head and current_head:
-            allowed = [current_head]
-            if parent_head:
-                allowed.append(parent_head)
-            if not any(_same_commit(quick_head, head) for head in allowed):
-                problems.append(
-                    f"quick card HEAD `{quick_head}` is stale "
-                    f"(current HEAD `{current_head}`, parent "
-                    f"`{parent_head or 'none'}`; expected the current HEAD "
-                    "or its first parent)"
-                )
-            range_match = DIFF_RANGE.search(quick_body)
-            if range_match:
-                range_end = range_match.group(2)
-                range_allowed = [quick_head, current_head]
-                if not any(_same_commit(range_end, head) for head in range_allowed):
-                    problems.append(
-                        f"quick card diff range ends at `{range_end}` but the "
-                        f"quick card HEAD is `{quick_head}` (current HEAD "
-                        f"`{current_head}`); stale refresh"
-                    )
+        return problems
 
+    quick_head = None
+    quick_body = ""
+    for heading, body in _blocks(text):
+        if QUICK_CARD.match(heading):
+            match = QUICK_CARD_HEAD.search(body)
+            quick_head = match.group(1) if match else None
+            quick_body = body
+            break
+
+    if quick_head and current_head:
+        allowed = [current_head]
+        if parent_head:
+            allowed.append(parent_head)
+        if not any(_same_commit(quick_head, head) for head in allowed):
+            problems.append(
+                f"quick card HEAD `{quick_head}` is stale "
+                f"(current HEAD `{current_head}`, parent "
+                f"`{parent_head or 'none'}`; expected the current HEAD "
+                "or its first parent)"
+            )
+        if expected_quick_head and not _same_commit(quick_head, expected_quick_head):
+            problems.append(
+                f"quick card HEAD `{quick_head}` does not match the handoff "
+                f"quick card HEAD `{expected_quick_head}`"
+            )
+        range_match = DIFF_RANGE.search(quick_body)
+        if range_match:
+            range_end = range_match.group(2)
+            range_allowed = [quick_head, current_head]
+            if not any(_same_commit(range_end, head) for head in range_allowed):
+                problems.append(
+                    f"quick card diff range ends at `{range_end}` but the "
+                    f"quick card HEAD is `{quick_head}` (current HEAD "
+                    f"`{current_head}`); stale refresh"
+                )
+    return problems
+
+
+def check(
+    handoff: Path = DEFAULT_HANDOFF,
+    marker: Path = DEFAULT_MARKER,
+    current_head: str | None = None,
+    parent_head: str | None = None,
+) -> list[str]:
+    """Return a list of human-readable problems; empty means the handoff is current.
+
+    When ``current_head`` is supplied, the quick card's session-start HEAD must
+    be that commit or its first parent; anything older is a stale refresh.
+    """
+    problems: list[str] = []
+    if not handoff.is_file():
+        return [f"handoff missing: {handoff}", *_marker_problems(marker)]
+
+    text = handoff.read_text(encoding="utf-8")
+    problems.extend(_structural_problems(text))
+    problems.extend(_quick_card_problems(text, current_head, parent_head))
     problems.extend(_marker_problems(marker))
+    return problems
+
+
+def check_status(
+    status: Path = DEFAULT_STATUS,
+    handoff: Path = DEFAULT_HANDOFF,
+    current_head: str | None = None,
+    parent_head: str | None = None,
+) -> list[str]:
+    """Check the secondary durable copy against the primary handoff.
+
+    ``PROJECT_STATUS.md`` is a second durable copy and has historically drifted
+    behind the handoff. Its quick card must name the same HEAD as the handoff
+    (or, when the handoff quick card is unavailable, the current HEAD or its
+    first parent), and its document must have the same single-next-task shape.
+    """
+    if not status.is_file():
+        return [f"status file missing: {status}"]
+    text = status.read_text(encoding="utf-8")
+    problems = _structural_problems(text, label="status file")
+    expected = _quick_card_head(handoff.read_text(encoding="utf-8")) if handoff.is_file() else None
+    problems.extend(_quick_card_problems(text, current_head, parent_head, expected))
     return problems
 
 
@@ -197,11 +257,21 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--file", type=Path, default=DEFAULT_HANDOFF)
     parser.add_argument("--marker", type=Path, default=DEFAULT_MARKER)
+    parser.add_argument(
+        "--status",
+        type=Path,
+        default=DEFAULT_STATUS,
+        help=(
+            "second durable copy to check against the handoff "
+            "(default: PROJECT_STATUS.md)"
+        ),
+    )
     ns = parser.parse_args(argv)
 
     git_head = _git_rev("rev-parse", "HEAD")
     git_parent = _git_rev("rev-parse", "HEAD~1") if git_head else None
     problems = check(ns.file, ns.marker, git_head, git_parent)
+    problems.extend(check_status(ns.status, ns.file, git_head, git_parent))
     handoff_head = ""
     if ns.file.is_file():
         headings = [heading for heading, _ in _blocks(ns.file.read_text(encoding="utf-8"))]

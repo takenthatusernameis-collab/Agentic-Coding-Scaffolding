@@ -7,7 +7,9 @@ the next agent to a stale task from an older HEAD.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import tempfile
 import unittest
@@ -16,18 +18,38 @@ from pathlib import Path
 TOOL = Path(__file__).resolve().parent.parent / "tools" / "handoff_status.py"
 
 
-def load_check():
-    spec = importlib.util.spec_from_file_location("handoff_status", TOOL)
+def load_tool_module():
+    spec = importlib.util.spec_from_file_location("handoff_status_cli", TOOL)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.check
+    return module
+
+
+def load_check():
+    return load_tool_module().check
+
+
+def load_tool():
+    return load_tool_module()
+
+
+check = load_check()
+check_status = load_tool_module().check_status
+
+
+def fake_git(*args: str) -> str | None:
+    if args[:2] == ("rev-parse", "HEAD"):
+        return "def5678"
+    if args[:2] == ("rev-parse", "HEAD~1"):
+        return "abc1234"
+    return None
 
 
 check = load_check()
 
 
-def write_handoff(
+def write_document(
     path: Path,
     *,
     sessions: int = 1,
@@ -67,7 +89,7 @@ class HandoffStatusTests(unittest.TestCase):
             root = Path(tmp)
             handoff = root / "next_task.md"
             marker = root / "last_verified.checkpoint"
-            write_handoff(handoff)
+            write_document(handoff)
             marker.write_text(json.dumps({"head": "abc1234", "full_suite_head": "abc1234"}))
             self.assertEqual(check(handoff, marker), [])
 
@@ -76,7 +98,7 @@ class HandoffStatusTests(unittest.TestCase):
             root = Path(tmp)
             handoff = root / "next_task.md"
             marker = root / "last_verified.checkpoint"
-            write_handoff(handoff, next_tasks=2)
+            write_document(handoff, next_tasks=2)
             marker.write_text(json.dumps({"head": "abc1234"}))
             problems = check(handoff, marker)
             self.assertTrue(
@@ -89,7 +111,7 @@ class HandoffStatusTests(unittest.TestCase):
             root = Path(tmp)
             handoff = root / "next_task.md"
             marker = root / "last_verified.checkpoint"
-            write_handoff(handoff, trailing_session=True)
+            write_document(handoff, trailing_session=True)
             marker.write_text(json.dumps({"head": "abc1234"}))
             problems = check(handoff, marker)
             self.assertTrue(
@@ -102,7 +124,7 @@ class HandoffStatusTests(unittest.TestCase):
             root = Path(tmp)
             handoff = root / "next_task.md"
             marker = root / "last_verified.checkpoint"
-            write_handoff(handoff, sessions=2, heads=["abc1234", "abc1234"])
+            write_document(handoff, sessions=2, heads=["abc1234", "abc1234"])
             marker.write_text(json.dumps({"head": "abc1234"}))
             problems = check(handoff, marker)
             self.assertTrue(
@@ -115,7 +137,7 @@ class HandoffStatusTests(unittest.TestCase):
             root = Path(tmp)
             handoff = root / "next_task.md"
             marker = root / "last_verified.checkpoint"
-            write_handoff(
+            write_document(
                 handoff,
                 sessions=2,
                 heads=["abc1234", "abc1234"],
@@ -133,7 +155,7 @@ class HandoffStatusTests(unittest.TestCase):
             root = Path(tmp)
             handoff = root / "next_task.md"
             marker = root / "last_verified.checkpoint"
-            write_handoff(handoff)
+            write_document(handoff)
             marker.write_text(json.dumps({"head": "abc1234"}))
             self.assertEqual(
                 check(handoff, marker, current_head="abc1234"),
@@ -145,7 +167,7 @@ class HandoffStatusTests(unittest.TestCase):
             root = Path(tmp)
             handoff = root / "next_task.md"
             marker = root / "last_verified.checkpoint"
-            write_handoff(handoff)
+            write_document(handoff)
             marker.write_text(json.dumps({"head": "abc1234"}))
             self.assertEqual(
                 check(
@@ -162,7 +184,7 @@ class HandoffStatusTests(unittest.TestCase):
             root = Path(tmp)
             handoff = root / "next_task.md"
             marker = root / "last_verified.checkpoint"
-            write_handoff(handoff, quick_head="abc1234")
+            write_document(handoff, quick_head="abc1234")
             marker.write_text(json.dumps({"head": "abc1234"}))
             problems = check(
                 handoff,
@@ -180,7 +202,7 @@ class HandoffStatusTests(unittest.TestCase):
             root = Path(tmp)
             handoff = root / "next_task.md"
             marker = root / "last_verified.checkpoint"
-            write_handoff(
+            write_document(
                 handoff,
                 quick_head="abc1234",
                 quick_note=" `git diff --stat 1111111 2222222` touches files.",
@@ -205,7 +227,7 @@ class HandoffStatusTests(unittest.TestCase):
             root = Path(tmp)
             handoff = root / "next_task.md"
             marker = root / "last_verified.checkpoint"
-            write_handoff(
+            write_document(
                 handoff,
                 quick_head="abc1234",
                 quick_note=" `git diff --stat 1111111 abc1234` touches files.",
@@ -226,7 +248,7 @@ class HandoffStatusTests(unittest.TestCase):
             root = Path(tmp)
             handoff = root / "next_task.md"
             marker = root / "last_verified.checkpoint"
-            write_handoff(handoff)
+            write_document(handoff)
             marker.write_text(json.dumps({"full_suite_head": "abc1234"}))
             problems = check(handoff, marker)
             self.assertTrue(any("'head'" in problem for problem in problems), problems)
@@ -240,6 +262,115 @@ class HandoffStatusTests(unittest.TestCase):
             marker.write_text(json.dumps({"head": "abc1234"}))
             problems = check(handoff, marker)
             self.assertTrue(any("quick card" in problem for problem in problems), problems)
+
+    def test_status_quick_card_must_match_handoff(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            status = root / "PROJECT_STATUS.md"
+            marker = root / "last_verified.checkpoint"
+            write_document(handoff, quick_head="abc1234")
+            write_document(status, quick_head="def5678")
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            problems = check_status(
+                status,
+                handoff,
+                current_head="def5678",
+                parent_head="abc1234",
+            )
+            self.assertTrue(
+                any("does not match the handoff" in problem for problem in problems),
+                problems,
+            )
+
+    def test_status_matching_handoff_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            status = root / "PROJECT_STATUS.md"
+            marker = root / "last_verified.checkpoint"
+            write_document(handoff, quick_head="abc1234")
+            write_document(status, quick_head="abc1234")
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            self.assertEqual(
+                check_status(
+                    status,
+                    handoff,
+                    current_head="def5678",
+                    parent_head="abc1234",
+                ),
+                [],
+            )
+
+    def test_missing_status_file_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_document(handoff)
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            problems = check_status(
+                root / "missing.md",
+                handoff,
+                current_head="abc1234",
+                parent_head="abc1234",
+            )
+            self.assertTrue(
+                any("status file missing" in problem for problem in problems),
+                problems,
+            )
+
+    def test_status_duplicate_next_task_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            status = root / "PROJECT_STATUS.md"
+            marker = root / "last_verified.checkpoint"
+            write_document(handoff, quick_head="abc1234")
+            write_document(status, quick_head="abc1234", next_tasks=2)
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            problems = check_status(
+                status,
+                handoff,
+                current_head="def5678",
+                parent_head="abc1234",
+            )
+            self.assertTrue(
+                any("exactly one '## Next task'" in problem for problem in problems),
+                problems,
+            )
+
+    def test_cli_checks_status_by_default(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            status = root / "PROJECT_STATUS.md"
+            marker = root / "last_verified.checkpoint"
+            write_document(handoff, quick_head="abc1234")
+            write_document(status, quick_head="def5678")
+            marker.write_text(json.dumps({"head": "abc1234"}))
+
+            module = load_tool()
+            original = module._git_rev
+
+            module._git_rev = fake_git
+            stderr = io.StringIO()
+            try:
+                with contextlib.redirect_stderr(stderr):
+                    rc = module.main(
+                        [
+                            "--file",
+                            str(handoff),
+                            "--marker",
+                            str(marker),
+                            "--status",
+                            str(status),
+                        ]
+                    )
+            finally:
+                module._git_rev = original
+            self.assertEqual(rc, 1)
+            self.assertIn("does not match the handoff", stderr.getvalue())
 
 
 if __name__ == "__main__":
