@@ -16,6 +16,11 @@ Checks performed on ``.kilo/next_task.md``:
   the current HEAD, catching a refresh that swaps only the HEAD hash and
   leaves the diff range from an older commit.
 
+When ``status`` is supplied (the CLI defaults to ``PROJECT_STATUS.md``), the
+same quick-card/next-task shape is checked there too and its quick-card HEAD
+must match the handoff's, because the status file is a second durable copy
+and has historically drifted behind the handoff.
+
 It also validates the JSON checkpoint written by
 ``tools/verify_state_delta.py``: ``head`` must be a non-empty string and the
 optional ``full_suite_head``, when present, must be a string.
@@ -41,6 +46,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_HANDOFF = ROOT / ".kilo" / "next_task.md"
 DEFAULT_MARKER = ROOT / ".kilo" / "last_verified.checkpoint"
+DEFAULT_STATUS = ROOT / "PROJECT_STATUS.md"
 
 QUICK_CARD = re.compile(r"^## Current-state quick card\b", re.M)
 NEXT_TASK = re.compile(r"^## Next task\b", re.M)
