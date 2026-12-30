@@ -76,7 +76,12 @@ def _blocks(text: str) -> list[tuple[str, str]]:
     return blocks
 
 
-def _marker_problems(marker: Path) -> list[str]:
+def _marker_problems(
+    marker: Path,
+    current_head: str | None = None,
+    parent_head: str | None = None,
+    quick_head: str | None = None,
+) -> list[str]:
     if not marker.is_file():
         return [f"checkpoint missing: {marker}"]
     try:
@@ -88,6 +93,13 @@ def _marker_problems(marker: Path) -> list[str]:
     head = data.get("head")
     if not isinstance(head, str) or not head:
         return ["checkpoint 'head' must be a non-empty string"]
+    allowed = [h for h in (current_head, parent_head, quick_head) if h]
+    if allowed and not any(_same_commit(head, h) for h in allowed):
+        return [
+            f"checkpoint 'head' `{head}` is stale "
+            f"(current HEAD `{current_head or 'none'}`, parent "
+            f"`{parent_head or 'none'}`, quick card `{quick_head or 'none'}`)"
+        ]
     full_suite_head = data.get("full_suite_head")
     if full_suite_head is not None and not isinstance(full_suite_head, str):
         return ["checkpoint 'full_suite_head' must be a string when present"]
@@ -276,7 +288,8 @@ def check(
     problems.extend(_structural_problems(text))
     problems.extend(_quick_card_problems(text, current_head, parent_head))
     problems.extend(_current_state_problems(text, current_head, parent_head, "handoff"))
-    problems.extend(_marker_problems(marker))
+    quick_head = _quick_card_head(text)
+    problems.extend(_marker_problems(marker, current_head, parent_head, quick_head))
     return problems
 
 

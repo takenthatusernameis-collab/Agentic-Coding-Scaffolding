@@ -356,6 +356,71 @@ class HandoffStatusTests(unittest.TestCase):
             problems = check(handoff, marker)
             self.assertTrue(any("'head'" in problem for problem in problems), problems)
 
+    def test_stale_marker_head_is_rejected(self) -> None:
+        # Marker head older than quick card/current/parent HEAD must be rejected.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_document(handoff, quick_head="abc1234")
+            marker.write_text(json.dumps({"head": "9999999"}))
+            problems = check(
+                handoff,
+                marker,
+                current_head="def5678",
+                parent_head="abc1234",
+            )
+            self.assertTrue(
+                any("checkpoint 'head'" in problem and "stale" in problem for problem in problems),
+                problems,
+            )
+
+    def test_marker_head_matching_quick_card_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_document(handoff, quick_head="abc1234")
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            self.assertEqual(
+                check(handoff, marker, current_head="abc1234", parent_head="9999999"),
+                [],
+            )
+
+    def test_marker_head_matching_current_head_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_document(handoff, quick_head="abc1234")
+            marker.write_text(json.dumps({"head": "def5678"}))
+            self.assertEqual(
+                check(handoff, marker, current_head="def5678", parent_head="abc1234"),
+                [],
+            )
+
+    def test_marker_head_matching_parent_head_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_document(handoff, quick_head="abc1234")
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            self.assertEqual(
+                check(handoff, marker, current_head="def5678", parent_head="abc1234"),
+                [],
+            )
+
+    def test_empty_marker_head_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            write_document(handoff, quick_head="abc1234")
+            marker.write_text(json.dumps({"head": ""}))
+            problems = check(handoff, marker)
+            self.assertTrue(any("non-empty string" in problem for problem in problems), problems)
+
     def test_missing_quick_card_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
