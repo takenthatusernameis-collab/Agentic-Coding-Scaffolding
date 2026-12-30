@@ -93,13 +93,20 @@ def _marker_problems(
     head = data.get("head")
     if not isinstance(head, str) or not head:
         return ["checkpoint 'head' must be a non-empty string"]
-    allowed = [h for h in (current_head, parent_head, quick_head) if h]
+    allowed = [h for h in (current_head, parent_head) if h]
     if allowed and not any(_same_commit(head, h) for h in allowed):
         return [
             f"checkpoint 'head' `{head}` is stale "
             f"(current HEAD `{current_head or 'none'}`, parent "
-            f"`{parent_head or 'none'}`, quick card `{quick_head or 'none'}`)"
+            f"`{parent_head or 'none'}`)"
         ]
+    if quick_head and not _same_commit(head, quick_head):
+        quick_allowed = [h for h in (current_head, parent_head) if h]
+        if quick_head and current_head and _same_commit(quick_head, current_head):
+            return [
+                f"checkpoint 'head' `{head}` is stale "
+                f"(quick card HEAD `{quick_head}`)"
+            ]
     full_suite_head = data.get("full_suite_head")
     if full_suite_head is not None and not isinstance(full_suite_head, str):
         return ["checkpoint 'full_suite_head' must be a string when present"]
