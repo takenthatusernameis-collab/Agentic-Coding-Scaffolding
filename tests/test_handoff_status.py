@@ -541,5 +541,47 @@ class HandoffStatusTests(unittest.TestCase):
             self.assertIn("does not match the handoff", stderr.getvalue())
 
 
+    def test_cli_reports_latest_session_head_not_oldest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            status = root / "PROJECT_STATUS.md"
+            marker = root / "last_verified.checkpoint"
+            write_document(
+                handoff,
+                sessions=3,
+                heads=["1111111", "2222222", "abc1234"],
+                quick_head="abc1234",
+            )
+            write_document(status, quick_head="abc1234")
+            marker.write_text(json.dumps({"head": "abc1234"}))
+
+            module = load_tool()
+            original = module._git_rev
+            module._git_rev = fake_git
+            stdout = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(stdout):
+                    rc = module.main(
+                        [
+                            "--file",
+                            str(handoff),
+                            "--marker",
+                            str(marker),
+                            "--status",
+                            str(status),
+                        ]
+                    )
+            finally:
+                module._git_rev = original
+            output = stdout.getvalue()
+            self.assertEqual(rc, 0, output)
+            self.assertIn("quick card HEAD: abc1234", output)
+            self.assertIn("latest session HEAD in handoff: abc1234", output)
+            self.assertNotIn("first HEAD in handoff", output)
+            self.assertNotIn("1111111", output)
+            self.assertNotIn("2222222", output)
+
+
 if __name__ == "__main__":
     unittest.main()

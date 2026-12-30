@@ -336,13 +336,16 @@ def main(argv: list[str] | None = None) -> int:
     git_parent = _git_rev("rev-parse", "HEAD~1") if git_head else None
     problems = check(ns.file, ns.marker, git_head, git_parent)
     problems.extend(check_status(ns.status, ns.file, git_head, git_parent))
-    handoff_head = ""
+    handoff_heads: list[str] = []
     if ns.file.is_file():
         headings = [heading for heading, _ in _blocks(ns.file.read_text(encoding="utf-8"))]
         for heading in headings:
             if SESSION.match(heading) and (match := HEAD.search(heading)):
-                handoff_head = match.group(1)
-                break
+                handoff_heads.append(match.group(1))
+    handoff_head = handoff_heads[-1] if handoff_heads else ""
+    quick_head = None
+    if ns.file.is_file():
+        quick_head = _quick_card_head(ns.file.read_text(encoding="utf-8"))
     if problems:
         for problem in problems:
             print(f"handoff_status: {problem}", file=sys.stderr)
@@ -351,8 +354,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"handoff_status: OK ({ns.file})")
     if git_head:
         print(f"handoff_status: git HEAD: {git_head}")
+    if quick_head:
+        print(f"handoff_status: quick card HEAD: {quick_head}")
     if handoff_head:
-        print(f"handoff_status: first HEAD in handoff: {handoff_head}")
+        print(f"handoff_status: latest session HEAD in handoff: {handoff_head}")
     if ns.marker.is_file():
         try:
             marker_head = json.loads(ns.marker.read_text(encoding="utf-8")).get("head")
