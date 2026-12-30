@@ -14,7 +14,10 @@ Checks performed on ``.kilo/next_task.md``:
 * no two session sections share a header or a verified HEAD;
 * the quick card's `git diff --stat` range ends at the quick-card HEAD or
   the current HEAD, catching a refresh that swaps only the HEAD hash and
-  leaves the diff range from an older commit.
+  leaves the diff range from an older commit;
+* every ``Current state: HEAD is ...`` in the ``## Next task`` body names the
+  current HEAD or its first parent, catching a stale prose value that the
+  quick-card check would miss.
 
 When ``status`` is supplied (the CLI defaults to ``PROJECT_STATUS.md``), the
 same quick-card/next-task shape is checked there too and its quick-card HEAD
@@ -55,6 +58,9 @@ HEAD = re.compile(r"HEAD\s+`?([0-9a-f]{7,40})`?")
 QUICK_CARD_HEAD = re.compile(r"HEAD at session start\s+`?([0-9a-f]{7,40})`?")
 DIFF_RANGE = re.compile(
     r"git diff --stat\s+`?([0-9a-f]{7,40})`?\s+`?([0-9a-f]{7,40})`?"
+)
+CURRENT_STATE_HEAD = re.compile(
+    r"Current state:\s*HEAD is\s+`?([0-9a-f]{7,40})`?"
 )
 
 
@@ -209,6 +215,47 @@ def _quick_card_problems(
     return problems
 
 
+def _next_task_body(text: str) -> str | None:
+    """Return the body of the single ``## Next task`` section, if any."""
+    for heading, body in _blocks(text):
+        if NEXT_TASK.match(heading):
+            return body
+    return None
+
+
+def _current_state_problems(
+    text: str,
+    current_head: str | None,
+    parent_head: str | None,
+    label: str,
+) -> list[str]:
+    """Reject stale ``Current state: HEAD is ...`` values in the next task.
+
+    The quick card and checkpoint are only part of the handoff: the durable
+    next task also restates the current HEAD in its prose. A value that is
+    neither the current HEAD nor its first parent is stale and would send the
+    next agent to an old task, so every occurrence in the next-task body is
+    checked. Historical session entries are deliberately not inspected; only
+    the authoritative next task is.
+    """
+    body = _next_task_body(text)
+    if body is None or current_head is None:
+        return []
+    allowed = [current_head]
+    if parent_head:
+        allowed.append(parent_head)
+    problems: list[str] = []
+    for match in CURRENT_STATE_HEAD.finditer(body):
+        value = match.group(1)
+        if not any(_same_commit(value, head) for head in allowed):
+            problems.append(
+                f"{label} next-task 'Current state: HEAD is {value}' is stale "
+                f"(current HEAD `{current_head}`, parent `{parent_head or 'none'}`; "
+                "expected the current HEAD or its first parent)"
+            )
+    return problems
+
+
 def check(
     handoff: Path = DEFAULT_HANDOFF,
     marker: Path = DEFAULT_MARKER,
@@ -218,7 +265,8 @@ def check(
     """Return a list of human-readable problems; empty means the handoff is current.
 
     When ``current_head`` is supplied, the quick card's session-start HEAD must
-    be that commit or its first parent; anything older is a stale refresh.
+    be that commit or its first parent; anything older is a stale refresh. The
+    next task's prose must likewise name the current HEAD or its first parent.
     """
     problems: list[str] = []
     if not handoff.is_file():
@@ -227,6 +275,7 @@ def check(
     text = handoff.read_text(encoding="utf-8")
     problems.extend(_structural_problems(text))
     problems.extend(_quick_card_problems(text, current_head, parent_head))
+    problems.extend(_current_state_problems(text, current_head, parent_head, "handoff"))
     problems.extend(_marker_problems(marker))
     return problems
 
@@ -250,6 +299,7 @@ def check_status(
     problems = _structural_problems(text, label="status file")
     expected = _quick_card_head(handoff.read_text(encoding="utf-8")) if handoff.is_file() else None
     problems.extend(_quick_card_problems(text, current_head, parent_head, expected))
+    problems.extend(_current_state_problems(text, current_head, parent_head, "status file"))
     return problems
 
 

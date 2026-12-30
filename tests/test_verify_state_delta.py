@@ -12,7 +12,9 @@ marker tests, and the real marker is backed up and restored around the
 
 import fnmatch
 import importlib.util
+import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -504,22 +506,42 @@ class TestMain(unittest.TestCase):
         else:
             verify_state_delta.MARKER.write_text(self._original_marker)
 
-    def test_full_flag_runs_the_battery_and_advances_the_checkpoint(self):
-        # ``--full`` must force the battery and record the current HEAD in the
-        # marker, regardless of what the marker held before. The prior
-        # assertion (that the marker *changed*) was brittle: when the marker
-        # already equalled HEAD, ``--full`` legitimately re-records the same
-        # value and the test failed on a green repository. The battery itself
-        # is stubbed here; its real execution is covered by ``TestCommandLine``.
+    def test_full_flag_runs_the_battery_and_advances_head_only(self):
+        # ``--full`` must force the battery and advance ``head``, but it only
+        # runs the cheap battery, so it must not rewrite ``full_suite_head``:
+        # that value has to name a commit where a real full suite ran. The
+        # prior assertion (that the marker *changed*) was brittle: when the
+        # marker already equalled HEAD, ``--full`` legitimately re-records the
+        # same value and the test failed on a green repository. The battery
+        # itself is stubbed here; its real execution is covered by
+        # ``TestCommandLine`` and the end-to-end test below.
+        old_full_suite_head = "0" * 40
+        verify_state_delta.write_marker(
+            {
+                "head": verify_state_delta.head(),
+                "full_suite_head": old_full_suite_head,
+            }
+        )
         rc = verify_state_delta.main(["--full"])
         self.assertEqual(rc, 0)
         after = verify_state_delta.read_marker()
         self.assertIsNotNone(after)
         self.assertEqual(after["head"], verify_state_delta.head())
-        self.assertEqual(after.get("full_suite_head"), verify_state_delta.head())
+        self.assertEqual(after["full_suite_head"], old_full_suite_head)
+
+    def test_full_flag_does_not_create_full_suite_head(self):
+        # When the marker has no full-suite provenance, --full must not invent
+        # any: it advances head and leaves the checkpoint without the key.
+        verify_state_delta.write_marker({"head": verify_state_delta.head()})
+        rc = verify_state_delta.main(["--full"])
+        self.assertEqual(rc, 0)
+        after = verify_state_delta.read_marker()
+        self.assertIsNotNone(after)
+        self.assertEqual(after["head"], verify_state_delta.head())
+        self.assertNotIn("full_suite_head", after)
 
     def test_record_full_suite_updates_marker_provenance(self):
-        # ``--record-full-suite`` records that a full unittest discover run
+        # --record-full-suite records that a full unittest discover run
         # accompanied verification, even when already verified at HEAD.
         verify_state_delta.write_marker({"head": verify_state_delta.head()})
         rc = verify_state_delta.main(["--record-full-suite"])
@@ -728,6 +750,67 @@ class TestCommandLine(unittest.TestCase):
                 marker.unlink(missing_ok=True)
             else:
                 marker.write_text(original)
+
+
+class TestRecordFullSuiteIntegration(unittest.TestCase):
+    """End-to-end provenance guard for ``--record-full-suite``.
+
+    The flag is an attestation, so the regression test must run a real full
+    suite before recording it. Running the suite inside the suite would
+    recurse, so the nested invocation skips this class via
+    ``KILO_RECORD_FULL_SUITE_NESTED``.
+    """
+
+    def test_record_full_suite_after_real_suite_records_current_head(self) -> None:
+        if os.environ.get("KILO_RECORD_FULL_SUITE_NESTED") == "1":
+            self.skipTest("nested full-suite invocation")
+        if shutil.which("make") is None or importlib.util.find_spec("pytest") is None:
+            self.skipTest("make and pytest are required for the full-suite integration")
+
+        result = subprocess.run(
+            ["make", "test-full"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=900,
+            env={**os.environ, "KILO_RECORD_FULL_SUITE_NESTED": "1"},
+            check=False,
+        )
+        self.assertEqual(
+            result.returncode,
+            0,
+            msg=(
+                "the real full suite failed before recording provenance\n"
+                + result.stdout[-4000:]
+                + result.stderr[-4000:]
+            ),
+        )
+
+        tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(tmpdir.cleanup)
+        marker = Path(tmpdir.name) / "last_verified.checkpoint"
+        marker.write_text(
+            json.dumps(
+                {
+                    "head": verify_state_delta.head(),
+                    "full_suite_head": "0" * 40,
+                }
+            )
+        )
+        saved_marker = verify_state_delta.MARKER
+        saved_battery_ok = verify_state_delta.battery_ok
+        try:
+            verify_state_delta.MARKER = marker
+            verify_state_delta.battery_ok = lambda: True  # type: ignore[assignment]
+            rc = verify_state_delta.main(["--record-full-suite"])
+            after = verify_state_delta.read_marker()
+        finally:
+            verify_state_delta.MARKER = saved_marker
+            verify_state_delta.battery_ok = saved_battery_ok  # type: ignore[assignment]
+
+        self.assertEqual(rc, 0)
+        self.assertEqual(after["head"], verify_state_delta.head())
+        self.assertEqual(after["full_suite_head"], verify_state_delta.head())
 
 
 if __name__ == "__main__":

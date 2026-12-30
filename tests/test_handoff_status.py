@@ -243,6 +243,109 @@ class HandoffStatusTests(unittest.TestCase):
                 [],
             )
 
+    def test_stale_current_state_head_in_next_task_is_rejected(self) -> None:
+        # The quick card can be current while the next-task prose restates an
+        # older HEAD; that is exactly the stale paragraph the quick-card check
+        # misses, so every Current state value in the next-task body is checked.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            handoff.write_text(
+                "## Current-state quick card (read first)\n"
+                "- HEAD at session start `abc1234`.\n\n"
+                "## Next task\n\n"
+                "Current state: HEAD is `9999999`.\n",
+                encoding="utf-8",
+            )
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            problems = check(
+                handoff,
+                marker,
+                current_head="def5678",
+                parent_head="abc1234",
+            )
+            self.assertTrue(
+                any("Current state" in p and "stale" in p for p in problems),
+                problems,
+            )
+
+    def test_current_state_head_equal_to_parent_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            handoff.write_text(
+                "## Current-state quick card (read first)\n"
+                "- HEAD at session start `abc1234`.\n\n"
+                "## Next task\n\n"
+                "Current state: HEAD is `abc1234`.\n",
+                encoding="utf-8",
+            )
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            self.assertEqual(
+                check(
+                    handoff,
+                    marker,
+                    current_head="def5678",
+                    parent_head="abc1234",
+                ),
+                [],
+            )
+
+    def test_current_state_in_historical_session_is_not_checked(self) -> None:
+        # Only the authoritative next task is inspected; an old session entry
+        # describing a past HEAD must not fail the guard.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            marker = root / "last_verified.checkpoint"
+            handoff.write_text(
+                "## Current-state quick card (read first)\n"
+                "- HEAD at session start `abc1234`.\n\n"
+                "## This session (2026-12-30, HEAD 9999999 — old)\n\n"
+                "Current state: HEAD is `9999999`.\n\n"
+                "## Next task\n\n"
+                "Current state: HEAD is `abc1234`.\n",
+                encoding="utf-8",
+            )
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            self.assertEqual(
+                check(
+                    handoff,
+                    marker,
+                    current_head="def5678",
+                    parent_head="abc1234",
+                ),
+                [],
+            )
+
+    def test_status_stale_current_state_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handoff = root / "next_task.md"
+            status = root / "PROJECT_STATUS.md"
+            marker = root / "last_verified.checkpoint"
+            write_document(handoff, quick_head="abc1234")
+            status.write_text(
+                "## Current-state quick card (read first)\n"
+                "- HEAD at session start `abc1234`.\n\n"
+                "## Next task\n\n"
+                "Current state: HEAD is `9999999`.\n",
+                encoding="utf-8",
+            )
+            marker.write_text(json.dumps({"head": "abc1234"}))
+            problems = check_status(
+                status,
+                handoff,
+                current_head="def5678",
+                parent_head="abc1234",
+            )
+            self.assertTrue(
+                any("status file" in p and "Current state" in p and "stale" in p for p in problems),
+                problems,
+            )
+
     def test_invalid_marker_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

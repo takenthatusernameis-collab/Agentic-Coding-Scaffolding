@@ -18,11 +18,15 @@ When state has changed, the battery runs and the checkpoint is advanced.
 Usage:
     python tools/verify_state_delta.py [--full] [--record-full-suite] [--diff]
 
-With ``--full`` the battery always runs and the checkpoint is always advanced.
-With ``--record-full-suite`` the checkpoint records that a full ``unittest discover``
-run accompanied this verification (use after ``make test-full`` or a full-suite run).
-With ``--diff`` the source-relevant files changed since the last verified
-checkpoint are listed before a battery run on that changed state.
+With ``--full`` the battery always runs and the checkpoint ``head`` is always
+advanced, but it does not run the full suite: ``full_suite_head`` is preserved
+so a cheap battery run cannot manufacture full-suite provenance. With
+``--record-full-suite`` the checkpoint records ``full_suite_head`` as the
+current HEAD; that flag is an attestation and must be called only after a real
+full suite (for example ``make test-full`` or ``python -m pytest tests/``), it
+does not run the suite itself. With ``--diff`` the source-relevant files changed
+since the last verified checkpoint are listed before a battery run on that
+changed state.
 With ``--probe`` the tool performs only the clean-tree/state-delta decision and
 exits with a stable code (0 = verified at HEAD, 1 = no source-relevant change
 since the verified checkpoint, 2 = verification/tests required) without running
@@ -282,14 +286,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--full",
         action="store_true",
-        help="always run the verification battery and advance the checkpoint",
+        help=(
+            "always run the verification battery and advance the checkpoint head; "
+            "preserves full_suite_head (this does not run the full suite)"
+        ),
     )
     parser.add_argument(
         "--record-full-suite",
         action="store_true",
         help=(
-            "record that a full unittest discover run accompanied verification "
-            "(use after make test-full)"
+            "record that a real full suite run accompanied verification and set "
+            "full_suite_head to the current HEAD (call after make test-full or "
+            "python -m pytest tests/; this flag does not run the suite)"
         ),
     )
     parser.add_argument(
@@ -355,9 +363,11 @@ def main(argv: list[str] | None = None) -> int:
     marker = read_marker() or {}
     if marker.get("head") != current_head or record_full_suite or force_full:
         new_marker = {"head": current_head}
-        # Preserve/record full-suite provenance: --full and --record-full-suite
-        # indicate a full `unittest discover` run accompanied this verification.
-        if record_full_suite or force_full:
+        # --full runs only the cheap battery and must never rewrite
+        # full_suite_head: that value must name a commit where a real full
+        # suite ran. --record-full-suite is the explicit attestation that the
+        # caller ran a full suite at this commit.
+        if record_full_suite:
             new_marker["full_suite_head"] = current_head
         elif "full_suite_head" in marker:
             new_marker["full_suite_head"] = marker["full_suite_head"]
@@ -376,8 +386,8 @@ def main(argv: list[str] | None = None) -> int:
     # accompanied this verification, so the provenance recorded above already
     # covers the tests of the current working tree. Warning in the same run
     # would report the run the caller just made as missing, which only prompts
-    # a redundant second full-suite run (an avoidable delay). A plain
-    # verification run still warns, because its battery does not run the suite.
+    # a redundant second full-suite run (an avoidable delay). A plain or
+    # ``--full`` run still warns, because its battery does not run the suite.
     if (
         marker.get("full_suite_head")
         and not record_full_suite
@@ -385,8 +395,8 @@ def main(argv: list[str] | None = None) -> int:
     ):
         print(
             "[verify-state-delta] Note: tests/ changed since last recorded full-suite run "
-            f"({marker['full_suite_head'][:12]}). Run `make test-full` or `python -m unittest "
-            "discover tests/` to exercise test-only changes."
+            f"({marker['full_suite_head'][:12]}). Run `make test-full` or `python -m pytest "
+            "tests/` to exercise test-only changes."
         )
     return 0
 
