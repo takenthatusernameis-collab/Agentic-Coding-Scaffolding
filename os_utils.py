@@ -21,6 +21,7 @@ __all__: list[str] = [
     "chdir",
     "chmod",
     "chown",
+    "chroot",
     "close",
     "closerange",
     "commonpath",
@@ -3633,6 +3634,48 @@ def chdir(path: str) -> None:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     os.chdir(path)
+
+
+def chroot(path: str) -> None:
+    """Change the root directory of the current process to *path*.
+
+    Delegates to :func:`os.chroot`. This changes the root directory
+    (``/``) of the current process to *path*, affecting all subsequent
+    relative path lookups. Only available on Unix and requires
+    appropriate privileges (typically root). Changing the root directory
+    can break the process if *path* does not contain the necessary
+    system binaries and libraries, so callers should be certain of the
+    target directory before delegating.
+
+    Args:
+        path: The new root directory path (a non-empty string).
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        ValueError: If ``path`` is empty.
+        NotImplementedError: If the platform does not support ``chroot``.
+        OSError: If the operation is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.chroot`, which raises
+            :class:`PermissionError` when not permitted and
+            :class:`FileNotFoundError` if *path* does not exist.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "chroot"):
+        ...     with mock.patch.object(os, "chroot") as mocked:
+        ...         chroot("/tmp/newroot")
+        ...         mocked.assert_called_once_with("/tmp/newroot")
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not path:
+        raise ValueError("path must not be empty")
+    if not hasattr(os, "chroot"):
+        raise NotImplementedError("chroot is not available on this platform")
+    os.chroot(path)
 
 
 def fchdir(fd: int) -> None:

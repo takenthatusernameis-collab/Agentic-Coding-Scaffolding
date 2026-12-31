@@ -24,6 +24,7 @@ from os_utils import (
     chdir,
     chmod,
     chown,
+    chroot,
     close,
     closerange,
     commonpath,
@@ -1561,6 +1562,23 @@ class TestChdir(unittest.TestCase):
     def test_chdir_not_found(self):
         with self.assertRaises(FileNotFoundError):
             chdir("/nonexistent/os_utils/path/xyz")
+
+
+class TestChroot(unittest.TestCase):
+    def test_chroot_delegates(self):
+        if not hasattr(os, "chroot"):
+            self.skipTest("chroot not available on this platform")
+        with mock.patch.object(os, "chroot") as mocked:
+            chroot("/tmp/newroot")
+            mocked.assert_called_once_with("/tmp/newroot")
+
+    def test_chroot_type_error(self):
+        with self.assertRaises(TypeError):
+            chroot(123)  # type: ignore[arg-type]
+
+    def test_chroot_value_error_empty(self):
+        with self.assertRaises(ValueError):
+            chroot("")
 
 
 class TestFchdir(unittest.TestCase):

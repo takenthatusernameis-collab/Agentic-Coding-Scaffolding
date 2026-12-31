@@ -97638,6 +97638,16 @@ TEST_INTERVAL_UTILS
 cat > "$OUTPUT_DIR/CHANGELOG.md" <<'CHANGELOG'
 ## Unreleased
 
+- **Feature — `os_utils.chroot()` added (`os_utils.py`, `tests/test_os_utils.py`, `README.md`).** Added a validated wrapper around :func:`os.chroot` that changes the root directory of the current process to *path*. `chroot(path)` validates *path* is a non-empty string (raising ``TypeError`` otherwise and ``ValueError`` for empty input), delegates to :func:`os.chroot` (which raises :class:`NotImplementedError` on platforms without it, :class:`PermissionError` when not permitted, and :class:`FileNotFoundError` if *path* does not exist), and is listed in `__all__` with a hermetic doctest. Covered by `TestChroot` (delegation, type error, empty-value error) in `tests/test_os_utils.py`. Requires appropriate privileges (typically root) at runtime. Updated `README.md` os_utils prose. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
+- **Functions added:** `os_utils.chroot`.
+- **Tests:** `tests/test_os_utils.py` — added `TestChroot` (3 tests); imported the new helper via `os_utils`.
+- **Documentation:** `README.md`/`CHANGELOG.md` updated; re-embedded via `make refresh-scaffold`.
+- **Defect class:** feature (additive stdlib wrapper; no behavior change to any existing caller).
+- **Validation:** `python -m doctest os_utils.py` — OK; `python -m unittest tests.test_os_utils` — green; `make lint` — clean; `make typecheck` — clean; `make audit-contracts` — 0 issues; `python tools/scan_untested.py` — clean; `python tools/refresh_scaffold.py --check` — in sync after re-embed. No `.github/workflows/**` changes.
+
+
+## Unreleased
+
 - **Feature — `pathlib_extensions_utils` file-content helpers added (`pathlib_extensions_utils.py`, `tests/test_pathlib_extensions_utils.py`, `README.md`).** Added validated wrappers around common :mod:`pathlib` file-content operations not provided by :mod:`pathlib` itself: `ensure_file`, `append_text`, `prepend_text`, `replace_text`, `clear_file`, `file_size`, `list_files`, `list_dirs`, `walk_files`, `copy`, `move`, `read_json`, `write_json`, and `read_toml`. Each validates its path argument (``TypeError`` for a non-``str``/:class:`~pathlib.Path`), creates parent directories where helpful, propagates the stdlib exceptions (``FileNotFoundError``, ``NotADirectoryError``, ``OSError``, ``json.JSONDecodeError``, ``tomllib.TOMLDecodeError``), and is listed in `__all__` with a hermetic doctest and unit tests in `tests/test_pathlib_extensions_utils.py` covering behavior, string-path acceptance, and per-argument error paths. Re-embedded via `make refresh-scaffold`. No behavior change to any existing caller.
 - **Functions added:** `pathlib_extensions_utils.append_text`, `pathlib_extensions_utils.clear_file`, `pathlib_extensions_utils.copy`, `pathlib_extensions_utils.ensure_file`, `pathlib_extensions_utils.file_size`, `pathlib_extensions_utils.list_dirs`, `pathlib_extensions_utils.list_files`, `pathlib_extensions_utils.move`, `pathlib_extensions_utils.prepend_text`, `pathlib_extensions_utils.read_json`, `pathlib_extensions_utils.read_toml`, `pathlib_extensions_utils.replace_text`, `pathlib_extensions_utils.walk_files`, `pathlib_extensions_utils.write_json`.
 - **Tests:** `tests/test_pathlib_extensions_utils.py` — added 35 tests; imported the new helpers via `pathlib_extensions_utils`.
@@ -100343,7 +100353,7 @@ xml_dom_utils.py           # XML DOM utilities wrapping stdlib xml.dom.minidom (
 xml_sax_utils.py           # SAX event-driven XML parsing utilities wrapping stdlib xml.sax (ContentHandler, parse_xml_sax, parse_xml_string, create_input_source, make_parser) with input validation
 seq_utils.py               # Sequence utilities (first, first_or_default, last, last_or_default, nth, nth_or_default, head, tail, take, take_last, drop, drop_last, split_at, take_while, drop_while, flatten, interleave, adjacent_pairs, chunk, unique/distinct, is_sorted, count_occurrences, count_where, count_unique, has_occurrences, has_where, has_all_unique, all_where, none_where, find, find_index, find_last, find_last_index, find_all, find_all_indices, index_of, last_index_of, partition, reverse)
 number_utils.py            # Number utility functions (clamp, round_to, round_half_up, is_integer, format_number, percentage, lerp, map_range, remap, sign, is_even, is_odd, is_negative, is_positive, is_zero, is_non_negative, is_non_positive, is_between, is_close, in_range, is_finite, is_infinite, is_nan, safe_divide, is_perfect_cube, is_perfect_square, is_power_of, is_power_of_two, is_powerful_number, is_prime, is_mersenne_number, is_mersenne_prime, is_perfect_power, is_palindromic_number, gcd, lcm, ceil_div, is_divisible_by, is_multiple_of, divides,     is_coprime, aliquot_sum, digit_sum, digit_count, digit_product, digital_root, is_triangular_number, is_pentagonal_number, is_hexagonal_number, is_perfect_number, is_automorphic_number, is_happy_number, is_armstrong_number, is_harshad_number, is_kaprekar_number, is_neon_number, is_strong_number, is_fibonacci_number, is_lucas_number, is_pronic_number, is_abundant_number, is_deficient_number, is_disarium_number, is_spy_number, is_ugly_number, is_squarefree_number)
-os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup, directory operations, file operations, filesystem sync, symlink resolution, atomic replace)
+os_utils.py                # Operating system utilities (platform info, CPU count, disk usage, user info, executable lookup, directory operations including chroot, file operations, filesystem sync, symlink resolution, atomic replace)
 sort_utils.py              # Sorting utility functions (is_sorted, bubble_sort, insertion_sort, merge_sort, selection_sort, nth_largest, top_n)
 sys_utils.py               # Python runtime and system information utilities (version, argv, executable, recursion limit, stream and filesystem encodings, exception info, trace/profile functions, int max str digits)
 wave_utils.py              # Wave audio utilities wrapping stdlib wave (open_read, open_write, wave_info, read_frames, write_frames, create_writer)
@@ -137520,6 +137530,7 @@ __all__: list[str] = [
     "chdir",
     "chmod",
     "chown",
+    "chroot",
     "close",
     "closerange",
     "commonpath",
@@ -141132,6 +141143,48 @@ def chdir(path: str) -> None:
     if not isinstance(path, str):
         raise TypeError("path must be a string")
     os.chdir(path)
+
+
+def chroot(path: str) -> None:
+    """Change the root directory of the current process to *path*.
+
+    Delegates to :func:`os.chroot`. This changes the root directory
+    (``/``) of the current process to *path*, affecting all subsequent
+    relative path lookups. Only available on Unix and requires
+    appropriate privileges (typically root). Changing the root directory
+    can break the process if *path* does not contain the necessary
+    system binaries and libraries, so callers should be certain of the
+    target directory before delegating.
+
+    Args:
+        path: The new root directory path (a non-empty string).
+
+    Raises:
+        TypeError: If ``path`` is not a string.
+        ValueError: If ``path`` is empty.
+        NotImplementedError: If the platform does not support ``chroot``.
+        OSError: If the operation is not permitted.  # audit-ignore: OSError
+            Delegated to :func:`os.chroot`, which raises
+            :class:`PermissionError` when not permitted and
+            :class:`FileNotFoundError` if *path* does not exist.
+
+    Examples:
+        >>> import os
+        >>> from unittest import mock
+        >>> if hasattr(os, "chroot"):
+        ...     with mock.patch.object(os, "chroot") as mocked:
+        ...         chroot("/tmp/newroot")
+        ...         mocked.assert_called_once_with("/tmp/newroot")
+        ...     mocked.call_count == 1
+        True
+    """
+    if not isinstance(path, str):
+        raise TypeError("path must be a string")
+    if not path:
+        raise ValueError("path must not be empty")
+    if not hasattr(os, "chroot"):
+        raise NotImplementedError("chroot is not available on this platform")
+    os.chroot(path)
 
 
 def fchdir(fd: int) -> None:
@@ -146343,6 +146396,7 @@ from os_utils import (
     chdir,
     chmod,
     chown,
+    chroot,
     close,
     closerange,
     commonpath,
@@ -147880,6 +147934,23 @@ class TestChdir(unittest.TestCase):
     def test_chdir_not_found(self):
         with self.assertRaises(FileNotFoundError):
             chdir("/nonexistent/os_utils/path/xyz")
+
+
+class TestChroot(unittest.TestCase):
+    def test_chroot_delegates(self):
+        if not hasattr(os, "chroot"):
+            self.skipTest("chroot not available on this platform")
+        with mock.patch.object(os, "chroot") as mocked:
+            chroot("/tmp/newroot")
+            mocked.assert_called_once_with("/tmp/newroot")
+
+    def test_chroot_type_error(self):
+        with self.assertRaises(TypeError):
+            chroot(123)  # type: ignore[arg-type]
+
+    def test_chroot_value_error_empty(self):
+        with self.assertRaises(ValueError):
+            chroot("")
 
 
 class TestFchdir(unittest.TestCase):
