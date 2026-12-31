@@ -3664,8 +3664,8 @@ def chroot(path: str) -> None:
         >>> from unittest import mock
         >>> if hasattr(os, "chroot"):
         ...     with mock.patch.object(os, "chroot") as mocked:
-...        chroot("/some/newroot")
-...        mocked.assert_called_once_with("/some/newroot")
+        ...        chroot("/some/newroot")
+        ...        mocked.assert_called_once_with("/some/newroot")
         ...     mocked.call_count == 1
         True
     """
